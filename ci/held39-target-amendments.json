@@ -1,0 +1,397 @@
+{
+  "ownerAmendmentSHA": "4f2a4365ef2e552fe6d174328aa8de2a1c1671f4e22baa19267a56ef75f63257",
+  "priorActualProofSHA": "bdc414e2fa9aaa405d930c846c54ec6bcf48d60ec7a3cc0b1fe5184b7987ed0a",
+  "rows": [
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "document": "foamtec-01",
+      "newTarget": "依正確程序及安全規範，從蝕刻設備拆下 AMAT DPS® Chamber，妥善備置以進行濕式清潔。",
+      "newTargetSHA": "77efbbcaa0106e5580a4ed7df4824b20762e1fd4be0410d87678f09358b49018",
+      "oldCanonicalSHA": "321d340bd9314595ed84ad1b87d6a413ee663fd287d6dab5c7ca227d6c5080a7",
+      "oldTargetSHA": "b42099a285e14a6609c33b53cb82dc0400727cd84bde776cde8b4188576b9aff",
+      "sourceSHA": "ccc21111e1bca287a36a5eaef4edf24b6969b3204d35a10d11dfe6bd961b47a8",
+      "uid": "2:6"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-01",
+      "newTarget": "務必拆下 DPS® 腔室周圍的角落檢修板（見圖 15）。",
+      "newTargetSHA": "e412f98a0e67d4bc4467652b10baa85564142f1a315dd38aefd4bac8f11d9481",
+      "oldCanonicalSHA": "e412f98a0e67d4bc4467652b10baa85564142f1a315dd38aefd4bac8f11d9481",
+      "oldTargetSHA": "4a715e60ef0126bd7ba590c8bfdffa0bb41715678bbdb55502bc84eca5f51697",
+      "sourceSHA": "ad8094ed5217cb720b026131a689c35ef90614d8dfedcb887cf4b8dd9cd13832",
+      "uid": "5:11"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-02",
+      "newTarget": "最終拋光期間務必保持 1350 Diamond ScrubPAD 鑽石研磨墊稍微濕潤，並繼續使用 HT4754 UltraSOLV® Sponge 無塵清潔海綿有效擦拭 Chamber 所有部位。",
+      "newTargetSHA": "a1d34383a0f370d5b3c118413a837647348c721b026220c1647ba619941ccaae",
+      "oldCanonicalSHA": "a1d34383a0f370d5b3c118413a837647348c721b026220c1647ba619941ccaae",
+      "oldTargetSHA": "f2f02a613645f0925d98702825013a77d2f124978e3cbb6516edbbeb42a8c145",
+      "sourceSHA": "33c18074816f9e12ee05b1812b32a4f2ec31d244cf60e2eeac918c1fcac64037",
+      "uid": "3:14"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-02",
+      "newTarget": "務必使用額外的 HT5790S MiraWIPES® 高纖無塵布，擦拭 HDP Chamber 內所有 O-ring 溝槽、抽氣口及狹縫閥，以及所有放回 Chamber 的備用零件。",
+      "newTargetSHA": "2a11d9393a81940a99aa8a9b8a25c68981e3904fa4fa20b9fb0ce0a84906d581",
+      "oldCanonicalSHA": "2a11d9393a81940a99aa8a9b8a25c68981e3904fa4fa20b9fb0ce0a84906d581",
+      "oldTargetSHA": "de49ff404781f59ab7e5c3dea7aa0154ea9bc4844ab05a85016a32bbad599100",
+      "sourceSHA": "e17e5dd4725085eefffd299ecfd3e7af83b065a14cb44855585bad8db64bec17",
+      "uid": "4:13"
+    },
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "document": "foamtec-03",
+      "newTarget": "依正確程序及安全規範，準備 AMAT CENTURA®* HDP Chamber 進行圓頂刷洗保養（PM）。",
+      "newTargetSHA": "6ee972b41765f595a8d39105efad08b233d6abdbc514b9d3f33b118cf6849fd8",
+      "oldCanonicalSHA": "422045ce5156be6043411696de4dfce3865c59c63537d585d30a7fe478cf96f7",
+      "oldTargetSHA": "307a15e5fe929fa1516aae804f801347e76f41139a94dd9238efa5fa75412d81",
+      "sourceSHA": "c060f4769bc3ac15859d28e48e4d4debc0bbc0c37f32917df22224aa2c2431bf",
+      "uid": "2:5"
+    },
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "document": "foamtec-03",
+      "newTarget": "上方範例顯示 ScrubPAD 清潔研磨墊附著較深色的沉積物。ScrubPAD 清潔研磨墊未必看起來附著這麼多沉積物，但清除研磨墊上沉積物仍是務必執行的重要步驟。",
+      "newTargetSHA": "484c937269c695d03eaa7d701bc92645cb7e22612b377fd4b16b07677c6cb900",
+      "oldCanonicalSHA": "6647454e0df0d19daddc715fd5f9ad5b6cc4c37474851b7277cbe588de8258e6",
+      "oldTargetSHA": "d1a0c933620d4de01335062c95a8b3643249351fb03758a1b5e044d6b2a26494",
+      "sourceSHA": "a9df5698ea53e245f17fe2b1364a96701f823c9ce4b6337d559eb6f6c34a5694",
+      "uid": "4:10"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-03",
+      "newTarget": "整個圓頂刷洗過程中，務必持續在裝有去離子水的容器中沖洗 HT4754 UltraSOLV® 無塵清潔海綿（見圖 8 & 9）。",
+      "newTargetSHA": "814b330e7cea850f953f2f054a7c61fbfc38c1f3a79e9010966fe36ac897da7e",
+      "oldCanonicalSHA": "814b330e7cea850f953f2f054a7c61fbfc38c1f3a79e9010966fe36ac897da7e",
+      "oldTargetSHA": "0d59e495e61bcd8add40f58ebae92fd8fe78b59731a7b35b8b27bef8d0bedd85",
+      "sourceSHA": "7a875b70f5d0946ed676639374c6858ebbd41cdfd08ce91159924234688904e0",
+      "uid": "4:12"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-06",
+      "newTarget": "務必確實執行這項重要步驟，以達到最佳機台復機效率與效能。反覆擦拭 AMAT ENDURA® 上蓋所有受 PM 影響區域，直到使用完所有 MIRAWIPES® 高纖無塵布，且不再",
+      "newTargetSHA": "5938d806f272f38bcd7408e371b83ec104cda6202ca8f07c4c19e99a2c7df812",
+      "oldCanonicalSHA": "5938d806f272f38bcd7408e371b83ec104cda6202ca8f07c4c19e99a2c7df812",
+      "oldTargetSHA": "ba8a8e541a494301a42f042faff53d7c3019f9b6d21ec6475080d89d6c611354",
+      "sourceSHA": "da94520e8801c39187204e72c24d97469dad8ecb5cfc25aea6dd84ceb055c9d9",
+      "uid": "5:11"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-06",
+      "newTarget": "看到擦拭布上有沉積物。",
+      "newTargetSHA": "16baf04a09195b899a5b55c8e6a78a74f1038fbc380dc372b53ddef56e40f297",
+      "oldCanonicalSHA": "16baf04a09195b899a5b55c8e6a78a74f1038fbc380dc372b53ddef56e40f297",
+      "oldTargetSHA": "82026b7a1fa399f1d40e156455c46c8bbb686845c8c726a86b6ae74fdaf348ef",
+      "sourceSHA": "a431b56fa2869497e5c01088c326d99e4b13358301fb3904b8cef0b09c12d626",
+      "uid": "5:12"
+    },
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "document": "foamtec-07",
+      "newTarget": "依正確程序及安全規範，從加熱器組件拆下 除氣加熱器 冷卻環，放在 HT9423 CushionPAD 泡棉防護墊上（見圖 1、2、3、4）。",
+      "newTargetSHA": "5b399f4a7feb1d538e5f39bee17a2edfe520121fef866b0be9d6f22cc7758f00",
+      "oldCanonicalSHA": "4d14d06d5ffb7a2328d046c2c5c29f5caa68d294fce26435305f51cbc6249d7b",
+      "oldTargetSHA": "45113fd8ecb7e2de77a058adf59ed77cc0f00a7b66f097fc74ce808c9f8bf61f",
+      "sourceSHA": "997155d31cc707b253197d4ad02023acfa8687ca81d9c50c7937561731018804",
+      "uid": "2:7"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-07",
+      "newTarget": "務必使用 HT5790S MiraWIPES 高纖無塵布",
+      "newTargetSHA": "8d7069402aac677cfdc62d28daf15585d6a7dcd07d5d26686a2445e2fb60d3ea",
+      "oldCanonicalSHA": "8d7069402aac677cfdc62d28daf15585d6a7dcd07d5d26686a2445e2fb60d3ea",
+      "oldTargetSHA": "8d7069402aac677cfdc62d28daf15585d6a7dcd07d5d26686a2445e2fb60d3ea",
+      "sourceSHA": "09efb78d9640d19057532211a91340bc115ce30a7dcbc63a85f656ebcef95948",
+      "uid": "11:6"
+    },
+    {
+      "action": "quality-checked-contextual-only",
+      "document": "foamtec-07",
+      "newTarget": "進行最後擦拭程序，",
+      "newTargetSHA": "45d2629b1341b77db88a0ae592d3f0a1c8bfea9d0271b5e2088a5a0ea9c83df5",
+      "oldCanonicalSHA": null,
+      "oldTargetSHA": "45d2629b1341b77db88a0ae592d3f0a1c8bfea9d0271b5e2088a5a0ea9c83df5",
+      "sourceSHA": "71b82c23e2bba6dce4a0671e3ac278270c26ef15216b4da7b43912681cf4758d",
+      "uid": "11:7"
+    },
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "document": "foamtec-07",
+      "newTarget": "以有效去除除氣腔室內造成缺陷的微粒。",
+      "newTargetSHA": "9a9d8643a009e297a259617b406d774215952b5b14bb8df9ef5d50d9e1492ce1",
+      "oldCanonicalSHA": "fa562ae86b846ee6b9006781ce726a1c580329d996281f58de2b9e5e7bc7acf7",
+      "oldTargetSHA": "9a9d8643a009e297a259617b406d774215952b5b14bb8df9ef5d50d9e1492ce1",
+      "sourceSHA": "e32403f8f62e904139c7eba144585e4f11fc037f3810f188153c0dd09949d647",
+      "uid": "11:8"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-08",
+      "newTarget": "升降環正確裝回除氣腔室（Degas Chamber）後，使用以異丙醇（IPA）浸透的高纖無塵布（MiraWIPE®）做最後一道擦拭。",
+      "newTargetSHA": "1504ef139915b6083363e44718d89965e28ec4604746edb9e16b7d28f7a32ca5",
+      "oldCanonicalSHA": "1504ef139915b6083363e44718d89965e28ec4604746edb9e16b7d28f7a32ca5",
+      "oldTargetSHA": "ebce25b6cb8b6490ddff317b3078c1157f4ea03c6dd06599a728e28c22cab923",
+      "sourceSHA": "aee5aa8b2bf5f3851f0b15468787ff2f6074951d476cdcf1b914a98d723fef21",
+      "uid": "17:12"
+    },
+    {
+      "action": "quality-checked-contextual-only",
+      "document": "foamtec-08",
+      "newTarget": "1. 務必擦拭所有抽氣口、狹縫閥及 O-ring 表面。",
+      "newTargetSHA": "1cdede113a7837a1e72d46b971df324ab4a4eb413ae7876f52172fe08ae68ddb",
+      "oldCanonicalSHA": "894e331525d008b8e4a3c1ab2f8e4b686970745e5515ccd39035f5e6e748d3f1",
+      "oldTargetSHA": "1cdede113a7837a1e72d46b971df324ab4a4eb413ae7876f52172fe08ae68ddb",
+      "sourceSHA": "62170e94b9b6cde223191a26e87474e221815d928909dab28437eea73d0ac042",
+      "uid": "17:13"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-08",
+      "newTarget": "2. 用剛沾透 IPA 的 MiraWIPE® 高纖無塵布擦拭上方反射板。",
+      "newTargetSHA": "8cf93888e91e4b7bace9be8504adf9222c0b00cfc11b380705897e5f8bb3be07",
+      "oldCanonicalSHA": "8cf93888e91e4b7bace9be8504adf9222c0b00cfc11b380705897e5f8bb3be07",
+      "oldTargetSHA": "606515885bcf7ca2732b73e7ce626d5b284a6dee01e636dc492d3d4af96d2d44",
+      "sourceSHA": "bdbb231ee4432a8914508f0d60e783a396aea88c446f5e4bf202169aad7f4e0f",
+      "uid": "17:14"
+    },
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "document": "foamtec-12",
+      "newTarget": "刷洗時務必繞著腔室細部清潔工具（ScrubWRIGHT™ PEN 研磨筆）轉動 360 GRIT ScrubBELT™ 清潔研磨帶，避免 ScrubBELT™ 同一處持續受力而磨損及斷裂。",
+      "newTargetSHA": "9a9cd4ce0ebe4fbfe6ef084cec3d75a9fbf3bd330f2e6d0b8557acd9426d8b72",
+      "oldCanonicalSHA": "b05f84394831fc19bfc475912fd358ac9b341da8d51f0f1f1739d7ca4c6b93d3",
+      "oldTargetSHA": "92fb0213281ff02c9b8f04f61e87c7350fecf8c884798f94f00a06ec734c315b",
+      "sourceSHA": "59fac08344143465b9e451e3c355e411ce6fd18af21edadb5dce45422f7debce",
+      "uid": "6:9"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-15",
+      "newTarget": "• 遵守上鎖／掛牌（LOTO）程序。",
+      "newTargetSHA": "b0f59a2ef19f6d52bdee3420dc210633b24f6edfaabaff8656283e0a56fb5be5",
+      "oldCanonicalSHA": "b0f59a2ef19f6d52bdee3420dc210633b24f6edfaabaff8656283e0a56fb5be5",
+      "oldTargetSHA": "ba167d378b185e1e4fe5b07996c39dfcfe2fdc0d58669176796ff44b148947e9",
+      "sourceSHA": "bbbd41c50db3231054db422729b7e1b0329e69f8082e0b97bcbb7d85614c2ad1",
+      "uid": "2:6"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-15",
+      "newTarget": "• 穿戴適當的個人防護裝備（PPE），包括手套、護目鏡及無塵衣。",
+      "newTargetSHA": "bcad40987d5ca7ce4fd343e1a540f5818a30a9540c7c4b20973f4c9cd808259a",
+      "oldCanonicalSHA": "bcad40987d5ca7ce4fd343e1a540f5818a30a9540c7c4b20973f4c9cd808259a",
+      "oldTargetSHA": "c0284e0f801fd68749fc17420ac7afbfad8f4cb9a2b24dcae66c9f8519c7a83f",
+      "sourceSHA": "ebd6e1ca6e172400c85aa175a6deda177589f27e9e05eee4b909f8f30d1a3b38",
+      "uid": "2:7"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-15",
+      "newTarget": "• 遵守所有無塵室進入及化學品處理規範。",
+      "newTargetSHA": "aa7962fd31aebdcd6cbf3d4ed04a08c002e305885f5e922af09ce9d0f0715394",
+      "oldCanonicalSHA": "aa7962fd31aebdcd6cbf3d4ed04a08c002e305885f5e922af09ce9d0f0715394",
+      "oldTargetSHA": "f7e3217b5798335c9620342e3c8e7af293dde55641359f24f666a9786266514c",
+      "sourceSHA": "3e08a86b2684691ac55a10e8af2367e61c569e4cc160f10327c0e7bb6ae421a5",
+      "uid": "2:8"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-16",
+      "newTarget": "（警告：零件清潔時使用雙氧水（H2O2）等氧化劑會增加火災及／或有害化學煙霧釋放的風險，可能導致人員受傷及財產損失！）",
+      "newTargetSHA": "c39c59919b044795500912210b85f44f5799d37fa4f7a41e4aa788000965365a",
+      "oldCanonicalSHA": "c39c59919b044795500912210b85f44f5799d37fa4f7a41e4aa788000965365a",
+      "oldTargetSHA": "976900d32927215de818814dbf6164fb977f4f1d680eefa658e0bf849a8163f3",
+      "sourceSHA": "72c69d0b642a4253e7efd94ac14b7cfa27886553a61fb452415e7fdce6a4c69b",
+      "uid": "1:17"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-17",
+      "newTarget": "注意：使用雙氧水（H2O2）會造成多種環境、健康及安全疑慮，並可能延長抽真空時間。",
+      "newTargetSHA": "297b1e20df67972391cf894f487599d3dd60020cf6ad8689297385ad54dac40d",
+      "oldCanonicalSHA": "297b1e20df67972391cf894f487599d3dd60020cf6ad8689297385ad54dac40d",
+      "oldTargetSHA": "8688e9596b45cb843b0a650366506924c4e718c4492ce3179b31841d4878708a",
+      "sourceSHA": "ea8214512a1b39b403f926bfa3abda723fb3ee2db5e45c6398f63f2da2bf5972",
+      "uid": "1:16"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-17",
+      "newTarget": "將擦拭布反覆浸入盛有去離子水的容器，並在水中擰擠，確保布完全沾濕。捲起並塞入狹縫閥與抽氣口前，務必充分擠出擦拭布內的水分。",
+      "newTargetSHA": "ec4167715b5c608ec54dbc973849f674c6afbd840da46372cf80412a190957f8",
+      "oldCanonicalSHA": "ec4167715b5c608ec54dbc973849f674c6afbd840da46372cf80412a190957f8",
+      "oldTargetSHA": "82e34b643dde838ba34bec39af922ae43809cd6d31d5df1ce744fbb1f2f80e4f",
+      "sourceSHA": "7f701690e063c5e28e674c0cc64b6d5a6273e08c3a386f6a5fc3dcc5c39780a0",
+      "uid": "2:12"
+    },
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "document": "foamtec-17",
+      "newTarget": "使用 HT4512PS-10 ScrubPAD 清潔研磨墊，以相同方式清潔腔室上蓋及相對的密封面。若清潔時未拆下氣體分流板，不得刷洗氣體分流板。使用 HT4513PDS-10 ScrubPAD 清潔研磨墊去除頑固沉積物，並縮短上蓋與相對密封面的清潔時間。",
+      "newTargetSHA": "89d9c4120d64b53094754ba8ca78e7528b6a2d29bba1a7e73d13f86f20d12139",
+      "oldCanonicalSHA": "328f64ef7d86c1b3473d344b7acf2a5e6f9dfd5f735a267e796f24658b0df344",
+      "oldTargetSHA": "1e9cf641d523429381000542dab8fceb8cdd830253423408da941e2841ed7d31",
+      "sourceSHA": "47963f3a08312351faaeadd3481e25641e2607a0b731270e2e615ba3e2d13ff5",
+      "uid": "3:9"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-17",
+      "newTarget": "* 因堆積物容易卡在角落，建議使用 3-5 支微量 IPA 沾濕的 HT1732 棉棒，確保角落完全清潔。",
+      "newTargetSHA": "5f69282eb57fefb3a750c23666c46862775a579e7bc7f4f9fd7e2bf9394ee894",
+      "oldCanonicalSHA": "5f69282eb57fefb3a750c23666c46862775a579e7bc7f4f9fd7e2bf9394ee894",
+      "oldTargetSHA": "e2aa0d05ea9ee650730f2e9e34889410a6462756697b4de02eb5405e951469a8",
+      "sourceSHA": "8586e374099b63d2a77ab6269f1494c5f5e9e550266d1dc6e0d9cbb79fb2deaa",
+      "uid": "4:23"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-18",
+      "newTarget": "危險：",
+      "newTargetSHA": "1484ac4c132b59ebba4a87164381132920bebc5ca3d97653051e79fb290ef854",
+      "oldCanonicalSHA": "1484ac4c132b59ebba4a87164381132920bebc5ca3d97653051e79fb290ef854",
+      "oldTargetSHA": "1484ac4c132b59ebba4a87164381132920bebc5ca3d97653051e79fb290ef854",
+      "sourceSHA": "b3ff2694a9ef7a8eac0633052528380e065b5221d10be64181408f9e0fc89e22",
+      "uid": "1:20"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-18",
+      "newTarget": "使用雙氧水（H2O2）會造成多種環境、健康及安全疑慮。",
+      "newTargetSHA": "89c48c072717861fd01e45dcaa9095da196708813335162e880b72b9d2019b7a",
+      "oldCanonicalSHA": "89c48c072717861fd01e45dcaa9095da196708813335162e880b72b9d2019b7a",
+      "oldTargetSHA": "4691b6eed3e9efd3e1734b929e406c3ed8ae34bf15f77ca2f84549de965533db",
+      "sourceSHA": "834e45b1a40f2eb46c37fbf2b7253774d325ef90f050e11773cfd46ce61a85e3",
+      "uid": "1:21"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-18",
+      "newTarget": "可能延長抽真空時間並造成高壓電弧。使用雙氧水（H2O2）刷洗時，建議佩戴呼吸防護設備及完整耐酸個人防護裝備。使用雙氧水（H2O2）刷洗磷時會增加火災及／或有害化學煙霧釋放的風險，可能導致人員受傷及財產損失。",
+      "newTargetSHA": "a2f8f3b5d28c7ab406a7d9587e239fd75459298ea44f92cbfb0c30b2f165e565",
+      "oldCanonicalSHA": "a2f8f3b5d28c7ab406a7d9587e239fd75459298ea44f92cbfb0c30b2f165e565",
+      "oldTargetSHA": "8eb02525c8cc3817a24461e6cdaf94a0b852c74de67bc40c3f8630f373744752",
+      "sourceSHA": "b3150f9cb73534d17b7ee942277b8ad56dd84904ffe42f689353c0be2bc15bea",
+      "uid": "1:22"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-19",
+      "newTarget": "使用雙氧水（H2O2）會引發多種環境、健康及安全疑慮，可能使抽真空時間延長並產生高壓電弧。使用 H2O2 刷洗時，建議配戴呼吸防護裝備及完整耐酸個人防護用品（PPE）。使用 H2O2 刷洗會增加火災及／或釋出危險化學煙霧的風險，可能造成人員受傷及財物損害。",
+      "newTargetSHA": "b0ea5a03498eaa731453870ccdb32c68886536504c909d6f68437c7402897172",
+      "oldCanonicalSHA": "b0ea5a03498eaa731453870ccdb32c68886536504c909d6f68437c7402897172",
+      "oldTargetSHA": "9344912527b5c8a2bb085c505bd4c27199d1369b1d2aaa19729ab76ab8d721a1",
+      "sourceSHA": "21d51ee3cf3c9ad5e847f12b141380ff882108589e65395ca1e44b721b11937e",
+      "uid": "1:21"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-19",
+      "newTarget": "務必確實執行這項重要步驟，以達到最佳機台復機效率與效能。持續擦拭 Buffer 上蓋所有受 PM 影響區域，直到所有 MiraWIPES® 高纖無塵布都不再去除任何",
+      "newTargetSHA": "38a2993c1a5c634c3c95cfe950192a55c62c5d89d8fa52a75df510099fb493cd",
+      "oldCanonicalSHA": "38a2993c1a5c634c3c95cfe950192a55c62c5d89d8fa52a75df510099fb493cd",
+      "oldTargetSHA": "95b204db3c15fbef305d1212cbe0460f5afce2110f810be31e24cd6954db2b33",
+      "sourceSHA": "9253bbf4995603c4914e0bc6ff4ba6ff9cd8b02c757d712705ce8133fd82162c",
+      "uid": "6:5"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-19",
+      "newTarget": "沉積物。",
+      "newTargetSHA": "4fe7bbad2daed5350d05ddaec091ae8bbcc7af1979c4c4527b7a3f4ade1589ca",
+      "oldCanonicalSHA": "4fe7bbad2daed5350d05ddaec091ae8bbcc7af1979c4c4527b7a3f4ade1589ca",
+      "oldTargetSHA": "7d8942481008ab9c8df346eb7254a2bbb929c8f9c01610717e09ce02c87895a0",
+      "sourceSHA": "ebde46659032eb95c2c512c324507fb2b29618c63dc5b8f1f777724088edc660",
+      "uid": "6:6"
+    },
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "document": "foamtec-20",
+      "newTarget": "8 hours，H202、Scotch-Brite®、去離子水、300+ 片擦拭布及 IPA（警告：清潔零件時使用雙氧水（H2O2）等氧化劑，會增加火災及／或釋放有害化學煙霧的風險，可能造成人員受傷及財產損害！）",
+      "newTargetSHA": "9c0c59ead9697a583357138efff9d44d6662c743f358bc9439e8bcc945b5f61c",
+      "oldCanonicalSHA": "675b111b7f5b5d20d71507dbfdc739951d0ff9bfa491bfc7d48c089507992550",
+      "oldTargetSHA": "0e7f0118f369d812f0bd7b05ee02644d0f4a0aca0777f06ae0403d3737e1bf4c",
+      "sourceSHA": "e3683d5986e945e36172c8683510fb4eef1bcbee964c8e334413258c322a9c18",
+      "uid": "1:17"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-33",
+      "newTarget": "務必確實執行這項重要步驟，以達到最佳機台復機效率與效能。反覆擦拭 VAT 閥內所有受 PM 影響區域，直到 MiraWIPES® 高纖無塵布不再去除沉積物。",
+      "newTargetSHA": "c4c20222a8d10a6bf64f873546048fa581d6720192bafe4a6f43948196e0018a",
+      "oldCanonicalSHA": "c4c20222a8d10a6bf64f873546048fa581d6720192bafe4a6f43948196e0018a",
+      "oldTargetSHA": "01be64c543d6dbbeba535a1cf8d248904dd4653ded8d58093c409593de8da70d",
+      "sourceSHA": "0f64339897a59132c2826bc61f51ad5c8e187f98fadca0d7631f68b2566c5cb7",
+      "uid": "11:10"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "foamtec-33",
+      "newTarget": "務必使用額外的 IPA 沾濕的 HT5790S MiraWIPES® 高纖無塵布，擦拭放回 VAT 閥 內的所有零件及 O-ring，並擦拭所有 O-ring 溝槽。",
+      "newTargetSHA": "5c516ae8af0af348743889284e99c498a87c73ecae75ca0afa6aaabacfc74968",
+      "oldCanonicalSHA": "5c516ae8af0af348743889284e99c498a87c73ecae75ca0afa6aaabacfc74968",
+      "oldTargetSHA": "f7ee1706cfc77db640b7120f68297e839a6ae93566ca424557b8fe0aa55f9cf9",
+      "sourceSHA": "7be6349c697a45e74fb277b0e7fef72672cd158d05a1565a968a471c2bb30c2e",
+      "uid": "11:11"
+    },
+    {
+      "action": "quality-checked-contextual-only",
+      "document": "amat-p5000-rit-teos",
+      "newTarget": "o 物質安全資料表 o 適用的機台手冊",
+      "newTargetSHA": "d1ed8c3af109698bb1ad6cbaab7f188d118ed1e46c95e3f4d91293a959bd5c21",
+      "oldCanonicalSHA": null,
+      "oldTargetSHA": "d06bc512f41c5cb6a650627d86d05fc00ac1ee7a216e1dc09e84ea6a37d9f511",
+      "sourceSHA": "1302428921e47c49f1c434e824ad48c273c39590b21ded374ef24e5a47002193",
+      "uid": "1:14"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "amat-p5000-rit-teos",
+      "newTarget": "6.6.3 選取 中止目前裝載器操作（Abort current loader operation） 並確認。",
+      "newTargetSHA": "9d79d6463d91405a0571a4e23f2a15332d0d7eea2314d4ad1c7bc84840c6672d",
+      "oldCanonicalSHA": "9d79d6463d91405a0571a4e23f2a15332d0d7eea2314d4ad1c7bc84840c6672d",
+      "oldTargetSHA": "56be08bc8ee956e3b21bc060eef82d5d9963da1fc93616863ad550e22502bbad",
+      "sourceSHA": "e700c329c4d60437de3abf5886f2b1bb0c36211d986699ba86a62850b304fe81",
+      "uid": "5:24"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "amat-p5000-rit-teos",
+      "newTarget": "6.6.4 選取 中止自動順序控制（Abort automatic sequencing） 並確認。",
+      "newTargetSHA": "7b14629b36b99a23830902613360907be5d8a5abc6ee29e71cac2197f81024c2",
+      "oldCanonicalSHA": "7b14629b36b99a23830902613360907be5d8a5abc6ee29e71cac2197f81024c2",
+      "oldTargetSHA": "b97b06cd5edaa8992d35454e19c3dbe8d2419466082754d8e4585fb890dafcc3",
+      "sourceSHA": "7009821f8d6217f6d7cd996e57af3ac9cdd61e68c478f86aff2bb7e7b8106b98",
+      "uid": "5:25"
+    },
+    {
+      "action": "align-current-canonical",
+      "document": "amat-p5000-rit-teos",
+      "newTarget": "6.11.4 在畫面底部選擇 Close Door（關門）。接著選擇 Cassette（晶圓盒）旁的 Release（釋放），",
+      "newTargetSHA": "5b5f1be34d31e2f4b8c5e21195602d0c02f62139dc446284a28c4101a050d8fd",
+      "oldCanonicalSHA": "5b5f1be34d31e2f4b8c5e21195602d0c02f62139dc446284a28c4101a050d8fd",
+      "oldTargetSHA": "6bef3434fcd426a839f6ccdc0b4b2553effaa27c7cdccd7b63f43e893059127f",
+      "sourceSHA": "5d915091518777d591d674e2b54c0529773e7581880baff2debdb1dda3c94bc4",
+      "uid": "7:9"
+    },
+    {
+      "action": "quality-checked-contextual-only",
+      "document": "amat-p5000-rit-teos",
+      "newTarget": "選取 Clamp（夾緊），再於上方較深藍色方框確認。",
+      "newTargetSHA": "3e5eadd582b61bdc52029f9a11ae00a1f49fafb40171a83c91ce953e06217148",
+      "oldCanonicalSHA": null,
+      "oldTargetSHA": "3e5eadd582b61bdc52029f9a11ae00a1f49fafb40171a83c91ce953e06217148",
+      "sourceSHA": "a52db1dfa69571a36a85f59a7585f9525a5ee63f96160f1f7f23cbfefb146e15",
+      "uid": "7:10"
+    }
+  ],
+  "schema": "owner-held39-target-amendments-v1"
+}
