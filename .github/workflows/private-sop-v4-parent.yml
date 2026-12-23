@@ -68,7 +68,7 @@ jobs:
           test "$(sha256sum structural-proof/ci/structural13-prior63-transport.json|cut -d' ' -f1)" = deadce591936cd5bcdfdcacb787feda0b04dafb5f95a50ba15582e9128f8dc12
           test "$(sha256sum ci/sop-v4-parent-reviewed.patch|cut -d' ' -f1)" = 37761c39ce47b9d85a0e96b1b518ec1a9a2c1467fd0ee9fbd5113b2ce6726134
           test "$(sha256sum ci/stage-sop-v4-candidate.py|cut -d' ' -f1)" = b9071b17224b88600e6196c82b8d1649422fb0d12e314125c91e5cfbbae36bc1
-          test "$(sha256sum ci/private-sop-v4-parent-browser.mjs|cut -d' ' -f1)" = 14001c7005c311a4eb2d37e8d1c40248b9c2886ab8187fffc0fdf7fc2d1de8c4
+          test "$(sha256sum ci/private-sop-v4-parent-browser.mjs|cut -d' ' -f1)" = e6892327611bd8241efb30f363804408875676e74483f1dd5ce8a137dfbd391c
           test "$(sha256sum ci/private-sop-v4-current-scope.mjs|cut -d' ' -f1)" = 4abc7b44cf44afce9c48bda3c8531dee24696d32d361cffca90bf8b0e644c1c3
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness

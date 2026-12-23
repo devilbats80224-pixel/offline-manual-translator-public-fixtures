@@ -56,7 +56,7 @@ try{
   stage=prefix+'-select-group';await page.locator('#dependency-group-files').setInputFiles({name:'synthetic-group.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(group))});
   stage=prefix+'-group-confirmed';try{await page.waitForFunction(()=>document.querySelector('#dependency-status').textContent.includes('1 個完整群組可用'),{},{timeout:30000});}catch(e){diagnostic={...await snapshot(),dialogs};throw e;}
   stage=prefix+'-select-source';await page.locator('#single-files').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:bytes});
-  stage=prefix+'-open-source-card';try{await page.locator('.card').filter({hasText:'synthetic.pdf'}).locator('button.open').click();}catch(e){diagnostic={...await snapshot(),dialogs};throw e;}
+  stage=prefix+'-open-source-card';try{const exactCard=page.locator('.card[data-card="pdf-'+edition+'"]');await exactCard.getByRole('button',{name:'預覽 synthetic',exact:true}).click();}catch(e){diagnostic={...await snapshot(),dialogs};throw e;}
   stage=prefix+'-source-native-canvas';try{await wait('.pdf-paper[data-page="1"] canvas:not([hidden])');}catch(e){diagnostic={...await snapshot(),dialogs};throw e;}
  };
  const button=async name=>{const b=page.getByRole('button',{name,exact:true});if(!await b.isVisible())await page.locator('#reader-overflow > summary').click();return b;};
