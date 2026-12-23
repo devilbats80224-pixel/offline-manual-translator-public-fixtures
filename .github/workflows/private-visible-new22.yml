@@ -1,0 +1,66 @@
+name: Private fixed-fixture twenty-two reviewed source rows and held partner
+on:
+  push:
+    branches: [review/private-visible-new22-ee405e]
+  pull_request:
+    paths:
+      - '.github/workflows/private-visible-new22.yml'
+      - 'ci/private-visible-new22-run.mjs'
+      - 'ci/private-visible-new22.test.mjs'
+      - 'ci/owner-reviewed-visible-new22.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  HARNESS_COMMIT: 5621f750203df21189115b9640481a06962d1673
+  HARNESS_TREE: 87f19733b040280594ebbc5fea4cca4307f8edc0
+jobs:
+  exact-source-review:
+    name: Actual twenty-two novel source rows plus exact held partner and V2 route proof (no model)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Require owner-private dataset and exact anonymous public candidate source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$(sha256sum ci/owner-reviewed-corpus-bank-346.json|cut -d' ' -f1)" = 3f8f40f9fe189f36db129968ce8ec92f27577e6bebeab8b30091a3992bc693cf
+          test "$(sha256sum ci/owner-reviewed-corpus-bank-346-custody.json|cut -d' ' -f1)" = 147cf9e2cdeb91ec70cbc7172621f3ed9c9a9e5e2b112ed43b039e99c806575b
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test "$(sha256sum ci/owner-reviewed-visible-new22.json|cut -d' ' -f1)" = 3c393eee93eb7d9317b02aac82ceae48bc421b3a4cc128cb9c53d2827cb3e6f8
+          cp ci/private-visible-new22-run.mjs ci/private-visible-new22.test.mjs ci/private-contextual-proof-identity.mjs harness/test/
+      - name: Existing locked source parser packages only
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Existing V2 exact runtime regression
+        working-directory: harness
+        run: node --test test/private-visible-new22.test.mjs test/private-contextual-reviewed-batch.test.mjs test/private-reviewed-source-association.test.mjs test/sop-contextual-session.test.mjs
+      - name: Checked private fixed source bytes, no model or paint, exact candidate route proof
+        if: github.event_name != 'pull_request'
+        id: proof
+        working-directory: harness
+        run: node test/private-visible-new22-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: private-visible-new22-v2-${{ github.sha }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Source/transport status (no source snippets)
+        if: always()
+        run: echo 'Twenty-two novel semantic candidates and one released prior held partner only; five physical/malformed held, old BOM reused, prior 260 V2 and 130 V3 source bindings not rerun, candidate V2 source/runtime proof only; no actual owner device import, production release, model inference or PDF visual acceptance.' >> "$GITHUB_STEP_SUMMARY"
