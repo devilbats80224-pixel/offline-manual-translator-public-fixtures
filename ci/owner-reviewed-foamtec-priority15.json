@@ -1,0 +1,506 @@
+{
+  "atomicGroups": 0,
+  "newLocators": 15,
+  "paintBlocked": true,
+  "priorBankPins": {
+    "owner-contextual-approval-import-390.json": "ba090421bbd94dbc41ebf4f668a011d8ee257801f61cbc0005d6d221d58b233f",
+    "owner-reviewed-corpus-bank-346.json": "3f8f40f9fe189f36db129968ce8ec92f27577e6bebeab8b30091a3992bc693cf",
+    "owner-reviewed-corpus-correction-delta-43.json": "96d3d89253e7ec7f38db8273664a780da5a500221ec49e893a57a8913694fefe",
+    "owner-reviewed-existing-correct24.json": "3f2f24d082f9c5eeefb7b1a0eeb129265a7be4f2f4b18f5d47c2d945113d0288",
+    "owner-reviewed-existing-next13.json": "441008a8839da50ebc68c569e0f0bc868f5b17c7ac123ca038b9fbbf83dc8520",
+    "owner-reviewed-figures181.json": "ca5547ec35e5cbedfd4dd80c05c494d7b180eadc478ed39dba7a70602e35ef90",
+    "owner-reviewed-fo14-title-pack-8.json": "54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2",
+    "owner-reviewed-fo22-compound-pack-2.json": "2236183aabb5e53b0afafd73802be45fb421f86d07198152360bda0c17f29b26",
+    "owner-reviewed-highrisk87.json": "472c45cefb8b0f8f0988351081e4ca8bcf058960bec671261a6e46a1cb442c17",
+    "owner-reviewed-operational-delta-11.json": "af0d5e68b9082a8a4185b1e4aa51768eb4617cb48d4f21d1a7e82c8f61f7c51c",
+    "owner-reviewed-operational20.json": "56aa7962360727e690dbcfa5d19472d937be32e96fbb3af876e8fc735e3b0006",
+    "owner-reviewed-operational80.json": "9299060132bde5bf028c9770961e6e94c42cdf12d352c5f7df39118134612478",
+    "owner-reviewed-oxs-ligature15.json": "ef96190a03a06c3d7a3a41be51c730bc55dd7f560c1209d2d9222e9f3e1f8ccd",
+    "owner-reviewed-partial-context-delta-18.json": "3a51bbed8bb4ad9eadc0aea7f5ec117f3936e3fe5c0dd561082866785c4e1d43",
+    "owner-reviewed-residual-next25.json": "ef450f786a0480dc4fb0439959394d3b8f22b02094fda24b815c9f074ade567e",
+    "owner-reviewed-visible-callouts-39.json": "f34276ab2d99f8da2fe3f873a1b21174aa997490e15d7553c07d43b3c5f0d115",
+    "owner-reviewed-visible-new22.json": "3c393eee93eb7d9317b02aac82ceae48bc421b3a4cc128cb9c53d2827cb3e6f8"
+  },
+  "rows": [
+    {
+      "archiveSHA": "0f64e109da156318bda6c09c56e81b25564dfa1ee8493fbaaab3366c521cda0e",
+      "baselineClass": "missing",
+      "baselineTargetSHA": null,
+      "document": "foamtec-05",
+      "draft": "FS206 ScrubCLEAN® 清潔海綿",
+      "draftSHA": "ac9532b4c6d98c1072f632374b9d4671350820bfc210ff400ea11c43067daf70",
+      "edition": "165a2166ea9a43845734524ad03aeea8474becbdb2cded4d0d540d30cae1e48b",
+      "expectedNativeIndex": 2,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "FS206 ScrubCLEAN® Sponge",
+      "sourceBoxes": [
+        [
+          216.7428,
+          609.36,
+          190.4616000000002,
+          13.499999999999982
+        ]
+      ],
+      "sourceBoxesSHA": "0582b9430e250b5a0e771f3405f891b0024374e9ab01fdd69666f89d7c058637",
+      "sourceSHA": "e5d8a241f15d147e36302a0d50d06002b14cef31faae76f5f6091a7120125781",
+      "uid": "5:3"
+    },
+    {
+      "archiveSHA": "87aaeec73d9dd676d5ab73f3379ea53742f41855545d4e425646bb8e08099604",
+      "baselineClass": "missing",
+      "baselineTargetSHA": null,
+      "document": "foamtec-06",
+      "draft": "• (1) HT4513PDC3-1 1350 Grit 鑽石研磨盤（Diamond ScrubDISK®），3.5” 圓盤，背面附黏扣環面",
+      "draftSHA": "3dd7e22e922be3ba2381676d4f6bb9b92b8b4aeaf4955eb4d3cbaa1ca568f6d4",
+      "edition": "40328dda117a2b4d8c16b962d95bfd19b81482e5a6d7b556da4692ab63972589",
+      "expectedNativeIndex": 26,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "• (1) HT4513PDC3-1 1350 Grit Diamond ScrubDISK®, 3.5” Disc, backed with loop",
+      "sourceBoxes": [
+        [
+          54,
+          119.64,
+          448.2035999999995,
+          13.499999999999996
+        ]
+      ],
+      "sourceBoxesSHA": "310f24187718126899c50baceb54b9120848a77efadda3fe7639377180583b1f",
+      "sourceSHA": "34e200a81e1050b9cc797913260a139e16e00748fc1e489da304ca58d95ef711",
+      "uid": "1:28"
+    },
+    {
+      "archiveSHA": "b4303bbd44d42e4f00dfa4118519602bc63514ff4aef78fc454f1eab49d08fe2",
+      "baselineClass": "incorrect",
+      "baselineTargetSHA": "be694bf7ebd666da4f0c5df7a792a1b1f3b901721eb8133bb8260990d5c9d920",
+      "document": "foamtec-08",
+      "draft": "將 HT4536DW-1 360 Grit 鑽石研磨帶（Diamond ScrubBELT®）裝在 FTPEN-1 腔室細部清潔工具（ScrubWRIGHT™ Pen 研磨筆）上，使用與 Diamond ScrubPAD 鑽石研磨墊相同的方法，刷洗除氣腔室（Degas Chamber）各處的邊緣及狹窄角落（見圖 37、38、39）。",
+      "draftSHA": "6713694da16f43519da0329f426f60790c288a112a747c2c29b19ea87af72f88",
+      "edition": "bff1e8332c9d8b8d0adb7d3edeb743a56c362498d70a094d9d7c8c846f9b6b67",
+      "expectedNativeIndex": 6,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "Put HT4536DW-1 360 Grit Diamond ScrubBELT® onto the FTPEN-1 ScrubWRIGHT™ Pen and, using the same technique as diamond ScrubPAD, scrub the edges and tight corners throughout the Degas Chamber (See Fig 37, 38 & 39)",
+      "sourceBoxes": [
+        [
+          126,
+          456.78,
+          431.93280000000004,
+          13.500000000000039
+        ],
+        [
+          126.00000000000006,
+          443.82,
+          432.0864000000004,
+          12
+        ],
+        [
+          126.00000000000006,
+          430.86,
+          431.93999999999977,
+          12
+        ],
+        [
+          126.00000000000009,
+          417.90000000000003,
+          46.42799999999994,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "987d3730a1abdeaccfb2c8473d80cf19c8b67b2f59de5d3427d645e2a3c0d724",
+      "sourceSHA": "df40d68e481fd3b7069bd19034ac9e7ef9d1572b6321a10e1068d95ac92df22a",
+      "uid": "10:7"
+    },
+    {
+      "archiveSHA": "b4303bbd44d42e4f00dfa4118519602bc63514ff4aef78fc454f1eab49d08fe2",
+      "baselineClass": "incorrect",
+      "baselineTargetSHA": "2423225fe5a9a1b74f5eb0129cb0f148db7bd614fbbde4f112690fc42aaad09f",
+      "document": "foamtec-08",
+      "draft": "將以 IPA 浸透的 MiraWIPE® 高纖無塵布放在加熱器下方，再將 HT4536DW-1 ScrubBELT® 清潔研磨帶從 FTPEN-1 腔室細部清潔工具（ScrubWRIGHT™ Pen 研磨筆）拆下。使用筆身在 MiraWIPE® 高纖無塵布上方帶動布料，盡可能擦拭除氣加熱器下方（見圖 67、68）。",
+      "draftSHA": "5e1eabc6a418b8d82e9d246fc9d89f72921e9bdd1827411943c64f1bff3b36c7",
+      "edition": "bff1e8332c9d8b8d0adb7d3edeb743a56c362498d70a094d9d7c8c846f9b6b67",
+      "expectedNativeIndex": 6,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "Place an IPA saturated MiraWIPE® underneath the heater, then remove the HT4536DW-1 ScrubBELT® from the FTPEN-1 ScrubWRIGHT™ Pen and using the pen as a tool on top of the MiraWIPE®, wipe underneath the Degas Heater the best you can (See Fig 67 & 68)",
+      "sourceBoxes": [
+        [
+          126.012,
+          366.12,
+          432.05519999999905,
+          13.499999999999982
+        ],
+        [
+          126,
+          353.16,
+          432.13199999999983,
+          13.499999999999982
+        ],
+        [
+          126,
+          340.20000000000005,
+          431.9676000000002,
+          13.499999999999982
+        ],
+        [
+          126.00000000000003,
+          327.3,
+          164.81159999999986,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "54045fad762730188424dfa408a84a8793932d71c3b9a012994169375e156ec0",
+      "sourceSHA": "ebd2d0b0a974fc03b7512bc34f1a7c8745fea6b8d05929299610759f0a43a488",
+      "uid": "16:7"
+    },
+    {
+      "archiveSHA": "87aeb52fd4f3d491927ea9c724046951fa369a65cbee6d7eaac7443cf53fbbe1",
+      "baselineClass": "missing",
+      "baselineTargetSHA": null,
+      "document": "foamtec-14",
+      "draft": "第 1 頁，共 8 頁",
+      "draftSHA": "f7b0e048266c94760414247a7c693d29cb16a07f3ee31b47a97b2d7c8dcb99e1",
+      "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
+      "expectedNativeIndex": 0,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "Page 1 of 8",
+      "sourceBoxes": [
+        [
+          498.7617,
+          725.937,
+          53.50199999999995,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "621d0f7f77110868b147e220e32dd44380c8463ba660b570454d1bfdd94ca322",
+      "sourceSHA": "571d64acc95d10209458bd0735bb9c95f3b345cde7a0d64fb4013f115d451a18",
+      "uid": "1:1"
+    },
+    {
+      "archiveSHA": "87aeb52fd4f3d491927ea9c724046951fa369a65cbee6d7eaac7443cf53fbbe1",
+      "baselineClass": "missing",
+      "baselineTargetSHA": null,
+      "document": "foamtec-14",
+      "draft": "第 2 頁，共 8 頁",
+      "draftSHA": "20b69595b18c14cdc932048a77b4b08a99efa59150238e8ae2bd402928a14095",
+      "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
+      "expectedNativeIndex": 0,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "Page 2 of 8",
+      "sourceBoxes": [
+        [
+          498.7617,
+          725.937,
+          53.50199999999995,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "621d0f7f77110868b147e220e32dd44380c8463ba660b570454d1bfdd94ca322",
+      "sourceSHA": "9c8b28bf9254da4995803e44623edfa075bc84b9e13a56958ef03b219f227550",
+      "uid": "2:1"
+    },
+    {
+      "archiveSHA": "87aeb52fd4f3d491927ea9c724046951fa369a65cbee6d7eaac7443cf53fbbe1",
+      "baselineClass": "missing",
+      "baselineTargetSHA": null,
+      "document": "foamtec-14",
+      "draft": "第 3 頁，共 8 頁",
+      "draftSHA": "f00359186317bbc0f71c68750f868af7e911e715e146df4750a731d223691d50",
+      "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
+      "expectedNativeIndex": 0,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "Page 3 of 8",
+      "sourceBoxes": [
+        [
+          498.7617,
+          725.937,
+          53.50199999999995,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "621d0f7f77110868b147e220e32dd44380c8463ba660b570454d1bfdd94ca322",
+      "sourceSHA": "e4cfd6470552ad617ff6e52fa3b4612851fc91e3d513add0377df47079a93de2",
+      "uid": "3:1"
+    },
+    {
+      "archiveSHA": "87aeb52fd4f3d491927ea9c724046951fa369a65cbee6d7eaac7443cf53fbbe1",
+      "baselineClass": "missing",
+      "baselineTargetSHA": null,
+      "document": "foamtec-14",
+      "draft": "第 4 頁，共 8 頁",
+      "draftSHA": "3a412193d7ef443d8cdb55b56603cd76e0df8f4ab11b30056fcedb414dbf01e4",
+      "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
+      "expectedNativeIndex": 0,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "Page 4 of 8",
+      "sourceBoxes": [
+        [
+          498.7617,
+          725.937,
+          53.50199999999995,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "621d0f7f77110868b147e220e32dd44380c8463ba660b570454d1bfdd94ca322",
+      "sourceSHA": "68401d37ee7d10a22eb41cc18e5c58aba4d1732ad33ee67217b55de6ca16b08a",
+      "uid": "4:1"
+    },
+    {
+      "archiveSHA": "87aeb52fd4f3d491927ea9c724046951fa369a65cbee6d7eaac7443cf53fbbe1",
+      "baselineClass": "missing",
+      "baselineTargetSHA": null,
+      "document": "foamtec-14",
+      "draft": "第 5 頁，共 8 頁",
+      "draftSHA": "d61b8d950089d720070ad4a299f83c1233965c60fca40d8309d26665c8fbeacc",
+      "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
+      "expectedNativeIndex": 0,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "Page 5 of 8",
+      "sourceBoxes": [
+        [
+          498.7617,
+          725.937,
+          53.50199999999995,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "621d0f7f77110868b147e220e32dd44380c8463ba660b570454d1bfdd94ca322",
+      "sourceSHA": "83d6cbdb7f0e9b6bf850c31a512be205a7d3b9d62c7f7273cd91c8465d3b2205",
+      "uid": "5:1"
+    },
+    {
+      "archiveSHA": "87aeb52fd4f3d491927ea9c724046951fa369a65cbee6d7eaac7443cf53fbbe1",
+      "baselineClass": "missing",
+      "baselineTargetSHA": null,
+      "document": "foamtec-14",
+      "draft": "第 6 頁，共 8 頁",
+      "draftSHA": "9a3c32017911873115de6d6e24c97f8297cfb278247f2bb2e509a41b6292ea6b",
+      "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
+      "expectedNativeIndex": 0,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "Page 6 of 8",
+      "sourceBoxes": [
+        [
+          498.7617,
+          725.937,
+          53.50199999999995,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "621d0f7f77110868b147e220e32dd44380c8463ba660b570454d1bfdd94ca322",
+      "sourceSHA": "ca2c87d605e794a470b9b19e92146f9d687a7e50c421b3c015fc392cc5b954a7",
+      "uid": "6:1"
+    },
+    {
+      "archiveSHA": "87aeb52fd4f3d491927ea9c724046951fa369a65cbee6d7eaac7443cf53fbbe1",
+      "baselineClass": "missing",
+      "baselineTargetSHA": null,
+      "document": "foamtec-14",
+      "draft": "第 7 頁，共 8 頁",
+      "draftSHA": "888ad7710584fecc8102c783e5e7e395e1d0bdb5ddd991fb5d2f6c3211bef51b",
+      "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
+      "expectedNativeIndex": 0,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "Page 7 of 8",
+      "sourceBoxes": [
+        [
+          498.7617,
+          725.937,
+          53.50199999999995,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "621d0f7f77110868b147e220e32dd44380c8463ba660b570454d1bfdd94ca322",
+      "sourceSHA": "3670eeb01d107e1408112ed6d9570c7ef8534181578a74c01065eeea03d209cc",
+      "uid": "7:1"
+    },
+    {
+      "archiveSHA": "29f6492b3aabfb74de6deba42f12df51dfa1adf095e819863851ce3140d250a4",
+      "baselineClass": "incorrect",
+      "baselineTargetSHA": "94b33810b6a29a62cdb0c68ea78418603aaa5c2664df7737d0610798c235c339",
+      "document": "foamtec-24",
+      "draft": "使用 140 Grit 鑽石研磨墊（Diamond ScrubPAD）完成石墨電極整個正面刷洗後，依上述相同技術重複步驟 3 – 7，改用 280 Grit 鑽石研磨墊（Diamond ScrubPAD）。",
+      "draftSHA": "980186736c5d70ab7699b030463d7f047747b4946114c4eb65b3242f47fc5b24",
+      "edition": "1bf30f9d194cda0d8a5fc50c148cb735560b0ff50e4353f53737cfd8c7002b82",
+      "expectedNativeIndex": 14,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "After completely scrubbing entire front side of the graphite electrode with the 140 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 280 Grit Diamond ScrubPAD",
+      "sourceBoxes": [
+        [
+          126.006,
+          192.84,
+          423.0167999999999,
+          12
+        ],
+        [
+          126.00000000000006,
+          179.88,
+          423.0660000000001,
+          12
+        ],
+        [
+          126.00000000000006,
+          166.92,
+          301.6175999999999,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "3ab1085bcd7c48471fe38a0f60f2d7ebc42494efaafc8869bcc7355fbe7f74ee",
+      "sourceSHA": "1d77bae38ac7a9772e99d23a7362c46c50bee2a3eee823a85f2221560192e860",
+      "uid": "3:15"
+    },
+    {
+      "archiveSHA": "29f6492b3aabfb74de6deba42f12df51dfa1adf095e819863851ce3140d250a4",
+      "baselineClass": "incorrect",
+      "baselineTargetSHA": "c2ce84a5fb2126d85373a8b0522cc2a730be1c429ec6f9b8457af53bbce1d59a",
+      "document": "foamtec-24",
+      "draft": "使用 280 Grit 鑽石研磨墊（Diamond ScrubPAD）刷洗石墨電極整個正面後，依上述相同技術重複步驟 3 – 7，改用 360 Grit 鑽石研磨墊（Diamond ScrubPAD）。",
+      "draftSHA": "a342c7741378eee37385c464b3e364e2f466f90d0ee75a79adeb57dc97beb0c6",
+      "edition": "1bf30f9d194cda0d8a5fc50c148cb735560b0ff50e4353f53737cfd8c7002b82",
+      "expectedNativeIndex": 16,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "After scrubbing entire front side of the graphite electrode with the 280 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 360 Grit Diamond ScrubPAD",
+      "sourceBoxes": [
+        [
+          126.00600000000006,
+          115.13999999999996,
+          422.96399999999994,
+          12
+        ],
+        [
+          126.00000000000009,
+          102.17999999999995,
+          423.0036000000001,
+          12
+        ],
+        [
+          126.00000000000011,
+          89.21999999999994,
+          222.13200000000035,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "6f4d3141f0a11ebd49f52a1004ebc7c983fffd4765aafc0cc91bd25673254e27",
+      "sourceSHA": "4574e1163d4dfd01b4d712f91419560f8db02c799fff8600187be0e9361de912",
+      "uid": "3:17"
+    },
+    {
+      "archiveSHA": "53f1669be3b353d54318722dc43398f2c55d94a141f84caa0afe93bdf9307436",
+      "baselineClass": "missing",
+      "baselineTargetSHA": null,
+      "document": "foamtec-33",
+      "draft": "取 FT831 握柄，將其中一個帶黏扣鉤面的圓頭裝在握柄末端，再將一組 UltraSOLV® 無塵泡棉擦拭片裝在圓頭上（見圖 6、7）。",
+      "draftSHA": "c5c83648a24798c571761c8b31dc1907887609fb2518b7ef9a6fc730f5903047",
+      "edition": "59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a",
+      "expectedNativeIndex": 7,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "Take FT831 handle and attach one of the rounded heads with hook to the end of the handle and attach a set of UltraSOLV® Foam Wipes to the head (See Fig 6 & 7)",
+      "sourceBoxes": [
+        [
+          126.00599999999994,
+          482.57999999999976,
+          432.0107999999998,
+          12
+        ],
+        [
+          126,
+          469.6199999999998,
+          432.03480000000013,
+          13.50000000000021
+        ],
+        [
+          126.00000000000006,
+          456.72,
+          11.15639999999999,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "6378aed0cecd19478dba8b767c1d81ff1e38b664c76b64f31feb8318bea788da",
+      "sourceSHA": "a5a8e8aff391404c54148db9d911827eb8e9eddbb5e48a37970316e5587f0cd1",
+      "uid": "3:8"
+    },
+    {
+      "archiveSHA": "53f1669be3b353d54318722dc43398f2c55d94a141f84caa0afe93bdf9307436",
+      "baselineClass": "missing",
+      "baselineTargetSHA": null,
+      "document": "foamtec-33",
+      "draft": "繼續擦拭 VAT 閥，將乾淨的 HT5790S MiraWIPE® 高纖無塵布包覆在 FT831 握柄末端的圓頭上。接著使用 IPA 沾濕布料，伸入 VAT 閥內，繼續擦拭所有內部結構。",
+      "draftSHA": "2a594ca043f8dd611fcba527207b552d185657f977d693e29c9d36cc71fb4653",
+      "edition": "59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a",
+      "expectedNativeIndex": 5,
+      "group": null,
+      "paintBlocked": true,
+      "peerReviewedReceiptSHA": "8baf7d121e18589f6a3aeb8fde088f64765e9525770084c5a592140dd35ca413",
+      "runtimeAccepted": false,
+      "source": "Continue to wipe out VAT valve by wrapping a clean HT5790S MiraWIPE® around circular head at the end of the FT831 handle. Then moisten w/IPA and reach into VAT valve to continue wiping all internal structures of VAT valve",
+      "sourceBoxes": [
+        [
+          126,
+          663.9,
+          431.91332,
+          13.499999999999982
+        ],
+        [
+          125.99990000000003,
+          650.9399999999999,
+          432.0912000000005,
+          12
+        ],
+        [
+          125.9999,
+          637.9799999999999,
+          396.3636000000007,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "c2840b97ead30cee52e0a2b50ee1f59512b63cba4ee581a5836710d5d91157eb",
+      "sourceSHA": "3d35c0bc88f9efe4cf7a91bb51b1aa6172608764edf95909612f9307aa8833a1",
+      "uid": "13:6"
+    }
+  ],
+  "runtimeAccepted": false,
+  "schema": "owner-foamtec-priority15-source-review-v1",
+  "sourceGlyphProofSHA": "4c34c5d160183c5931f16860ffecbd8eb674ac06d4938b39e10b5f3dcdfad76a",
+  "sourceOwnerReceiptSHA": "01e275c29b0e2075873172dccb176b617eccb353eaf1c527fa64ee5f350a938b",
+  "uniqueSourceTargetRelations": 15,
+  "visualAccepted": false
+}
