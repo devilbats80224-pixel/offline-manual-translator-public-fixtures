@@ -14,7 +14,7 @@ env:
   PRIVATE_REPO_ID: ${{ github.event.repository.id }}
   HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
   HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
-  PATCHED_TREE: c9a8973c7d76057c7311544642c17817d44d9f2b
+  PATCHED_TREE: 4c9dedfcdc83baf4228a8c5c6592d84bd8dad42f
 jobs:
   exact-private-ordinary-save:
     if: github.event.pull_request.head.repo.full_name == github.repository
@@ -42,9 +42,9 @@ jobs:
           test "$PRIVATE_REPO" = true
           test "$PRIVATE_REPO_ID" = 1509056338
           test "$(shasum -a 256 fixtures/foamtec-14.pdf|cut -d' ' -f1)" = 6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7
-          test "$(shasum -a 256 ci/fo14-title-ordinary-reviewed-code.patch|cut -d' ' -f1)" = 3fdbdcd69a08369b92b172de1fcbfdd484d286f304cf6d8fbc515e308243f3f1
+          test "$(shasum -a 256 ci/fo14-title-ordinary-reviewed-code.patch|cut -d' ' -f1)" = 30a38b25507b3ec4ef402373000ac5fa1847c00f5a5dde779a70defc81f4c290
           test "$(shasum -a 256 ci/owner-reviewed-fo14-title-pack-8.json|cut -d' ' -f1)" = 54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2
-          test "$(shasum -a 256 ci/private-fo14-title-ordinary-save-browser.mjs|cut -d' ' -f1)" = 69fdbf828c90bc725dcdff627efa7cbec2d5f70f147e372efc714a8838cda4d6
+          test "$(shasum -a 256 ci/private-fo14-title-ordinary-save-browser.mjs|cut -d' ' -f1)" = 7478783a1e782de88931acd85e4c76bdb6ebb9ba9822ca4da1bfcbc38c55069c
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness
           git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"

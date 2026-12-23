@@ -65,8 +65,8 @@ expected={'.gitattributes','.github/workflows/private-combined-390-package.yml',
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
-    'ci/fo14-title-ordinary-reviewed-code.patch':'3fdbdcd69a08369b92b172de1fcbfdd484d286f304cf6d8fbc515e308243f3f1',
-    'ci/private-fo14-title-ordinary-save-browser.mjs':'69fdbf828c90bc725dcdff627efa7cbec2d5f70f147e372efc714a8838cda4d6',
+    'ci/fo14-title-ordinary-reviewed-code.patch':'30a38b25507b3ec4ef402373000ac5fa1847c00f5a5dde779a70defc81f4c290',
+    'ci/private-fo14-title-ordinary-save-browser.mjs':'7478783a1e782de88931acd85e4c76bdb6ebb9ba9822ca4da1bfcbc38c55069c',
 
     'ci/owner-reviewed-figures181.json':'ca5547ec35e5cbedfd4dd80c05c494d7b180eadc478ed39dba7a70602e35ef90',
     'ci/owner-reviewed-figures181-anchor.json':'72f9a630d687d0e21dd2bdf01f6121ad7c6fd33c841cc802977b57ba3ecc67f2',
