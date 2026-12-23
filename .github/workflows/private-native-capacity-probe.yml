@@ -1,0 +1,47 @@
+name: Private standard Linux actual browser capacity probe
+on:
+  push:
+    branches: [review/private-native-capacity-probe-17f9]
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+jobs:
+  actual-capacity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Same standard private runner label, no checkout or package
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          command -v google-chrome >/dev/null
+          printf 'runner processors=%s\n' "$(nproc)"
+          root="$(mktemp -d)"
+          server=
+          cleanup(){ if [[ -n "$server" ]]; then kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; fi; rm -f "$root/index.html" "$root/http.log" "$root/browser.log" "$root/result.html"; rmdir "$root" 2>/dev/null || true; }
+          trap cleanup EXIT
+          cat > "$root/index.html" <<'HTML'
+          <!doctype html><meta charset="utf-8"><pre id="probe"></pre><script>
+          document.getElementById('probe').textContent=JSON.stringify({
+            cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory??null,fine:matchMedia('(pointer:fine)').matches,
+            secure:isSecureContext,worker:typeof Worker==='function',offscreen:typeof OffscreenCanvas==='function',
+            channel:typeof MessageChannel==='function',crypto:!!crypto.subtle,blob:typeof Blob==='function',
+            ordinaryScopedEligible:navigator.hardwareConcurrency>=4||(navigator.hardwareConcurrency===3&&navigator.deviceMemory>=8&&matchMedia('(pointer:fine)').matches)
+          });
+          </script>
+          HTML
+          python3 -m http.server --bind 127.0.0.1 --directory "$root" 8765 >"$root/http.log" 2>&1 &
+          server=$!
+          for attempt in 1 2 3 4 5; do if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi; sleep 1; done
+          timeout 30s google-chrome --headless=new --no-sandbox --disable-dev-shm-usage --disable-background-networking --dump-dom http://127.0.0.1:8765/ >"$root/result.html" 2>"$root/browser.log"
+          python3 - "$root/result.html" <<'PY'
+          import html,json,pathlib,re,sys
+          text=pathlib.Path(sys.argv[1]).read_text()
+          match=re.search(r'<pre id="probe">(.*?)</pre>',text,re.S)
+          if not match:raise SystemExit('browser capability receipt missing')
+          data=json.loads(html.unescape(match[1]))
+          if set(data)!={'cores','memory','fine','secure','worker','offscreen','channel','crypto','blob','ordinaryScopedEligible'}:raise SystemExit('unexpected capability receipt')
+          print(json.dumps({'scope':'actual private standard Linux browser capability only',**data}))
+          PY
