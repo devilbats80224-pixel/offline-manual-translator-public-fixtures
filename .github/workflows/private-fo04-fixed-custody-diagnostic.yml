@@ -1,0 +1,48 @@
+name: Private fixed Fo04 native custody diagnostic
+on:
+  push:
+    branches: [review/fo04-fixed-custody-source-5cd]
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  HARNESS_COMMIT: 6f7597512e88dd9752273b6a02343906bde6cdd9
+  HARNESS_TREE: a20818060a224943ff25f8f824c0723e9aa2450f
+jobs:
+  direct-native-custody:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: fixtures/foamtec-04.pdf
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact private fixed source and public diagnostic code identity
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$(sha256sum fixtures/foamtec-04.pdf|cut -d' ' -f1)" = d321224692b53902043c190366a761ac219177a4acf0c178db9c4462c36efc9c
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+      - name: Existing locked native parser and canvas only
+        working-directory: harness
+        run: |
+          npm ci --ignore-scripts
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          node --test test/native-public-caption-source.test.mjs
+      - name: Actual fixed source prior p4 proof then p7 custody diagnostic
+        working-directory: harness
+        run: node test/public-fo04-caption-custody-diagnostic.mjs ../fixtures/foamtec-04.pdf
+      - name: Distinct scope (no deployment)
+        if: always()
+        run: echo 'Direct fixed-source native chain only; no model, no full package, no browser Save claim, no required production gate replaced.' >> "$GITHUB_STEP_SUMMARY"
