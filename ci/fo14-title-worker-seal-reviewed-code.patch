@@ -284,10 +284,10 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..b6bd5bb01e99ee3475a59169ee474cd3
      }
 diff --git a/src/native-fo14-title-omission.mjs b/src/native-fo14-title-omission.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..36dc53566e125039ce4239615fe3702eb57c3cb6
+index 0000000000000000000000000000000000000000..ad2432b017a0f755d88fe29b35b311817c6c0da4
 --- /dev/null
 +++ b/src/native-fo14-title-omission.mjs
-@@ -0,0 +1,363 @@
+@@ -0,0 +1,366 @@
 +import {absentAnnotationCustody} from './pdf-native-annotation-custody.mjs';
 +// Fixed source-specific native title omission. This does not grant generic
 +// large-file or typed resource admission; all original indirect objects,
@@ -325,7 +325,10 @@ index 0000000000000000000000000000000000000000..36dc53566e125039ce4239615fe3702e
 +function concat(parts){const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){out.set(p,offset);offset+=p.length;}return out;}
 +async function objectTable(doc,{extraObjects=128,extraBytes=1024*1024}={}){
 + const list=doc.context.enumerateIndirectObjects();if(list.length>pins.objectCount+extraObjects)throw Error('object-bound');
-+ const out=[];let rawBytes=0;for(const [ref,o] of list){if(o instanceof PDFRawStream)rawBytes+=o.getContents().length;if(rawBytes>maxRaw+extraBytes)throw Error('original-stream-size');out.push({ref:String(ref),type:stableFo14PDFType(o),sha:await shapeSha(o)});}
++ const out=[];let rawBytes=0;for(const [,o] of list){if(o instanceof PDFRawStream)rawBytes+=o.getContents().length;if(rawBytes>maxRaw+extraBytes)throw Error('original-stream-size');}
++ // Hash at most four ordered typed objects concurrently; bound all raw
++ // bytes before any digest, preserve the canonical reference order.
++ for(let i=0;i<list.length;i+=4)out.push(...await Promise.all(list.slice(i,i+4).map(async([ref,o])=>({ref:String(ref),type:stableFo14PDFType(o),sha:await shapeSha(o)}))));
 + return {out,rawBytes};
 +}
 +async function pageSource(doc,descriptor){
@@ -473,7 +476,7 @@ index 0000000000000000000000000000000000000000..36dc53566e125039ce4239615fe3702e
 +  if(!original||!(omission instanceof Uint8Array)||!(final instanceof Uint8Array)||final.length>17*1024*1024)return false;
 +  const mid=await PDFDocument.load(omission,{updateMetadata:false,throwOnInvalidObject:true}),end=await PDFDocument.load(final,{updateMetadata:false,throwOnInvalidObject:true});
 +  if(mid.getPageCount()!==8||end.getPageCount()!==8)return false;
-+  const tables=await Promise.all([objectTable(mid,{extraObjects:272,extraBytes:2*1024*1024}),objectTable(end,{extraObjects:272,extraBytes:2*1024*1024})]),old=new Map(original.table.map(o=>[o.ref,o])),midTable=new Map(tables[0].out.map(o=>[o.ref,o])),endTable=new Map(tables[1].out.map(o=>[o.ref,o]));
++  const tables=[await objectTable(mid,{extraObjects:272,extraBytes:2*1024*1024}),await objectTable(end,{extraObjects:272,extraBytes:2*1024*1024})],old=new Map(original.table.map(o=>[o.ref,o])),midTable=new Map(tables[0].out.map(o=>[o.ref,o])),endTable=new Map(tables[1].out.map(o=>[o.ref,o]));
 +  const pageRefs=new Set(descriptors.map(x=>x.pageRef)),newRefs=new Set(tables[1].out.filter(x=>!old.has(x.ref)).map(x=>x.ref)),reached=new Set();
 +  for(const [ref,o] of old)if(!pageRefs.has(ref)&&(!same(o,midTable.get(ref))||!same(o,endTable.get(ref))))return false;
 +  for(const [ref,o] of midTable)if(!pageRefs.has(ref)&&!same(o,endTable.get(ref)))return false;
@@ -653,10 +656,10 @@ index 0000000000000000000000000000000000000000..36dc53566e125039ce4239615fe3702e
 +}
 diff --git a/src/native-fo14-title-replacement.mjs b/src/native-fo14-title-replacement.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..fbde0c0abf5ba0e17830c0e7cab9e1e38870877a
+index 0000000000000000000000000000000000000000..19e05f5784e3a940b268dd77e006b050ae2fd113
 --- /dev/null
 +++ b/src/native-fo14-title-replacement.mjs
-@@ -0,0 +1,159 @@
+@@ -0,0 +1,179 @@
 +// Direct source-specific title candidate. Ordinary Save integration remains
 +// separate; this never promotes the general semantic V3 native route.
 +import {fo14TitleSourcePins as pins} from './native-fo14-title-source-pins.mjs';
@@ -753,37 +756,57 @@ index 0000000000000000000000000000000000000000..fbde0c0abf5ba0e17830c0e7cab9e1e3
 +// A single untouched source page on a worker-owned preceding candidate.
 +// Its original source/reference and prior accepted objects are all retained;
 +// the caller does not get partial content for display or ordinary Save.
-+export async function prepareFo14TitleSerialPage({current,page,previousTable,open,OPS,createCanvas,signal,onStage}={}){
++export function createFo14TitleSerialPagePhases({current,page,previousTable,open,OPS,createCanvas,signal,onStage}={}){
 + const d=pins.sourcePages[page-1],note=s=>{try{onStage?.(s,page);}catch{}};
 + if(!d||d.page!==page||!Array.isArray(previousTable)||signal?.aborted)return null;
++ let omit,scopes,painted,final,witness,next=0,busy=false,closed=false;
++ const phases=['omit','carrier','raster'];
++ const stop=()=>{closed=true;omit=scopes=painted=final=witness=null;return null;};
++ return Object.freeze({close:stop,async advance(phase){
++ if(closed||busy||signal?.aborted||phase!==phases[next])return stop();
++ busy=true;
 + try{
-+  const omit=await prepareFo14TitlePageOmission({current,page,open,OPS,signal,previousTable,onStage});if(!omit)return null;
-+  const scopes=omit.scopes,rows=scopes.map((box,i)=>({box,localized:title[i],placement:placement(box,title[i],createCanvas),ink,traits:{bold:false,italic:false},createCanvas}));
-+  if(rows.some(r=>!r.placement))return null;
-+  note('page-foreground');const painted=await paintDisplayNativeCjkCandidate({omissionPdf:omit.bytes,omissionSha:omit.omissionSha,pageNumber:page,displayRotation:0,rows,signal,onStage:note,annotationCustody:omit.annotationCustody});if(!painted)return null;
-+  note('page-searchable-carrier');const final=await appendDisplayScopedPageCarriers({visiblePdf:painted.visiblePdf,visibleSha:await sha(painted.visiblePdf),pageNumber:page,displayRotation:0,rows:painted.rows,signal,annotationCustody:omit.annotationCustody});if(!final||signal?.aborted)return null;
-+  note('page-prior-object-closure');const witness=await omit.verifyFinal(final);if(!witness||witness.finalSha!==await sha(final))return null;
++  if(phase==='omit'){
++   omit=await prepareFo14TitlePageOmission({current,page,open,OPS,signal,previousTable,onStage});
++   if(!omit||signal?.aborted||closed)return stop();scopes=omit.scopes;next++;
++   return {artifactSha:omit.omissionSha};
++  }
++  if(phase==='carrier'){
++   const rows=scopes.map((box,i)=>({box,localized:title[i],placement:placement(box,title[i],createCanvas),ink,traits:{bold:false,italic:false},createCanvas}));
++   if(rows.some(r=>!r.placement))return stop();
++   note('page-foreground');painted=await paintDisplayNativeCjkCandidate({omissionPdf:omit.bytes,omissionSha:omit.omissionSha,pageNumber:page,displayRotation:0,rows,signal,onStage:note,annotationCustody:omit.annotationCustody});if(!painted)return stop();
++   note('page-searchable-carrier');final=await appendDisplayScopedPageCarriers({visiblePdf:painted.visiblePdf,visibleSha:await sha(painted.visiblePdf),pageNumber:page,displayRotation:0,rows:painted.rows,signal,annotationCustody:omit.annotationCustody});if(!final||signal?.aborted)return stop();
++   note('page-prior-object-closure');witness=await omit.verifyFinal(final);if(!witness||witness.finalSha!==await sha(final)||closed)return stop();next++;
++   return {artifactSha:witness.finalSha};
++  }
 +  const changes=[];let nativeSHA;note('page-independent-source-raster');
 +  const originalPair=await readFo14ScalePair(open,current,page,createCanvas,signal);
 +  note('page-independent-omission-raster');const omissionPair=await readFo14ScalePair(open,omit.bytes,page,createCanvas,signal);
 +  note('page-independent-visible-raster');const visiblePair=await readFo14ScalePair(open,painted.visiblePdf,page,createCanvas,signal);
 +  note('page-independent-final-raster');const finalPair=await readFo14ScalePair(open,final,page,createCanvas,signal);
-+  if(!originalPair||!omissionPair||!visiblePair||!finalPair)return null;
++  if(!originalPair||!omissionPair||!visiblePair||!finalPair)return stop();
 +  for(const [i,scale] of [1,1.5].entries()){
 +   const a=originalPair[i],b=omissionPair[i],v=visiblePair[i],f=finalPair[i];
-+   if(!a||!b||!v||!f||!same(v.items,b.items)||!same(b.items,a.items.filter((_,j)=>!d.nativeItems.titleAndSubtitle.slice(0,2).some(t=>t.index===j))))return null;
++   if(!a||!b||!v||!f||!same(v.items,b.items)||!same(b.items,a.items.filter((_,j)=>!d.nativeItems.titleAndSubtitle.slice(0,2).some(t=>t.index===j))))return stop();
 +   let at=0;const additions=[];for(const item of f.items){if(at<b.items.length&&same(item,b.items[at]))at++;else additions.push(item);}
-+   if(at!==b.items.length||additions.length!==2||!same(additions.map(x=>flat(x[0])),title.map(flat))||additions.some((t,i)=>t[1][4]<scopes[i][0]||t[1][4]+t[2]>scopes[i][2]+.01||t[1][5]<scopes[i][1]||t[1][5]>scopes[i][3]))return null;
++   if(at!==b.items.length||additions.length!==2||!same(additions.map(x=>flat(x[0])),title.map(flat))||additions.some((t,i)=>t[1][4]<scopes[i][0]||t[1][4]+t[2]>scopes[i][2]+.01||t[1][5]<scopes[i][1]||t[1][5]>scopes[i][3]))return stop();
 +   const removed=delta(a,b,scopes),written=delta(b,v,scopes,true),finalDelta=delta(a,f,scopes),carrierDelta=delta(v,f,scopes);
-+   if(!removed||!written||!finalDelta||!carrierDelta||[removed,written,finalDelta].some(x=>x.exterior||x.overlap||x.counts.some(n=>n<20))||written.foreignInk||carrierDelta.changed)return null;
-+   const currentNative=await sha(new TextEncoder().encode(JSON.stringify(f.items)));if(nativeSHA&&currentNative!==nativeSHA)return null;nativeSHA=currentNative;
++   if(!removed||!written||!finalDelta||!carrierDelta||[removed,written,finalDelta].some(x=>x.exterior||x.overlap||x.counts.some(n=>n<20))||written.foreignInk||carrierDelta.changed)return stop();
++   const currentNative=await sha(new TextEncoder().encode(JSON.stringify(f.items)));if(nativeSHA&&currentNative!==nativeSHA)return stop();nativeSHA=currentNative;
 +   changes.push({scale,removed,written,finalDelta,carrierDelta:carrierDelta.changed});
 +  }
-+  if(signal?.aborted||witness.finalSha!==await sha(final))return null;
++  if(signal?.aborted||witness.finalSha!==await sha(final))return stop();
 +  const proof={page,sourceSha:omit.sourceSha,omissionSha:omit.omissionSha,finalSha:witness.finalSha,scopes,changes,nativeSHA,pageSHA:witness.witness.pageSHA};
 +  note('page-exact-native-proved');
-+  return {bytes:final,proof,witness:witness.witness,table:witness.table};
-+ }catch{return null;}
++  if(closed)return stop();const result={bytes:final,proof,witness:witness.witness,table:witness.table};stop();return result;
++ }catch{return stop();}finally{busy=false;}
++ }});
++}
++// Retain the existing direct internal helper, without exposing phases or
++// allowing any unproved intermediate candidate to escape.
++export async function prepareFo14TitleSerialPage(args={}){
++ const p=createFo14TitleSerialPagePhases(args);if(!p)return null;
++ try{if(!await p.advance('omit')||!await p.advance('carrier'))return null;return await p.advance('raster');}finally{p.close();}
 +}
 +
 +
@@ -827,10 +850,10 @@ index 0000000000000000000000000000000000000000..2a50054295b3341d50d23cbf3e8c08a5
 +export const fo14TitleSemanticPins=freeze([{"index":12,"page":1,"pageSha":"cb909464c90ae19ad545d777399710bbd8c7b7c2deee34e61a684b063c98a761","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"57f6506c7cc9985b57663c6b6dfc44b483c5507951f2b64ed523ff4329845e41","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["4d745a714164f1b46bfa8dccd3c471f32952b3eb781b9fc1d9119f4bf8dd3939","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":9,"page":2,"pageSha":"e91600bf03d1960811dd1a4307df538a1db91840b8cdf14949ee980a1870a211","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"212436d1e5b1c5704fd439d1ea07065031dbfb1c403d41b55bd59db580c7f629","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["842027dba3002d05ee1f2bac521a5fefe5eb377fb4ae4a92ce5b09bdc76f3be7","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":3,"pageSha":"c2dd485a8661624487507b5efb30fdbe87effa4493d9a440da250404f01b6109","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"6203fe8601c9a40902578f5fded099bf9dac1937f92f5553e7df80f5e749f3da","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":4,"pageSha":"f6908b33f7a950419a73913199a5b521514610572d159c6e4256a7d4adb612fc","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"31fac20ae34c97c6fd04c1ea24077d66839ed65012a9fd80c3a9b50e5a79898a","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":5,"pageSha":"392b35528d612e36ec0a4990b52436e7b09a580e77213eb1437b993843a6d5e8","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"a5167dc7030041d5c4628d24d29af166c583247953269f253713332271e78116","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":6,"pageSha":"1d627d6bf61967bf477838336a3ecb58e9c7365cce230dd7a3f1bbe6d5698442","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"37dee7fa5c2b7aa3f4ad93f8559a525460d44391816cfbe6ef2bf92ab341693e","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":7,"pageSha":"94c85693a1c866717324bd8c954e9fc51d378cfcf1f1c3a1e3611df6e0f642b2","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"442f0023f6e36106b2002cba1715ac86934a86708c6d8f2f272d1adac886b498","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":8,"pageSha":"8420db3b921349105031d54d310f73c7f801ba26fa59b65e5e40e24620887a18","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"32c98cd091d2428e7396e7afbecb342bd601a88673460d50c04347783d704553","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]}]);
 diff --git a/src/native-fo14-title-serial-gate.mjs b/src/native-fo14-title-serial-gate.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..75da69c6c8153c9dfdefb28095a94c9143d25604
+index 0000000000000000000000000000000000000000..8b35040f1d1241973662d05f6400c4cbe386a6cf
 --- /dev/null
 +++ b/src/native-fo14-title-serial-gate.mjs
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,125 @@
 +// Exact repeated title only. The public ordinary and low-core generic
 +// source/worker caps are not changed by this source-specific lane.
 +import {contextualSlotBinding} from './private-contextual-reviewed-batch.mjs';
@@ -919,12 +942,49 @@ index 0000000000000000000000000000000000000000..75da69c6c8153c9dfdefb28095a94c91
 +export function canReuseFo14OrdinaryExport({edition,prior,key,repairs,corrections}={}){
 + return edition!==fo14TitleEdition&&prior?.key===key&&prior?.repairs===repairs&&prior?.corrections===corrections;
 +}
++
++// Dedicated current Worker phase protocol. Each phase is bounded separately,
++// while the entire operation remains hard 81s including the original seal.
++export function createFo14TitlePhasedSession({operationNonce,version,initialSha,produce,finalize,active=()=>true,clock=()=>performance.now(),started=clock(),onClose}={}){
++ if(!nonce(operationNonce)||!hex(version)||initialSha!==source.edition||typeof produce!=='function'||typeof finalize!=='function'||!Number.isFinite(started))return null;
++ const phases=['omit','carrier','raster'];let next=1,step=0,prior=initialSha,previousPhase=null,last=started,closed=false,busy=false;const receipts=[];
++ const close=()=>{if(!closed){closed=true;try{onClose?.();}catch{}}return null;};
++ const alive=()=>{try{const now=clock();if(closed||active()!==true||!Number.isFinite(now)||now<last||now-started>81000)return false;last=now;return true;}catch{return false;}};
++ return Object.freeze({close,async advance(request){
++  const sealing=next===9,page=sealing?8:next,phase=sealing?'seal':phases[step];
++  if(!alive()||busy||!request||Object.keys(request).sort().join()!=='nonce,page,phase,priorPhaseSha,priorSha,version'||request.nonce!==operationNonce||request.version!==version||request.page!==page||request.phase!==phase||request.priorSha!==prior||request.priorPhaseSha!==previousPhase)return close();
++  busy=true;const at=clock();
++  try{
++   if(sealing){
++    const final=await finalize({finalSha:prior,receipts:Object.freeze(receipts.slice())});
++    if(!alive()||clock()-at>9000||!final||final.finalSha!==prior||!(final.bytes instanceof Uint8Array)||!final.bytes.length||final.bytes.length>17*1024*1024||!hex(final.closureSha)||!Array.isArray(final.proofs)||final.proofs.length!==8)return close();
++    const bytes=final.bytes.slice(),proofs=structuredClone(final.proofs);
++    if(await digest(bytes)!==prior)return close();
++    for(const [i,p] of proofs.entries())if(!p||p.page!==i+1||p.sourceSha!==receipts[i].sourceSha||p.finalSha!==receipts[i].finalSha||await digest(new TextEncoder().encode(JSON.stringify(p)))!==receipts[i].proofSha)return close();
++    if(!alive()||clock()-at>9000)return close();
++    const out={kind:'fo14-title-complete',nonce:operationNonce,version,page:8,phase:'seal',finalSha:prior,receipts:Object.freeze(receipts.slice()),proofs,closureSha:final.closureSha,bytes};close();return out;
++   }
++   const proof=await produce({page,phase,priorSha:prior});
++   if(!alive()||clock()-at>9000||!proof)return close();
++   if(step<2){
++    if(Object.keys(proof).sort().join()!=='artifactSha'||!hex(proof.artifactSha)||proof.artifactSha===prior)return close();
++    const phaseSha=await digest(new TextEncoder().encode(JSON.stringify([operationNonce,version,page,phase,prior,previousPhase,proof.artifactSha])));
++    if(!alive()||clock()-at>9000)return close();previousPhase=phaseSha;step++;
++    return Object.freeze({kind:'fo14-title-phase-proved',nonce:operationNonce,version,page,phase,priorSha:prior,phaseSha});
++   }
++   if(Object.keys(proof).sort().join()!=='finalSha,page,proofSha,sourceSha'||proof.page!==page||proof.sourceSha!==prior||!hex(proof.finalSha)||proof.finalSha===prior||!hex(proof.proofSha))return close();
++   const phaseSha=await digest(new TextEncoder().encode(JSON.stringify([operationNonce,version,page,phase,prior,previousPhase,proof.proofSha])));
++   if(!alive()||clock()-at>9000)return close();receipts.push(Object.freeze({...proof}));prior=proof.finalSha;next++;step=0;previousPhase=next===9?phaseSha:null;
++   return Object.freeze({kind:'fo14-title-page-proved',nonce:operationNonce,version,page,phase,priorSha:proof.sourceSha,finalSha:prior,proofSha:proof.proofSha,phaseSha});
++  }catch{return close();}finally{busy=false;}
++ }});
++}
 diff --git a/src/native-fo14-title-serial-protocol.mjs b/src/native-fo14-title-serial-protocol.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..436a8672edcf2f519a1355ff69c9daa7d551e78d
+index 0000000000000000000000000000000000000000..5cb2d8e41a49435e1996937e8a3a23610968b433
 --- /dev/null
 +++ b/src/native-fo14-title-serial-protocol.mjs
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,86 @@
 +// Dedicated exact-title protocol. One isolated Worker, one original, one
 +// same-operation port; no intermediate candidate is ever delivered.
 +import {exactFo14TitleEntries,fo14TitleEdition,fo14TitleHighCoreCapacity} from './native-fo14-title-serial-gate.mjs';
@@ -952,7 +1012,7 @@ index 0000000000000000000000000000000000000000..436a8672edcf2f519a1355ff69c9daa7
 +   try{
 +    const reply=await session.advance(data);if(closed||!reply)return miss();
 +    if(reply.kind==='fo14-title-complete'){port.postMessage(reply,[reply.bytes.buffer]);stop();return;}
-+    if(reply.kind!=='fo14-title-page-proved'||Object.hasOwn(reply,'bytes'))return miss();
++    if(!['fo14-title-page-proved','fo14-title-phase-proved'].includes(reply.kind)||Object.hasOwn(reply,'bytes'))return miss();
 +    port.postMessage(reply);busy=false;
 +   }catch{miss();}
 +  };
@@ -963,11 +1023,11 @@ index 0000000000000000000000000000000000000000..436a8672edcf2f519a1355ff69c9daa7
 + }catch{miss();}
 +}
 +export async function requestFo14TitleSerial({source,entries,version,signal,capacity,isCurrent,startWorker,makeChannel=()=>new MessageChannel(),clock=()=>performance.now(),schedule=setTimeout,cancel=clearTimeout,onStop,onProgress}={}){
-+ let worker,pair,closed=false,timer,overall,resolvePending,rejectPending,waiting=false,abort,started=0,currentPage=0,completed=false;
++ let worker,pair,closed=false,timer,overall,resolvePending,rejectPending,waiting=false,abort,started=0,currentPage=0,currentPhase='source-seal',completed=false;
 + const active=()=>{try{return !closed&&!signal?.aborted&&typeof isCurrent==='function'&&isCurrent()===true&&fo14TitleHighCoreCapacity(capacity?.());}catch{return false;}};
 + const elapsed=()=>Math.min(81000,Math.max(0,Math.round(clock()-started)));
-+ const progress=(kind,page,ms)=>{try{onProgress?.({kind,page,ms:Math.min(81000,Math.max(0,Math.round(ms)))});}catch{}};
-+ const stop=(reason='contract-held')=>{if(closed)return;closed=true;cancel(timer);cancel(overall);signal?.removeEventListener('abort',abort);try{pair?.port1.close();pair?.port2.close();}catch{}try{worker?.terminate();}catch{}try{onStop?.({reason,page:currentPage,elapsedMs:elapsed()});}catch{}rejectPending?.(Error('serial-held'));};
++ const progress=(kind,page,ms)=>{try{onProgress?.({kind,page,phase:currentPhase,ms:Math.min(81000,Math.max(0,Math.round(ms)))});}catch{}};
++ const stop=(reason='contract-held')=>{if(closed)return;closed=true;cancel(timer);cancel(overall);signal?.removeEventListener('abort',abort);try{pair?.port1.close();pair?.port2.close();}catch{}try{worker?.terminate();}catch{}try{onStop?.({reason,page:currentPage,phase:currentPhase,elapsedMs:elapsed()});}catch{}rejectPending?.(Error('serial-held'));};
 + try{
 +  const exact=exactFo14TitleEntries(entries);
 +  if(!(signal instanceof AbortSignal)||!hex(version)||!exact||!(source instanceof Uint8Array)||source.length!==fo14TitleSourcePins.bytes||!active()||typeof startWorker!=='function')return null;
@@ -979,51 +1039,57 @@ index 0000000000000000000000000000000000000000..436a8672edcf2f519a1355ff69c9daa7
 +  pair.port1.start?.();if(!active())return null;overall=schedule(()=>stop('overall-deadline'),Math.max(0,81000-(clock()-started)));
 +  const wait=(send,budget=9000)=>new Promise((resolve,reject)=>{
 +   if(!active()||waiting){reject(Error('serial-held'));return;}
-+   waiting=true;resolvePending=resolve;rejectPending=reject;timer=schedule(()=>stop(currentPage===0?'seal-deadline':'page-deadline'),Math.min(budget,81000-(clock()-started)));
++   waiting=true;resolvePending=resolve;rejectPending=reject;timer=schedule(()=>stop(currentPage===0?'seal-deadline':currentPhase==='seal'?'whole-seal-deadline':'phase-deadline'),Math.min(budget,81000-(clock()-started)));
 +   try{send();}catch{stop('message-dispatch-held');}
 +  });
 +  const original=source.slice(),initial=await wait(()=>worker.postMessage({kind:'fo14-title-serial',version,nonce:n,sourceSha:fo14TitleEdition,source:original,entries:exact,replyPort:pair.port2},[original.buffer,pair.port2]),9000-(clock()-started));
 +  if(!active()||clock()-started>9000||!keys(initial,'kind,nonce,sourceSha,version')||initial.kind!=='fo14-title-ready'||initial.nonce!==n||initial.version!==version||initial.sourceSha!==fo14TitleEdition)return null;
 +  progress('seal-ready',0,clock()-started);
-+  let prior=fo14TitleEdition;const receipts=[];
++  let prior=fo14TitleEdition,lastPhase=null;const receipts=[];
 +  for(let page=1;page<=8;page++){
-+   currentPage=page;const at=clock(),r=await wait(()=>pair.port1.postMessage({nonce:n,version,page,priorSha:prior}));
-+   if(!active()||clock()-at>9000||r?.nonce!==n||r.version!==version||r.page!==page||!hex(r.finalSha)||r.finalSha===prior)return null;
-+   if(page<8){
-+    if(!keys(r,'finalSha,kind,nonce,page,priorSha,proofSha,version')||r.kind!=='fo14-title-page-proved'||r.priorSha!==prior||!hex(r.proofSha))return null;
-+    receipts.push({page,sourceSha:prior,finalSha:r.finalSha,proofSha:r.proofSha});progress('page-proved',page,clock()-at);prior=r.finalSha;continue;
++   currentPage=page;const pageStart=clock();let phaseSha=null;
++   for(const phase of ['omit','carrier','raster']){
++    currentPhase=phase;const at=clock(),r=await wait(()=>pair.port1.postMessage({nonce:n,version,page,phase,priorSha:prior,priorPhaseSha:phaseSha}));
++    if(!active()||clock()-at>9000||r?.nonce!==n||r.version!==version||r.page!==page||r.phase!==phase||r.priorSha!==prior||!hex(r.phaseSha)||r.phaseSha===phaseSha)return null;
++    if(phase!=='raster'){
++     if(!keys(r,'kind,nonce,page,phase,phaseSha,priorSha,version')||r.kind!=='fo14-title-phase-proved')return null;
++     phaseSha=r.phaseSha;progress('phase-proved',page,clock()-at);continue;
++    }
++    if(!keys(r,'finalSha,kind,nonce,page,phase,phaseSha,priorSha,proofSha,version')||r.kind!=='fo14-title-page-proved'||!hex(r.finalSha)||r.finalSha===prior||!hex(r.proofSha))return null;
++    receipts.push({page,sourceSha:prior,finalSha:r.finalSha,proofSha:r.proofSha});prior=r.finalSha;lastPhase=r.phaseSha;
++    progress('phase-proved',page,clock()-at);progress('page-proved',page,clock()-pageStart);
 +   }
-+   if(!keys(r,'bytes,closureSha,finalSha,kind,nonce,page,proofs,receipts,version')||r.kind!=='fo14-title-complete'||!hex(r.closureSha)||!(r.bytes instanceof Uint8Array)||!r.bytes.length||r.bytes.length>17*1024*1024||!Array.isArray(r.receipts)||r.receipts.length!==8||!Array.isArray(r.proofs)||r.proofs.length!==8)return null;
-+   const last=r.receipts[7];if(!keys(last,'finalSha,page,proofSha,sourceSha')||last.page!==8||last.sourceSha!==prior||last.finalSha!==r.finalSha||!hex(last.proofSha))return null;
-+   receipts.push(last);
-+   for(const [i,p] of r.proofs.entries()){
-+    const a=receipts[i],b=r.receipts[i];if(!keys(b,'finalSha,page,proofSha,sourceSha')||a.page!==b.page||a.sourceSha!==b.sourceSha||a.finalSha!==b.finalSha||a.proofSha!==b.proofSha||p?.page!==a.page||p.sourceSha!==a.sourceSha||p.finalSha!==a.finalSha||await proofSha(p)!==a.proofSha||!active())return null;
-+   }
-+   if(await sha(r.bytes)!==r.finalSha||!active()||clock()-at>9000||clock()-started>81000)return null;
-+   progress('whole-proved',page,clock()-at);completed=true;return {bytes:r.bytes,finalSha:r.finalSha,closureSha:r.closureSha,proofs:structuredClone(r.proofs),receipts:structuredClone(receipts)};
 +  }
++  currentPage=8;currentPhase='seal';const at=clock(),r=await wait(()=>pair.port1.postMessage({nonce:n,version,page:8,phase:'seal',priorSha:prior,priorPhaseSha:lastPhase}));
++  if(!active()||clock()-at>9000||!keys(r,'bytes,closureSha,finalSha,kind,nonce,page,phase,proofs,receipts,version')||r.kind!=='fo14-title-complete'||r.nonce!==n||r.version!==version||r.page!==8||r.phase!=='seal'||r.finalSha!==prior||!hex(r.closureSha)||!(r.bytes instanceof Uint8Array)||!r.bytes.length||r.bytes.length>17*1024*1024||!Array.isArray(r.receipts)||r.receipts.length!==8||!Array.isArray(r.proofs)||r.proofs.length!==8)return null;
++  for(const [i,p] of r.proofs.entries()){
++   const a=receipts[i],b=r.receipts[i];if(!keys(b,'finalSha,page,proofSha,sourceSha')||a.page!==b.page||a.sourceSha!==b.sourceSha||a.finalSha!==b.finalSha||a.proofSha!==b.proofSha||p?.page!==a.page||p.sourceSha!==a.sourceSha||p.finalSha!==a.finalSha||await proofSha(p)!==a.proofSha||!active())return null;
++  }
++  if(await sha(r.bytes)!==r.finalSha||!active()||clock()-at>9000||clock()-started>81000)return null;
++  progress('whole-proved',8,clock()-at);completed=true;return {bytes:r.bytes,finalSha:r.finalSha,closureSha:r.closureSha,proofs:structuredClone(r.proofs),receipts:structuredClone(receipts)};
++
 + }catch{return null;}finally{stop(completed?'complete':'contract-held');}
 + return null;
 +}
 diff --git a/src/native-fo14-title-serial-session.mjs b/src/native-fo14-title-serial-session.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..01360c744a6b92925f946abbe868029284db93f6
+index 0000000000000000000000000000000000000000..7ae302b3564c91557419508e0456a46b996a993e
 --- /dev/null
 +++ b/src/native-fo14-title-serial-session.mjs
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,55 @@
 +// This factory is used only by the dedicated private Worker message handler.
 +// It never accepts caller prior bytes; one original and all page candidates
 +// remain in its closure, with an ordered per-page proof boundary.
 +import {fo14TitleSourcePins as sourcePins} from './native-fo14-title-source-pins.mjs';
 +import {fo14TitleSemanticPins as pins} from './native-fo14-title-semantic-pins.mjs';
-+import {exactFo14TitleEntries,createFo14TitleOrderedSession} from './native-fo14-title-serial-gate.mjs';
++import {exactFo14TitleEntries,createFo14TitleOrderedSession,createFo14TitlePhasedSession} from './native-fo14-title-serial-gate.mjs';
 +import {readFo14TitleOriginalClosure,readFo14SerialFinalObjectWitness} from './native-fo14-title-omission.mjs';
-+import {prepareFo14TitleSerialPage} from './native-fo14-title-replacement.mjs';
++import {prepareFo14TitleSerialPage,createFo14TitleSerialPagePhases} from './native-fo14-title-replacement.mjs';
 +import {extractNativePdfPageText} from './native-page-text.mjs';
 +import {contextualPageDigest,verifyContextualSlot} from './private-contextual-reviewed-batch.mjs';
 +const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
 +const jsonSha=x=>sha(new TextEncoder().encode(JSON.stringify(x)));
-+export async function createFo14TitleNativeSession({source,entries,open,OPS,createCanvas,operationNonce,version,active=()=>true,clock=()=>performance.now(),onStage}={}){
++export async function createFo14TitleNativeSession({source,entries,open,OPS,createCanvas,operationNonce,version,active=()=>true,clock=()=>performance.now(),onStage,phased=false}={}){
 + let task;const note=(stage,page=0)=>{try{onStage?.(stage,page);}catch{}};
 + try{
 +  note('seal-source-shape');
@@ -1038,10 +1104,20 @@ index 0000000000000000000000000000000000000000..01360c744a6b92925f946abbe8680292
 +  const doc={fileDigest:sourcePins.edition,sections};for(const [i,d] of pins.entries()){note('seal-context-slot',d.page);if(!await verifyContextualSlot(exact[i],{scope:exact[i].scope,doc,section:sections[i],unit:sections[i].units[d.index],index:d.index,pageSha:d.pageSha})){note('seal-context-held',d.page);return null;}}
 +  note('seal-pdf-close');await task.destroy();task=null;if(!active()||clock()-started>9000){note('seal-deadline');return null;}note('seal-ready');
 +  let current=originalBytes,table=original.table;const pageWitnesses=[],proofs=[];
-+  return createFo14TitleOrderedSession({operationNonce,version,initialSha:sourcePins.edition,active,clock,
-+   async produce({page,priorSha}){
++  let pagePhases=null;
++  const factory=phased?createFo14TitlePhasedSession:createFo14TitleOrderedSession;
++  return factory({operationNonce,version,initialSha:sourcePins.edition,active,clock,started,onClose:()=>pagePhases?.close(),
++   async produce({page,priorSha,phase}){
 +    if(!active()||await sha(current)!==priorSha||page!==proofs.length+1)return null;
-+    const result=await prepareFo14TitleSerialPage({current,page,previousTable:table,open,OPS,createCanvas,onStage});if(!result||!active()||result.proof.sourceSha!==priorSha||result.proof.finalSha!==await sha(result.bytes))return null;
++    let result;
++    if(phased){
++     if(phase==='omit'){if(pagePhases)return null;pagePhases=createFo14TitleSerialPagePhases({current,page,previousTable:table,open,OPS,createCanvas,onStage});}
++     if(!pagePhases)return null;
++     result=await pagePhases.advance(phase);if(!result||!active())return null;
++     if(phase!=='raster')return result;
++     pagePhases=null;
++    }else result=await prepareFo14TitleSerialPage({current,page,previousTable:table,open,OPS,createCanvas,onStage});
++    if(!result||!active()||result.proof.sourceSha!==priorSha||result.proof.finalSha!==await sha(result.bytes))return null;
 +    current=result.bytes;table=result.table;pageWitnesses.push(result.witness);proofs.push(result.proof);
 +    return {page,sourceSha:priorSha,finalSha:result.proof.finalSha,proofSha:await jsonSha(result.proof)};
 +   },
@@ -1204,7 +1280,7 @@ index f57b2269011c4d765f9700dab5d6fb90759b73b1..1f99a1977e421b7c12c60c928854b82f
    return {...transcript,items,view:page.view,rotation:page.rotate,pages:doc.numPages};
   }finally{if(task)await task.destroy().catch(()=>{});}
 diff --git a/src/pdf-native-worker.mjs b/src/pdf-native-worker.mjs
-index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..5950b843ab05d39e7a24605965f743e5cdf7ecc6 100644
+index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..4e44e3c5d602303f8d5bd2487e6f1a09b2a920d3 100644
 --- a/src/pdf-native-worker.mjs
 +++ b/src/pdf-native-worker.mjs
 @@ -1,3 +1,5 @@
@@ -1220,7 +1296,7 @@ index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..5950b843ab05d39e7a24605965f743e5
 + if(data?.kind==='fo14-title-serial'){
 +  if(accepted||ports.length!==1||!(data.replyPort instanceof MessagePort)||data.replyPort!==ports[0]||typeof OffscreenCanvas!=='function'){for(const p of ports)p.close();return;}
 +  accepted=true;
-+  await serveFo14TitleSerial({message:data,port:ports[0],version:build,createSession:args=>createFo14TitleNativeSession({...args,open,OPS:pdfjs.OPS,createCanvas:makeCanvas}),stageObserver:row=>self.postMessage({kind:'fo14-title-stage',version:build,nonce:data.nonce,...row})});return;
++  await serveFo14TitleSerial({message:data,port:ports[0],version:build,createSession:args=>createFo14TitleNativeSession({...args,open,OPS:pdfjs.OPS,createCanvas:makeCanvas,phased:true}),stageObserver:row=>self.postMessage({kind:'fo14-title-stage',version:build,nonce:data.nonce,...row})});return;
 + }
 +
   if(data?.kind==='native-omission-child-channel'&&data.version===build&&ports.length===1&&
@@ -1493,12 +1569,12 @@ index 0000000000000000000000000000000000000000..c60a85a13a12dbc079c98509d3c3ed85
 +});
 diff --git a/test/native-fo14-title-serial-gate.test.mjs b/test/native-fo14-title-serial-gate.test.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..abb9829a45d23fafd4590c2e6b45a72334d8ca70
+index 0000000000000000000000000000000000000000..da159ccb4a446c95be7199ca475e143d2d380eb0
 --- /dev/null
 +++ b/test/native-fo14-title-serial-gate.test.mjs
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,110 @@
 +import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
-+import {createFo14TitleOrderedSession,fo14TitleEdition,fo14TitleHighCoreCapacity,exactFo14TitleEntries} from '../src/native-fo14-title-serial-gate.mjs';
++import {createFo14TitlePhasedSession,createFo14TitleOrderedSession,fo14TitleEdition,fo14TitleHighCoreCapacity,exactFo14TitleEntries} from '../src/native-fo14-title-serial-gate.mjs';
 +const nonce='a'.repeat(32),version='b'.repeat(64),sha=b=>createHash('sha256').update(b).digest('hex');
 +function fixture(extra={}){
 + let now=0,active=true,current=fo14TitleEdition;const calls=[],proofs=[],out=new TextEncoder().encode('exact internal final bytes'),finalSha=sha(out);
@@ -1578,15 +1654,44 @@ index 0000000000000000000000000000000000000000..abb9829a45d23fafd4590c2e6b45a723
 + assert.equal(canReuseFo14OrdinaryExport({...input,edition:'a'.repeat(64)}),true);
 + assert.equal(canReuseFo14OrdinaryExport({...input,edition:'a'.repeat(64),corrections:[]}),false);
 +});
++
++function phased(extra={}){
++ let now=0,active=true,current=fo14TitleEdition;const calls=[],proofs=[],out=new TextEncoder().encode('exact internal final phases'),finalSha=sha(out);
++ const session=createFo14TitlePhasedSession({operationNonce:nonce,version,initialSha:fo14TitleEdition,clock:()=>now,active:()=>active,
++ async produce({page,phase,priorSha}){calls.push([page,phase]);assert.equal(priorSha,current);if(phase!=='raster')return {artifactSha:sha(page+phase)};
++ const next=page===8?finalSha:sha(String(page));current=next;const proof={page,sourceSha:priorSha,finalSha:next};proofs.push(proof);return {...proof,proofSha:sha(JSON.stringify(proof))};},
++ async finalize(){return {finalSha,closureSha:sha('closure'),proofs,bytes:out};},...extra});
++ return {session,calls,out,tick:x=>{now=x;},stop:()=>{active=false;},advance:(page,phase,priorSha,priorPhaseSha=null)=>session.advance({nonce,version,page,phase,priorSha,priorPhaseSha})};
++}
++test('exact scoped phases and eight page receipts never carry bytes before explicit final seal',async()=>{
++ const f=phased();let prior=fo14TitleEdition,lastPhase=null;
++ for(let page=1;page<=8;page++){
++  let phaseSha=null;for(const phase of ['omit','carrier','raster']){
++   const r=await f.advance(page,phase,prior,phaseSha);assert(r);assert(!Object.hasOwn(r,'bytes'));phaseSha=r.phaseSha;
++   if(phase==='raster'){assert.equal(r.kind,'fo14-title-page-proved');prior=r.finalSha;lastPhase=r.phaseSha;}else assert.equal(r.kind,'fo14-title-phase-proved');
++  }
++ }
++ const complete=await f.advance(8,'seal',prior,lastPhase);assert(complete);assert.deepEqual(complete.bytes,f.out);assert.equal(complete.receipts.length,8);assert.equal(f.calls.length,24);
++ assert.equal(await f.advance(8,'seal',prior,lastPhase),null);
++});
++test('wrong phase or replay, wrong phase hash/nonce, partial bytes request, busy, elapsed per-phase and overall fence refuse',async()=>{
++ const requests=[{page:1,phase:'carrier',priorPhaseSha:null},{page:2,phase:'omit',priorPhaseSha:null},{page:1,phase:'omit',priorPhaseSha:sha('foreign')},{page:1,phase:'omit',priorPhaseSha:null,nonce:'c'.repeat(32)},{page:1,phase:'omit',priorPhaseSha:null,bytes:new Uint8Array(1)}];
++ for(const bad of requests){const f=phased();assert.equal(await f.session.advance({nonce,version,priorSha:fo14TitleEdition,...bad}),null);assert.equal(await f.advance(1,'omit',fo14TitleEdition),null);}
++ const replay=phased(),r=await replay.advance(1,'omit',fo14TitleEdition);assert(r);assert.equal(await replay.advance(1,'omit',fo14TitleEdition),null);
++ const wrong=phased(),q=await wrong.advance(1,'omit',fo14TitleEdition);assert(q);assert.equal(await wrong.advance(1,'carrier',fo14TitleEdition,sha('foreign')),null);
++ let now=0;const slow=phased({clock:()=>now,produce:async()=>{now=9001;return {artifactSha:sha('omit')};}});assert.equal(await slow.advance(1,'omit',fo14TitleEdition),null);
++ const overall=phased();overall.tick(81001);assert.equal(await overall.advance(1,'omit',fo14TitleEdition),null);
++ let release;const busy=phased({produce:()=>new Promise(r=>{release=r;})}),work=busy.advance(1,'omit',fo14TitleEdition);assert.equal(await busy.advance(1,'omit',fo14TitleEdition),null);release({artifactSha:sha('omit')});assert.equal(await work,null);
++});
 diff --git a/test/native-fo14-title-serial-protocol.test.mjs b/test/native-fo14-title-serial-protocol.test.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..23b823563c6f838b24d3556f546ea3ecba1baba2
+index 0000000000000000000000000000000000000000..e42a5b07e52092a8bc11c3c7a1334a9e6f92c206
 --- /dev/null
 +++ b/test/native-fo14-title-serial-protocol.test.mjs
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,27 @@
 +import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';import {MessageChannel} from 'node:worker_threads';
 +import {requestFo14TitleSerial,serveFo14TitleSerial,exactFo14SerialStart} from '../src/native-fo14-title-serial-protocol.mjs';
-+import {createFo14TitleOrderedSession,fo14TitleEdition} from '../src/native-fo14-title-serial-gate.mjs';
++import {createFo14TitlePhasedSession,fo14TitleEdition} from '../src/native-fo14-title-serial-gate.mjs';
 +const sha=b=>createHash('sha256').update(b).digest('hex'),version='a'.repeat(64),caps={cores:4,memory:8,fine:true,mobile:false,heapUsed:44700000,heapLimit:2330000000};
 +const available=!!(process.env.FO14_FIXED_SOURCE&&process.env.FO14_SERIAL_PACK);
 +test('real MessageChannel exact source/pack, ordered 8 receipts, no earlier bytes, worker termination and abort/deadline negatives',{skip:!available},async()=>{
@@ -1597,16 +1702,17 @@ index 0000000000000000000000000000000000000000..23b823563c6f838b24d3556f546ea3ec
 +  startWorker(){started++;return {terminate(){stops++;},postMessage(m){assert(exactFo14SerialStart(m,version));void serveFo14TitleSerial({message:m,port:m.replyPort,version,
 +   createSession:async({operationNonce,active})=>{
 +    created++;if(opts.stall)return new Promise(()=>{});
-+    const proofs=[];const session=createFo14TitleOrderedSession({operationNonce,version,initialSha:fo14TitleEdition,active,
-+     async produce({page,priorSha}){const p={page,sourceSha:priorSha,finalSha:page===8?finalSha:sha(String(page))};proofs.push(p);return {...p,proofSha:sha(JSON.stringify(p))};},
++    const proofs=[];const session=createFo14TitlePhasedSession({operationNonce,version,initialSha:fo14TitleEdition,active,
++     async produce({page,priorSha,phase}){if(opts.stallPhase===phase)return new Promise(()=>{});if(phase!=='raster')return {artifactSha:sha(page+phase)};const p={page,sourceSha:priorSha,finalSha:page===8?finalSha:sha(String(page))};proofs.push(p);return {...p,proofSha:sha(JSON.stringify(p))};},
 +     async finalize(){return {finalSha,closureSha:sha('closure'),proofs,bytes:output.slice()};}});
 +    return {advance:req=>session.advance(req),close(){closed++;session.close();}};
 +   }});
 +  }};},...opts});
-+ const ctrl=new AbortController(),r=await requestFo14TitleSerial(make(ctrl));assert(r);assert.equal(r.finalSha,finalSha);assert.equal(r.receipts.length,8);assert.equal(r.proofs.length,8);assert.deepEqual(r.bytes,output);assert.equal(stops,1);assert.equal(closed,1);assert.equal(stopReasons.at(-1).reason,'complete');assert.deepEqual(progress.map(x=>x.page),[0,1,2,3,4,5,6,7,8]);
++ const ctrl=new AbortController(),r=await requestFo14TitleSerial(make(ctrl));assert(r);assert.equal(r.finalSha,finalSha);assert.equal(r.receipts.length,8);assert.equal(r.proofs.length,8);assert.deepEqual(r.bytes,output);assert.equal(stops,1);assert.equal(closed,1);assert.equal(stopReasons.at(-1).reason,'complete');assert.deepEqual(progress.filter(x=>x.kind==='page-proved').map(x=>x.page),[1,2,3,4,5,6,7,8]);assert.equal(progress.filter(x=>x.kind==='phase-proved').length,24);assert.equal(progress.at(-1).kind,'whole-proved');
 + const low=await requestFo14TitleSerial(make(new AbortController(),{capacity:()=>({...caps,cores:2})}));assert.equal(low,null);assert.equal(started,1);
 + const stale=await requestFo14TitleSerial(make(new AbortController(),{isCurrent:()=>false}));assert.equal(stale,null);assert.equal(started,1);
 + const timers=[];const t=await requestFo14TitleSerial(make(new AbortController(),{stall:true,schedule(fn,ms){timers.push(ms);return setTimeout(fn,ms<=9000?10:1000);}}));assert.equal(t,null);assert.equal(stops,2);assert(timers.some(ms=>ms<=9000&&ms>0));assert.equal(stopReasons.at(-1).reason,'seal-deadline');assert.equal(stopReasons.at(-1).page,0);
++ const phaseTimers=[];const phaseTimed=await requestFo14TitleSerial(make(new AbortController(),{stallPhase:'carrier',schedule(fn,ms){phaseTimers.push(ms);return setTimeout(fn,ms<=9000?40:1000);}}));assert.equal(phaseTimed,null);assert.equal(stopReasons.at(-1).reason,'phase-deadline');assert.equal(stopReasons.at(-1).page,1);assert.equal(stopReasons.at(-1).phase,'carrier');assert(phaseTimers.some(ms=>ms<=9000&&ms>0));
 + const aborted=new AbortController();setTimeout(()=>aborted.abort(),1);const a=await requestFo14TitleSerial(make(aborted,{stall:true}));assert.equal(a,null);
 + assert(created>=2);
 +});
