@@ -1,0 +1,186 @@
+{
+  "bankSHA": "ef96190a03a06c3d7a3a41be51c730bc55dd7f560c1209d2d9222e9f3e1f8ccd",
+  "rows": [
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "8a80dc848648881c6e49f5b3644373cec08b0511f9c8058578cca12d27ebfd5d",
+      "group": null,
+      "neighborSHA": [
+        null,
+        "4537665e9932ed6008725092fd10ebf033e134712b6f0f7f2222898bd4a78a4b"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "8106ab8265e66a1e787b2bfd3a6d25a6f7a30e0474326f29b65f543f3668aee1",
+      "uid": "1:1"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "b33725eb0fc53913392816c99763bd5f1e388c845be7703704a37e9ec18ae49d",
+      "group": null,
+      "neighborSHA": [
+        "8bd133cfd550642d00ecb79a79b3c7186aa25775005ba1fbd4e9f03d11d0651b",
+        "789b11334ac650ad0776bcf0d7982dcb2a1481b01b82dd23c7ee41c125b27103"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "07f6348232fa8fe7781d56d0db77330205eb126c30c5a0f8e5ecbf0f26b282e0",
+      "uid": "1:6"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "aab952ea91c27a9745119fcfd1155bac36524cd00e0d0944a9616b85d77e16d8",
+      "group": null,
+      "neighborSHA": [
+        "f2fbf1268cf40012a9114b27c19822af0b86e18a605f81d4e718aad10d625d30",
+        "b0ba1e49ad1afe8c0ebf9322609851e6b3e735ca73a503f0eefb10a3cd63cbc6"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "a10450e47a5eb4b5576be93e5da0c4c33a88078b18d222e3e18d9b45e309d949",
+      "uid": "1:12"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "323f143f978c8d013d267a4b862471a3efba799a8dc5cb024f531a779ecc176c",
+      "group": null,
+      "neighborSHA": [
+        "05835ccb253f5efd06b65dbe4955b4976a2bb40d942e6653700062b56bf5dc13",
+        "1c7fe3551107f6ef212db2fed2631f2c17335fdd0fd97415993df422589edaa7"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "776db068e902d3576b837231a4604ca8bfc3e90b73c9005e4a51a885e80c5f97",
+      "uid": "2:1"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "e185723ddae022dc1b8ce98f54f4b9faa74020a86b19666fc5a57d7df8df42b4",
+      "group": null,
+      "neighborSHA": [
+        "e7218884ca5dbc80b2287c630964c8e50c0dd202970c39b1f874ccff95e679be",
+        "0ed5e26323f1cc083a120bbcf710833b0c6a172e65034c5fcbf9309b6c872a51"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "4cdbc095f6f7ce1a44c499887492ec51ed6cd150dfc789547ab5852441a854d2",
+      "uid": "2:5"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "ef9de06c3de4a1ee4c0ee48ac60e2853ee714121392124f68ad84c68b6c0926d",
+      "group": null,
+      "neighborSHA": [
+        "4cdbc095f6f7ce1a44c499887492ec51ed6cd150dfc789547ab5852441a854d2",
+        "789b11334ac650ad0776bcf0d7982dcb2a1481b01b82dd23c7ee41c125b27103"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "0ed5e26323f1cc083a120bbcf710833b0c6a172e65034c5fcbf9309b6c872a51",
+      "uid": "2:6"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "c6e5a6f1437110e0b4fab78cb2a7b0211401b35c88d1295ab6316d3541ed6854",
+      "group": null,
+      "neighborSHA": [
+        "6c23f8160981657e51aa292d3f9b7960af1661c2e19ef1eea647f49405aafc3b",
+        "61915118a4700d28853be28d15101fdba2878818ff4d620c56cfbdcc1e5f8219"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "c42b04f873fa3202b24c0cdba7311c88125ebefe4ebf76ce86373064422c1104",
+      "uid": "3:5"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "da48929cceb76c26f834af23aa856f3a0b16fc49effb6929b80e5e2134815852",
+      "group": null,
+      "neighborSHA": [
+        "c42b04f873fa3202b24c0cdba7311c88125ebefe4ebf76ce86373064422c1104",
+        "789b11334ac650ad0776bcf0d7982dcb2a1481b01b82dd23c7ee41c125b27103"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "61915118a4700d28853be28d15101fdba2878818ff4d620c56cfbdcc1e5f8219",
+      "uid": "3:6"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "5f5549dbd7e1ebfc5681747fe792748c54a94e5133273d9f7dbd7cde9e01715c",
+      "group": null,
+      "neighborSHA": [
+        "46b0c435caa21e67dc951f89dc806cc55ad947135d66d509e23c7cbee7e0e9e0",
+        "2f72d70c8359e9a8d0feb58ed6c34815984a44595859cdfb2afa0a2849fcf76b"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "a965709ec13fcc1d8e8ea182757bd03570f1b8db8cd71e98c61f9e92f114861b",
+      "uid": "4:5"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "84b900f09458f77c11f2541b26437276939ec68536b4d14a532b9bbee798bd92",
+      "group": null,
+      "neighborSHA": [
+        "a965709ec13fcc1d8e8ea182757bd03570f1b8db8cd71e98c61f9e92f114861b",
+        "789b11334ac650ad0776bcf0d7982dcb2a1481b01b82dd23c7ee41c125b27103"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "2f72d70c8359e9a8d0feb58ed6c34815984a44595859cdfb2afa0a2849fcf76b",
+      "uid": "4:6"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "81709fe286efafd70d821bc3e70f6d8d9adccbbdbde1e0c5980f481070369d34",
+      "group": null,
+      "neighborSHA": [
+        "b69cf21fc422c69259c184ac4ce6f7e94b2e7d16c75fcb578785c79efb7ca4ba",
+        "eb2916714db67f2fbdbefa4aa3de41862870cd17e6634be02c844d914427dc8c"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "3cfcdad8f284c6fd5fd145d0fb75de14234817f8382ba03c817450c14e682e1e",
+      "uid": "5:4"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "bd2879b7602d4e1433892096aec9dd8f3979f6a02f0abc4ce53517f52366ffcd",
+      "group": null,
+      "neighborSHA": [
+        "3cfcdad8f284c6fd5fd145d0fb75de14234817f8382ba03c817450c14e682e1e",
+        "e74618d4f9bca0a110db2900afd44c7508b9f50737152aedca0b9ba5d6f18c4c"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "eb2916714db67f2fbdbefa4aa3de41862870cd17e6634be02c844d914427dc8c",
+      "uid": "5:5"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "5723190d7e5584950b8deb331ac51f5922702063633f1158988385d7b84c0300",
+      "group": null,
+      "neighborSHA": [
+        "4537665e9932ed6008725092fd10ebf033e134712b6f0f7f2222898bd4a78a4b",
+        "c2561c860bc3bb00305e3240b1f59a1c4bb2c55ab73607300ba2fb733b9cd5b5"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "4269490199ac65b31b7bb245f5e45ec35027bd1bcdcc1a5e4dbbd399999c57e0",
+      "uid": "6:7"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "3f4f80dbb319c14604ff66c42612630c2dda271b0d4b9b07b391f51dcb06cafb",
+      "group": null,
+      "neighborSHA": [
+        "62824fc258c73de454f0b82d4be5cdc47cfd286740eb560040c5d654270aafc7",
+        "c95304d376f44c7608a2f6ff73332252909529235db263c84f9452c390769f27"
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "adb314426bc9718ecca891700b20dbf691de82783d345654367e8e3e1fa7d2b5",
+      "uid": "7:6"
+    },
+    {
+      "document": "tel-oxs-appnote",
+      "draftSHA": "d9c7e8058802deea2891c36766a09156e250adf71383946c1bd7fee331ce3342",
+      "group": null,
+      "neighborSHA": [
+        "4537665e9932ed6008725092fd10ebf033e134712b6f0f7f2222898bd4a78a4b",
+        null
+      ],
+      "sourceReviewSHA": "c418eb7b582c6112dad7037df873b35b4c4990b26704dd444318eeb68740b0d0",
+      "sourceSHA": "3a56a6028a88cd61e3c66f8aa7a541db368cf05c521f536d920387a6b86096e8",
+      "uid": "7:12"
+    }
+  ],
+  "schema": "owner-oxs-native-ligature15-anchor-v1"
+}
