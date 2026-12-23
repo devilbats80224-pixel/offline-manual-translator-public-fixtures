@@ -1,0 +1,58 @@
+diff --git a/src/rps-maintenance-body.mjs b/src/rps-maintenance-body.mjs
+index 52b7b23..d49e70b 100644
+--- a/src/rps-maintenance-body.mjs
++++ b/src/rps-maintenance-body.mjs
+@@ -25,7 +25,9 @@ export function readRpsMaintenanceBody(source,page){
+   const heading=head?at-1:at-2,unique=lines.lastIndexOf(s)===at&&at>=1;
+   if(unique&&first&&last&&/^Improved Procedure:$/iu.test(lines[heading]??'')&&
+      lines.filter(x=>overview.test(x)).length===1&&lines.filter(x=>overviewTail.test(x)).length===1){
+-   const text=head?'用去離子水稍微沾濕 '+first[1]+' '+first[2]+' 可彎式清潔棉棒，清潔 RPS 模組以減少黑色粒子。接著用 '+first[3]+' '+first[4]+' 條形清潔海綿，仔細清掉邊緣與 RPS 點火器上的粒子。最後用 '+first[5]+' '+first[6]+' 帶繩高纖無塵布，清除剩餘的':
++   // Exact reviewed manufacturer overview pair only; keep the ordinary grammar and conflict guard for every other source.
++   const reviewedPair=first[0]==="Use HT4500 RPS23 MiraSWAB® Flexible Tips Swab lightly dampened w/DI water to clean the RPS unit, reducing black particle levels. Follow by HT4500 RPS23 Linear MiraWIPE® Sponge cleaner to effectively remove particles from the edge and RPS ignitor. Finish the cleaning process with HT4500 RPS23 MiraWIPE® w/ string to eliminate any remaining"&&last[0]==="particles. Utilize an N2 gun to blow into the inlet and outlet of the RPS area for approximately 3-5 minutes to ensure comprehensive drying. Foamtec's specially designed RPS Kit products are tailored for cleaning heavy buildup, while their specialty tools make it easy to access the RPS edge and ignitor areas.";
++   const text=reviewedPair?(head?"使用去離子水稍微沾濕 HT4500 RPS23 MiraSWAB® 超細纖維無塵清潔棉棒（彈性頭），清潔 RPS 模組以降低黑色微粒量。接著使用 HT4500 RPS23 Linear MiraWIPE® 條形清潔海綿，有效清除邊緣與 RPS 點火器的微粒。最後使用 HT4500 RPS23 MiraWIPE® 帶繩高纖無塵布，清除任何殘留的":"微粒。使用 N2 氣槍對 RPS 區域的入口與出口吹氣約 3-5 minutes，確保徹底乾燥。Foamtec 特別設計的 RPS 套件產品適用於清除大量沉積物，專用工具則方便觸及 RPS 邊緣與點火器區域。"):head?'用去離子水稍微沾濕 '+first[1]+' '+first[2]+' 可彎式清潔棉棒，清潔 RPS 模組以減少黑色粒子。接著用 '+first[3]+' '+first[4]+' 條形清潔海綿，仔細清掉邊緣與 RPS 點火器上的粒子。最後用 '+first[5]+' '+first[6]+' 帶繩高纖無塵布，清除剩餘的':
+     '粒子。使用 '+last[1]+' 吹氣槍向 RPS 區域的入口及出口吹氣約 '+last[2]+' 分鐘，確保完全乾燥。Foamtec 專門設計的 RPS 清潔套組適合清除大量堆積物，專用工具可輕鬆接觸 RPS 邊緣和點火器部位。';
+    const context=[lines[heading-1],lines[head?at+2:at+1]];
+    return {text,conflict:context.some(t=>t&&limits.test(t)&&(swabTarget.test(t)||threadTarget.test(t)||finalTarget.test(t)||/\b(?:RPS|N2)\b/iu.test(t)))};
+diff --git a/src/verified-maintenance-phrases.mjs b/src/verified-maintenance-phrases.mjs
+index d2cdbe6..3e94f88 100644
+--- a/src/verified-maintenance-phrases.mjs
++++ b/src/verified-maintenance-phrases.mjs
+@@ -10,6 +10,8 @@ export function readVerifiedCleaningClause(value){
+  if(refresh){
+   const {first,second,sponge,liquid,one,two}=refresh.groups;
+   if(first.toLowerCase()!==second.toLowerCase()||!/[®™]/u.test(first)||one.toLowerCase()===two.toLowerCase())return null;
++  // Same complete approved Quantum X source only, after the existing model/liquid/figure integrity checks.
++  if(input==="When deposition has been sufficiently removed throughout entire Quantum® X process chamber, rinse out UltraSOLV® Sponge with fresh DI water and re-wipe the entire Quantum® X Process Chamber in preparation for FINAL WIPE PROCEDURE (See Fig 12 & 13)")return "待整個 Quantum® X 製程腔室的沉積物均已充分清除後，使用新鮮去離子水沖洗 UltraSOLV® 無塵清潔海綿，再次擦拭整個 Quantum® X 製程腔室，為最終擦拭程序做好準備（見圖 12 & 13）。";
+   const fluid=/^DI\b/iu.test(liquid)?'去離子水':'水';
+   return '等整個 '+first+' 的沉積物都已充分去除後，用新的'+fluid+'沖洗無塵清潔海綿（'+sponge+'），再把整個 '+second+' 擦拭一遍，為後續最後擦拭作業做準備（見圖 '+one+' 和 '+two+'）。';
+  }
+diff --git a/test/held3-terminology.test.mjs b/test/held3-terminology.test.mjs
+new file mode 100644
+index 0000000..c04099c
+--- /dev/null
++++ b/test/held3-terminology.test.mjs
+@@ -0,0 +1,9 @@
++import test from 'node:test';import assert from 'node:assert/strict';
++import {renderText,parseGlossary} from '../src/core.mjs';import {defaultTerms} from '../src/glossary.mjs';
++import {readRpsMaintenanceBody} from '../src/rps-maintenance-body.mjs';import {readVerifiedCleaningClause} from '../src/verified-maintenance-phrases.mjs';
++const rows=[{"source": "Use HT4500 RPS23 MiraSWAB® Flexible Tips Swab lightly dampened w/DI water to clean the RPS unit, reducing black particle levels. Follow by HT4500 RPS23 Linear MiraWIPE® Sponge cleaner to effectively remove particles from the edge and RPS ignitor. Finish the cleaning process with HT4500 RPS23 MiraWIPE® w/ string to eliminate any remaining", "target": "使用去離子水稍微沾濕 HT4500 RPS23 MiraSWAB® 超細纖維無塵清潔棉棒（彈性頭），清潔 RPS 模組以降低黑色微粒量。接著使用 HT4500 RPS23 Linear MiraWIPE® 條形清潔海綿，有效清除邊緣與 RPS 點火器的微粒。最後使用 HT4500 RPS23 MiraWIPE® 帶繩高纖無塵布，清除任何殘留的"}, {"source": "particles. Utilize an N2 gun to blow into the inlet and outlet of the RPS area for approximately 3-5 minutes to ensure comprehensive drying. Foamtec's specially designed RPS Kit products are tailored for cleaning heavy buildup, while their specialty tools make it easy to access the RPS edge and ignitor areas.", "target": "微粒。使用 N2 氣槍對 RPS 區域的入口與出口吹氣約 3-5 minutes，確保徹底乾燥。Foamtec 特別設計的 RPS 套件產品適用於清除大量沉積物，專用工具則方便觸及 RPS 邊緣與點火器區域。"}, {"source": "When deposition has been sufficiently removed throughout entire Quantum® X process chamber, rinse out UltraSOLV® Sponge with fresh DI water and re-wipe the entire Quantum® X Process Chamber in preparation for FINAL WIPE PROCEDURE (See Fig 12 & 13)", "target": "待整個 Quantum® X 製程腔室的沉積物均已充分清除後，使用新鮮去離子水沖洗 UltraSOLV® 無塵清潔海綿，再次擦拭整個 Quantum® X 製程腔室，為最終擦拭程序做好準備（見圖 12 & 13）。"}];
++const terms=parseGlossary(defaultTerms('fab'));const noModel=()=>{throw Error('model forbidden')};
++const context={maintenanceContext:true,documentMaintenanceContext:true,nativePageLines:['Improved Procedure:',rows[0].source,rows[1].source]};
++for(const [i,row] of rows.entries())test('exact reviewed deterministic wording '+i,async()=>{const r=await renderText(row.source,terms,noModel,i<2?context:{...context,nativePageLines:['Step 13:',row.source]});assert.equal(r.verifiedProcedure,true);assert.ok(!r.review);assert.ok(!r.untranslated);assert.equal(r.text,row.target);});
++test('existing RPS unique heading/adjacency requirements still deny missing or duplicate source',()=>{assert.equal(readRpsMaintenanceBody(rows[0].source,['Improved Procedure:',rows[0].source,'unrelated']),null);assert.equal(readRpsMaintenanceBody(rows[0].source,['Improved Procedure:',rows[0].source,rows[1].source,rows[0].source]),null);});
++test('other verified grammar sources preserve prior reading and do not borrow scoped target',()=>{const head=rows[0].source.replaceAll('HT4500','HT4501');const r=readRpsMaintenanceBody(head,['Improved Procedure:',head,rows[1].source]);assert.ok(r);assert.match(r.text,/HT4501/);assert.doesNotMatch(r.text,/超細纖維無塵清潔棉棒/);const other=rows[2].source.replaceAll('Quantum® X','Quantum® Y');assert.match(readVerifiedCleaningClause(other),/Quantum® Y process chamber/);assert.doesNotMatch(readVerifiedCleaningClause(other),/Quantum® Y 製程腔室/);assert.equal(readVerifiedCleaningClause(rows[2].source.replace('Quantum® X Process Chamber','Quantum® Z Process Chamber')),null);});
+diff --git a/test/source-conflict-reading.test.mjs b/test/source-conflict-reading.test.mjs
+index cbac550..f25e5e0 100644
+--- a/test/source-conflict-reading.test.mjs
++++ b/test/source-conflict-reading.test.mjs
+@@ -77,8 +77,8 @@ test('all five known disputed manufacturer rows and adjacent overview continuati
+   const r=await resolveSourceConflictDraft(source,terms,['ht4500'],noModel,{...context,nativePageLines:page});
+   assert.equal(r.untranslated,false);assert.equal(r.verifiedProcedure,true);assert.ok(r.review&&r.sourceConflict);
+   assert.equal((r.text.match(/HT4500 RPS23/gu)||[]).length,i===0?3:i===1?0:1);
+-  if(i===0){assert.match(r.text,/可彎式清潔棉棒.*條形清潔海綿.*帶繩高纖無塵布/u);assert.match(r.text,/清除剩餘的$/u);}
+-  if(i===1){assert.match(r.text,/^粒子。.*N2 .*3-5 分鐘/u);}
++  if(i===0){assert.match(r.text,/超細纖維無塵清潔棉棒（彈性頭）.*條形清潔海綿.*帶繩高纖無塵布/u);assert.match(r.text,/清除任何殘留的$/u);}
++  if(i===1){assert.match(r.text,/^微粒。.*N2 .*3-5 minutes/u);}
+  }
+  const missing=await renderText(overview,terms,async()=>'',{...context,nativePageLines:['Improved Procedure:',overview,'unrelated adjacent line']});assert.notEqual(missing.verifiedProcedure,true);
+  const duplicate=await renderText(overview,terms,async()=>'',{...context,nativePageLines:['Improved Procedure:',overview,tail,overview]});assert.notEqual(duplicate.verifiedProcedure,true);

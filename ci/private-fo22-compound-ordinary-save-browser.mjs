@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from '@playwright/test';
 import {getDocument,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {createCanvas as canvas} from '@napi-rs/canvas';
+import {readWorkspace} from '../src/workspace.mjs';
 import {openAdvanced} from './open-advanced.mjs';
 import {contextualReviewPack} from '../src/private-contextual-reviewed-batch.mjs';
 import {fo22CompoundEdition} from '../src/native-fo22-compound-binding.mjs';
@@ -102,7 +103,9 @@ try{
   need(outbound===0,'offline');console.log(JSON.stringify({stage,mode,sourceSha:fo22CompoundEdition,workerSha:r.finalSha,downloadSha:hash(output),pages:a.count,searchableSegments:inside.length,sourceScopes:7,visibleScopes:5,typedWorkerProof:r.proofs,independentCounts:counts,protectedHaloEqual:true,browserOwnedFringe:2,hostWholePageVerified:true,network:0}));
  };
  stage='fresh original chooser';await p.locator('#file').setInputFiles({name:'fixed-public-source.pdf',mimeType:'application/pdf',buffer:input});await ready();await save('fresh');
- const snapControl=await openAdvanced(p,'workspace-save');const [snap]=await Promise.all([p.waitForEvent('download',{timeout:15000}),snapControl.click()]);let workspace;try{workspace=await readFile(await snap.path());}finally{await snap.delete();}
+ stage='fresh actual workspace snapshot';const snapControl=await openAdvanced(p,'workspace-save');const [snap]=await Promise.all([p.waitForEvent('download',{timeout:15000}),snapControl.click()]);let workspace;try{workspace=await readFile(await snap.path());}finally{await snap.delete();}
+ const snapshot=await readWorkspace(new Blob([workspace]));need(snapshot.jobs.length===1&&hash(Buffer.from(await snapshot.jobs[0].file.arrayBuffer()))===fo22CompoundEdition&&snapshot.jobs[0].sections.length===7&&[13,14].every((i,k)=>snapshot.jobs[0].sections[6].result[i]===target[k]&&snapshot.jobs[0].sections[6].semanticOnly?.[i]===true)&&snapshot.jobs[0].imageSections.every(x=>!Object.hasOwn(x,'verifiedWordmark')),'actual workspace original and reviewed readings without transient authority');
+ console.log(JSON.stringify({stage:'actual workspace snapshot verified',sourceSha:fo22CompoundEdition,selectedRows:2,pages:7}));
  stage='same file cached chooser';await p.reload();await configure();await p.locator('#file').setInputFiles({name:'same-byte-source.pdf',mimeType:'application/pdf',buffer:input});await p.waitForFunction(()=>document.getElementById('status').textContent.includes('已沿用這份原檔'),null,{timeout:30000});await ready();await save('cache');
  stage='workspace restore chooser';await p.reload();await configure();await p.locator('#workspace-open').setInputFiles({name:'exact-source.paperflow',mimeType:'application/octet-stream',buffer:workspace});await ready();await save('restore');
  console.log(JSON.stringify({stage:'actual ordinary save exact compound',fresh:2,cache:2,restore:2,network:0,ownerDeviceImported:false}));

@@ -21,11 +21,12 @@ index bb8eab5d56958b92fea0c157798fb53bc74f1eb4..1d499f502f3b7b532ac55f1e17e4275a
   'scan-step-height-recovery','contextual-data-retry','wafer-cassette-transfer-role','visual-inspection-wipe-order','wipe-action-roles','verified-equipment-lexical-labels','alignment-mark-location-role','scoped-lexical-resolution','consumable-role-equivalence',
   'cleaning-context','contextual-terms','document-consumables','document-profile',
 diff --git a/src/app.mjs b/src/app.mjs
-index 209a61fefbdef41628863f93a6bdebd98e4343a9..c40ed08701d4ed804dd1279623d98dfe202ac75f 100644
+index 209a61fefbdef41628863f93a6bdebd98e4343a9..b0557a8dccb1803346c2c45102a66d0ef757dd15 100644
 --- a/src/app.mjs
 +++ b/src/app.mjs
-@@ -1,9 +1,10 @@
-+import {fo22CompoundEdition} from './native-fo22-compound-binding.mjs';
+@@ -1,9 +1,11 @@
++import {privateReadingLayout,validatePrivateReading,privateReadingRoute,privateReadingAuthorityCurrent} from './private-reading-cache.mjs';
++import {exactFo22CompoundMember,fo22CompoundEdition} from './native-fo22-compound-binding.mjs';
  import {pendingCustomPairs,confirmSelectedCustomPairs,readCustomApprovals} from './domain-candidate-admission.mjs';
  import {lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
  import {renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
@@ -36,7 +37,80 @@ index 209a61fefbdef41628863f93a6bdebd98e4343a9..c40ed08701d4ed804dd1279623d98dfe
  import {enforceSemanticDraftAtomicity,keepSemanticReadingOnly} from './private-semantic-reading.mjs';
  import {resolveReviewedRasterPage,combineReviewedRasterNotes} from './private-reviewed-raster-association.mjs';
  import {verifiedRecoveryForPdfUnit} from './native-unnumbered-recovery.mjs';
-@@ -1067,7 +1068,7 @@ function setButtons(){
+@@ -1012,18 +1014,40 @@ $('repeat-clear').onclick=async()=>{
+  try{await clearRepeatStorage(localStorage);$('repeat-note').textContent='已清除這個瀏覽器的同檔暫存。';}
+  catch{$('repeat-note').textContent='瀏覽器沒有開放清除暫存。';}
+ };
++const exactPrivateReadingEdition=j=>j.doc?.fileDigest===fo22CompoundEdition;
++const exactPrivateReadingEntries=j=>{
++ if(j.doc?.fileDigest!==fo22CompoundEdition)return null;
++ const rows=privateEntriesFor(j).filter(e=>e.association?.edition===j.doc.fileDigest&&e.scope===fileCorrectionScope(scopeFor(j),j.doc.fileDigest));
++ if(rows.length!==2)return null;
++ const ordered=[13,14].map(i=>rows.filter(e=>exactFo22CompoundMember(e,i)));
++ return ordered.every(x=>x.length===1)?ordered.map(x=>x[0]):null;
++};
++const privateReadingStamp=j=>{try{
++ const entries=exactPrivateReadingEntries(j);return !entries?null:JSON.stringify([privateReadingLayout(j.doc,entries),activeGlossary(j),catalogStamp(j.docConsumables),serializeCorrections(corrections),catalogStamp(j.reviewedTerms),scopeFor(j),chamberScopeFor(j),memoryScopeFor(j),j.automaticScope,j.cassetteFeedContext]);
++}catch{return null;}};
++async function validateCurrentPrivateReading(j,body){
++ const entries=exactPrivateReadingEntries(j);if(!entries)return false;
++ const doc=j.doc,snapshot=corrections,glossary=activeGlossary(j),catalog=j.docConsumables,terms=termsFor(j,glossary),scope=memoryScopeFor(j),exactScope=fileCorrectionScope(scopeFor(j),doc.fileDigest),chamber=chamberScopeFor(j),automatic=j.automaticScope,feed=j.cassetteFeedContext,reviewed=catalogStamp(j.reviewedTerms);
++ const stamp=JSON.stringify(entries);
++ return validatePrivateReading({doc,body,entries,isCurrent:()=>j.doc===doc&&corrections===snapshot&&activeGlossary(j)===glossary&&j.docConsumables===catalog&&catalogStamp(j.reviewedTerms)===reviewed&&memoryScopeFor(j)===scope&&chamberScopeFor(j)===chamber&&j.automaticScope===automatic&&j.cassetteFeedContext===feed&&JSON.stringify(exactPrivateReadingEntries(j))===stamp,
++ resolve:(section,i,members)=>resolveReviewedSourcePage({doc,section,entries:members,scope:exactScope,terms,options:maintenanceRenderingContext(doc,i,chamber,documentMaintenanceFor(doc),feed,automatic),overridden:u=>Boolean(catalogConflict(u.text,catalog)??scopedLexicalConflict(u.text,terms[lexicalResolutionKey]))||findScopedCorrection(snapshot,scope,u.text)!==null||findScopedCorrection(snapshot,exactScope,u.text)!==null})});
++}
+ async function repeatLookupKeys(j,{legacy=false,visual=false,history=false}={}){
+  const recipe=document.querySelector('meta[name="paperflow-build"]')?.content;
+- if(exactPrivateSlotsFor(j)||!history&&!$('repeat-enabled').checked||!j.doc.fileDigest||!recipe||!globalThis.crypto?.subtle)return [];
++ const privateSlots=exactPrivateReadingEdition(j)||exactPrivateSlotsFor(j),privateEntries=privateSlots?exactPrivateReadingEntries(j):null;
++ if(privateReadingRoute({fixedEdition:exactPrivateReadingEdition(j),hasPrivateSlots:privateSlots,entries:privateEntries,history,visual})==='deny'||!history&&!$('repeat-enabled').checked||!j.doc.fileDigest||!recipe||!globalThis.crypto?.subtle)return [];
++ const privateStamp=privateSlots?privateReadingStamp(j):null;
++ if(privateSlots&&!privateStamp)return [];
+  const legacyRecipe=legacy?document.querySelector('meta[name="paperflow-legacy-recipe"]')?.content:'';
+  try{
+    const identity=visual?await snapshotContentKey(j):j.doc.fileDigest;
+   if(!identity)return [];
+-  return await repeatKeyCandidates({recipe,fileDigest:identity,scope:scopeFor(j),
++  const keys=await repeatKeyCandidates({recipe,fileDigest:identity,scope:privateSlots?'exact-private-reading-v1:'+scopeFor(j):scopeFor(j),
+    glossary:activeGlossary(j),catalog:catalogStamp(j.docConsumables),corrections:serializeCorrections(corrections),
+    reviewed:catalogStamp(j.reviewedTerms),liteAgent:__LITE__?navigator.userAgent:'',
+-   sourceLayout:JSON.stringify([automaticImageReview(j),j.doc.illustratedPages,j.doc.sections.map(s=>[s.label,s.units.map(u=>u.text)])])
+-  },{legacyRecipe});
++   sourceLayout:JSON.stringify([automaticImageReview(j),j.doc.illustratedPages,j.doc.sections.map(s=>[s.label,s.units.map(u=>u.text)]),...(privateSlots?[privateReadingLayout(j.doc,privateEntries),chamberScopeFor(j),memoryScopeFor(j),j.automaticScope,j.cassetteFeedContext]:[])])
++  },{legacyRecipe:privateSlots?'':legacyRecipe});
++  return privateSlots&&!privateReadingAuthorityCurrent(privateStamp,privateReadingStamp(j))?[]:keys;
+  }catch{return [];}
+ }
+ async function snapshotContentKey(j){
+@@ -1033,7 +1057,7 @@ async function snapshotContentKey(j){
+  return pages?'whole-visual-pages-v1:'+JSON.stringify(pages):null;
+ }
+ async function sameContextPageProofs(j){
+- if(exactPrivateSlotsFor(j)||!j.contentProof)return null;
++ if(exactPrivateReadingEdition(j)||exactPrivateSlotsFor(j)||!j.contentProof)return null;
+  const pages=await j.contentProof;
+  const recipe=document.querySelector('meta[name="paperflow-build"]')?.content;
+  if(!pages||!recipe)return null;
+@@ -1050,13 +1074,16 @@ async function saveRepeat(j,{fromSnapshot=false}={}){
+  try{
+   const started=readRepeatStorage(localStorage);
+   if(!started)return false;
++  const privateEdition=exactPrivateReadingEdition(j),privateStamp=privateEdition?privateReadingStamp(j):null,privateBody=privateEdition?JSON.stringify([j.sections,j.imageSections,j.repairs]):null;
++  const bodyCurrent=()=>!privateEdition||JSON.stringify([j.sections,j.imageSections,j.repairs])===privateBody;
+   const [key]=await repeatLookupKeys(j);
+   if(!key||!repeatOption.checkbox.checked)return false;
++  if(privateEdition&&(!await validateCurrentPrivateReading(j,j.sections)||j.repairs?.length||(await repeatLookupKeys(j))[0]!==key||!bodyCurrent()))return false;
+   const packed=packRepeat(j.sections,j.imageSections??[],j.repairs??[]);
+   const aliases=await repeatLookupKeys(j,{visual:true});
+   const pageProof=await sameContextPageProofs(j);
+-  if(!repeatOption.checkbox.checked)return false;
+-  return await commitRepeatStorage(localStorage,started,key,packed,{aliases,pageProof});
++  if(!repeatOption.checkbox.checked||privateEdition&&((await repeatLookupKeys(j))[0]!==key||!privateReadingAuthorityCurrent(privateStamp,privateReadingStamp(j))||!bodyCurrent()))return false;
++  return await commitRepeatStorage(localStorage,started,key,packed,{aliases,pageProof,isCurrent:()=>!privateEdition||repeatOption.checkbox.checked&&privateReadingAuthorityCurrent(privateStamp,privateReadingStamp(j))&&bodyCurrent()});
+  }catch{return false;}
+ }
+ function setButtons(){
+@@ -1067,7 +1094,7 @@ function setButtons(){
    $('pdf-compare-open').disabled=loading||!previewReadyCount(current);
    if(compareJob===current)syncPdfPreviewOptions(current);
    $('save').disabled=loading||!!lowCoreSaveOwner||!finished(current)||awaitingImages(current)||
@@ -45,7 +119,7 @@ index 209a61fefbdef41628863f93a6bdebd98e4343a9..c40ed08701d4ed804dd1279623d98dfe
    prepareSelectedReadyNativeSave();
    $('reading').disabled=loading||awaitingImages(current)||(!finished(current)&&!ocrReady(current));$('prep').disabled=loading||!!running||!!session||!!lowCoreSaveOwner;
    $('file').disabled=memoryPending||loading||!!running||!!lowCoreSaveOwner||jobs.length>=LIMIT;$('terms').disabled=memoryPending||loading||!!running||!!lowCoreSaveOwner;$('profile').disabled=$('terms').disabled;
-@@ -1403,13 +1404,20 @@ async function exportResult(j){
+@@ -1403,13 +1430,20 @@ async function exportResult(j){
    const notes=j.imageSections.slice();
    for(const p of touched)notes[p-1]=await reviewedRasterNotes(j,p,notes[p-1]);
    const key=j.sections.length+':'+(j.imageSections?.length??0);
@@ -69,7 +143,7 @@ index 209a61fefbdef41628863f93a6bdebd98e4343a9..c40ed08701d4ed804dd1279623d98dfe
        ...(lowCore?{nativeLowCoreIdle:()=>lowCoreSaveOwner===j&&idle()}:{})};
      const result={key,repairs:j.repairs,corrections:snapshot,promise:j.doc.export(notes,j.repairs,null,null,exportOptions)};
      j.compareExport=result;
-@@ -1423,7 +1431,7 @@ async function renderComparisonPage({preserveVisible=false}={}){
+@@ -1423,7 +1457,7 @@ async function renderComparisonPage({preserveVisible=false}={}){
    const j=compareJob,ticket=++compareTicket,p=Number($('pdf-compare-page').value),stage=$('pdf-compare-stage');
    if(lowCoreSaveOwner||!j||p<1||p>previewReadyCount(j))return;
    comparisonRenderCount++;
@@ -78,7 +152,7 @@ index 209a61fefbdef41628863f93a6bdebd98e4343a9..c40ed08701d4ed804dd1279623d98dfe
    clearCanonicalRegion();
    const imagesReady=!previewPageWaitingForImages(j,p);
    const retain=preserveVisible&&stage.dataset.ready==='true'&&stage.dataset.page===String(p);
-@@ -1499,7 +1507,7 @@ async function renderComparisonPage({preserveVisible=false}={}){
+@@ -1499,7 +1533,7 @@ async function renderComparisonPage({preserveVisible=false}={}){
      setButtons();
      if(imagesReady===previewPageWaitingForImages(j,p))refreshPdfPreviewProgress(j);
    }catch(e){if(ticket===compareTicket){delete stage.dataset.updating;$('pdf-compare-note').textContent=(retain?'已保留本頁正文，圖字暫未更新：':'無法顯示對照：')+e.message;}}
@@ -87,6 +161,47 @@ index 209a61fefbdef41628863f93a6bdebd98e4343a9..c40ed08701d4ed804dd1279623d98dfe
  }
  function openPdfPreview(j,{automatic=false}={}){
    if(j!==current||loading||!previewReadyCount(j))return;
+@@ -1635,7 +1669,7 @@ async function addOne(file,receipt=[],glossary='',imageSections=[],imageGlossary
+       for(const p of partial.reused)if(!j.verifiedFigurePreview.has(p))j.verifiedFigurePreview.set(p,j.pageReuse.images[p-1]);
+      }
+      j.reviewedPackCheck=approved?'text':partial?'partial':'miss';
+-     if(!approved&&!partial&&!exactPrivateSlotsFor(j)&&Number.isSafeInteger(j.historyGeneration))try{
++     if(!approved&&!partial&&!exactPrivateReadingEdition(j)&&!exactPrivateSlotsFor(j)&&Number.isSafeInteger(j.historyGeneration))try{
+       const identity=await historyIdentity(j);
+       if(identity){
+        const {record,generation}=await historyStore.get({...identity,allowLegacy:true});
+@@ -1648,17 +1682,19 @@ async function addOne(file,receipt=[],glossary='',imageSections=[],imageGlossary
+        }
+       }
+      }catch{}
++     const privateEdition=exactPrivateReadingEdition(j),privateStamp=privateEdition?privateReadingStamp(j):null;
+      const keys=approved||partial||j.historyRestored||j.historyLegacyBlocked?[]:await repeatLookupKeys(j,{legacy:true});
+      if(keys.length)try{
+       const started=readRepeatStorage(localStorage),raw=started?.raw;
+       const get=k=>{
+-       const entry=readRepeatCache(raw,k),hit=inflateRepeat(entry,j.doc.sections);
++       const entry=readRepeatCache(raw,k,{exact:privateEdition||exactPrivateSlotsFor(j)}),hit=inflateRepeat(entry,j.doc.sections);
+        return hit&&(j.doc.hasEnglish===false||hit.body.length===j.doc.sections.length)&&
+          (!j.autoOcr||hit.images.length===j.doc.sections.length)&&
+          hit.images.every((x,i)=>j.doc.scanIllustrations&&x.label.startsWith('PDF 第 '+(i+1)+' 頁 · 圖片辨識待校（'))?{hit,entry,k}:null;
+       };
+       let found=keys.map(get).find(Boolean),near=null;
+-      if(!found&&hasRepeatAliases(raw)&&j.doc.snapshotPageContent){
++      if(found&&privateEdition&&((found.hit.repairs?.length??0)||!await validateCurrentPrivateReading(j,found.hit.body)||(await repeatLookupKeys(j))[0]!==found.k))found=null;
++      if(!found&&!privateEdition&&!exactPrivateSlotsFor(j)&&hasRepeatAliases(raw)&&j.doc.snapshotPageContent){
+        $('repeat-note').textContent='沒有同一檔案的紀錄，正在比對頁面內容。';
+        const [visual]=await repeatLookupKeys(j,{visual:true});
+        if(visual)found=get(visual);
+@@ -1668,7 +1704,8 @@ async function addOne(file,receipt=[],glossary='',imageSections=[],imageGlossary
+        const {entry,k}=found,pageProof=await sameContextPageProofs(j);
+        await commitRepeatStorage(localStorage,started,keys[0],entry,{aliases:keys.includes(k)?[]:[k],pageProof,requireSameRaw:true});
+       }catch{}
+-      if(repeatOption.checkbox.checked&&isRepeatStorageCurrent(localStorage,started)){
++      const currentPrivateKey=privateEdition&&found?(await repeatLookupKeys(j))[0]:null;
++      if(repeatOption.checkbox.checked&&isRepeatStorageCurrent(localStorage,started)&&(!privateEdition||found&&currentPrivateKey===found.k&&privateReadingAuthorityCurrent(privateStamp,privateReadingStamp(j)))){
+        if(near){
+          const matched=new Set(near.match);
+          const body=near.value.body.map((r,i)=>matched.has(i)?readReceipt([{...r,lines:j.doc.sections[i].units.map(u=>u.text)}])[0]:null);
 diff --git a/src/layout.mjs b/src/layout.mjs
 index a37953b44a76d7b84f86c129d975610a64fcfdcc..d5bbc92dcc5741b3d977f420787309dcc1f48646 100644
 --- a/src/layout.mjs
@@ -566,6 +681,48 @@ index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..333195ebade9235a10b9798e99f67c12
     let targets;
     try{
      const page=await (await task.promise).getPage(intent.pageNumber);
+diff --git a/src/private-reading-cache.mjs b/src/private-reading-cache.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a5501879e290e136aea2fe8838f6f26d422202aa
+--- /dev/null
++++ b/src/private-reading-cache.mjs
+@@ -0,0 +1,36 @@
++// Only content reuse. No native/paint receipt is returned or persisted.
++export function privateReadingLayout(doc,entries){
++ if(!Array.isArray(entries)||!entries.length||!Array.isArray(doc?.sections))return null;
++ return JSON.stringify(['exact-private-reading-v1',doc.fileDigest,entries,doc.sections.map(s=>[s.p,s.label,s.view?.rotation,s.units.map(u=>[u.text,u.orig,u.boxes.map(b=>[b.x,b.y,b.w,b.h,b.noOverlay===true])])])]);
++}
++export async function validatePrivateReading({doc,body,entries,resolve,isCurrent}){
++ try{
++  if(!Array.isArray(body)||body.length!==doc.sections.length||!entries?.length||!isCurrent())return false;
++  const state=()=>JSON.stringify([privateReadingLayout(doc,entries),body]);
++  const before=state();let count=0;
++  for(const [i,s] of doc.sections.entries()){
++   const r=body[i],members=entries.filter(e=>e.association.page===s.p);
++   if(!r||r.label!==s.label||r.lines?.length!==s.units.length||r.result?.length!==s.units.length||s.units.some((u,k)=>r.lines[k]!==u.text))return false;
++   if(!members.length)continue;
++   if(!Array.isArray(r.semanticOnly)||r.semanticOnly.length!==s.units.length||!s.units.every((u,k)=>typeof r.semanticOnly[k]==='boolean')||
++      Object.hasOwn(r,'unresolved')&&(!Array.isArray(r.unresolved)||r.unresolved.length!==s.units.length||!s.units.every((u,k)=>typeof r.unresolved[k]==='boolean')))return false;
++   const actual=await resolve(s,i,members);
++   if(!(actual instanceof Map)||actual.size!==members.length)return false;
++   for(const e of members){
++    const rows=s.units.filter(u=>u.orig===e.source&&actual.get(u)===e.translation);
++    if(rows.length!==1)return false;
++    const k=s.units.indexOf(rows[0]);
++    if(r.result[k]!==e.translation||r.semanticOnly[k]!==true||r.unresolved?.[k]===true)return false;
++    count++;
++   }
++  }
++  return count===entries.length&&isCurrent()&&state()===before;
++ }catch{return false;}
++}
++
++// Immutable source classification must not fall back when memory is disabled.
++export function privateReadingRoute({fixedEdition,hasPrivateSlots,entries,history,visual}){
++ if(!fixedEdition&&!hasPrivateSlots)return 'normal';
++ return entries?.length&&!history&&!visual?'exact':'deny';
++}
++export const privateReadingAuthorityCurrent=(before,current)=>typeof before==='string'&&before.length>0&&before===current;
 diff --git a/src/private-reviewed-source-association.mjs b/src/private-reviewed-source-association.mjs
 index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..c50390fbdf8e1fbb7dd19cb6942146e3e6ae9178 100644
 --- a/src/private-reviewed-source-association.mjs
@@ -638,6 +795,106 @@ index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..c50390fbdf8e1fbb7dd19cb6942146e3
 + for(const key of new Set(groupCandidates)){const candidates=semanticGroups.get(key).sort((a,b)=>a.i-b.i),needed=candidates[0].bind.group;if(candidates.length===needed.length&&candidates.every((x,j)=>x.bind.unitSha===needed[j][0]&&x.bind.targetSha===needed[j][1]&&(j===0||x.i===candidates[j-1].i+1)))for(const x of candidates){reviewedSemanticOnly.set(x.u,{sourceReviewSha:x.bind.sourceReviewSha,unitSha:x.bind.unitSha,targetSha:x.bind.targetSha,group:x.bind.group});if(exactFo22CompoundMember(x.entry,x.i))reviewedFo22Members.set(x.u,{section,entry:structuredClone(x.entry)});out.set(x.u,x.entry.translation);}}
   return out;
  }
+diff --git a/src/repeat-cache.mjs b/src/repeat-cache.mjs
+index dca6e68dcb3ce02845c4cb85cae1762ec97a0973..45c0f7cfe61abca5b36721579abbeab86e6dad54 100644
+--- a/src/repeat-cache.mjs
++++ b/src/repeat-cache.mjs
+@@ -1,4 +1,4 @@
+-import {readReceipt} from './workspace.mjs';
++import {readReceipt,exportImageReceipt} from './workspace.mjs';
+ import {repairNotes} from './region-repair.mjs';
+ export const repeatKey='paperflow.private-repeat.v1';
+ export const repeatClearEpochKey='paperflow.private-repeat-cleared.v1';
+@@ -62,13 +62,14 @@ export function clearRepeatStorage(storage,{locks=availableLocks(),token=repeatT
+   }
+  });
+ }
+-export function commitRepeatStorage(storage,started,key,value,{aliases=[],pageProof=null,requireSameRaw=false,locks=availableLocks()}={}){
++export function commitRepeatStorage(storage,started,key,value,{aliases=[],pageProof=null,requireSameRaw=false,locks=availableLocks(),isCurrent=()=>true}={}){
+  if(!started)return Promise.resolve(false);
+  return withRepeatLock(locks,()=>{
++  if(!isCurrent())return false;
+   const current=readRepeatStorage(storage);
+   if(!current||current.epoch!==started.epoch||current.epoch?.startsWith('locked:')&&typeof locks?.request!=='function'||requireSameRaw&&current.raw!==started.raw)return false;
+   const old=current.raw??'',next=writeRepeatCache(old,key,value,{aliases,pageProof,epoch:current.epoch});
+-  if(!isRepeatStorageCurrent(storage,current))return false;
++  if(!isCurrent()||!isRepeatStorageCurrent(storage,current))return false;
+   const target=payloadKey(current.epoch);
+   if(next!==old)storage.setItem(target,next);
+   if(!isRepeatStorageCurrent(storage,current)){
+@@ -106,7 +107,7 @@ function rows(raw){
+  catch{return [];}
+ }
+ export function packRepeat(body,images,repairs=[]){
+- return {body:readReceipt(body).map(({lines,...result})=>result),images:readReceipt(images),...(repairs.length?{repairs:repairNotes(repairs,Math.max(body.length,images.length))}:{})};
++ return {body:readReceipt(body).map(({lines,...result})=>result),images:exportImageReceipt(images),...(repairs.length?{repairs:repairNotes(repairs,Math.max(body.length,images.length))}:{})};
+ }
+ export function inflateRepeat(entry,sections){
+  try{
+@@ -123,10 +124,10 @@ export function inflateRepeat(entry,sections){
+ }
+ const aliasesOf=row=>Array.isArray(row?.aliases)?row.aliases.slice(0,2).filter(validKey):[];
+ export const hasRepeatAliases=raw=>rows(raw).some(x=>aliasesOf(x).length);
+-export function readRepeatCache(raw,key){
++export function readRepeatCache(raw,key,{exact=false}={}){
+  if(!validKey(key))return null;
+  const entries=rows(raw);
+- return (entries.find(x=>x.key===key)??entries.find(x=>aliasesOf(x).includes(key)))?.value??null;
++ return (entries.find(x=>x.key===key)??(!exact?entries.find(x=>aliasesOf(x).includes(key)):null))?.value??null;
+ }
+ export async function repeatPageProofs(context,pages,sections){
+  if(!Array.isArray(pages)||!pages.length||pages.length!==sections.length)return null;
+diff --git a/src/workspace.mjs b/src/workspace.mjs
+index a4fce8cfd56d525e412816dfa3cf426aa063b7b4..e79f96d3c22274e591c4b2548a0a05f042d463a2 100644
+--- a/src/workspace.mjs
++++ b/src/workspace.mjs
+@@ -25,12 +25,25 @@ export function readReceipt(sections){
+     return {label:clean(q.label,512),lines:q.lines.map(x=>clean(x)),result:q.result.map(x=>clean(x)),review:!!q.review,caution:!!q.caution,...(q.imageAnchor?{imageAnchor:q.imageAnchor}:{}),...(q.unresolved?{unresolved:q.unresolved}:{}),...(q.semanticOnly?{semanticOnly:q.semanticOnly.slice()}:{}),...(q.labelBoxes?{labelBoxes:q.labelBoxes}:{}),...(q.imageReview===undefined?{}:{imageReview:checkedImageReview(q.imageReview)})};
+   });
+ }
++// Current live OCR may carry verifiedWordmark from source-bound image
++// analysis. It is transient paint authority, not a trusted workspace field.
++// Retain the actual image reading/anchor and require source reproof when
++// reopened; never serialize or accept the boolean as paint permission.
++export function exportImageReceipt(sections){
++ if(!Array.isArray(sections))return readReceipt(sections);
++ return readReceipt(sections.map(q=>{
++  if(!q||!Object.hasOwn(q,'verifiedWordmark'))return q;
++  if(typeof q.verifiedWordmark!=='boolean'||!Array.isArray(q.imageAnchor)||q.imageAnchor.length!==4)throw Error('圖說錨點格式不符。');
++  const {verifiedWordmark,...rest}=q;
++  return rest;
++ }));
++}
+ // Length-prefixed JSON followed by original-file bytes, no base64 memory overhead.
+ export async function makeWorkspace(jobs, glossary, preset){
+   if(!jobs.length||jobs.length>entriesLimit)throw Error('工作快照可存 1 至 6 份。');
+   const header={schema,preset,glossary:clean(glossary,85000),jobs:jobs.map(j=>{
+     if(!j.file||j.file.size>fileLimit)throw Error('文件超過快照的每檔上限。');
+-    return {name:workspaceName(j.file.name),bytes:j.file.size,mime:j.file.type,sections:readReceipt(j.sections),glossary:clean(j.glossary??'',85000),imageSections:readReceipt(j.imageSections??[]),imageGlossary:clean(j.imageGlossary??'',85000),repairs:repairNotes(j.repairs??[])};
++    return {name:workspaceName(j.file.name),bytes:j.file.size,mime:j.file.type,sections:readReceipt(j.sections),glossary:clean(j.glossary??'',85000),imageSections:exportImageReceipt(j.imageSections??[]),imageGlossary:clean(j.imageGlossary??'',85000),repairs:repairNotes(j.repairs??[])};
+   })};
+   const bytes=new TextEncoder().encode(JSON.stringify(header));
+   const totals=jobs.reduce((a,b)=>a+b.file.size,bytes.length+4);
+diff --git a/test/image-review.test.mjs b/test/image-review.test.mjs
+index cd0019748f86fb9ea2526b86bfb1de5fe049fe45..bbdab2895d878ca34f05c11cc789d7e1376964ce 100644
+--- a/test/image-review.test.mjs
++++ b/test/image-review.test.mjs
+@@ -31,3 +31,15 @@ test('legacy warning survives the empty sentinel but a real empty section does n
+  assert.deepEqual(imageReviewReport(readReceipt([blank,old])).map(x=>[x.page,x.uncertain]),[[4,9]]);
+  assert.throws(()=>readReceipt([page(1,[],{images:1,labels:0,uncertain:0,untranslated:1})]),/圖片辨識狀態/u);
+ });
++test('workspace exports actual wordmark image receipt without restoring transient paint authority',async()=>{
++ const file=new File(['%PDF-test'],'sample.pdf',{type:'application/pdf'}),body=[{label:'P1',lines:['source'],result:['正文'],semanticOnly:[true]}];
++ const image={label:'P1',lines:['vendor'],result:['廠商'],review:true,caution:false,imageAnchor:[220.08,636.12,389.73,718.62],verifiedWordmark:true};
++ const j={file,sections:body,imageSections:[image]};
++ const work=await makeWorkspace([j],'','fab'),restored=(await readWorkspace(work)).jobs[0];
++ assert.deepEqual(restored.sections[0].semanticOnly,[true]);assert.deepEqual(restored.imageSections[0].imageAnchor,image.imageAnchor);
++ assert.deepEqual(restored.imageSections[0].result,image.result);assert.equal(Object.hasOwn(restored.imageSections[0],'verifiedWordmark'),false);
++ assert.equal(image.verifiedWordmark,true,'export never mutates live source authority');
++ const falseFlag={...image,verifiedWordmark:false};assert.equal(Object.hasOwn((await readWorkspace(await makeWorkspace([{...j,imageSections:[falseFlag]}],'','fab'))).jobs[0].imageSections[0],'verifiedWordmark'),false);
++ for(const bad of [{...image,verifiedWordmark:'true'},{...image,imageAnchor:undefined},{...image,foreignAuthority:true}])await assert.rejects(makeWorkspace([{...j,imageSections:[bad]}],'','fab'));
++ assert.throws(()=>readReceipt([image]),/翻譯段落/u,'untrusted workspace receipt never accepts paint-authority flag');
++});
 diff --git a/test/native-fo22-compound-binding.test.mjs b/test/native-fo22-compound-binding.test.mjs
 new file mode 100644
 index 0000000000000000000000000000000000000000..7e5f818bc15c24494784972ebc2f5cdc6fd9c354
@@ -748,4 +1005,102 @@ index 0000000000000000000000000000000000000000..7e5f818bc15c24494784972ebc2f5cdc
 + b.items[0][0]='foreign';assert.equal(exactFo22HostPageMatches(a,b),false);b.items=structuredClone(a.items);
 + b.renders[0].data[2]=10;assert.equal(exactFo22HostPageMatches(a,b),false);b.renders[0].data[2]=255;
 + b.renders[1].scale=1;assert.equal(exactFo22HostPageMatches(a,b),false);
++});
+diff --git a/test/private-reading-cache.test.mjs b/test/private-reading-cache.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1e184fd79caa9583ccf4d9cea826b43a0c1d3b2b
+--- /dev/null
++++ b/test/private-reading-cache.test.mjs
+@@ -0,0 +1,40 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {privateReadingLayout,validatePrivateReading,privateReadingRoute,privateReadingAuthorityCurrent} from '../src/private-reading-cache.mjs';
++import {repeatKeyCandidates,packRepeat,inflateRepeat,readRepeatCache,writeRepeatCache} from '../src/repeat-cache.mjs';
++test('exact private content cache is recipe, source, current pack, terms and physical layout bound, never alias or paint authority',async()=>{
++ const doc={fileDigest:'a'.repeat(64),sections:[{p:1,label:'P1',view:{rotation:0},units:[{text:'one',orig:'one',boxes:[{x:1,y:2,w:3,h:4}]}]}]};
++ const entries=[{association:{page:1},source:'one',translation:'一'}];
++ const body=[{label:'P1',lines:['one'],result:['一'],semanticOnly:[true],review:true,caution:false}];
++ const images=[{label:'P1 image',lines:['wordmark'],result:['標誌'],imageAnchor:[1,2,3,4],verifiedWordmark:true,review:true,caution:false}];
++ const key=async(d=doc,e=entries,over={})=>(await repeatKeyCandidates({recipe:'r',fileDigest:d.fileDigest,scope:'exact-private-reading-v1:fab',glossary:'g',catalog:'c',corrections:'p',reviewed:'v',sourceLayout:privateReadingLayout(d,e),liteAgent:'',...over}))[0];
++ const exact=await key(),alias='b'.repeat(64),packed=packRepeat(body,images);
++ assert.equal(Object.hasOwn(packed.images[0],'verifiedWordmark'),false);
++ const raw=writeRepeatCache('',exact,packed,{aliases:[alias]});
++ assert.equal(readRepeatCache(raw,alias,{exact:true}),null);
++ const hit=inflateRepeat(readRepeatCache(raw,exact,{exact:true}),doc.sections);
++ assert.ok(hit);assert.equal(inflateRepeat({...packed,images},doc.sections),null);
++ const valid={doc,body:hit.body,entries,resolve:async(s)=>new Map([[s.units[0],'一']]),isCurrent:()=>true};
++ assert.equal(await validatePrivateReading(valid),true);
++ for(const d of [{fileDigest:'c'.repeat(64)},])assert.notEqual(await key({...doc,...d}),exact);
++ const altered=structuredClone(doc);altered.sections[0].units[0].boxes[0].x++;
++ assert.notEqual(await key(altered),exact);
++ assert.notEqual(await key(doc,[{...entries[0],translation:'二'}]),exact);
++ for(const k of ['recipe','glossary','corrections','reviewed'])assert.notEqual(await key(doc,entries,{[k]:'changed'}),exact);
++ assert.equal(await validatePrivateReading({...valid,resolve:async()=>new Map()}),false);
++ assert.equal(await validatePrivateReading({...valid,body:[{...body[0],result:['二']}]}),false);
++ assert.equal(await validatePrivateReading({...valid,body:[{...body[0],semanticOnly:[false]}]}),false);
++ assert.equal(await validatePrivateReading({...valid,isCurrent:()=>false}),false);
++});
++
++test('finished exact original with memory disabled never gets generic repeat keys, owner drift denies',()=>{
++ const fixedEdition=true,hasPrivateSlots=false,entries=null;
++ assert.equal(privateReadingRoute({fixedEdition,hasPrivateSlots,entries}),'deny');
++ assert.equal(privateReadingRoute({fixedEdition,hasPrivateSlots:true,entries:[{}]}),'exact');
++ assert.equal(privateReadingRoute({fixedEdition,hasPrivateSlots:true,entries:[{}],history:true}),'deny');
++ assert.equal(privateReadingRoute({fixedEdition,hasPrivateSlots:true,entries:[{}],visual:true}),'deny');
++ assert.equal(privateReadingRoute({fixedEdition:false,hasPrivateSlots:false,entries:null}),'normal');
++ assert.equal(privateReadingAuthorityCurrent('approved',null),false);
++ assert.equal(privateReadingAuthorityCurrent('approved','changed'),false);
++ assert.equal(privateReadingAuthorityCurrent('approved','approved'),true);
++});
+diff --git a/test/repeat-storage-fence.test.mjs b/test/repeat-storage-fence.test.mjs
+index 541110f9b45ec60041555455ebf59950557eb741..245ad79e84883c7ca1e0062ed7a34ad5f40d3dc5 100644
+--- a/test/repeat-storage-fence.test.mjs
++++ b/test/repeat-storage-fence.test.mjs
+@@ -157,6 +157,7 @@ test('the app’s normal save and alias-promotion call sites both honor an inter
+    repeatOption,localStorage,repeatKey,packRepeat:()=>receipt,sameContextPageProofs,readRepeatCache,
+    readRepeatStorage,commitRepeatStorage:(storage,snapshot,key,value,options)=>commitRepeatStorage(storage,snapshot,key,value,{...options,locks:null}),isRepeatStorageCurrent,
+    keys:[id(2),id(1)],j,inflateRepeat:item=>item,
++   exactPrivateReadingEdition:()=>false,exactPrivateSlotsFor:()=>false,privateEdition:false,privateStamp:null,
+   };
+   const actual=mode==='save'
+    ?source.slice(saveStart,saveEnd)+'\nreturn await saveRepeat(j);'
+@@ -205,3 +206,39 @@ test('a rejected browser lock does not fall back to an unsynchronized mutation',
+  assert.equal(a.getItem(repeatClearEpochKey),null);
+  assert.equal(a.getItem(repeatKey),original);
+ });
++
++ test('fixed edition actual app save refuses current-memory-off and owner drift before storage commit',async()=>{
++ const {readFile}=await import('node:fs/promises');
++ const source=await readFile(new URL('../src/app.mjs',import.meta.url),'utf8');
++ const actual=source.slice(source.indexOf('async function saveRepeat(j,'),source.indexOf('\nfunction setButtons()'))+'\nreturn await saveRepeat(j);';
++ const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
++ for(const mode of ['memory-off','drift','body-drift']){
++  let stamp=mode==='memory-off'?null:'approved',writes=0;
++  const j={doc:{hasEnglish:false,sections:[]},sections:[]},repeatOption={checkbox:{checked:true}};
++  const env={fullSopOffline:false,$:()=>repeatOption.checkbox,readyDocument:()=>true,automaticImageReview:()=>false,activeGlossary:()=>'',ocrReady:()=>false,
++   exactPrivateReadingEdition:()=>true,privateReadingStamp:()=>stamp,privateReadingAuthorityCurrent:(a,b)=>!!a&&a===b,
++   repeatLookupKeys:async()=>stamp?[id(2)]:[],validateCurrentPrivateReading:async()=>{if(mode==='body-drift')j.sections.push({label:'mutated'});else stamp=null;return true;},
++   readRepeatStorage:()=>({epoch:null,raw:null}),localStorage:fixture({}),repeatOption,j,commitRepeatStorage:()=>{writes++;return true;}};
++  assert.equal(await new AsyncFunction(...Object.keys(env),actual)(...Object.values(env)),false);
++  assert.equal(writes,0);
++ }
++});
++
++test('fixed edition final actual cache read cannot cross a clear during key digest',async()=>{
++ const {readFile}=await import('node:fs/promises');
++ const source=await readFile(new URL('../src/app.mjs',import.meta.url),'utf8');
++ const a=source.indexOf('      const started=readRepeatStorage(localStorage),raw=started?.raw;'),b=source.indexOf('     }catch{}\n    }\n    for(let i=0;i<receipt.length;i++)',a);
++ const actual='let receipt=[],imageSections=[],repairs=[],glossary,imageGlossary;\n'+source.slice(a,b)+'\nreturn j.resumed===true;';
++ const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
++ for(const mode of ['clear','repeat-off']){
++ const localStorage=fixture({[repeatKey]:writeRepeatCache('',id(2),{body:[],images:[]})}),arrived=deferred(),proof=deferred();
++ let keysChecked=0;
++ const env={localStorage,readRepeatStorage,readRepeatCache,isRepeatStorageCurrent,keys:[id(2)],privateEdition:true,privateStamp:'owner',privateReadingStamp:()=> 'owner',privateReadingAuthorityCurrent:(a,b)=>a===b,exactPrivateSlotsFor:()=>true,validateCurrentPrivateReading:async()=>true,
++  repeatLookupKeys:async()=>{if(++keysChecked===2){arrived.release();await proof.promise;}return [id(2)];},
++  repeatOption:{checkbox:{checked:true}},j:{doc:{hasEnglish:false,sections:[]}},inflateRepeat:x=>x};
++ const run=new AsyncFunction(...Object.keys(env),actual)(...Object.values(env));
++ await Promise.race([arrived.promise,run.then(()=>{throw Error('read exited before final key fence');})]);
++ if(mode==='clear')await clearRepeatStorage(localStorage,{locks:null,token:()=> 'exact-clear'});else env.repeatOption.checkbox.checked=false;proof.release();
++ assert.equal(await run,false);
++ }
 +});
