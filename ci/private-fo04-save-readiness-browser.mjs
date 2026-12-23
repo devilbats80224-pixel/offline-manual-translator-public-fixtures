@@ -36,6 +36,65 @@ function checkNative(old,next,c){
  const a=direction(src[0],old.viewport),b=direction(current,next.viewport);
  require(a[0]*b[0]+a[1]*b[1]>0&&Math.abs(a[0]*b[1]-a[1]*b[0])<.1,'directed native reading');
 }
+// Test-only passive witness: no changed message, no synthetic reply and no
+// delayed original listener. Observe only scoped Save requests/replies for
+// this exact fixed public document while Save is armed.
+function observeActualSaveChannel(){
+ const request=[],reply=[];let armed=false,bad=false;
+ const pages=[4,7,10],counts=[2,3,5],hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
+ const nonce=x=>typeof x==='string'&&/^[a-f0-9]{32}$/u.test(x);
+ const originalPost=Worker.prototype.postMessage;
+ Worker.prototype.postMessage=function(message,...rest){
+  if(armed&&message?.kind==='scoped-review'){
+   try{const i=request.length,p=message.scopedPage,bytes=message.source;
+    if(i>=3||p?.pageNumber!==pages[i]||p.displayRotation!==90||p.rows?.length!==counts[i]||!hash(message.version)||!nonce(message.nonce)||!hash(message.sourceSha)||
+       !(bytes instanceof Uint8Array)||bytes.length>2*1024*1024)bad=true;
+    else request.push({page:p.pageNumber,rotation:p.displayRotation,rows:p.rows.length,version:message.version,nonce:message.nonce,sourceSha:message.sourceSha});
+   }catch{bad=true;}
+  }
+  return originalPost.call(this,message,...rest);
+ };
+ const descriptor=Object.getOwnPropertyDescriptor(MessagePort.prototype,'onmessage');
+ Object.defineProperty(MessagePort.prototype,'onmessage',{...descriptor,set(listener){
+  if(typeof listener!=='function')return descriptor.set.call(this,listener);
+  return descriptor.set.call(this,event=>{
+   if(armed&&event.data?.kind==='scoped-reviewed'){
+    try{const d=event.data,i=reply.length,req=request[i],n=counts[i];
+     if(i>=3||!req||d.pageNumber!==req.page||d.displayRotation!==req.rotation||d.version!==req.version||d.nonce!==req.nonce||d.sourceSha!==req.sourceSha||
+       !hash(d.finalSha)||!(d.bytes instanceof Uint8Array)||d.bytes.length<14||d.bytes.length>2*1024*1024||d.scopes?.length!==n||
+       !d.scopes.every(s=>Array.isArray(s)&&s.length===4&&s.every(Number.isFinite))||d.proofs?.length!==2||
+       !d.proofs.every((q,j)=>q.scale===[1,1.5][j]&&['removed','written','finalDelta'].every(k=>Array.isArray(q[k])&&q[k].length===n&&q[k].every(v=>Number.isSafeInteger(v)&&v>=20&&v<=2_000_000))))bad=true;
+     else reply.push({page:d.pageNumber,rotation:d.displayRotation,version:d.version,nonce:d.nonce,sourceSha:d.sourceSha,finalSha:d.finalSha,scopes:d.scopes.map(s=>s.slice()),proofs:d.proofs.map(q=>({scale:q.scale,removed:q.removed.slice(),written:q.written.slice(),finalDelta:q.finalDelta.slice()})),bytes:d.bytes.slice()});
+    }catch{bad=true;}
+   }
+   return listener.call(this,event);
+  });
+ }});
+ Object.defineProperty(window,'__fixedSaveWitness',{value:Object.freeze({
+  arm(){if(armed||request.length||reply.length)bad=true;armed=true;},
+  take(){armed=false;const encode=b=>{let str='';for(let i=0;i<b.length;i+=16384)str+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(str);};
+   const result={bad,request:request.slice(),reply:reply.map(({bytes,...r})=>({...r,base64:encode(bytes)}))};reply.length=request.length=0;return result;}
+ })});
+}
+async function exactRaster(bytes,p,scale){
+ const task=open(new Uint8Array(bytes));try{const d=await task.promise,page=await d.getPage(p),v=page.getViewport({scale}),w=Math.ceil(v.width),h=Math.ceil(v.height);
+  require(w>0&&h>0&&w*h<=2_000_000,'bounded independent frame');const c=createCanvas(w,h);
+  try{await page.render({canvas:c,viewport:v,background:'white'}).promise;return {w,h,pixels:c.getContext('2d').getImageData(0,0,w,h).data,v};}
+  finally{c.width=c.height=1;}
+ }finally{await task.destroy();}
+}
+function exactPixelCounts(a,b,scopes){
+ require(a.w===b.w&&a.h===b.h&&a.pixels.length===b.pixels.length,'independent frame dimensions');
+ const boxes=scopes.map(([l,bot,r,t])=>{const points=[[l,bot],[l,t],[r,bot],[r,t]].map(x=>a.v.convertToViewportPoint(...x));return [Math.floor(Math.min(...points.map(x=>x[0]))),Math.floor(Math.min(...points.map(x=>x[1]))),Math.ceil(Math.max(...points.map(x=>x[0]))),Math.ceil(Math.max(...points.map(x=>x[1])))];});
+ const inside=boxes.map(()=>0);let outside=0,halo=0,overlap=0;
+ for(let y=0;y<a.h;y++)for(let x=0;x<a.w;x++){
+  const k=(y*a.w+x)*4;if(a.pixels[k]===b.pixels[k]&&a.pixels[k+1]===b.pixels[k+1]&&a.pixels[k+2]===b.pixels[k+2]&&a.pixels[k+3]===b.pixels[k+3])continue;
+  let owner=-1,n=0,near=false;
+  for(const [i,[l,t,r,bot]]of boxes.entries()){if(x>=l&&x<r&&y>=t&&y<bot){owner=i;n++;}else if(x>=l-1&&x<r+1&&y>=t-1&&y<bot+1)near=true;}
+  if(n===1)inside[owner]++;else if(n>1)overlap++;else{outside++;if(near)halo++;}
+ }
+ return {inside,outside,halo,overlap};
+}
 let server,browser,stage='official public source',pageNumber=0;
 try{
  require(process.argv.length===2||fixedSourcePath!==null,'exact fixed source argument');
@@ -67,6 +126,7 @@ try{
  browser=await chromium.launch();const context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
  let outward=0;await context.route(/^https?:/u,r=>r.request().url()===url&&r.request().isNavigationRequest()?r.continue():(outward++,r.abort()));
  await context.routeWebSocket('**/*',async socket=>{outward++;await socket.close();});
+ await context.addInitScript(observeActualSaveChannel);
  const page=await context.newPage();let pageErrors=0;page.on('pageerror',()=>{pageErrors=Math.min(100,pageErrors+1);});await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
  require(await page.locator('script[data-native-pdf-worker]').count()===1,'worker bundle');
  stage='ordinary local file chooser';await page.locator('#public-auto').evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:input});
@@ -104,9 +164,20 @@ try{
  }
  const caps=await page.evaluate(()=>({cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory??null,fine:matchMedia('(pointer:fine)').matches,heapUsed:performance.memory?.usedJSHeapSize??null,heapLimit:performance.memory?.jsHeapSizeLimit??null}));
  console.log(JSON.stringify({stage:'actual ordinary Save capacity',caps}));
- stage='ordinary Save';const [download]=await Promise.all([page.waitForEvent('download',{timeout:50000}),page.locator('#save').click({timeout:10000})]);
+ stage='ordinary Save';await page.evaluate(()=>window.__fixedSaveWitness.arm());const [download]=await Promise.all([page.waitForEvent('download',{timeout:50000}),page.locator('#save').click({timeout:10000})]);
  let output;try{output=await readFile(await download.path());}finally{await download.delete();}
  require(hash(output)!==digest&&outward===0,'distinct offline output');
+ stage='actual worker candidate custody';const captured=await page.evaluate(()=>window.__fixedSaveWitness.take());
+ require(!captured.bad&&captured.request.length===3&&captured.reply.length===3,'actual exact three worker messages');
+ const version=await page.locator('script[data-native-pdf-worker]').getAttribute('data-native-pdf-worker');
+ let prior=digest,actualWorker;const nonces=new Set(),actualScopes=new Map();
+ for(const [i,r]of captured.reply.entries()){
+  const q=captured.request[i],p=pages[i].p,expected=directScopes.get(p),bytes=Buffer.from(r.base64,'base64');
+  require(q.page===p&&r.page===p&&q.rotation===90&&r.rotation===90&&q.version===version&&r.version===version&&q.nonce===r.nonce&&!nonces.has(r.nonce)&&q.sourceSha===prior&&r.sourceSha===prior&&hash(bytes)===r.finalSha&&r.finalSha!==prior&&JSON.stringify(r.scopes)===JSON.stringify(expected),'actual exact worker source/nonce/geometry/bytes');
+  nonces.add(r.nonce);prior=r.finalSha;actualWorker=bytes;actualScopes.set(p,r.scopes);
+ }
+ console.log(JSON.stringify({stage,workerPages:captured.reply.map(r=>r.page),workerFinalSha:prior,downloadSha:hash(output),sourceSha:digest,nonceCount:nonces.size}));
+
  stage='ordinary Save native receipt';const button=await openAdvanced(page,'layout-report'),[reportFile]=await Promise.all([page.waitForEvent('download',{timeout:4000}),button.click({timeout:4000})]);
  try{const raw=await readFile(await reportFile.path());require(raw.length<2*1024*1024,'bounded layout receipt');const report=JSON.parse(raw),rows=Array.isArray(report)?report:report.layout;require(Array.isArray(rows),'layout receipt rows');
   const trace=rows.find(x=>x.kind==='native-display-boundary'),code=x=>typeof x==='string'&&/^[a-z-]{1,64}$/u.test(x)?x:undefined,small=x=>Number.isSafeInteger(x)&&x>=0&&x<=2000?x:undefined;
@@ -114,8 +185,18 @@ try{
   require(trace?.fallback!==true&&trace?.host?.stage==='host-reproof-verified'&&pages.every(g=>trace?.pages?.some(r=>r.page===g.p&&r.stage==='worker-verified'&&r.verified===cases.filter(c=>c.p===g.p&&!c.exempt).length)),'actual all three source worker and host native proofs');
  }finally{await reportFile.delete();}
  stage='ordinary Save independent reopen';for(const p of pages.map(g=>g.p)){
-  pageNumber=p;const old=await read(input,p),next=await read(output,p);for(const c of cases.filter(c=>c.p===p))checkNative(old,next,c);
-  require(await verifyDisplayNativeProtectedPixels({candidate:chain,output,pageNumber:p,scopes:directScopes.get(p),open,createCanvas}),'actual downloaded protected source/target/neighbor pixels');
+  pageNumber=p;stage='ordinary Save independent native reopen';const old=await read(input,p),worker=await read(actualWorker,p),next=await read(output,p);for(const c of cases.filter(c=>c.p===p)){checkNative(old,worker,c);checkNative(old,next,c);}
+  stage='independent actual worker and downloaded protected pixels';
+  const scopes=actualScopes.get(p);
+  for(const scale of [1,1.5]){
+   const originalRaster=await exactRaster(input,p,scale),directRaster=await exactRaster(chain,p,scale),workerRaster=await exactRaster(actualWorker,p,scale),downloadRaster=await exactRaster(output,p,scale);
+   const originalToWorker=exactPixelCounts(originalRaster,workerRaster,scopes),directToWorker=exactPixelCounts(directRaster,workerRaster,scopes),workerToDownload=exactPixelCounts(workerRaster,downloadRaster,scopes);
+   console.log(JSON.stringify({stage,page:p,scale,originalToWorker,directToWorker,workerToDownload}));
+   require(originalToWorker.inside.every(n=>n>=20)&&originalToWorker.outside===0&&originalToWorker.overlap===0&&originalToWorker.halo===0,'independent actual worker source omission/visible target and zero exterior/halo');
+   require(directToWorker.outside===0&&directToWorker.overlap===0&&directToWorker.halo===0,'independent direct versus actual worker variation confined to owned interior');
+   require(workerToDownload.inside.every(n=>n===0)&&workerToDownload.halo===0&&workerToDownload.overlap===0,'same actual worker output protected pixels and halo exact');
+  }
+  require(await verifyDisplayNativeProtectedPixels({candidate:actualWorker,output,pageNumber:p,scopes,open,createCanvas}),'actual downloaded protected source/target/neighbor pixels exact same worker output');
   console.log(JSON.stringify({stage,page:p,rows:cases.filter(c=>c.p===p&&!c.exempt).length,protected:cases.filter(c=>c.p===p&&c.exempt).length,result:'pass'}));
  }
  await context.close();

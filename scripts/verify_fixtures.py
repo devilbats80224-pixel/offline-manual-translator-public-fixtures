@@ -67,7 +67,7 @@ need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
     'ci/owner-contextual-approval-import-390.json':'ba090421bbd94dbc41ebf4f668a011d8ee257801f61cbc0005d6d221d58b233f',
     'ci/owner-contextual-approval-import-390-custody.json':'c4e0a7d3ef757f35968886c7ebe1d18989ebec30189059301c04bd489a624832',
-    'ci/private-fo04-save-readiness-browser.mjs':'d1813158a6eaf7c1e05765911a7abeef6165638517e66af1af8e5284e0b57988',
+    'ci/private-fo04-save-readiness-browser.mjs':'f22d38a617c07540b008f417c3b7cb61ed6ba0132523cf8fdd20675c3cfc1f44',
 }.items():
     file=ROOT/name
     need(file.resolve()==file and file.is_file() and not file.is_symlink(),'regular owner reviewed transport '+name)

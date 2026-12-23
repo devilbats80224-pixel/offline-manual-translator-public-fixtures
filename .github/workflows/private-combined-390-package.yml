@@ -42,7 +42,7 @@ jobs:
           test "$(sha256sum fixtures/foamtec-04.pdf|cut -d' ' -f1)" = d321224692b53902043c190366a761ac219177a4acf0c178db9c4462c36efc9c
           test "$(sha256sum ci/owner-contextual-approval-import-390.json|cut -d' ' -f1)" = "$REVIEW_PACK_SHA"
           test "$(sha256sum ci/owner-contextual-approval-import-390-custody.json|cut -d' ' -f1)" = c4e0a7d3ef757f35968886c7ebe1d18989ebec30189059301c04bd489a624832
-          test "$(sha256sum ci/private-fo04-save-readiness-browser.mjs|cut -d' ' -f1)" = d1813158a6eaf7c1e05765911a7abeef6165638517e66af1af8e5284e0b57988
+          test "$(sha256sum ci/private-fo04-save-readiness-browser.mjs|cut -d' ' -f1)" = f22d38a617c07540b008f417c3b7cb61ed6ba0132523cf8fdd20675c3cfc1f44
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness
           git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
@@ -97,7 +97,7 @@ jobs:
           set -euo pipefail
           test "$(sha256sum test/public-fo04-caption-save-browser.mjs|cut -d' ' -f1)" = 6b898b98fcf726c09d4ef9aa47e8866c17118d2655c5c5c3c3f6ae393dcd446b
           cp ../ci/private-fo04-save-readiness-browser.mjs test/private-fo04-save-readiness-browser.mjs
-          test "$(sha256sum test/private-fo04-save-readiness-browser.mjs|cut -d' ' -f1)" = d1813158a6eaf7c1e05765911a7abeef6165638517e66af1af8e5284e0b57988
+          test "$(sha256sum test/private-fo04-save-readiness-browser.mjs|cut -d' ' -f1)" = f22d38a617c07540b008f417c3b7cb61ed6ba0132523cf8fdd20675c3cfc1f44
           node test/private-fo04-save-readiness-browser.mjs --fixed-public-pdf ../fixtures/foamtec-04.pdf
       - name: Candidate scope only (no deployment or raw artifacts)
         if: always()
