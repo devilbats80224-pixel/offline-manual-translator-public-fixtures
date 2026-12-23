@@ -1,0 +1,75 @@
+name: Private combined reviewed import and fixed Fo04 ordinary Save
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/private-combined-390-package.yml'
+      - 'ci/owner-contextual-approval-import-390.json'
+      - 'ci/owner-contextual-approval-import-390-custody.json'
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  HARNESS_COMMIT: c6731b206ed376d1f8968da35a72bf34dbbc1bdf
+  HARNESS_TREE: 84f07fe29310e7920bc3efbb0626b1079182712a
+  REVIEW_PACK_SHA: ba090421bbd94dbc41ebf4f668a011d8ee257801f61cbc0005d6d221d58b233f
+jobs:
+  exact-package-private-proof:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            fixtures/foamtec-04.pdf
+            ci/owner-contextual-approval-import-390.json
+            ci/owner-contextual-approval-import-390-custody.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Owner-private exact reviewed transport, fixed PDF and anonymous public candidate
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$(sha256sum fixtures/foamtec-04.pdf|cut -d' ' -f1)" = d321224692b53902043c190366a761ac219177a4acf0c178db9c4462c36efc9c
+          test "$(sha256sum ci/owner-contextual-approval-import-390.json|cut -d' ' -f1)" = "$REVIEW_PACK_SHA"
+          test "$(sha256sum ci/owner-contextual-approval-import-390-custody.json|cut -d' ' -f1)" = c4e0a7d3ef757f35968886c7ebe1d18989ebec30189059301c04bd489a624832
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+      - name: Existing locked package dependencies
+        working-directory: harness
+        run: |
+          npm ci --ignore-scripts
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+      - uses: actions/cache@v4
+        with:
+          path: harness/model-cache
+          key: embedded-model-v2-${{ hashFiles('harness/assets.sha256.json', 'harness/scripts/fetch-model.sh', 'harness/scripts/fetch-ocr.sh') }}
+      - name: One exact full public candidate package for both private proofs
+        id: bundle
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-model.sh
+          npm run build
+          (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          npx playwright install --with-deps chromium
+      - name: Actual package one combined private import and durable readback
+        working-directory: harness
+        run: node test/private-combined-reviewed-pack-browser.mjs ../ci/owner-contextual-approval-import-390.json "$REVIEW_PACK_SHA" 390 260 130
+      - name: Actual same package original Fo04 ordinary Save and independent readback
+        if: always() && steps.bundle.outcome == 'success'
+        working-directory: harness
+        run: node test/public-fo04-caption-save-browser.mjs --fixed-public-pdf ../fixtures/foamtec-04.pdf
+      - name: Candidate scope only (no deployment or raw artifacts)
+        if: always()
+        run: echo 'Actual package private import and original Save proof, fixed local source only. No owner-device import, no release, no full corpus repeat; public mandatory checks remain separate.' >> "$GITHUB_STEP_SUMMARY"
