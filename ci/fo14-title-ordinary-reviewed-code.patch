@@ -170,14 +170,14 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..eb9b934377e5fd5588cbe04e27a27bcd
      }
 diff --git a/src/native-fo14-title-omission.mjs b/src/native-fo14-title-omission.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..7feddb4943427ae9401c8f048d364e0ac5298181
+index 0000000000000000000000000000000000000000..a007311b029eb6e338e6c1969f95351f34c9b856
 --- /dev/null
 +++ b/src/native-fo14-title-omission.mjs
-@@ -0,0 +1,335 @@
+@@ -0,0 +1,346 @@
 +// Fixed source-specific native title omission. This does not grant generic
 +// large-file or typed resource admission; all original indirect objects,
 +// ordered decoded source streams and selected/protected lexical shows seal it.
-+import {PDFArray,PDFDict,PDFDocument,PDFName,PDFNull,PDFRawStream,PDFRef,PDFNumber,PDFBool,PDFString,PDFHexString,decodePDFRawStream} from 'pdf-lib';
++import {PDFArray,PDFDict,PDFDocument,PDFPageLeaf,PDFPageTree,PDFCatalog,PDFName,PDFNull,PDFRawStream,PDFRef,PDFNumber,PDFBool,PDFString,PDFHexString,decodePDFRawStream} from 'pdf-lib';
 +import {fo14TitleSourcePins as pins} from './native-fo14-title-source-pins.mjs';
 +import {captureNativeTextRunsForProof} from './pdf-native-scoped-omission.mjs';
 +import {quotedShowOps,tokenize} from './pdf-native-row-span-pilot.mjs';
@@ -185,22 +185,32 @@ index 0000000000000000000000000000000000000000..7feddb4943427ae9401c8f048d364e0a
 +const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
 +const jsonSha=v=>sha(utf8(JSON.stringify(v))),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 +const maxRaw=14747471, maxDecodedPage=65536;
++// Constructor names are not stable object identity: the actual minified
++// browser build renames PDFPageLeaf to e.g. "t". Bind the same reviewed
++// semantic type tags by exact PDF-lib class identity instead. Subclasses
++// must precede PDFDict; unknown objects still fail closed.
++export function stableFo14PDFType(o){
++ for(const [C,name] of [[PDFPageLeaf,'PDFPageLeaf'],[PDFPageTree,'PDFPageTree'],[PDFCatalog,'PDFCatalog'],[PDFRawStream,'PDFRawStream'],[PDFArray,'PDFArray'],[PDFDict,'PDFDict'],[PDFName,'PDFName'],[PDFNumber,'PDFNumber'],[PDFBool,'PDFBool'],[PDFString,'PDFString'],[PDFHexString,'PDFHexString'],[PDFRef,'PDFRef']])if(o instanceof C&&Object.getPrototypeOf(o)===C.prototype)return name;
++ if(o===PDFNull)return 'PDFNull';
++ throw Error('unsupported-original-object-type');
++}
++
 +async function shape(o,{excludeContents=false,excludeResources=false,depth=0}={}){
 + if(depth>32)throw Error('shape-depth');
-+ const next=v=>shape(v,{depth:depth+1});
++ const type=stableFo14PDFType(o),next=v=>shape(v,{depth:depth+1});
 + if(o===PDFNull)return ['null'];
 + if(o instanceof PDFRef)return ['ref',String(o)];
 + if(o instanceof PDFRawStream){const b=o.getContents();if(b.length>maxRaw)throw Error('stream-bound');return ['raw-stream',b.length,await sha(b),await next(o.dict)];}
 + if(o instanceof PDFDict){const keys=o.keys().filter(k=>(!excludeContents||k.toString()!=='/Contents')&&(!excludeResources||k.toString()!=='/Resources')).sort((a,b)=>a.toString()<b.toString()?-1:a.toString()>b.toString()?1:0);if(keys.length>8192)throw Error('dict-bound');return ['dict',await Promise.all(keys.map(async k=>[k.toString(),await next(o.get(k))]))];}
 + if(o instanceof PDFArray){if(o.size()>65536)throw Error('array-bound');const out=[];for(const v of o.asArray())out.push(await next(v));return ['array',out];}
-+ if([PDFName,PDFNumber,PDFBool,PDFString,PDFHexString].some(C=>o instanceof C))return [o.constructor.name,o.toString()];
++ if([PDFName,PDFNumber,PDFBool,PDFString,PDFHexString].some(C=>o instanceof C))return [type,o.toString()];
 + throw Error('unsupported-original-object');
 +}
 +const shapeSha=async(o,options)=>jsonSha(await shape(o,options));
 +function concat(parts){const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){out.set(p,offset);offset+=p.length;}return out;}
 +async function objectTable(doc,{extraObjects=128,extraBytes=1024*1024}={}){
 + const list=doc.context.enumerateIndirectObjects();if(list.length>pins.objectCount+extraObjects)throw Error('object-bound');
-+ const out=[];let rawBytes=0;for(const [ref,o] of list){if(o instanceof PDFRawStream)rawBytes+=o.getContents().length;if(rawBytes>maxRaw+extraBytes)throw Error('original-stream-size');out.push({ref:String(ref),type:o.constructor.name,sha:await shapeSha(o)});}
++ const out=[];let rawBytes=0;for(const [ref,o] of list){if(o instanceof PDFRawStream)rawBytes+=o.getContents().length;if(rawBytes>maxRaw+extraBytes)throw Error('original-stream-size');out.push({ref:String(ref),type:stableFo14PDFType(o),sha:await shapeSha(o)});}
 + return {out,rawBytes};
 +}
 +async function pageSource(doc,descriptor){
@@ -221,14 +231,15 @@ index 0000000000000000000000000000000000000000..7feddb4943427ae9401c8f048d364e0a
 +}
 +// This independently rebinds the exact full original source; a modified
 +// PDF, same title on another edition, or altered original resource fails.
-+export async function readFo14TitleOriginalClosure(source){
-+ if(!(source instanceof Uint8Array)||source.length!==pins.bytes||await sha(source)!==pins.edition)return null;
-+ try{const doc=await PDFDocument.load(source,{updateMetadata:false,throwOnInvalidObject:true});
-+  if(doc.getPageCount()!==8)return null;
-+  const table=await objectTable(doc);if(table.out.length!==pins.objectCount||table.rawBytes!==pins.rawStreamBytes||await jsonSha(table.out)!==pins.objectRootSHA)return null;
-+  for(const d of pins.sourcePages)if(!await pageSource(doc,d))return null;
-+  return {doc,table:table.out};
-+ }catch{return null;}
++export async function readFo14TitleOriginalClosure(source,{onStage}={}){
++ const note=(stage,page=0)=>{try{onStage?.(stage,page);}catch{}};
++ if(!(source instanceof Uint8Array)||source.length!==pins.bytes||await sha(source)!==pins.edition){note('closure-source-identity-held');return null;}
++ try{note('closure-pdf-load');const doc=await PDFDocument.load(source,{updateMetadata:false,throwOnInvalidObject:true});
++  if(doc.getPageCount()!==8){note('closure-page-count-held');return null;}
++  note('closure-object-table');const table=await objectTable(doc);if(table.out.length!==pins.objectCount||table.rawBytes!==pins.rawStreamBytes||await jsonSha(table.out)!==pins.objectRootSHA){note('closure-object-root-held');return null;}
++  for(const d of pins.sourcePages){note('closure-page-source',d.page);if(!await pageSource(doc,d)){note('closure-page-source-held',d.page);return null;}}
++  note('closure-original-proved');return {doc,table:table.out};
++ }catch{note('closure-exception');return null;}
 +}
 +async function readAll(open,OPS,source,signal,omitted=false,descriptors=pins.sourcePages){
 + let task;try{task=open(source.slice());const doc=await task.promise;if(doc.numPages!==8)return null;const out=[];
@@ -757,7 +768,7 @@ index 0000000000000000000000000000000000000000..75da69c6c8153c9dfdefb28095a94c91
 +}
 diff --git a/src/native-fo14-title-serial-protocol.mjs b/src/native-fo14-title-serial-protocol.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b9ca88a3f6cb6c3ef741ed2441e288d6e92fbb2b
+index 0000000000000000000000000000000000000000..5e7f575aefc1e668159e5f2a61dbff117ff84eef
 --- /dev/null
 +++ b/src/native-fo14-title-serial-protocol.mjs
 @@ -0,0 +1,77 @@
@@ -776,10 +787,10 @@ index 0000000000000000000000000000000000000000..b9ca88a3f6cb6c3ef741ed2441e288d6
 +  const entries=exactFo14TitleEntries(m.entries);return entries?{entries,nonce:m.nonce,source:m.source}:null;
 + }catch{return null;}
 +}
-+export async function serveFo14TitleSerial({message,port,version,createSession}={}){
-+ let session,closed=false,busy=true;
++export async function serveFo14TitleSerial({message,port,version,createSession,stageObserver}={}){
++ let session,closed=false,busy=true,stage='wire-admission',page=0;const started=performance.now();
 + const stop=()=>{closed=true;try{session?.close();}catch{}try{port.close();}catch{}};
-+ const miss=()=>{try{if(!closed)port.postMessage({kind:'fo14-title-held',version,nonce:message?.nonce});}finally{stop();}};
++ const miss=()=>{try{if(!closed)port.postMessage({kind:'fo14-title-held',version,nonce:message?.nonce,stage,page,elapsedMs:Math.min(81000,Math.max(0,Math.round(performance.now()-started)))});}finally{stop();}};
 + try{
 +  const start=exactFo14SerialStart(message,version);if(!start||port!==message.replyPort||typeof createSession!=='function')return miss();
 +  port.onmessageerror=miss;
@@ -793,7 +804,7 @@ index 0000000000000000000000000000000000000000..b9ca88a3f6cb6c3ef741ed2441e288d6
 +   }catch{miss();}
 +  };
 +  port.start?.();
-+  session=await createSession({...start,operationNonce:start.nonce,version,active:()=>!closed});
++  stage='seal-start';session=await createSession({...start,operationNonce:start.nonce,version,active:()=>!closed,onStage:(s,p=0)=>{if(typeof s==='string'&&/^[a-z-]{1,60}$/u.test(s)&&Number.isInteger(p)&&p>=0&&p<=8){stage=s;page=p;try{stageObserver?.({stage,page,elapsedMs:Math.min(81000,Math.max(0,Math.round(performance.now()-started)))});}catch{}}}});
 +  if(closed||!session)return miss();
 +  port.postMessage({kind:'fo14-title-ready',version,nonce:start.nonce,sourceSha:fo14TitleEdition});busy=false;
 + }catch{miss();}
@@ -840,10 +851,10 @@ index 0000000000000000000000000000000000000000..b9ca88a3f6cb6c3ef741ed2441e288d6
 +}
 diff --git a/src/native-fo14-title-serial-session.mjs b/src/native-fo14-title-serial-session.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e203acb245ca06f8e8b8cf7351b09627b22669c2
+index 0000000000000000000000000000000000000000..01360c744a6b92925f946abbe868029284db93f6
 --- /dev/null
 +++ b/src/native-fo14-title-serial-session.mjs
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,45 @@
 +// This factory is used only by the dedicated private Worker message handler.
 +// It never accepts caller prior bytes; one original and all page candidates
 +// remain in its closure, with an ordered per-page proof boundary.
@@ -857,18 +868,19 @@ index 0000000000000000000000000000000000000000..e203acb245ca06f8e8b8cf7351b09627
 +const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
 +const jsonSha=x=>sha(new TextEncoder().encode(JSON.stringify(x)));
 +export async function createFo14TitleNativeSession({source,entries,open,OPS,createCanvas,operationNonce,version,active=()=>true,clock=()=>performance.now(),onStage}={}){
-+ let task;
++ let task;const note=(stage,page=0)=>{try{onStage?.(stage,page);}catch{}};
 + try{
++  note('seal-source-shape');
 +  if(!(source instanceof Uint8Array)||source.length!==sourcePins.bytes||typeof open!=='function'||!OPS||typeof createCanvas!=='function'||!active())return null;
-+  const started=clock(),originalBytes=source.slice(),exact=exactFo14TitleEntries(entries);
++  const started=clock(),originalBytes=source.slice(),exact=exactFo14TitleEntries(entries);note('seal-source-digest');
 +  if(!exact||await sha(originalBytes)!==sourcePins.edition)return null;
-+  const original=await readFo14TitleOriginalClosure(originalBytes);if(!original||!active())return null;
-+  task=open(originalBytes.slice());const pdf=await task.promise;if(pdf.numPages!==8)return null;
-+  const sections=[];for(const d of pins){if(!active()||clock()-started>9000)return null;const page=await pdf.getPage(d.page);try{
-+   const section=(await extractNativePdfPageText({pg:page,raw:await page.getTextContent(),view:page.getViewport({scale:1}),p:d.page,OPS}))?.section;if(!section||await contextualPageDigest(section,3)!==d.pageSha)return null;sections.push(section);
++  note('seal-original-object-closure');const original=await readFo14TitleOriginalClosure(originalBytes,{onStage:note});if(!original||!active())return null;
++  note('seal-pdf-open');task=open(originalBytes.slice());const pdf=await task.promise;if(pdf.numPages!==8)return null;
++  const sections=[];for(const d of pins){if(!active()||clock()-started>9000){note('seal-deadline',d.page);return null;}note('seal-page-source',d.page);const page=await pdf.getPage(d.page);try{
++   const section=(await extractNativePdfPageText({pg:page,raw:await page.getTextContent(),view:page.getViewport({scale:1}),p:d.page,OPS}))?.section;if(!section||await contextualPageDigest(section,3)!==d.pageSha){note('seal-page-digest-held',d.page);return null;}sections.push(section);
 +  }finally{page.cleanup();}}
-+  const doc={fileDigest:sourcePins.edition,sections};for(const [i,d] of pins.entries())if(!await verifyContextualSlot(exact[i],{scope:exact[i].scope,doc,section:sections[i],unit:sections[i].units[d.index],index:d.index,pageSha:d.pageSha}))return null;
-+  await task.destroy();task=null;if(!active()||clock()-started>9000)return null;
++  const doc={fileDigest:sourcePins.edition,sections};for(const [i,d] of pins.entries()){note('seal-context-slot',d.page);if(!await verifyContextualSlot(exact[i],{scope:exact[i].scope,doc,section:sections[i],unit:sections[i].units[d.index],index:d.index,pageSha:d.pageSha})){note('seal-context-held',d.page);return null;}}
++  note('seal-pdf-close');await task.destroy();task=null;if(!active()||clock()-started>9000){note('seal-deadline');return null;}note('seal-ready');
 +  let current=originalBytes,table=original.table;const pageWitnesses=[],proofs=[];
 +  return createFo14TitleOrderedSession({operationNonce,version,initialSha:sourcePins.edition,active,clock,
 +   async produce({page,priorSha}){
@@ -886,7 +898,7 @@ index 0000000000000000000000000000000000000000..e203acb245ca06f8e8b8cf7351b09627
 +    }finally{await readTask?.destroy().catch(()=>{});}
 +    return active()?{finalSha,closureSha,proofs,bytes:current}:null;
 +   }});
-+ }catch{return null;}finally{await task?.destroy().catch(()=>{});}
++ }catch{note('seal-exception');return null;}finally{await task?.destroy().catch(()=>{});}
 +}
 diff --git a/src/native-fo14-title-source-pins.mjs b/src/native-fo14-title-source-pins.mjs
 new file mode 100644
@@ -955,7 +967,7 @@ index f57b2269011c4d765f9700dab5d6fb90759b73b1..1f99a1977e421b7c12c60c928854b82f
    return {...transcript,items,view:page.view,rotation:page.rotate,pages:doc.numPages};
   }finally{if(task)await task.destroy().catch(()=>{});}
 diff --git a/src/pdf-native-worker.mjs b/src/pdf-native-worker.mjs
-index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..d9a04ed46406f185b2907e3178811c61fb908491 100644
+index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..5950b843ab05d39e7a24605965f743e5cdf7ecc6 100644
 --- a/src/pdf-native-worker.mjs
 +++ b/src/pdf-native-worker.mjs
 @@ -1,3 +1,5 @@
@@ -971,7 +983,7 @@ index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..d9a04ed46406f185b2907e3178811c61
 + if(data?.kind==='fo14-title-serial'){
 +  if(accepted||ports.length!==1||!(data.replyPort instanceof MessagePort)||data.replyPort!==ports[0]||typeof OffscreenCanvas!=='function'){for(const p of ports)p.close();return;}
 +  accepted=true;
-+  await serveFo14TitleSerial({message:data,port:ports[0],version:build,createSession:args=>createFo14TitleNativeSession({...args,open,OPS:pdfjs.OPS,createCanvas:makeCanvas})});return;
++  await serveFo14TitleSerial({message:data,port:ports[0],version:build,createSession:args=>createFo14TitleNativeSession({...args,open,OPS:pdfjs.OPS,createCanvas:makeCanvas}),stageObserver:row=>self.postMessage({kind:'fo14-title-stage',version:build,nonce:data.nonce,...row})});return;
 + }
 +
   if(data?.kind==='native-omission-child-channel'&&data.version===build&&ports.length===1&&
@@ -979,10 +991,10 @@ index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..d9a04ed46406f185b2907e3178811c61
    if(accepted){ports[0].close();return;}
 diff --git a/test/native-fo14-title-omission.test.mjs b/test/native-fo14-title-omission.test.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..898520926374f007b41bd218db77de699013dd0f
+index 0000000000000000000000000000000000000000..df12534c8d291f4266d585e0516486b3eebd4dfa
 --- /dev/null
 +++ b/test/native-fo14-title-omission.test.mjs
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,43 @@
 +import test from 'node:test';import assert from 'node:assert/strict';
 +import {readFile} from 'node:fs/promises';
 +import {fo14TitleSourcePins as pins} from '../src/native-fo14-title-source-pins.mjs';
@@ -1002,6 +1014,29 @@ index 0000000000000000000000000000000000000000..898520926374f007b41bd218db77de69
 + assert.equal(await prepareDisplayBoundPageOmission({source,sourceSha:pins.edition,pageNumber:1,displayRotation:0,targets:[{scope:[222,739,441,755],original:'exact title'}],open:()=>{throw Error('existing size gate must refuse');},OPS:{}}),null);
 + const exact=await readFo14TitleOriginalClosure(source);assert(exact);assert.equal(exact.table.length,413);assert.equal(exact.doc.getPageCount(),8);
 + const edited=source.slice();edited[edited.length-17]^=1;assert.equal(await readFo14TitleOriginalClosure(edited),null);
++});
++test('minified actual browser semantic types reproduce all 413 stable original typed object hashes',{skip:!process.env.FO14_FIXED_SOURCE},async()=>{
++ const {build}=await import('esbuild'),{createHash}=await import('node:crypto');
++ const source=new Uint8Array(await readFile(process.env.FO14_FIXED_SOURCE)),expected=await readFo14TitleOriginalClosure(source);assert(expected);
++ const compile=async entry=>{
++  const {outputFiles}=await build({stdin:{resolveDir:process.cwd(),sourcefile:'exact-minified-source-closure.mjs',contents:`import {PDFDocument,PDFPageLeaf} from 'pdf-lib';import {readFo14TitleOriginalClosure} from '${entry}';export async function prove(b){
++   const d=await PDFDocument.load(b,{updateMetadata:false,throwOnInvalidObject:true}),[ref,o]=d.context.enumerateIndirectObjects()[0],result=await readFo14TitleOriginalClosure(b);
++   return {firstRef:String(ref),minifiedConstructor:o.constructor.name,knownPageLeaf:o instanceof PDFPageLeaf,count:d.context.enumerateIndirectObjects().length,table:result?.table??null};}`},bundle:true,write:false,minify:true,format:'esm',platform:'browser',target:'chrome138'});
++  return import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
++ };
++ const m=await compile('./src/native-fo14-title-omission.mjs'),actual=await m.prove(source);
++ assert.equal(actual.count,413);assert.equal(actual.firstRef,expected.table[0].ref);assert(actual.knownPageLeaf);assert.notEqual(actual.minifiedConstructor,expected.table[0].type);
++ assert.deepEqual(actual.table,expected.table);assert.equal(createHash('sha256').update(JSON.stringify(actual.table)).digest('hex'),pins.objectRootSHA);
++ const edited=source.slice();edited[edited.length-17]^=1;assert.equal((await m.prove(edited)).table,null);
++});
++
++test('canonical PDF-lib semantic type does not admit unknown subtype, wrong scalar or arbitrary object',async()=>{
++ const {stableFo14PDFType}=await import('../src/native-fo14-title-omission.mjs'),{PDFDict,PDFContext,PDFNumber,PDFName,PDFBool,PDFString,PDFHexString}=await import('pdf-lib');
++ assert.equal(stableFo14PDFType(PDFNumber.of(1)),'PDFNumber');assert.equal(stableFo14PDFType(PDFName.of('1')),'PDFName');assert.equal(stableFo14PDFType(PDFBool.True),'PDFBool');assert.equal(stableFo14PDFType(PDFString.of('1')),'PDFString');assert.equal(stableFo14PDFType(PDFHexString.of('31')),'PDFHexString');
++ class ForeignDict extends PDFDict{};class ForeignNumber extends PDFNumber{};
++ assert.throws(()=>stableFo14PDFType(new ForeignDict(new Map(),PDFContext.create())),/unsupported-original-object-type/);
++ assert.throws(()=>stableFo14PDFType(new ForeignNumber(1)),/unsupported-original-object-type/);
++ for(const fake of [{constructor:{name:'PDFDict'}},1,'1',null])assert.throws(()=>stableFo14PDFType(fake),/unsupported-original-object-type/);
 +});
 diff --git a/test/native-fo14-title-serial-gate.test.mjs b/test/native-fo14-title-serial-gate.test.mjs
 new file mode 100644
