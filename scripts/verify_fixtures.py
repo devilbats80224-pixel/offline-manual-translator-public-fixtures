@@ -38,7 +38,7 @@ for row in rows:
     match=re.search(r'^Pages:\s+(\d+)\s*$',proc.stdout,re.M)
     need(proc.returncode==0 and match is not None and int(match[1])==p,'fixture page count '+ident)
     total+=n;pages+=p
-expected={'README.md','.gitignore','.gitattributes','manifest.json','scripts/verify_fixtures.py','.github/workflows/verify-fixtures.yml'}|{'fixtures/'+k+'.pdf' for k in ids}
+expected={'README.md','.gitignore','.gitattributes','manifest.json','scripts/verify_fixtures.py','.github/workflows/verify-fixtures.yml',".github/workflows/private-fixed-fixture-output.yml","ci/output-selection.json","ci/prior-served-output-proof.json","ci/private-fixture-output-observation.mjs","ci/private-fixture-output-observation.test.mjs","ci/private-fixture-output-run.mjs","ci/private-fixture-output-aggregate.mjs","ci/private-fixture-selection.mjs","ci/private-fixture-selection.test.mjs"}|{'fixtures/'+k+'.pdf' for k in ids}
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 need(total==87013468 and pages==384,'exact total bytes/pages')

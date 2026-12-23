@@ -1,0 +1,149 @@
+name: Private fixed public-fixture output diagnostics
+on:
+  pull_request:
+  push:
+    branches: [review/private-fixed-fixture-output-295bef]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PUBLIC_COMMIT: 295bef8e93abc17e9498b6206aac7d3edb0d6b1f
+  PUBLIC_BATCH_PACKAGE_SHA: ca7b3e8eb3e8f8c93e2852203e6ade2d00e1033c35b411529e1e936cdbe04173
+  HARNESS_COMMIT: 28b4e398f539a5c234f44aa8e4b05ab8d3487e0e
+  HARNESS_TREE: 8928818ec5799369f9bcee6d75ec90b56b3e740e
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+jobs:
+  test-observation:
+    name: Verify exact held-only selection and independent output observers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Owner-private fixture and anonymous exact public harness
+        env:
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          cp ci/private-fixture-output-observation.mjs ci/private-fixture-output-observation.test.mjs ci/private-fixture-selection.mjs ci/private-fixture-selection.test.mjs harness/test/
+          cd harness
+          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-selection.test.mjs
+      - name: Verify exact current served public release metadata
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 30 "https://devilbats80224-pixel.github.io/offline-manual-translator/build.json?v=$PUBLIC_COMMIT" |
+            jq -e --arg c "$PUBLIC_COMMIT" --arg h "$PUBLIC_BATCH_PACKAGE_SHA" '.commit==$c and .index_sha256==$h' >/dev/null
+  output:
+    name: Ordinary local-fixture output and visual proof shard ${{ matrix.shard }}
+    needs: test-observation
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Require private repo and exact anonymous test source
+        env:
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          cp ci/private-fixture-output-observation.mjs ci/private-fixture-selection.mjs ci/private-fixture-output-run.mjs harness/test/
+      - name: Install only hosted pinned package and independent page readers
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          if ! command -v pdftoppm >/dev/null || ! command -v tesseract >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng
+          fi
+          pdftoppm -v
+          tesseract --version
+          tesseract --list-langs | grep -Fx eng
+      - name: Obtain the exact public served app once in this disposable runner
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          mkdir dist
+          curl --fail --silent --show-error --max-time 120 --max-filesize 250000000 "https://devilbats80224-pixel.github.io/offline-manual-translator/?v=$PUBLIC_COMMIT" > 'dist/維修手冊_離線翻譯.html'
+          test "$(sha256sum 'dist/維修手冊_離線翻譯.html'|cut -d' ' -f1)" = "$PUBLIC_BATCH_PACKAGE_SHA"
+      - name: No publisher re-download; verified local fixtures through actual ordinary chooser and Save
+        id: proof
+        working-directory: harness
+        env:
+          PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
+        run: node test/private-fixture-output-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: private-output-${{ matrix.shard }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Failure boundary (no source text in logs)
+        if: failure()
+        run: echo 'Expected exact local source/served HTML, ordinary output and independent page readback; see typed diagnostic stage or first failed installation/identity step. No source or target snippets in logs.' >> "$GITHUB_STEP_SUMMARY"
+  aggregate:
+    name: Aggregate exact private held-only evidence
+    needs: [test-observation,output]
+    if: always() && github.event_name != 'pull_request' && needs.test-observation.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: private-output-*
+          path: proof-shards
+      - name: Exact private receipt scope, snippets only for flagged rows, counts-only aggregate
+        env:
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          cp ci/private-fixture-selection.mjs ci/private-fixture-output-aggregate.mjs harness/test/
+          cd harness
+          node test/private-fixture-output-aggregate.mjs
