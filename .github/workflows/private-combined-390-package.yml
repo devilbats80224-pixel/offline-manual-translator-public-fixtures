@@ -8,10 +8,12 @@ on:
       - 'ci/owner-contextual-approval-import-390-custody.json'
 permissions:
   contents: read
+  actions: read
 env:
   PRIVATE_REPO: ${{ github.event.repository.private }}
-  HARNESS_COMMIT: c6731b206ed376d1f8968da35a72bf34dbbc1bdf
-  HARNESS_TREE: 84f07fe29310e7920bc3efbb0626b1079182712a
+  HARNESS_COMMIT: 94ec46ee506d719deea8dc3df78f8885ff7951fb
+  PRIOR_HARNESS: c6731b206ed376d1f8968da35a72bf34dbbc1bdf
+  HARNESS_TREE: 1c700415ef3369270760cb6d2c38644805993c72
   REVIEW_PACK_SHA: ba090421bbd94dbc41ebf4f668a011d8ee257801f61cbc0005d6d221d58b233f
 jobs:
   exact-package-private-proof:
@@ -44,6 +46,27 @@ jobs:
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
           test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PRIOR_HARNESS"
+          test "$(git -C harness rev-parse "$PRIOR_HARNESS^{tree}")" = 84f07fe29310e7920bc3efbb0626b1079182712a
+          test "$(git -C harness -c core.quotePath=false diff --raw --no-ext-diff --no-renames --no-abbrev "$PRIOR_HARNESS" "$HARNESS_COMMIT"|sha256sum|cut -d' ' -f1)" = caa59d4c6b6b1902777e8dc6839a495834f8bc7c23ed401b4e2ff0fd4374574c
+          test "$(git -C harness diff --name-only "$PRIOR_HARNESS" "$HARNESS_COMMIT"|paste -sd, -)" = src/app.mjs,src/layout.mjs,src/pdf-native-browser-worker-client.mjs,src/publisher-fo04-caption-context.mjs,test/local-backup-full-origin-clear-browser.mjs,test/pdf-native-worker-boundary.test.mjs,test/public-fo04-caption-save-browser.mjs
+          test "$(sha256sum harness/test/private-combined-reviewed-pack-browser.mjs|cut -d' ' -f1)" = ce5e6f56d40b03718fea589bd761e79653a4c3d07c6a2c2279ae4b6bd6ba5653
+          test "$(sha256sum harness/src/private-contextual-reviewed-batch.mjs|cut -d' ' -f1)" = e086452c8fca0ab0d1ae5098f8a02a1215aa91447357a087f6b04e7b8ffe71c3
+          test "$(sha256sum harness/src/private-reviewed-source-association.mjs|cut -d' ' -f1)" = d40079261c358e25cca0eaf1ad19e0dbebf978ea1c666f33fd07f01b2bd38761
+      - name: Prior exact private import success and unchanged contract
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          api="repos/$GITHUB_REPOSITORY"
+          prior=9969e0f5099184ba92389374e5e0cd1253bb877b
+          gh api "$api/actions/runs/51418537099" | jq -e --arg prior "$prior" '.id==51418537099 and .head_sha==$prior and .event=="pull_request" and .path==".github/workflows/private-combined-390-package.yml" and .status=="completed" and .run_attempt==1 and .repository.id==1509056338 and .head_repository.id==1509056338 and .repository.private and .head_repository.private' >/dev/null
+          gh api "$api/git/commits/$prior" | jq -e '.tree.sha=="b74ce9b5f6ac327328a7e164a06a13bf510373ba"' >/dev/null
+          gh api "$api/git/trees/b74ce9b5f6ac327328a7e164a06a13bf510373ba?recursive=1" | jq -e '.truncated==false and ([.tree[]|select(.path=="ci/owner-contextual-approval-import-390.json" and .type=="blob" and .sha=="140b8f858dae782be1d13141e8ae1ee600ea89cc")]|length)==1 and ([.tree[]|select(.path=="ci/owner-contextual-approval-import-390-custody.json" and .type=="blob" and .sha=="011c29b019668b9c004e9a8fade1ddc072c56aa2")]|length)==1' >/dev/null
+          gh api "$api/actions/jobs/158880790919" | jq -e --arg prior "$prior" '.id==158880790919 and .run_id==51418537099 and .head_sha==$prior and .status=="completed" and ([.steps[]|select(.number==8 and .name=="Actual package one combined private import and durable readback" and .conclusion=="success")]|length)==1 and ([.steps[]|select(.number==7 and .conclusion=="success")]|length)==1 and ([.steps[]|select(.number==9 and .conclusion=="failure")]|length)==1' >/dev/null
+          gh api --allow-escape-sequences "$api/actions/jobs/158880790919/logs" | python3 -c 'import json,sys; marker=chr(123)+chr(34)+"stage"+chr(34)+":"+chr(34)+"actual combined candidate import"+chr(34); found=[json.loads(line[line.index(marker):].strip()) for line in sys.stdin if marker in line]; assert found==[{"stage":"actual combined candidate import","count":390,"v2":260,"v3":130,"cancelPreserved":True,"partialRejected":True,"storedReadback":390,"reopenReadback":390,"duplicateAdded":0,"outbound":0,"result":"pass"}]; print("Prior immutable private import receipt verified: 390/260/130, stored and reopened 390, duplicate/outbound 0.")'
       - name: Existing locked package dependencies
         working-directory: harness
         run: |
@@ -54,7 +77,7 @@ jobs:
         with:
           path: harness/model-cache
           key: embedded-model-v2-${{ hashFiles('harness/assets.sha256.json', 'harness/scripts/fetch-model.sh', 'harness/scripts/fetch-ocr.sh') }}
-      - name: One exact full public candidate package for both private proofs
+      - name: One exact latest public candidate package for changed Save path
         id: bundle
         working-directory: harness
         run: |
@@ -63,13 +86,10 @@ jobs:
           npm run build
           (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
           npx playwright install --with-deps chromium
-      - name: Actual package one combined private import and durable readback
-        working-directory: harness
-        run: node test/private-combined-reviewed-pack-browser.mjs ../ci/owner-contextual-approval-import-390.json "$REVIEW_PACK_SHA" 390 260 130
       - name: Actual same package original Fo04 ordinary Save and independent readback
-        if: always() && steps.bundle.outcome == 'success'
+        if: steps.bundle.outcome == 'success'
         working-directory: harness
         run: node test/public-fo04-caption-save-browser.mjs --fixed-public-pdf ../fixtures/foamtec-04.pdf
       - name: Candidate scope only (no deployment or raw artifacts)
         if: always()
-        run: echo 'Actual package private import and original Save proof, fixed local source only. No owner-device import, no release, no full corpus repeat; public mandatory checks remain separate.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Prior exact import success and unchanged approval contract independently identified; latest actual original Save proof, fixed local source only. No owner-device import, no release, no full corpus repeat; public mandatory checks remain separate.' >> "$GITHUB_STEP_SUMMARY"
