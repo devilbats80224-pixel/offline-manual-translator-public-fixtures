@@ -11,6 +11,29 @@ PIN='c541d06f9f639a0164397b11d2cb610c4b4939c925ad427cfaa6b44715c65168'
 HOSTS={'www.foamtecintlwcc.com','foamtecintlwcc.com','nano-fab.git-pages.rit.edu','www.cnfusers.cornell.edu','web.mit.edu','research.yale.edu','ncf.uic.edu','wp.optics.arizona.edu','www.nanofab.utah.edu','mfc.arizona.edu'}
 def need(ok,label):
     if not ok: raise SystemExit('Fixture guard failed: '+label)
+# Historical output diagnostics use short-lived raw Actions receipts. Keep their
+# mandatory proof on changes to the diagnostic contract or fixed source, not on
+# unrelated owner-bank maintenance. The fixture integrity workflow remains global.
+def verify_diagnostic_scope(workflow):
+    expected_prefix = '''name: Private fixed public-fixture output diagnostics
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/private-fixed-fixture-output.yml'
+      - 'ci/private-fixture-*.mjs'
+      - 'ci/private-output-*'
+      - 'ci/output-selection.json'
+      - 'ci/prior-served-output-proof.json'
+      - 'manifest.json'
+      - 'fixtures/**'
+  push:
+    branches: [review/private-fixed-fixture-output-295bef]
+  workflow_dispatch:
+permissions:
+'''
+    return workflow.startswith(expected_prefix)
+
+need(verify_diagnostic_scope((ROOT/'.github/workflows/private-fixed-fixture-output.yml').read_text()),'historical diagnostic trigger must be scope-limited, retain manual evidence and actual source changes')
 m=json.loads((ROOT/'manifest.json').read_text())
 need(set(m)=={'schema','scope','manifestSHA','rows'} and type(m['schema']) is int and m['schema']==1 and m['manifestSHA']==PIN,'manifest identity')
 rows=m['rows'];need(type(rows) is list and len(rows)==51,'exact 51')

@@ -1,6 +1,14 @@
 name: Private fixed public-fixture output diagnostics
 on:
   pull_request:
+    paths:
+      - '.github/workflows/private-fixed-fixture-output.yml'
+      - 'ci/private-fixture-*.mjs'
+      - 'ci/private-output-*'
+      - 'ci/output-selection.json'
+      - 'ci/prior-served-output-proof.json'
+      - 'manifest.json'
+      - 'fixtures/**'
   push:
     branches: [review/private-fixed-fixture-output-295bef]
   workflow_dispatch:
