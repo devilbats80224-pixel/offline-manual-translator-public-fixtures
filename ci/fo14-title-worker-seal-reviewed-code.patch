@@ -1,0 +1,1125 @@
+diff --git a/build.mjs b/build.mjs
+index bb8eab5d56958b92fea0c157798fb53bc74f1eb4..458cff6a691e5e6df7c0b9f7ad9b75950aad2f83 100644
+--- a/build.mjs
++++ b/build.mjs
+@@ -15,7 +15,7 @@ const decoderNotice=(await Promise.all(['LICENSE_JBIG2','LICENSE_PDFJS_JBIG2'].m
+ const anchorEngineFiles=['package-lock.json','assets.sha256.json','src/engine-wasm-core.mjs','src/engine-worker.mjs','src/engine.mjs','src/packed-resource.mjs'];
+ const anchorStamp=lite?'':createHash('sha256').update(JSON.stringify(await Promise.all(anchorEngineFiles.map(async f=>
+  [f,createHash('sha256').update(await readFile(f)).digest('hex')])))).digest('hex');
+-const nativeWorkerFiles=['build.mjs','package-lock.json','src/layout.mjs','src/native-page-text.mjs','src/pdf-grouping.mjs','src/pdf-interleaved-bom.mjs','src/pdf-interleaved-supply-rows.mjs','src/native-contextual-heading.mjs','src/cleaning-context.mjs','src/native-contextual-worker-proof.mjs','src/native-artwork-source.mjs','src/rotated-native-frame.mjs','src/display-neighbor-fence.mjs','src/pdf-native-display-replacement.mjs','src/private-contextual-reviewed-batch.mjs','src/translation-quality.mjs','src/approved-consumable-brands.mjs','src/etch-equipment-terms.mjs','src/private-reviewed-source-association.mjs','src/read.mjs','src/pdf-style.mjs','src/pdf-legacy-counted-bom.mjs','src/pdf-particle-caption.mjs',
++const nativeWorkerFiles=['build.mjs','package-lock.json','src/layout.mjs','src/native-page-text.mjs','src/pdf-grouping.mjs','src/pdf-interleaved-bom.mjs','src/pdf-interleaved-supply-rows.mjs','src/native-contextual-heading.mjs','src/cleaning-context.mjs','src/native-contextual-worker-proof.mjs','src/native-fo14-title-serial-protocol.mjs','src/native-fo14-title-serial-session.mjs','src/native-fo14-title-serial-gate.mjs','src/native-fo14-title-semantic-pins.mjs','src/native-fo14-title-source-pins.mjs','src/native-fo14-title-replacement.mjs','src/native-fo14-title-omission.mjs','src/native-artwork-source.mjs','src/rotated-native-frame.mjs','src/display-neighbor-fence.mjs','src/pdf-native-display-replacement.mjs','src/private-contextual-reviewed-batch.mjs','src/translation-quality.mjs','src/approved-consumable-brands.mjs','src/etch-equipment-terms.mjs','src/private-reviewed-source-association.mjs','src/read.mjs','src/pdf-style.mjs','src/pdf-legacy-counted-bom.mjs','src/pdf-particle-caption.mjs',
+  'src/pdf-image-bounds.mjs','src/rotated-raster-ocr-frame.mjs','src/rotated-raster-glyph-mask.mjs','src/private-reviewed-raster-association.mjs',
+  'src/verified-maintenance-phrases.mjs','src/supply-labels.mjs','src/pdf-local-codecs.mjs',
+  ...['row-provenance','row-span-pilot','reopen-bridge','browser-readback','browser-transcript','browser-worker-client','worker-boundary','worker','normal-witness','worker-canvas','review-budget','raster-stripes','local-provider','layout-plan',
+diff --git a/src/app.mjs b/src/app.mjs
+index 209a61fefbdef41628863f93a6bdebd98e4343a9..df9149cf87ba4a15954bd2579f55490e47e3e25b 100644
+--- a/src/app.mjs
++++ b/src/app.mjs
+@@ -1,3 +1,4 @@
++import {authorizeFo14TitleSerialSave,fo14TitleEdition,canReuseFo14OrdinaryExport} from './native-fo14-title-serial-gate.mjs';
+ import {pendingCustomPairs,confirmSelectedCustomPairs,readCustomApprovals} from './domain-candidate-admission.mjs';
+ import {lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
+ import {renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+@@ -136,6 +137,7 @@ async function nativePdfWorkerReplacement(input){
+ 
+ if(nativePdfWorker?.prepare)nativePdfWorkerReplacement.prepare=nativePdfWorker.prepare;
+ if(nativePdfWorker?.lowCoreOnly)nativePdfWorkerReplacement.lowCoreOnly=true;
++if(nativePdfWorker?.fo14TitleSerial)nativePdfWorkerReplacement.fo14TitleSerial=nativePdfWorker.fo14TitleSerial;
+ 
+ const $=id=>document.getElementById(id);
+ initFinishedPair();
+@@ -1403,18 +1405,38 @@ async function exportResult(j){
+   const notes=j.imageSections.slice();
+   for(const p of touched)notes[p-1]=await reviewedRasterNotes(j,p,notes[p-1]);
+   const key=j.sections.length+':'+(j.imageSections?.length??0);
+-  if(j.compareExport?.key!==key||j.compareExport?.repairs!==j.repairs||j.compareExport?.corrections!==snapshot){
++  const exactTitleEdition=j.doc.fileDigest===fo14TitleEdition;
++  if(!canReuseFo14OrdinaryExport({edition:j.doc.fileDigest,prior:j.compareExport,key,repairs:j.repairs,corrections:snapshot})){
+     const saveEpoch=nativeSelectionEpoch,saveDoc=j.doc,saveRepairs=j.repairs;
+     const idle=()=>current===j&&nativeSelectionEpoch===saveEpoch&&j.doc===saveDoc&&j.repairs===saveRepairs&&corrections===snapshot&&finished(j)&&!awaitingImages(j)&&!running&&loading&&!regionBusy&&!comparisonRenderCount&&!pendingImagePrefetch&&!cancelled&&
+       !lateEvidenceJobs.size&&document.visibilityState==='visible';
+     const lowCore=!!nativePdfWorker?.lowCoreOnly&&lowCoreCaptionPages(j.doc.fileDigest).length>0&&!lowCoreSaveOwner&&idle();
+-    if(lowCore){lowCoreSaveOwner=j;setButtons();}
+-    const exportOptions={signal:running===j?halt?.signal:undefined,nativeExplicitSave:true,
++    const titleExact=!lowCore&&j.doc.fileDigest===fo14TitleEdition&&typeof nativePdfWorker?.fo14TitleSerial==='function'&&!lowCoreSaveOwner&&idle();
++    if(lowCore||titleExact){lowCoreSaveOwner=j;setButtons();}
++    const controller=titleExact?new AbortController():null,entrySnapshot=titleExact?privateEntriesFor(j):null,bodySnapshot=j.sections;
++    const titleActive=()=>!!controller&&!controller.signal.aborted&&lowCoreSaveOwner===j&&idle()&&privateEntriesFor(j)===entrySnapshot&&j.sections===bodySnapshot;
++    const tick=()=>{if(!titleActive())controller?.abort();},visibility=()=>{if(document.visibilityState!=='visible')controller?.abort();},hide=()=>controller?.abort();
++    const timer=titleExact?setInterval(tick,100):null;
++    if(titleExact){document.addEventListener('visibilitychange',visibility);globalThis.addEventListener('pagehide',hide);}
++    const exportOptions={signal:controller?.signal??(running===j?halt?.signal:undefined),nativeExplicitSave:true,
+       ...(lowCore?{nativeLowCoreIdle:()=>lowCoreSaveOwner===j&&idle()}:{})};
+-    const result={key,repairs:j.repairs,corrections:snapshot,promise:j.doc.export(notes,j.repairs,null,null,exportOptions)};
++    const exportPromise=(async()=>{
++      if(titleExact&&titleActive()){
++       const glossary=activeGlossary(j),terms=termsFor(j,glossary),scope=memoryScopeFor(j),exactScope=fileCorrectionScope(scopeFor(j),j.doc.fileDigest),chamber=chamberScopeFor(j),documentMaintenance=documentMaintenanceFor(j.doc),catalog=j.docConsumables;
++       const auth=await authorizeFo14TitleSerialSave({doc:saveDoc,body:bodySnapshot,entries:entrySnapshot,scope:exactScope,
++        contextFor:i=>({terms,options:maintenanceRenderingContext(saveDoc,i,chamber,documentMaintenance,j.cassetteFeedContext,j.automaticScope)}),
++        overridden:u=>Boolean(catalogConflict(u.text,catalog)??scopedLexicalConflict(u.text,terms[lexicalResolutionKey]))||findScopedCorrection(snapshot,scope,u.text)!==null||findScopedCorrection(snapshot,exactScope,u.text)!==null,
++        isCurrent:()=>titleActive()&&activeGlossary(j)===glossary&&chamberScopeFor(j)===chamber&&memoryScopeFor(j)===scope&&j.docConsumables===catalog});
++       if(auth&&titleActive()){exportOptions.fo14TitleReceipt=auth;exportOptions.fo14TitleDoc=saveDoc;exportOptions.fo14TitleActive=titleActive;}
++      }
++      return j.doc.export(notes,j.repairs,null,null,exportOptions);
++    })();
++    const result={key,repairs:j.repairs,corrections:snapshot,promise:exportPromise};
+     j.compareExport=result;
+-    const release=()=>{if(lowCore&&lowCoreSaveOwner===j){lowCoreSaveOwner=null;setButtons();void retrySettledEvidence();}};
+-    result.promise.then(release,()=>{release();if(j.compareExport===result)j.compareExport=null;});
++    const release=()=>{if(timer!==null){clearInterval(timer);document.removeEventListener('visibilitychange',visibility);globalThis.removeEventListener('pagehide',hide);controller.abort();}
++      if((lowCore||titleExact)&&lowCoreSaveOwner===j){lowCoreSaveOwner=null;setButtons();void retrySettledEvidence();}};
++    result.promise.then(()=>{release();if(exactTitleEdition&&j.compareExport===result)j.compareExport=null;},()=>{release();if(j.compareExport===result)j.compareExport=null;});
++    return result.promise;
+   }
+   return j.compareExport.promise;
+ }
+diff --git a/src/layout.mjs b/src/layout.mjs
+index a37953b44a76d7b84f86c129d975610a64fcfdcc..eb9b934377e5fd5588cbe04e27a27bcdabcc2866 100644
+--- a/src/layout.mjs
++++ b/src/layout.mjs
+@@ -1,3 +1,5 @@
++import {fo14TitleEdition,readFo14TitleSerialAuthorization} from './native-fo14-title-serial-gate.mjs';
++import {verifyFo14TitleSerialHost} from './native-fo14-title-replacement.mjs';
+ import {fo04PublicEdition,fo04CaptionEditionCandidate,lowCoreCaptionScope,lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
+ import {readReviewedContextualNative,clearReviewedContextualNative} from './private-reviewed-source-association.mjs';
+ import {extractNativePdfPageText} from './native-page-text.mjs';
+@@ -608,6 +610,20 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+   // Save using a chain of verified worker outputs, never independently
+   // replaced whole-document snapshots. All exact candidates on each source
+   // page are admitted together; no silent subset on row budget exhaustion.
++  async function checkedFo14TitleSave(signal,diagnostic,control){
++    const active=()=>!signal?.aborted&&control.fo14TitleActive?.()===true;
++    if(!active()||await digest!==fo14TitleEdition||documentBuffer.byteLength<=8*1024*1024||typeof nativeReplacementProducer?.fo14TitleSerial!=='function')return null;
++    const members=readFo14TitleSerialAuthorization(control.fo14TitleReceipt,control.fo14TitleDoc);
++    if(!members||members.length!==8||members.some((m,i)=>sections[i]?.p!==m.page||sections[i]?.units[m.rowIndex]?.orig!==m.source))return null;
++    if(diagnostic)diagnostic.titleSerialStage='worker-dispatch';
++    const source=new Uint8Array(documentBuffer.slice(0)),r=await nativeReplacementProducer.fo14TitleSerial({source,entries:members.map(m=>m.entry),signal,isCurrent:()=>active()&&!!readFo14TitleSerialAuthorization(control.fo14TitleReceipt,control.fo14TitleDoc)});
++    if(!r||!active()||!readFo14TitleSerialAuthorization(control.fo14TitleReceipt,control.fo14TitleDoc)){if(diagnostic)diagnostic.titleSerialStage='worker-held';return null;}
++    if(diagnostic)diagnostic.titleSerialStage='host-whole-reproof';
++    const scopes=await verifyFo14TitleSerialHost({source,candidate:r.bytes,finalSha:r.finalSha,proofs:r.proofs,open:data=>pdfjs.getDocument({...pipePDF(),disableFontFace:true,data}),OPS:pdfjs.OPS,createCanvas:(w,h)=>{const c=new OffscreenCanvas(w,h);c.toBlob=(fn,type)=>{void c.convertToBlob({type}).then(fn,()=>fn(null));};return c;},signal,isCurrent:()=>active()&&!!readFo14TitleSerialAuthorization(control.fo14TitleReceipt,control.fo14TitleDoc)});
++    if(!scopes||!active()||!readFo14TitleSerialAuthorization(control.fo14TitleReceipt,control.fo14TitleDoc)){if(diagnostic)diagnostic.titleSerialStage='host-reproof-held';return null;}
++    if(diagnostic)diagnostic.titleSerialStage='verified';
++    return {display:true,titleSerial:true,displayPages:members.map((m,i)=>({page:m.page,rows:[{unit:sections[i].units[m.rowIndex],scope:scopes[i].scopes[0],translation:m.translation,kind:'fo14-title-serial'}],mixedScopes:[scopes[i].scopes[1]]})),displayUnresolved:[],read:()=>r.bytes.slice()};
++  }
+   async function checkedDisplaySave(signal,diagnostic,prior,previewPage=null,lowCoreIdle=null){
+     const low=typeof lowCoreIdle==='function', active=()=>!signal?.aborted&&(!low||lowCoreIdle()===true);
+     const trace=diagnostic?diagnostic.displayTrace={stage:'layout-admission',pages:[]}:null;
+@@ -706,7 +722,14 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+     const scopedDiagnostic=explicitSave?{stage:legacy?'legacy-selected':'layout-admission',approved:0,matched:0}:null;
+     const scopedPending=legacy??(!lowOnly&&(explicitSave||scopedPreview)?await checkedScopedSave(nativeSignal,previewPage,scopedDiagnostic):null);
+     const activeEdition=await digest,contextualPreview=direct&&scopedPreview&&pdfPreviewSections(sections,previewPage).some(s=>s.units.some(u=>readReviewedContextualNative(u,{section:s,edition:activeEdition})));
+-    const pending=(lowSave||!lowOnly&&(!direct&&(explicitSave||previewPage!==null)||contextualPreview))?await checkedDisplaySave(nativeSignal,scopedDiagnostic,scopedPending,previewPage,lowSave?lowIdle:null)??scopedPending:scopedPending;
++    let pending=(lowSave||!lowOnly&&(!direct&&(explicitSave||previewPage!==null)||contextualPreview))?await checkedDisplaySave(nativeSignal,scopedDiagnostic,scopedPending,previewPage,lowSave?lowIdle:null)??scopedPending:scopedPending;
++    // Existing legacy/scoped/display always wins. For this exact original
++    // >8MiB existing generic admission is ineligible; never replace an
++    // already accepted prior native candidate or skip old generic export.
++    if(explicitSave&&!lowOnly&&!pending&&artworkControl.fo14TitleReceipt&&activeEdition===fo14TitleEdition&&documentBuffer.byteLength>8*1024*1024){
++      const title=await checkedFo14TitleSave(nativeSignal,scopedDiagnostic,artworkControl);if(title)pending=title;
++    }
++
+     const rejected=Symbol('native review fallback');
+     let adoptedHostCanvas,retryTarget;
+     function discardAdopted(){
+@@ -737,7 +760,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+         const notes=ocrNotes[s.p-1],mark=notes?.imageAnchor,labelBoxes=notes?.labelBoxes??[];
+         const manual=repairs.filter(r=>r.page===s.p);
+         const hasWork=mark||labelBoxes.length||manual.length||imageGeometry.get(s.p)?.potentialWordmark||s.units.some(u=>u.tr&&u.tr!==u.orig);
+-        if(!direct&&!hasWork)continue;
++        if(!direct&&!hasWork&&!displayRows.some(r=>r.kind==='fo14-title-serial'))continue;
+         const originalPage=await sourceDoc.getPage(s.p);
+         if(hasWork&&originalPage.rotate)rotatedWork=true;
+         try {
+@@ -864,7 +887,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+         const opList=await originalPage.getOperatorList();
+         const geometry=imageGeometry.get(s.p);
+         const photoRegions=geometry?.raster??rasterBounds(opList,pdfjs.OPS),vectorMarks=pdfVectorMarks(opList,pdfjs.OPS);
+-        const committedCaptions=displayRows.map(r=>r.scope);
++        const committedCaptions=[...displayRows.map(r=>r.scope),...(review?.titleSerial?(review.displayPages.find(p=>p.page===s.p)?.mixedScopes??[]):[])];
+         let whiteProof,embeddedProof,textFreeProof,renderedFontNames,annotationBoxes;
+         const artworkCandidate=geometry?.potentialWordmark?await pageRasterWordmark(originalPage,opList,photoRegions,geometry.text.map(previewTextBox),artwork).catch(()=>null):null;
+         const nativeRaster=artworkCandidate?.approved?artworkCandidate:null;
+@@ -2372,6 +2395,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+         if(direct&&displayRows.length){if(!scopedDirect?.check())return rejected;
+          for(const [i,r] of displayRows.entries())nativeRegion.placements.push({rowId:s.units.indexOf(r.unit),source:r.unit.orig,translation:r.translation,boxes:[scopedDirect.ranges[i+scoped.length]]});
+         }
++        if(review?.titleSerial&&committedCaptions.some(scope=>stampedRegions.some(box=>overlapsNativeReview(box,scope))))return rejected;
+         for(const r of displayRows){
+           if(stampedRegions.some(box=>overlapsNativeReview(box,r.scope))){if(scopedDiagnostic?.displayTrace)scopedDiagnostic.displayTrace.host={page:s.p,stage:'generic-stamp-overlap'};return rejected;}
+           layout.push({page:s.p,state:'adjusted',kind:['display','contextual'].includes(r.kind)?'native-searchable-display-review':'native-searchable-scoped-review',source:r.unit.orig,translation:r.translation,anchor:{x:r.scope[0],y:r.scope[1]}});
+@@ -2395,11 +2419,13 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+         }finally{originalPage.cleanup();}
+       }
+       if(reflowTarget&&scopedDiagnostic.retryPhase!=='fit-selected')return rejected;
++      if(review?.titleSerial&&(!artworkControl.fo14TitleActive?.()||!readFo14TitleSerialAuthorization(artworkControl.fo14TitleReceipt,artworkControl.fo14TitleDoc)))return rejected;
+       const output=direct?null:await out.save();
+       if(rotatedWork&&artwork.stopped())return null;
+       if(!direct&&review?.display)for(const p of [...review.displayPages,...(review.review?[{page:review.page,rows:[{scope:review.box}]}]:[])]){
+         if(!await verifyDisplayNativeAfterPaint({candidate:payload,output,pageNumber:p.page,scopes:[...p.rows.map(r=>r.scope),...(p.mixedScopes??[])],open:data=>pdfjs.getDocument({...pipePDF(),data}),signal:artworkControl.signal,createCanvas:(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;},onStage:stage=>{if(scopedDiagnostic?.displayTrace)scopedDiagnostic.displayTrace.host={page:p.page,stage};}}))return rejected;
+       }
++      if(review?.titleSerial&&(!artworkControl.fo14TitleActive?.()||!readFo14TitleSerialAuthorization(artworkControl.fo14TitleReceipt,artworkControl.fo14TitleDoc)))return rejected;
+       if(reflowTarget)scopedDiagnostic.retryPhase='reproof';
+       if((scopedNeedsReproof||reflowTarget)&&!await verifyScopedSaveAfterPaint({original:documentBuffer,candidate:payload,output,pageNumber:review.page,
+         scopes:review.rows.map(r=>r.scope),open:data=>pdfjs.getDocument({...pipePDF(),data}),signal:artworkControl.signal,
+@@ -2422,6 +2448,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+         planPages:scopedDiagnostic.planPages,geometryRejected:scopedDiagnostic.geometryRejected,approvedGeometryRejected:scopedDiagnostic.approvedGeometryRejected,
+         ...(scopedDiagnostic.hostNeighbor&&scopedDiagnostic.stage==='host-neighbor-pixels'?{hostNeighbor:scopedDiagnostic.hostNeighbor}:{}),
+         ...(reflowTarget&&review?.scoped?{neighborRetry:'proved'}:scopedDiagnostic.neighborRetried?{neighborRetry:'rejected'}:{}),
++        ...(scopedDiagnostic.titleSerialStage?{titleSerialStage:scopedDiagnostic.titleSerialStage}:{}),
+         ...(scopedDiagnostic.retryPhase?{neighborRetryPhase:scopedDiagnostic.retryPhase,retryTile:scopedDiagnostic.retryTile}:{})});
+       return {blob:direct?null:new Blob([output],{type:'application/pdf'}),overflow,layout,nativeRegion,laidOutPages:previewPage===null?sections.length:1,direct};
+     }
+diff --git a/src/native-fo14-title-omission.mjs b/src/native-fo14-title-omission.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7feddb4943427ae9401c8f048d364e0ac5298181
+--- /dev/null
++++ b/src/native-fo14-title-omission.mjs
+@@ -0,0 +1,335 @@
++// Fixed source-specific native title omission. This does not grant generic
++// large-file or typed resource admission; all original indirect objects,
++// ordered decoded source streams and selected/protected lexical shows seal it.
++import {PDFArray,PDFDict,PDFDocument,PDFName,PDFNull,PDFRawStream,PDFRef,PDFNumber,PDFBool,PDFString,PDFHexString,decodePDFRawStream} from 'pdf-lib';
++import {fo14TitleSourcePins as pins} from './native-fo14-title-source-pins.mjs';
++import {captureNativeTextRunsForProof} from './pdf-native-scoped-omission.mjs';
++import {quotedShowOps,tokenize} from './pdf-native-row-span-pilot.mjs';
++const N=PDFName.of,utf8=s=>new TextEncoder().encode(s),raw=b=>Array.from(b,c=>String.fromCharCode(c)).join(''),bytes=s=>Uint8Array.from(s,c=>c.charCodeAt(0));
++const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
++const jsonSha=v=>sha(utf8(JSON.stringify(v))),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
++const maxRaw=14747471, maxDecodedPage=65536;
++async function shape(o,{excludeContents=false,excludeResources=false,depth=0}={}){
++ if(depth>32)throw Error('shape-depth');
++ const next=v=>shape(v,{depth:depth+1});
++ if(o===PDFNull)return ['null'];
++ if(o instanceof PDFRef)return ['ref',String(o)];
++ if(o instanceof PDFRawStream){const b=o.getContents();if(b.length>maxRaw)throw Error('stream-bound');return ['raw-stream',b.length,await sha(b),await next(o.dict)];}
++ if(o instanceof PDFDict){const keys=o.keys().filter(k=>(!excludeContents||k.toString()!=='/Contents')&&(!excludeResources||k.toString()!=='/Resources')).sort((a,b)=>a.toString()<b.toString()?-1:a.toString()>b.toString()?1:0);if(keys.length>8192)throw Error('dict-bound');return ['dict',await Promise.all(keys.map(async k=>[k.toString(),await next(o.get(k))]))];}
++ if(o instanceof PDFArray){if(o.size()>65536)throw Error('array-bound');const out=[];for(const v of o.asArray())out.push(await next(v));return ['array',out];}
++ if([PDFName,PDFNumber,PDFBool,PDFString,PDFHexString].some(C=>o instanceof C))return [o.constructor.name,o.toString()];
++ throw Error('unsupported-original-object');
++}
++const shapeSha=async(o,options)=>jsonSha(await shape(o,options));
++function concat(parts){const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){out.set(p,offset);offset+=p.length;}return out;}
++async function objectTable(doc,{extraObjects=128,extraBytes=1024*1024}={}){
++ const list=doc.context.enumerateIndirectObjects();if(list.length>pins.objectCount+extraObjects)throw Error('object-bound');
++ const out=[];let rawBytes=0;for(const [ref,o] of list){if(o instanceof PDFRawStream)rawBytes+=o.getContents().length;if(rawBytes>maxRaw+extraBytes)throw Error('original-stream-size');out.push({ref:String(ref),type:o.constructor.name,sha:await shapeSha(o)});}
++ return {out,rawBytes};
++}
++async function pageSource(doc,descriptor){
++ const page=doc.getPage(descriptor.page-1),node=page.node,contents=node.get(N('Contents')),array=contents instanceof PDFRef?doc.context.lookup(contents):contents;
++ if(String(page.ref)!==descriptor.pageRef||!same(contents instanceof PDFRef?String(contents):null,descriptor.contentArrayRef)||!(array instanceof PDFArray)||await shapeSha(node,{excludeContents:true})!==descriptor.pageDictExceptContentsSHA||
++    await shapeSha(node.Resources())!==descriptor.resourceRootSHA)return null;
++ const refs=array.asArray();if(refs.length!==descriptor.streamRefs.length||refs.some((r,i)=>String(r)!==descriptor.streamRefs[i].ref))return null;
++ let at=0;const streams=[];for(const [i,ref] of refs.entries()){const s=doc.context.lookup(ref),meta=descriptor.streamRefs[i];if(!(s instanceof PDFRawStream))return null;const b=decodePDFRawStream(s).decode();if(at!==meta.offset||b.length!==meta.length||await sha(b)!==meta.sha)return null;streams.push(b);at+=b.length;if(at>maxDecodedPage)return null;}
++ const data=concat(streams);if(await sha(data)!==descriptor.decodedPageSHA)return null;
++ const text=raw(data),tokens=tokenize(text),slots=tokens&&quotedShowOps(tokens);if(!slots||slots.length!==descriptor.rawAndRenderedShowCount||tokens.some(x=>["'",'"','Tr'].includes(x.word)))return null;
++ for(const t of descriptor.titleAndProtectedSubtitle){
++  const q=slots[t.rawShowOrdinal];if(!q||q.to-q.from!==t.length||await sha(data.subarray(q.from,q.to))!==t.rawSHA)return null;
++  const owned=descriptor.streamRefs.flatMap((s,i)=>{const l=Math.max(q.from,s.offset),r=Math.min(q.to,s.offset+s.length);return r>l?[{streamIndex:i,streamRef:s.ref,offset:l-s.offset,length:r-l}]:[];});
++  if(!same(owned,t.owners.map(({sha,...o})=>o)))return null;
++  for(const o of t.owners)if(await sha(streams[o.streamIndex].subarray(o.offset,o.offset+o.length))!==o.sha)return null;
++ }
++ return {page,refs,streams,data,slots};
++}
++// This independently rebinds the exact full original source; a modified
++// PDF, same title on another edition, or altered original resource fails.
++export async function readFo14TitleOriginalClosure(source){
++ if(!(source instanceof Uint8Array)||source.length!==pins.bytes||await sha(source)!==pins.edition)return null;
++ try{const doc=await PDFDocument.load(source,{updateMetadata:false,throwOnInvalidObject:true});
++  if(doc.getPageCount()!==8)return null;
++  const table=await objectTable(doc);if(table.out.length!==pins.objectCount||table.rawBytes!==pins.rawStreamBytes||await jsonSha(table.out)!==pins.objectRootSHA)return null;
++  for(const d of pins.sourcePages)if(!await pageSource(doc,d))return null;
++  return {doc,table:table.out};
++ }catch{return null;}
++}
++async function readAll(open,OPS,source,signal,omitted=false,descriptors=pins.sourcePages){
++ let task;try{task=open(source.slice());const doc=await task.promise;if(doc.numPages!==8)return null;const out=[];
++  for(const d of descriptors){if(signal?.aborted)return null;const p=await doc.getPage(d.page);try{const list=await p.getOperatorList();if(list.fnArray.length>6000||p.rotate!==0)return null;
++   const transcript=captureNativeTextRunsForProof(p,list,OPS,0);if(!transcript||(!omitted?transcript.out.length!==d.rawAndRenderedShowCount:transcript.out.length<d.rawAndRenderedShowCount-2||transcript.out.length>d.rawAndRenderedShowCount))return null;
++   const items=(await p.getTextContent()).items.filter(v=>v.str?.trim()).map(v=>[v.str,v.transform,v.width,v.height]);
++   const runGlyphHashes=[];for(const run of transcript.out)runGlyphHashes.push(await jsonSha(list.argsArray[run.i]));
++   const glyphHashes=d.titleAndProtectedSubtitle.map(t=>runGlyphHashes[t.rawShowOrdinal]);
++   if(!omitted){
++    if(items.length!==d.nativeItems.count)return null;
++    for(const [j,t] of d.nativeItems.titleAndSubtitle.entries()){
++     const v=items[t.index],r=transcript.out[d.titleAndProtectedSubtitle[j].rawShowOrdinal];
++     if(!v||!r||await jsonSha([v])!==t.sha)return null;
++     const [l,b,right,top]=r.bounds;if(v[1][4]<l-.3||v[1][4]+v[2]>right+.3||v[1][5]<b||v[1][5]>top)return null;
++    }
++   }
++   out.push({...transcript,items,view:p.view,rotation:p.rotate,glyphHashes,runGlyphHashes});
++  }finally{p.cleanup();}}
++  return out;
++ }catch{return null;}finally{await task?.destroy().catch(()=>{});}
++}
++async function applyEdits(original,edits,descriptors=pins.sourcePages){
++ const doc=await PDFDocument.load(original,{updateMetadata:false,throwOnInvalidObject:true});const created=[];
++ for(const [i,d] of descriptors.entries()){
++  const source=await pageSource(doc,d);if(!source)return null;const changed=new Map(),refs=source.refs.slice();
++  for(const e of edits[i]){
++   const owners=d.titleAndProtectedSubtitle[e.which].owners;if(!owners.length||e.which>1)return null;
++   for(const [j,o] of owners.entries()){
++    if(e.probe&&j>0)continue;
++    const rows=changed.get(o.streamIndex)??[];
++    rows.push(e.probe?{offset:o.offset,length:1,value:' 3 Tr 0 Tr '+String.fromCharCode(source.streams[o.streamIndex][o.offset])}:{offset:o.offset,length:o.length,value:j===0?e.value:''});
++    changed.set(o.streamIndex,rows);
++   }
++  }
++  for(const [at,rows] of changed){let input=raw(source.streams[at]),next=input.length;
++   for(const e of rows.sort((a,b)=>b.offset-a.offset)){if(e.offset+e.length>next)return null;input=input.slice(0,e.offset)+e.value+input.slice(e.offset+e.length);next=e.offset;}
++   const changedBytes=bytes(input),ref=doc.context.register(doc.context.flateStream(changedBytes));refs[at]=ref;created.push({ref:String(ref),page:d.page,index:at,decodedSHA:await sha(changedBytes)});
++  }
++  source.page.node.set(N('Contents'),doc.context.obj(refs));
++ }
++ const result=await doc.save({useObjectStreams:false});return {bytes:result,created};
++}
++async function verifyOriginalObjects(original,result,descriptors=pins.sourcePages){
++ const doc=await PDFDocument.load(result.bytes,{updateMetadata:false,throwOnInvalidObject:true});if(doc.getPageCount()!==8)return false;
++ const after=await objectTable(doc,{extraObjects:272,extraBytes:2*1024*1024}),before=new Map(original.table.map(v=>[v.ref,v])),pageRefs=new Map(descriptors.map(d=>[d.pageRef,d])),created=new Set(result.created.map(r=>r.ref));
++ if(created.size!==result.created.length||after.out.length!==before.size+created.size||new Set(result.created.map(r=>r.page+':'+r.index)).size!==created.size)return false;
++ for(const descriptor of descriptors){
++  const page=doc.getPage(descriptor.page-1),array=page.node.get(N('Contents'));if(!(array instanceof PDFArray)||array.size()!==descriptor.streamRefs.length)return false;
++  const edits=result.created.filter(r=>r.page===descriptor.page),allowed=new Set(descriptor.titleAndProtectedSubtitle.slice(0,2).flatMap(t=>t.owners.map(o=>o.streamIndex)));
++  if(!edits.length||edits.some(e=>!allowed.has(e.index)))return false;
++  for(const [i,ref] of array.asArray().entries()){
++   const edit=edits.find(e=>e.index===i);if(String(ref)!==(edit?.ref??descriptor.streamRefs[i].ref))return false;
++   if(edit){const stream=doc.context.lookup(ref);if(!(stream instanceof PDFRawStream)||await sha(decodePDFRawStream(stream).decode())!==edit.decodedSHA)return false;}
++  }
++ }
++ for(const obj of after.out){const old=before.get(obj.ref);if(old){const page=pageRefs.get(obj.ref);if(page){const current=doc.getPage(page.page-1);if(await shapeSha(current.node,{excludeContents:true})!==page.pageDictExceptContentsSHA||await shapeSha(current.node.Resources())!==page.resourceRootSHA)return false;}else if(!same(obj,old))return false;before.delete(obj.ref);}
++  else if(!created.delete(obj.ref)||obj.type!=='PDFRawStream')return false;
++ }
++ return !before.size&&!created.size;
++}
++// Omission only; never display or save these bytes without separately
++// independently proving exact foreground and final searchable/visual output.
++export async function prepareFo14TitleOmission({source,open,OPS,signal,onStage}={}){
++ const note=s=>{try{onStage?.(s);}catch{}};
++ if(signal?.aborted||typeof open!=='function'||!OPS)return null;
++ try{
++  note('full-original-closure');const original=await readFo14TitleOriginalClosure(source);if(!original)return null;
++  note('original-rendered-glyph-transcript');const before=await readAll(open,OPS,source,signal);if(!before)return null;
++  const edits=[];for(const [i,p] of before.entries()){
++   const d=pins.sourcePages[i],q=d.titleAndProtectedSubtitle,rows=[];
++   if(!same(p.glyphHashes,q.map(x=>x.renderGlyphSHA))||p.modes.length)return null;
++   for(const [j,t] of q.entries()){const r=p.out[t.rawShowOrdinal];if(!r.eligible||r.i!==t.operatorIndex||!Number.isFinite(r.units)||r.units<=0)return null;if(j<2)rows.push({which:j,value:'['+(-r.units).toFixed(9)+'] TJ'});}
++   edits.push(rows);
++  }
++  note('raw-slot-probe');const probe=await applyEdits(source,edits.map(r=>r.map(e=>({which:e.which,probe:true}))));
++  if(!probe||probe.created.length!==8||signal?.aborted)return null;
++  note('probe-original-object-closure');if(!await verifyOriginalObjects(original,probe))return null;
++  note('probe-rendered-transcript');const attested=await readAll(open,OPS,probe.bytes,signal);if(!attested)return null;
++  const fields=r=>{const {i,...rest}=r;return rest;};
++  for(const [i,p] of before.entries()){
++   const a=attested[i],selected=pins.sourcePages[i].titleAndProtectedSubtitle.slice(0,2).map(t=>t.rawShowOrdinal);
++   if(!same(a.items,p.items)||!same(a.view,p.view)||!same(a.glyphHashes,p.glyphHashes)||!same(a.out.map(fields),p.out.map(fields))||
++      !same(a.modes,selected.flatMap(j=>[[a.out[j].i-2,3],[a.out[j].i-1,0]])))return null;
++  }
++  note('numeric-title-omission');const omitted=await applyEdits(source,edits);
++  if(!omitted||omitted.created.length!==10||signal?.aborted)return null;
++  note('omission-original-object-closure');if(!await verifyOriginalObjects(original,omitted))return null;
++  note('omission-rendered-transcript');const after=await readAll(open,OPS,omitted.bytes,signal,true);if(!after)return null;
++  const scopes=[];
++  for(const [i,p] of before.entries()){
++   const a=after[i],d=pins.sourcePages[i],selected=d.titleAndProtectedSubtitle.slice(0,2).map(t=>t.rawShowOrdinal),protectedIndex=d.titleAndProtectedSubtitle[2].rawShowOrdinal;
++   const selectedItems=d.nativeItems.titleAndSubtitle.slice(0,2).map(t=>t.index),protectedItem=d.nativeItems.titleAndSubtitle[2];
++   // The pinned damaged font yields a real raw-vs-searchable Unicode
++   // difference, so bind both independent transcripts by exact physical
++   // occurrence rather than treating normalization as equivalence.
++   if(!same(a.view,p.view)||a.modes.length||!same(a.items,p.items.filter((_,j)=>!selectedItems.includes(j)))||
++      await jsonSha([a.items[protectedItem.index-2]])!==protectedItem.sha)return null;
++   const expected=p.out.flatMap((r,j)=>r.text&&!selected.includes(j)?[{run:fields(r),glyph:p.runGlyphHashes[j]}]:[]);
++   const actual=a.out.flatMap((r,j)=>r.text?[{run:fields(r),glyph:a.runGlyphHashes[j]}]:[]);
++   if(!same(actual,expected)||!actual.some(r=>r.glyph===d.titleAndProtectedSubtitle[2].renderGlyphSHA&&same(r.run,fields(p.out[protectedIndex]))))return null;
++   scopes.push({page:d.page,scopes:selected.map(j=>p.out[j].bounds.slice())});
++  }
++  if(signal?.aborted)return null;
++  note('native-title-omission-proved');
++  return {bytes:omitted.bytes,binding:{sourceSha:pins.edition,sha:await sha(omitted.bytes),pages:8,operators:16,changedStreams:omitted.created.length,scopes,originalObjects:pins.objectCount,originalObjectRoot:pins.objectRootSHA}};
++ }catch{return null;}
++}
++
++// Final source-specific closure gate. All 413 original indirect objects
++// remain byte-shape identical except the eight page dictionaries' exact
++// Contents/Resources slots. All old resource members survive. New objects
++// must be reachable only through the added text/image resources and owned
++// page streams, never an arbitrary unreferenced payload.
++async function verifyPaintClosure(original,omission,final,descriptors){
++ try{
++  if(!original||!(omission instanceof Uint8Array)||!(final instanceof Uint8Array)||final.length>17*1024*1024)return false;
++  const mid=await PDFDocument.load(omission,{updateMetadata:false,throwOnInvalidObject:true}),end=await PDFDocument.load(final,{updateMetadata:false,throwOnInvalidObject:true});
++  if(mid.getPageCount()!==8||end.getPageCount()!==8)return false;
++  const tables=await Promise.all([objectTable(mid,{extraObjects:272,extraBytes:2*1024*1024}),objectTable(end,{extraObjects:272,extraBytes:2*1024*1024})]),old=new Map(original.table.map(o=>[o.ref,o])),midTable=new Map(tables[0].out.map(o=>[o.ref,o])),endTable=new Map(tables[1].out.map(o=>[o.ref,o]));
++  const pageRefs=new Set(descriptors.map(x=>x.pageRef)),newRefs=new Set(tables[1].out.filter(x=>!old.has(x.ref)).map(x=>x.ref)),reached=new Set();
++  for(const [ref,o] of old)if(!pageRefs.has(ref)&&(!same(o,midTable.get(ref))||!same(o,endTable.get(ref))))return false;
++  for(const [ref,o] of midTable)if(!pageRefs.has(ref)&&!same(o,endTable.get(ref)))return false;
++  const walk=(o,depth=0)=>{
++   if(depth>32)return false;
++   if(o instanceof PDFRef){const r=String(o);if(!newRefs.has(r))return old.has(r);if(reached.has(r))return true;reached.add(r);return walk(end.context.lookup(o),depth+1);}
++   if(o instanceof PDFRawStream)return walk(o.dict,depth+1);
++   if(o instanceof PDFArray)return o.asArray().every(v=>walk(v,depth+1));
++   if(o instanceof PDFDict)return o.keys().every(k=>walk(o.get(k),depth+1));
++   return o===PDFNull||[PDFName,PDFNumber,PDFBool,PDFString,PDFHexString].some(C=>o instanceof C);
++  };
++  const dict=async (a,b)=>await shapeSha(a)===await shapeSha(b);
++  for(const d of descriptors){
++   const a=original.doc.getPage(d.page-1),m=mid.getPage(d.page-1),z=end.getPage(d.page-1);
++   if(String(z.ref)!==d.pageRef||await shapeSha(a.node,{excludeContents:true,excludeResources:true})!==await shapeSha(z.node,{excludeContents:true,excludeResources:true})||
++      await shapeSha(m.node,{excludeContents:true})!==d.pageDictExceptContentsSHA)return false;
++   const mr=m.node.get(N('Contents')),zr=z.node.get(N('Contents'));if(!(mr instanceof PDFArray)||!(zr instanceof PDFArray))return false;
++   const mrefs=mr.asArray(),zrefs=zr.asArray();if(mrefs.length!==d.streamRefs.length||zrefs.length!==mrefs.length+4||
++      !mrefs.every((r,i)=>String(r)===String(zrefs[i+1]))||!zrefs.every(r=>r instanceof PDFRef&&walk(r)))return false;
++   // PDF-lib wraps only the existing page stream sequence with exact q/Q.
++   // The two image draws share one appended content stream; the searchable
++   // carrier adds one more. No original content reference moves otherwise.
++   const added=[zrefs[0],...zrefs.slice(mrefs.length+1)];
++   if(new Set(added.map(String)).size!==4||added.some(r=>!newRefs.has(String(r))||midTable.has(String(r))))return false;
++   for(const [j,operator] of ['q','Q'].entries()){const stream=end.context.lookup(added[j]);if(!(stream instanceof PDFRawStream)||raw(decodePDFRawStream(stream).decode())!==operator+'\n')return false;}
++   const ar=a.node.Resources(),zrsc=z.node.Resources();if(!(ar instanceof PDFDict)||!(zrsc instanceof PDFDict))return false;
++   const allowed=new Set(['/Font','/ExtGState','/XObject']);
++   for(const k of ar.keys())if(!allowed.has(String(k))&&(!zrsc.has(k)||!await dict(ar.get(k),zrsc.get(k))))return false;
++   for(const k of zrsc.keys())if(!ar.has(k)&&!allowed.has(String(k)))return false;
++   for(const name of allowed){
++    const key=N(name.slice(1)),prior=ar.lookup(key),current=zrsc.lookup(key);
++    if(prior!==undefined&&!(prior instanceof PDFDict)||!(current instanceof PDFDict))return false;
++    for(const k of prior?.keys()??[])if(!current.has(k)||!await dict(prior.get(k),current.get(k)))return false;
++    const addedKeys=current.keys().filter(k=>!prior?.has(k));
++    if(addedKeys.length!==2)return false;
++    for(const k of addedKeys){const v=current.get(k);if(!(v instanceof PDFRef)||!newRefs.has(String(v))||midTable.has(String(v))||!walk(v))return false;
++     const o=end.context.lookup(v);if(name==='/Font'&&(!(o instanceof PDFDict)||String(o.get(N('Subtype')))!=='/Type3')||
++        name==='/ExtGState'&&(!(o instanceof PDFDict)||String(o.get(N('CA')))!=='0'||String(o.get(N('ca')))!=='0')||
++        name==='/XObject'&&(!(o instanceof PDFRawStream)||String(o.dict.get(N('Subtype')))!=='/Image'))return false;
++    }
++   }
++  }
++  return reached.size===newRefs.size&&[...newRefs].every(r=>reached.has(r));
++ }catch{return false;}
++}
++
++// PDF-lib's drawImage normalization inserts an empty Annots where the
++// exact original has none. Remove exactly that empty synthetic field,
++// never a real annotation or any original page property.
++export async function restoreFo14TitleAbsentAnnotations(source,final){
++ if(!(final instanceof Uint8Array)||final.length>17*1024*1024)return null;
++ try{const original=await readFo14TitleOriginalClosure(source);if(!original)return null;const doc=await PDFDocument.load(final,{updateMetadata:false,throwOnInvalidObject:true});if(doc.getPageCount()!==8)return null;
++  for(const [i,p] of doc.getPages().entries()){if(original.doc.getPage(i).node.has(N('Annots')))return null;const a=p.node.get(N('Annots'));if(!(a instanceof PDFArray)||a.size()!==0)return null;p.node.delete(N('Annots'));}
++  return await doc.save({useObjectStreams:false});
++ }catch{return null;}
++}
++
++export async function verifyFo14TitleFinalClosure({source,omission,final}={}){
++ return verifyPaintClosure(await readFo14TitleOriginalClosure(source),omission,final,pins.sourcePages);
++}
++
++// Internal exact single untouched page from a worker-owned preceding
++// candidate. No caller-provided page/resource/offset authorization.
++export async function prepareFo14TitlePageOmission({current,page,open,OPS,signal,onStage,previousTable}={}){
++ const d=pins.sourcePages[page-1],note=x=>{try{onStage?.(x,page);}catch{}};
++ if(!d||d.page!==page||!(current instanceof Uint8Array)||current.length>17*1024*1024||signal?.aborted)return null;
++ try{
++  const doc=await PDFDocument.load(current,{updateMetadata:false,throwOnInvalidObject:true});
++  if(doc.getPageCount()!==8||!await pageSource(doc,d))return null;
++  const previous={doc,table:previousTable??(await objectTable(doc,{extraObjects:272,extraBytes:2*1024*1024})).out};
++  note('page-original-native');const before=(await readAll(open,OPS,current,signal,false,[d]))?.[0];if(!before||before.modes.length||!same(before.glyphHashes,d.titleAndProtectedSubtitle.map(t=>t.renderGlyphSHA)))return null;
++  const selected=d.titleAndProtectedSubtitle.slice(0,2).map(t=>t.rawShowOrdinal),protectedIndex=d.titleAndProtectedSubtitle[2].rawShowOrdinal,fields=r=>{const {i,...rest}=r;return rest;};
++  const edits=selected.map((j,which)=>{const r=before.out[j];return r?.eligible&&r.i===d.titleAndProtectedSubtitle[which].operatorIndex&&Number.isFinite(r.units)&&r.units>0?{which,value:'['+(-r.units).toFixed(9)+'] TJ'}:null;});if(edits.some(x=>!x))return null;
++  note('page-raw-probe');const probe=await applyEdits(current,[edits.map(e=>({which:e.which,probe:true}))],[d]);if(!probe||probe.created.length!==1||signal?.aborted||!await verifyOriginalObjects(previous,probe,[d]))return null;
++  const attested=(await readAll(open,OPS,probe.bytes,signal,false,[d]))?.[0];
++  if(!attested||!same(attested.items,before.items)||!same(attested.view,before.view)||!same(attested.glyphHashes,before.glyphHashes)||!same(attested.out.map(fields),before.out.map(fields))||
++     !same(attested.modes,selected.flatMap(j=>[[attested.out[j].i-2,3],[attested.out[j].i-1,0]])))return null;
++  note('page-native-omission');const omitted=await applyEdits(current,[edits],[d]),owners=new Set(d.titleAndProtectedSubtitle.slice(0,2).flatMap(t=>t.owners.map(o=>o.streamIndex)));
++  if(!omitted||omitted.created.length!==owners.size||signal?.aborted||!await verifyOriginalObjects(previous,omitted,[d]))return null;
++  const after=(await readAll(open,OPS,omitted.bytes,signal,true,[d]))?.[0];if(!after)return null;
++  const selectedItems=d.nativeItems.titleAndSubtitle.slice(0,2).map(t=>t.index),protectedItem=d.nativeItems.titleAndSubtitle[2];
++  if(!same(after.view,before.view)||after.modes.length||!same(after.items,before.items.filter((_,j)=>!selectedItems.includes(j)))||await jsonSha([after.items[protectedItem.index-2]])!==protectedItem.sha)return null;
++  const expected=before.out.flatMap((r,j)=>r.text&&!selected.includes(j)?[{run:fields(r),glyph:before.runGlyphHashes[j]}]:[]),actual=after.out.flatMap((r,j)=>r.text?[{run:fields(r),glyph:after.runGlyphHashes[j]}]:[]);
++  if(!same(actual,expected)||!actual.some(r=>r.glyph===d.titleAndProtectedSubtitle[2].renderGlyphSHA&&same(r.run,fields(before.out[protectedIndex]))))return null;
++  const scopes=selected.map(j=>before.out[j].bounds.slice());note('page-native-omission-proved');
++  return {bytes:omitted.bytes,scopes,page,sourceSha:await sha(current),omissionSha:await sha(omitted.bytes),
++    async verifyFinal(final){return verifyPaintClosure(previous,omitted.bytes,final,[d]);}};
++ }catch{return null;}
++}
++export async function restoreFo14SerialPageAbsentAnnotations(current,final,page){
++ const d=pins.sourcePages[page-1];if(!d||!(current instanceof Uint8Array)||!(final instanceof Uint8Array))return null;
++ try{const before=await PDFDocument.load(current,{updateMetadata:false,throwOnInvalidObject:true}),doc=await PDFDocument.load(final,{updateMetadata:false,throwOnInvalidObject:true});
++  if(before.getPageCount()!==8||doc.getPageCount()!==8||before.getPage(page-1).node.has(N('Annots')))return null;
++  const p=doc.getPage(page-1),a=p.node.get(N('Annots'));if(!(a instanceof PDFArray)||a.size()!==0)return null;p.node.delete(N('Annots'));
++  return await doc.save({useObjectStreams:false});
++ }catch{return null;}
++}
++export async function readFo14SerialFinalObjectWitness(original,final,pageHashes){
++ try{if(!original||!(final instanceof Uint8Array)||final.length>17*1024*1024||!Array.isArray(pageHashes)||pageHashes.length!==8)return null;
++  const doc=await PDFDocument.load(final,{updateMetadata:false,throwOnInvalidObject:true}),after=await objectTable(doc,{extraObjects:272,extraBytes:2*1024*1024});
++  if(doc.getPageCount()!==8)return null;const table=new Map(after.out.map(o=>[o.ref,o])),pageRefs=new Set(pins.sourcePages.map(p=>p.pageRef)),expected=new Map(original.table.filter(o=>!pageRefs.has(o.ref)).map(o=>[o.ref,o]));
++  for(const w of pageHashes){if(!Array.isArray(w?.newObjects)||!w.newObjects.length)return null;for(const o of w.newObjects){if(expected.has(o.ref)||pageRefs.has(o.ref))return null;expected.set(o.ref,o);}}
++  if(table.size!==expected.size+8)return null;
++  for(const [ref,o] of expected)if(!same(o,table.get(ref)))return null;
++  for(const [i,d] of pins.sourcePages.entries()){
++   const p=doc.getPage(i),w=pageHashes[i];if(w?.page!==d.page||String(p.ref)!==d.pageRef||await shapeSha(p.node)!==w.pageSHA||await shapeSha(original.doc.getPage(i).node,{excludeContents:true,excludeResources:true})!==await shapeSha(p.node,{excludeContents:true,excludeResources:true}))return null;
++  }
++  return jsonSha(after.out);
++ }catch{return null;}
++}
++export async function readFo14SerialPageIdentity(data,page,priorTable){
++ try{if(!Array.isArray(priorTable))return null;const doc=await PDFDocument.load(data,{updateMetadata:false,throwOnInvalidObject:true});const p=doc.getPage(page-1);if(String(p.ref)!==pins.sourcePages[page-1]?.pageRef)return null;
++  const table=(await objectTable(doc,{extraObjects:272,extraBytes:2*1024*1024})).out,prior=new Set(priorTable.map(o=>o.ref)),newObjects=table.filter(o=>!prior.has(o.ref));
++  if(!newObjects.length)return null;return {witness:{page,pageSHA:await shapeSha(p.node),newObjects},table};
++ }catch{return null;}
++}
++
++// Host rebind of serial refs to independently compiled full-source omission.
++// Reference numbers vary because each serial page allocates its own objects;
++// only the exact independently derived stream at each original owned offset
++// can be remapped. The full old-object/resource/reachability gate then runs.
++export async function verifyFo14SerialHostClosure({source,omission,final}={}){
++ try{
++  const original=await readFo14TitleOriginalClosure(source);
++  if(!original||!(omission instanceof Uint8Array)||!(final instanceof Uint8Array)||final.length>17*1024*1024)return false;
++  const mid=await PDFDocument.load(omission,{updateMetadata:false,throwOnInvalidObject:true}),end=await PDFDocument.load(final,{updateMetadata:false,throwOnInvalidObject:true});
++  const remap=await PDFDocument.load(source,{updateMetadata:false,throwOnInvalidObject:true}),old=new Set(original.table.map(x=>x.ref)),seen=new Set();
++  if(mid.getPageCount()!==8||end.getPageCount()!==8)return false;
++  for(const d of pins.sourcePages){
++   const m=mid.getPage(d.page-1).node.get(N('Contents')),z=end.getPage(d.page-1).node.get(N('Contents'));
++   if(!(m instanceof PDFArray)||!(z instanceof PDFArray)||m.size()!==d.streamRefs.length||z.size()!==m.size()+4)return false;
++   const refs=[],owned=new Set(d.titleAndProtectedSubtitle.slice(0,2).flatMap(t=>t.owners.map(o=>o.streamIndex)));
++   for(const [i,r] of m.asArray().entries()){
++    const actual=z.get(i+1);if(!(r instanceof PDFRef)||!(actual instanceof PDFRef))return false;
++    if(!owned.has(i)){if(String(r)!==d.streamRefs[i].ref||String(actual)!==String(r))return false;}
++    else{
++     if(old.has(String(r))||old.has(String(actual))||seen.has(String(actual)))return false;
++     const a=mid.context.lookup(r),b=end.context.lookup(actual);
++     if(!(a instanceof PDFRawStream)||!(b instanceof PDFRawStream)||await shapeSha(a)!==await shapeSha(b))return false;
++     remap.context.assign(actual,a.clone(remap.context));seen.add(String(actual));
++    }
++    refs.push(actual);
++   }
++   remap.getPage(d.page-1).node.set(N('Contents'),remap.context.obj(refs));
++  }
++  if(seen.size!==10)return false;
++  const owners=new Map();
++  function walk(o,page,depth=0){
++   if(depth>32)return false;
++   if(o instanceof PDFRef){const ref=String(o);if(old.has(ref))return true;if(owners.has(ref))return owners.get(ref)===page;owners.set(ref,page);return walk(end.context.lookup(o),page,depth+1);}
++   if(o instanceof PDFRawStream)return walk(o.dict,page,depth+1);
++   if(o instanceof PDFArray)return o.asArray().every(v=>walk(v,page,depth+1));
++   if(o instanceof PDFDict)return o.keys().every(k=>walk(o.get(k),page,depth+1));
++   return o===PDFNull||[PDFName,PDFNumber,PDFBool,PDFString,PDFHexString].some(C=>o instanceof C);
++  }
++  for(const d of pins.sourcePages){const page=end.getPage(d.page-1);if(!walk(page.node.get(N('Contents')),d.page)||!walk(page.node.Resources(),d.page))return false;}
++  const endRefs=end.context.enumerateIndirectObjects().filter(([ref])=>!old.has(String(ref)));if(owners.size!==endRefs.length||endRefs.some(([ref])=>!owners.has(String(ref))))return false;
++  const rebound=await remap.save({useObjectStreams:false});
++  return verifyPaintClosure(original,rebound,final,pins.sourcePages);
++ }catch{return false;}
++}
+diff --git a/src/native-fo14-title-replacement.mjs b/src/native-fo14-title-replacement.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..903f7c60096ac703af4bcfd623f0520d0969c010
+--- /dev/null
++++ b/src/native-fo14-title-replacement.mjs
+@@ -0,0 +1,137 @@
++// Direct source-specific title candidate. Ordinary Save integration remains
++// separate; this never promotes the general semantic V3 native route.
++import {fo14TitleSourcePins as pins} from './native-fo14-title-source-pins.mjs';
++import {prepareFo14TitleOmission,restoreFo14TitleAbsentAnnotations,verifyFo14TitleFinalClosure,prepareFo14TitlePageOmission,restoreFo14SerialPageAbsentAnnotations,readFo14SerialPageIdentity,verifyFo14SerialHostClosure} from './native-fo14-title-omission.mjs';
++import {paintDisplayNativeCjkCandidate,appendDisplayScopedPageCarriers} from './pdf-native-chinese-carrier.mjs';
++const title=['真空腔室預防保養（PM）','程序應用說明'],ink='#2c2e35',font='"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif';
++const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
++const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),flat=s=>s.replace(/\s/gu,'');
++async function reopen(open,data,pageNumber,createCanvas,scale,signal){
++ let task,c;try{if(signal?.aborted)return null;task=open(data.slice());const doc=await task.promise,page=await doc.getPage(pageNumber);
++  if(doc.numPages!==8||page.rotate!==0)return null;
++  const items=(await page.getTextContent()).items.filter(v=>v.str?.trim()).map(v=>[v.str,v.transform,v.width,v.height]);
++  const v=page.getViewport({scale}),w=Math.ceil(v.width),h=Math.ceil(v.height);if(w*h>2_000_000)return null;
++  c=createCanvas(w,h);await page.render({canvas:c,viewport:v,background:'white'}).promise;
++  if(signal?.aborted)return null;return {items,view:page.view,rotation:page.rotate,w,h,v,pixels:c.getContext('2d').getImageData(0,0,w,h).data};
++ }catch{return null;}finally{if(c)c.width=c.height=1;await task?.destroy().catch(()=>{});}
++}
++function delta(a,b,scopes,foreground=false){
++ if(!a||!b||a.w!==b.w||a.h!==b.h||!same(a.view,b.view)||a.rotation!==b.rotation)return null;
++ const boxes=scopes.map(([l,bot,r,t])=>{const q=a.v.convertToViewportPoint(l,t),z=a.v.convertToViewportPoint(r,bot);return [Math.floor(q[0]),Math.floor(q[1]),Math.ceil(z[0]),Math.ceil(z[1])];}),counts=boxes.map(()=>0);
++ let exterior=0,foreignInk=0,overlap=0,changed=0;
++ for(let i=0;i<a.pixels.length;i+=4){
++  if(a.pixels[i]===b.pixels[i]&&a.pixels[i+1]===b.pixels[i+1]&&a.pixels[i+2]===b.pixels[i+2]&&a.pixels[i+3]===b.pixels[i+3])continue;
++  const x=i/4%a.w,y=Math.floor(i/4/a.w),owners=boxes.flatMap(([l,t,r,v],j)=>x>=l&&x<r&&y>=t&&y<v?[j]:[]);
++  if(!owners.length)exterior++;if(owners.length>1)overlap++;for(const j of owners)counts[j]++;
++  if(foreground&&(a.pixels[i+3]!==255||Math.min(a.pixels[i],a.pixels[i+1],a.pixels[i+2])<244))foreignInk++;changed++;
++ }
++ return {counts,exterior,foreignInk,overlap,changed};
++}
++function placement(box,text,createCanvas){
++ let c;try{c=createCanvas(32,32);const g=c.getContext('2d');const size=12;g.font=size+'px '+font;const width=g.measureText(text).width;
++  if(!Number.isFinite(width)||width<=0||width>box[2]-box[0]-2)return null;
++  return {x:(box[0]+box[2]-width)/2,y:box[1]+3.08,size};
++ }catch{return null;}finally{if(c)c.width=c.height=1;}
++}
++export async function prepareFo14TitleNative({source,reviewedTitle,open,OPS,createCanvas,signal,onStage,hostWitness=false}={}){
++ if(reviewedTitle!==title.join('')||typeof createCanvas!=='function'||signal?.aborted)return null;
++ const note=(stage,page)=>{try{onStage?.(stage,page);}catch{}};
++ try{
++  const omission=await prepareFo14TitleOmission({source,open,OPS,signal,onStage:note});if(!omission)return null;
++  let visible=omission.bytes;const visibleRows=[];
++  for(const {page,scopes} of omission.binding.scopes){
++   if(signal?.aborted)return null;note('title-foreground',page);
++   const rows=scopes.map((box,i)=>({box,localized:title[i],placement:placement(box,title[i],createCanvas),ink,traits:{bold:false,italic:false},createCanvas}));
++   if(rows.some(r=>!r.placement))return null;
++   const painted=await paintDisplayNativeCjkCandidate({omissionPdf:visible,omissionSha:await sha(visible),pageNumber:page,displayRotation:0,rows,signal,onStage:s=>note(s,page)});
++   if(!painted)return null;visible=painted.visiblePdf;visibleRows.push({page,rows:painted.rows});
++  }
++  let final=visible;
++  for(const {page,rows} of visibleRows){if(signal?.aborted)return null;note('title-searchable-carrier',page);
++   const output=await appendDisplayScopedPageCarriers({visiblePdf:final,visibleSha:await sha(final),pageNumber:page,displayRotation:0,rows,signal});if(!output)return null;final=output;
++  }
++  final=await restoreFo14TitleAbsentAnnotations(source,final);if(!final||signal?.aborted)return null;
++  note('final-original-resource-closure');if(!await verifyFo14TitleFinalClosure({source,omission:omission.bytes,final}))return null;
++  const changes=[];
++  for(const {page,scopes} of omission.binding.scopes){
++   const d=pins.sourcePages[page-1];const rows=[];
++   for(const scale of [1,1.5]){
++    if(signal?.aborted)return null;note('independent-title-raster',page);
++    const a=await reopen(open,source,page,createCanvas,scale,signal),b=await reopen(open,omission.bytes,page,createCanvas,scale,signal),v=await reopen(open,visible,page,createCanvas,scale,signal),f=await reopen(open,final,page,createCanvas,scale,signal);
++    if(!a||!b||!v||!f||!same(v.items,b.items)||!same(b.items,a.items.filter((_,j)=>!d.nativeItems.titleAndSubtitle.slice(0,2).some(t=>t.index===j))))return null;
++    let at=0;const additions=[];for(const item of f.items){if(at<b.items.length&&same(item,b.items[at]))at++;else additions.push(item);}
++    if(at!==b.items.length||additions.length!==2||!same(additions.map(x=>flat(x[0])),title.map(flat))||additions.some((t,i)=>t[1][4]<scopes[i][0]||t[1][4]+t[2]>scopes[i][2]+.01||t[1][5]<scopes[i][1]||t[1][5]>scopes[i][3]))return null;
++    const removed=delta(a,b,scopes),written=delta(b,v,scopes,true),finalDelta=delta(a,f,scopes),carrier=delta(v,f,scopes);
++    if(!removed||!written||!finalDelta||!carrier||[removed,written,finalDelta].some(x=>x.exterior||x.overlap||x.counts.some(n=>n<20))||written.foreignInk||carrier.changed)return null;
++    rows.push({scale,removed,written,finalDelta,carrierDelta:carrier.changed});
++   }
++   changes.push({page,rows});
++  }
++  if(signal?.aborted)return null;note('exact-title-native-direct-proof');
++  return {bytes:final,...(hostWitness?{omission:omission.bytes,sourceScopes:omission.binding.scopes}:{}),binding:{sourceSha:pins.edition,omissionSha:omission.binding.sha,finalSha:await sha(final),pages:8,operators:16,changedStreams:omission.binding.changedStreams,originalObjects:pins.objectCount,scopeCount:16,searchableSegments:16,changes,ordinarySaveVerified:false}};
++ }catch{return null;}
++}
++
++// A single untouched source page on a worker-owned preceding candidate.
++// Its original source/reference and prior accepted objects are all retained;
++// the caller does not get partial content for display or ordinary Save.
++export async function prepareFo14TitleSerialPage({current,page,previousTable,open,OPS,createCanvas,signal,onStage}={}){
++ const d=pins.sourcePages[page-1],note=s=>{try{onStage?.(s,page);}catch{}};
++ if(!d||d.page!==page||!Array.isArray(previousTable)||signal?.aborted)return null;
++ try{
++  const omit=await prepareFo14TitlePageOmission({current,page,open,OPS,signal,previousTable,onStage});if(!omit)return null;
++  const scopes=omit.scopes,rows=scopes.map((box,i)=>({box,localized:title[i],placement:placement(box,title[i],createCanvas),ink,traits:{bold:false,italic:false},createCanvas}));
++  if(rows.some(r=>!r.placement))return null;
++  note('page-foreground');const painted=await paintDisplayNativeCjkCandidate({omissionPdf:omit.bytes,omissionSha:omit.omissionSha,pageNumber:page,displayRotation:0,rows,signal,onStage:note});if(!painted)return null;
++  note('page-searchable-carrier');const carrier=await appendDisplayScopedPageCarriers({visiblePdf:painted.visiblePdf,visibleSha:await sha(painted.visiblePdf),pageNumber:page,displayRotation:0,rows:painted.rows,signal});if(!carrier)return null;
++  const final=await restoreFo14SerialPageAbsentAnnotations(current,carrier,page);if(!final||signal?.aborted)return null;
++  note('page-prior-object-closure');if(!await omit.verifyFinal(final))return null;
++  const changes=[];let nativeSHA;
++  for(const scale of [1,1.5]){
++   note('page-independent-raster');
++   const a=await reopen(open,current,page,createCanvas,scale,signal),b=await reopen(open,omit.bytes,page,createCanvas,scale,signal),v=await reopen(open,painted.visiblePdf,page,createCanvas,scale,signal),f=await reopen(open,final,page,createCanvas,scale,signal);
++   if(!a||!b||!v||!f||!same(v.items,b.items)||!same(b.items,a.items.filter((_,j)=>!d.nativeItems.titleAndSubtitle.slice(0,2).some(t=>t.index===j))))return null;
++   let at=0;const additions=[];for(const item of f.items){if(at<b.items.length&&same(item,b.items[at]))at++;else additions.push(item);}
++   if(at!==b.items.length||additions.length!==2||!same(additions.map(x=>flat(x[0])),title.map(flat))||additions.some((t,i)=>t[1][4]<scopes[i][0]||t[1][4]+t[2]>scopes[i][2]+.01||t[1][5]<scopes[i][1]||t[1][5]>scopes[i][3]))return null;
++   const removed=delta(a,b,scopes),written=delta(b,v,scopes,true),finalDelta=delta(a,f,scopes),carrierDelta=delta(v,f,scopes);
++   if(!removed||!written||!finalDelta||!carrierDelta||[removed,written,finalDelta].some(x=>x.exterior||x.overlap||x.counts.some(n=>n<20))||written.foreignInk||carrierDelta.changed)return null;
++   const currentNative=await sha(new TextEncoder().encode(JSON.stringify(f.items)));if(nativeSHA&&currentNative!==nativeSHA)return null;nativeSHA=currentNative;
++   changes.push({scale,removed,written,finalDelta,carrierDelta:carrierDelta.changed});
++  }
++  const witness=await readFo14SerialPageIdentity(final,page,previousTable);if(!witness||signal?.aborted)return null;
++  const proof={page,sourceSha:omit.sourceSha,omissionSha:omit.omissionSha,finalSha:await sha(final),scopes,changes,nativeSHA,pageSHA:witness.witness.pageSHA};
++  note('page-exact-native-proved');
++  return {bytes:final,proof,witness:witness.witness,table:witness.table};
++ }catch{return null;}
++}
++
++
++// Independent host reproof of the actual opaque serial Worker output.
++// No worker-supplied source omission/geometry or count is trusted.
++export async function verifyFo14TitleSerialHost({source,candidate,finalSha,proofs,open,OPS,createCanvas,signal,isCurrent,onStage}={}){
++ const live=()=>!signal?.aborted&&isCurrent?.()===true;
++ const note=(stage,page)=>{try{onStage?.(stage,page);}catch{}};
++ try{
++  if(!live()||!(candidate instanceof Uint8Array)||candidate.length>17*1024*1024||await sha(candidate)!==finalSha||!Array.isArray(proofs)||proofs.length!==8)return null;
++  const fresh=await prepareFo14TitleNative({source,reviewedTitle:title.join(''),open,OPS,createCanvas,signal,onStage:note,hostWitness:true});
++  if(!fresh||!live()||!await verifyFo14SerialHostClosure({source,omission:fresh.omission,final:candidate}))return null;
++  const scopes=[];
++  for(const [i,p] of proofs.entries()){
++   if(!live()||p?.page!==i+1||p.scopes?.length!==2)return null;
++   const page=i+1;
++   for(const scale of [1,1.5]){
++    const a=await reopen(open,fresh.bytes,page,createCanvas,scale,signal),b=await reopen(open,candidate,page,createCanvas,scale,signal);
++    if(!a||!b||!same(a.items,b.items)||await sha(new TextEncoder().encode(JSON.stringify(b.items)))!==p.nativeSHA||!same(a.view,b.view)||a.rotation!==b.rotation||a.w!==b.w||a.h!==b.h||
++     a.pixels.length!==b.pixels.length||!a.pixels.every((v,k)=>v===b.pixels[k])||!live())return null;
++   }
++   // Geometry must come from the independent fresh source proof, not the
++   // Worker scope claim. The exact source-specific direct omission has both.
++   const proofScope=fresh.binding.changes[i],scopeEntry=fresh.sourceScopes[i];if(proofScope.page!==page||scopeEntry.page!==page)return null;
++   const omissionScope=scopeEntry.scopes;
++   if(!omissionScope||!same(p.scopes,omissionScope))return null;
++   scopes.push({page,scopes:omissionScope});
++  }
++  if(!live()||await sha(candidate)!==finalSha)return null;
++  note('fo14-host-full-reproof-verified',8);return scopes;
++ }catch{return null;}
++}
+diff --git a/src/native-fo14-title-semantic-pins.mjs b/src/native-fo14-title-semantic-pins.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a50054295b3341d50d23cbf3e8c08a5f7268a23
+--- /dev/null
++++ b/src/native-fo14-title-semantic-pins.mjs
+@@ -0,0 +1,3 @@
++// Exact eight existing owner-reviewed V3 source slots; no arbitrary paint grant.
++const freeze=v=>{if(v&&typeof v==="object"){Object.values(v).forEach(freeze);Object.freeze(v);}return v;};
++export const fo14TitleSemanticPins=freeze([{"index":12,"page":1,"pageSha":"cb909464c90ae19ad545d777399710bbd8c7b7c2deee34e61a684b063c98a761","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"57f6506c7cc9985b57663c6b6dfc44b483c5507951f2b64ed523ff4329845e41","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["4d745a714164f1b46bfa8dccd3c471f32952b3eb781b9fc1d9119f4bf8dd3939","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":9,"page":2,"pageSha":"e91600bf03d1960811dd1a4307df538a1db91840b8cdf14949ee980a1870a211","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"212436d1e5b1c5704fd439d1ea07065031dbfb1c403d41b55bd59db580c7f629","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["842027dba3002d05ee1f2bac521a5fefe5eb377fb4ae4a92ce5b09bdc76f3be7","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":3,"pageSha":"c2dd485a8661624487507b5efb30fdbe87effa4493d9a440da250404f01b6109","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"6203fe8601c9a40902578f5fded099bf9dac1937f92f5553e7df80f5e749f3da","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":4,"pageSha":"f6908b33f7a950419a73913199a5b521514610572d159c6e4256a7d4adb612fc","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"31fac20ae34c97c6fd04c1ea24077d66839ed65012a9fd80c3a9b50e5a79898a","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":5,"pageSha":"392b35528d612e36ec0a4990b52436e7b09a580e77213eb1437b993843a6d5e8","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"a5167dc7030041d5c4628d24d29af166c583247953269f253713332271e78116","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":6,"pageSha":"1d627d6bf61967bf477838336a3ecb58e9c7365cce230dd7a3f1bbe6d5698442","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"37dee7fa5c2b7aa3f4ad93f8559a525460d44391816cfbe6ef2bf92ab341693e","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":7,"pageSha":"94c85693a1c866717324bd8c954e9fc51d378cfcf1f1c3a1e3611df6e0f642b2","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"442f0023f6e36106b2002cba1715ac86934a86708c6d8f2f272d1adac886b498","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":8,"pageSha":"8420db3b921349105031d54d310f73c7f801ba26fa59b65e5e40e24620887a18","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"32c98cd091d2428e7396e7afbecb342bd601a88673460d50c04347783d704553","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]}]);
+diff --git a/src/native-fo14-title-serial-gate.mjs b/src/native-fo14-title-serial-gate.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..75da69c6c8153c9dfdefb28095a94c9143d25604
+--- /dev/null
++++ b/src/native-fo14-title-serial-gate.mjs
+@@ -0,0 +1,88 @@
++// Exact repeated title only. The public ordinary and low-core generic
++// source/worker caps are not changed by this source-specific lane.
++import {contextualSlotBinding} from './private-contextual-reviewed-batch.mjs';
++import {resolveReviewedSourcePage} from './private-reviewed-source-association.mjs';
++import {fo14TitleSourcePins as source} from './native-fo14-title-source-pins.mjs';
++import {fo14TitleSemanticPins as pins} from './native-fo14-title-semantic-pins.mjs';
++const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),nonce=x=>typeof x==='string'&&/^[a-f0-9]{32}$/u.test(x);
++const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
++const quant=b=>b.map(x=>x.map(v=>Math.round(v*1000)));
++export const fo14TitleEdition=source.edition;
++export function exactFo14TitleEntry(e,p){
++ if(!p||e?.scope!=='fab:document-'+source.edition||Object.keys(e).sort().join()!=='association,scope,source,translation')return false;
++ const b=contextualSlotBinding(e.association,e.scope);
++ return !!b&&b.version===3&&b.group===null&&b.edition===source.edition&&b.rotation===0&&b.page===p.page&&b.pageSha===p.pageSha&&b.unitSha===p.unitSha&&b.targetSha===p.targetSha&&b.reviewSha===p.reviewSha&&b.sourceReviewSha===p.sourceReviewSha&&eq(quant(b.boxes),p.boxes)&&eq(b.neighbors,p.neighbors);
++}
++export function exactFo14TitleEntries(entries){
++ if(!Array.isArray(entries)||entries.length!==8)return null;
++ const ordered=pins.map(p=>{const found=entries.filter(e=>exactFo14TitleEntry(e,p));return found.length===1?structuredClone(found[0]):null;});
++ return ordered.every(Boolean)?ordered:null;
++}
++// Narrow higher-resource desktop lane only. No existing low-core budget is
++// widened; the actual low-core lane remains unavailable until measured.
++export function fo14TitleHighCoreCapacity({cores,memory,fine,mobile,heapUsed,heapLimit}={}){
++ return Number.isSafeInteger(cores)&&cores>=4&&Number.isFinite(memory)&&memory>=8&&fine===true&&mobile===false&&Number.isFinite(heapUsed)&&heapUsed>=0&&Number.isFinite(heapLimit)&&heapLimit-heapUsed>=512*1024*1024&&heapUsed<=heapLimit*.5;
++}
++const authorizations=new WeakMap();
++export async function authorizeFo14TitleSerialSave({doc,body,entries,scope,contextFor,overridden,isCurrent}={}){
++ try{
++  if(doc?.fileDigest!==source.edition||doc.sections?.length!==8||body?.length!==8||typeof isCurrent!=='function'||!isCurrent()||typeof contextFor!=='function')return null;
++  const exact=exactFo14TitleEntries(entries?.filter(e=>pins.some(p=>exactFo14TitleEntry(e,p))));if(!exact)return null;
++  const state=()=>JSON.stringify([body.map(r=>[r.label,r.lines,r.result,r.semanticOnly,Object.hasOwn(r,'unresolved'),r.unresolved]),doc.sections.map(s=>[s.p,s.view.rotation,s.units.map(u=>[u.text,u.orig,u.tr,u.boxes.map(b=>[b.x,b.y,b.w,b.h,b.noOverlay===true])])]),entries.filter(e=>pins.some(p=>exactFo14TitleEntry(e,p)))]);
++  const before=state(),refs=doc.sections.map(s=>s.units.slice()),bodies=body.slice(),members=[];
++  for(const [i,p] of pins.entries()){
++   const s=doc.sections[i],r=body[i],u=s.units[p.index],e=exact[i];
++   if(s.p!==p.page||r.label!==s.label||r.lines?.length!==s.units.length||r.result?.length!==s.units.length||r.lines.some((x,j)=>x!==s.units[j].text)||u.orig!==e.source||u.tr!==null||r.result[p.index]!==e.translation||
++    !Array.isArray(r.semanticOnly)||r.semanticOnly.length!==s.units.length||!s.units.every((_,j)=>typeof r.semanticOnly[j]==='boolean')||r.semanticOnly[p.index]!==true||
++    Object.hasOwn(r,'unresolved')&&(!Array.isArray(r.unresolved)||r.unresolved.length!==s.units.length||!s.units.every((_,j)=>typeof r.unresolved[j]==='boolean')||r.unresolved[p.index]!==false))return null;
++   const {terms,options}=contextFor(i);
++   const actual=await resolveReviewedSourcePage({doc,section:s,entries:[e],scope,terms,options,overridden});
++   if(actual.size!==1||actual.get(u)!==e.translation)return null;
++   members.push({page:p.page,rowIndex:p.index,source:e.source,translation:e.translation,entry:e});
++  }
++  if(!isCurrent()||state()!==before)return null;
++  const token=Object.freeze({});
++  authorizations.set(token,{doc,members,valid:()=>isCurrent()&&body.length===8&&bodies.every((r,i)=>body[i]===r)&&refs.every((r,i)=>doc.sections[i]?.units.length===r.length&&r.every((u,j)=>doc.sections[i].units[j]===u))&&state()===before});
++  return token;
++ }catch{return null;}
++}
++export function readFo14TitleSerialAuthorization(token,doc){try{const a=authorizations.get(token);return a?.doc===doc&&a.valid()?structuredClone(a.members):null;}catch{return null;}}
++// Private Worker session sequencing only. Input messages can never carry
++// prior PDF bytes, source replacement, proof payload, or arbitrary page.
++// Producer closure retains its own current candidate. No partial result
++// reaches the app, and any invalid/replayed/busy request permanently closes.
++export function createFo14TitleOrderedSession({operationNonce,version,initialSha,produce,finalize,active=()=>true,clock=()=>performance.now()}={}){
++ if(!nonce(operationNonce)||!hex(version)||initialSha!==source.edition||typeof produce!=='function'||typeof finalize!=='function'||typeof active!=='function'||typeof clock!=='function')return null;
++ const started=clock();if(!Number.isFinite(started))return null;
++ let last=started,next=1,busy=false,closed=false,prior=initialSha;const receipts=[];
++ const stop=()=>{closed=true;return null;};
++ const alive=()=>{try{const now=clock();if(closed||active()!==true||!Number.isFinite(now)||now<last||now-started>72000)return false;last=now;return true;}catch{return false;}};
++ return Object.freeze({
++  close(){closed=true;},
++  async advance(request){
++   if(!alive()||busy||!request||Object.keys(request).sort().join()!=='nonce,page,priorSha,version'||request.nonce!==operationNonce||request.version!==version||request.page!==next||request.priorSha!==prior||next>8)return stop();
++   busy=true;const at=clock(),page=next;
++   try{
++    const proof=await produce({page,priorSha:prior});
++    if(!alive()||clock()-at>9000||!proof||Object.keys(proof).sort().join()!=='finalSha,page,proofSha,sourceSha'||proof.page!==page||proof.sourceSha!==prior||!hex(proof.finalSha)||proof.finalSha===prior||!hex(proof.proofSha))return stop();
++    receipts.push(Object.freeze({...proof}));prior=proof.finalSha;next++;
++    if(page<8)return Object.freeze({kind:'fo14-title-page-proved',nonce:operationNonce,version,page,priorSha:proof.sourceSha,finalSha:prior,proofSha:proof.proofSha});
++    const final=await finalize({finalSha:prior,receipts:Object.freeze(receipts.slice())});
++    if(!alive()||clock()-at>9000||!final||final.finalSha!==prior||!(final.bytes instanceof Uint8Array)||!final.bytes.length||final.bytes.length>17*1024*1024||!hex(final.closureSha))return stop();
++    const bytes=final.bytes.slice(),finalDigest=await digest(bytes);
++    if(!alive()||clock()-at>9000||finalDigest!==prior||!Array.isArray(final.proofs)||final.proofs.length!==8)return stop();
++    const proofs=structuredClone(final.proofs);
++    for(const [i,p] of proofs.entries())if(!p||p.page!==i+1||p.sourceSha!==receipts[i].sourceSha||p.finalSha!==receipts[i].finalSha||
++      await digest(new TextEncoder().encode(JSON.stringify(p)))!==receipts[i].proofSha)return stop();
++    if(!alive()||clock()-at>9000)return stop();
++    closed=true;return {kind:'fo14-title-complete',nonce:operationNonce,version,page:8,finalSha:prior,receipts:Object.freeze(receipts.slice()),proofs,closureSha:final.closureSha,bytes};
++   }catch{return stop();}finally{busy=false;}
++  }
++ });
++}
++
++// Every ordinary exact-title Save must obtain fresh owner, capacity and
++// visibility authority. Never make its verified candidate a cache entry.
++export function canReuseFo14OrdinaryExport({edition,prior,key,repairs,corrections}={}){
++ return edition!==fo14TitleEdition&&prior?.key===key&&prior?.repairs===repairs&&prior?.corrections===corrections;
++}
+diff --git a/src/native-fo14-title-serial-protocol.mjs b/src/native-fo14-title-serial-protocol.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e7f575aefc1e668159e5f2a61dbff117ff84eef
+--- /dev/null
++++ b/src/native-fo14-title-serial-protocol.mjs
+@@ -0,0 +1,77 @@
++// Dedicated exact-title protocol. One isolated Worker, one original, one
++// same-operation port; no intermediate candidate is ever delivered.
++import {exactFo14TitleEntries,fo14TitleEdition,fo14TitleHighCoreCapacity} from './native-fo14-title-serial-gate.mjs';
++import {fo14TitleSourcePins} from './native-fo14-title-source-pins.mjs';
++const hex=n=>typeof n==='string'&&/^[a-f0-9]{64}$/u.test(n), nonce=n=>typeof n==='string'&&/^[a-f0-9]{32}$/u.test(n),keys=(v,k)=>v&&Object.keys(v).sort().join()===k;
++const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
++const proofSha=p=>sha(new TextEncoder().encode(JSON.stringify(p)));
++export function exactFo14SerialStart(m,version){
++ try{
++  if(!keys(m,'entries,kind,nonce,replyPort,source,sourceSha,version')||m.kind!=='fo14-title-serial'||
++   !hex(version)||m.version!==version||!nonce(m.nonce)||m.sourceSha!==fo14TitleEdition||
++   !(m.source instanceof Uint8Array)||m.source.length!==fo14TitleSourcePins.bytes)return null;
++  const entries=exactFo14TitleEntries(m.entries);return entries?{entries,nonce:m.nonce,source:m.source}:null;
++ }catch{return null;}
++}
++export async function serveFo14TitleSerial({message,port,version,createSession,stageObserver}={}){
++ let session,closed=false,busy=true,stage='wire-admission',page=0;const started=performance.now();
++ const stop=()=>{closed=true;try{session?.close();}catch{}try{port.close();}catch{}};
++ const miss=()=>{try{if(!closed)port.postMessage({kind:'fo14-title-held',version,nonce:message?.nonce,stage,page,elapsedMs:Math.min(81000,Math.max(0,Math.round(performance.now()-started)))});}finally{stop();}};
++ try{
++  const start=exactFo14SerialStart(message,version);if(!start||port!==message.replyPort||typeof createSession!=='function')return miss();
++  port.onmessageerror=miss;
++  port.onmessage=async({data})=>{
++   if(closed||busy)return miss();busy=true;
++   try{
++    const reply=await session.advance(data);if(closed||!reply)return miss();
++    if(reply.kind==='fo14-title-complete'){port.postMessage(reply,[reply.bytes.buffer]);stop();return;}
++    if(reply.kind!=='fo14-title-page-proved'||Object.hasOwn(reply,'bytes'))return miss();
++    port.postMessage(reply);busy=false;
++   }catch{miss();}
++  };
++  port.start?.();
++  stage='seal-start';session=await createSession({...start,operationNonce:start.nonce,version,active:()=>!closed,onStage:(s,p=0)=>{if(typeof s==='string'&&/^[a-z-]{1,60}$/u.test(s)&&Number.isInteger(p)&&p>=0&&p<=8){stage=s;page=p;try{stageObserver?.({stage,page,elapsedMs:Math.min(81000,Math.max(0,Math.round(performance.now()-started)))});}catch{}}}});
++  if(closed||!session)return miss();
++  port.postMessage({kind:'fo14-title-ready',version,nonce:start.nonce,sourceSha:fo14TitleEdition});busy=false;
++ }catch{miss();}
++}
++export async function requestFo14TitleSerial({source,entries,version,signal,capacity,isCurrent,startWorker,makeChannel=()=>new MessageChannel(),clock=()=>performance.now(),schedule=setTimeout,cancel=clearTimeout}={}){
++ let worker,pair,closed=false,timer,overall,resolvePending,rejectPending,waiting=false,abort;
++ const active=()=>{try{return !closed&&!signal?.aborted&&typeof isCurrent==='function'&&isCurrent()===true&&fo14TitleHighCoreCapacity(capacity?.());}catch{return false;}};
++ const stop=()=>{if(closed)return;closed=true;cancel(timer);cancel(overall);signal?.removeEventListener('abort',abort);try{pair?.port1.close();pair?.port2.close();}catch{}try{worker?.terminate();}catch{}rejectPending?.(Error('serial-held'));};
++ try{
++  const exact=exactFo14TitleEntries(entries);
++  if(!(signal instanceof AbortSignal)||!hex(version)||!exact||!(source instanceof Uint8Array)||source.length!==fo14TitleSourcePins.bytes||!active()||typeof startWorker!=='function')return null;
++  const started=clock(),operation=new Uint8Array(16);crypto.getRandomValues(operation);const n=Array.from(operation,x=>x.toString(16).padStart(2,'0')).join('');
++  if(await sha(source)!==fo14TitleEdition||!active()||clock()-started>=9000)return null;
++  pair=makeChannel();worker=startWorker();if(!worker)return null;
++  abort=stop;signal.addEventListener('abort',abort,{once:true});worker.onerror=stop;worker.onmessageerror=stop;pair.port1.onmessageerror=stop;
++  pair.port1.onmessage=({data})=>{if(!active()||!waiting)return stop();waiting=false;cancel(timer);resolvePending(data);};
++  pair.port1.start?.();if(!active())return null;overall=schedule(stop,Math.max(0,81000-(clock()-started)));
++  const wait=(send,budget=9000)=>new Promise((resolve,reject)=>{
++   if(!active()||waiting){reject(Error('serial-held'));return;}
++   waiting=true;resolvePending=resolve;rejectPending=reject;timer=schedule(stop,Math.min(budget,81000-(clock()-started)));
++   try{send();}catch{stop();}
++  });
++  const original=source.slice(),initial=await wait(()=>worker.postMessage({kind:'fo14-title-serial',version,nonce:n,sourceSha:fo14TitleEdition,source:original,entries:exact,replyPort:pair.port2},[original.buffer,pair.port2]),9000-(clock()-started));
++  if(!active()||clock()-started>9000||!keys(initial,'kind,nonce,sourceSha,version')||initial.kind!=='fo14-title-ready'||initial.nonce!==n||initial.version!==version||initial.sourceSha!==fo14TitleEdition)return null;
++  let prior=fo14TitleEdition;const receipts=[];
++  for(let page=1;page<=8;page++){
++   const at=clock(),r=await wait(()=>pair.port1.postMessage({nonce:n,version,page,priorSha:prior}));
++   if(!active()||clock()-at>9000||r?.nonce!==n||r.version!==version||r.page!==page||!hex(r.finalSha)||r.finalSha===prior)return null;
++   if(page<8){
++    if(!keys(r,'finalSha,kind,nonce,page,priorSha,proofSha,version')||r.kind!=='fo14-title-page-proved'||r.priorSha!==prior||!hex(r.proofSha))return null;
++    receipts.push({page,sourceSha:prior,finalSha:r.finalSha,proofSha:r.proofSha});prior=r.finalSha;continue;
++   }
++   if(!keys(r,'bytes,closureSha,finalSha,kind,nonce,page,proofs,receipts,version')||r.kind!=='fo14-title-complete'||!hex(r.closureSha)||!(r.bytes instanceof Uint8Array)||!r.bytes.length||r.bytes.length>17*1024*1024||!Array.isArray(r.receipts)||r.receipts.length!==8||!Array.isArray(r.proofs)||r.proofs.length!==8)return null;
++   const last=r.receipts[7];if(!keys(last,'finalSha,page,proofSha,sourceSha')||last.page!==8||last.sourceSha!==prior||last.finalSha!==r.finalSha||!hex(last.proofSha))return null;
++   receipts.push(last);
++   for(const [i,p] of r.proofs.entries()){
++    const a=receipts[i],b=r.receipts[i];if(!keys(b,'finalSha,page,proofSha,sourceSha')||a.page!==b.page||a.sourceSha!==b.sourceSha||a.finalSha!==b.finalSha||a.proofSha!==b.proofSha||p?.page!==a.page||p.sourceSha!==a.sourceSha||p.finalSha!==a.finalSha||await proofSha(p)!==a.proofSha||!active())return null;
++   }
++   if(await sha(r.bytes)!==r.finalSha||!active()||clock()-at>9000||clock()-started>81000)return null;
++   return {bytes:r.bytes,finalSha:r.finalSha,closureSha:r.closureSha,proofs:structuredClone(r.proofs),receipts:structuredClone(receipts)};
++  }
++ }catch{return null;}finally{stop();}
++ return null;
++}
+diff --git a/src/native-fo14-title-serial-session.mjs b/src/native-fo14-title-serial-session.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ddf14202afbb75d5980ab0f990cde6e4b2f3211c
+--- /dev/null
++++ b/src/native-fo14-title-serial-session.mjs
+@@ -0,0 +1,45 @@
++// This factory is used only by the dedicated private Worker message handler.
++// It never accepts caller prior bytes; one original and all page candidates
++// remain in its closure, with an ordered per-page proof boundary.
++import {fo14TitleSourcePins as sourcePins} from './native-fo14-title-source-pins.mjs';
++import {fo14TitleSemanticPins as pins} from './native-fo14-title-semantic-pins.mjs';
++import {exactFo14TitleEntries,createFo14TitleOrderedSession} from './native-fo14-title-serial-gate.mjs';
++import {readFo14TitleOriginalClosure,readFo14SerialFinalObjectWitness} from './native-fo14-title-omission.mjs';
++import {prepareFo14TitleSerialPage} from './native-fo14-title-replacement.mjs';
++import {extractNativePdfPageText} from './native-page-text.mjs';
++import {contextualPageDigest,verifyContextualSlot} from './private-contextual-reviewed-batch.mjs';
++const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
++const jsonSha=x=>sha(new TextEncoder().encode(JSON.stringify(x)));
++export async function createFo14TitleNativeSession({source,entries,open,OPS,createCanvas,operationNonce,version,active=()=>true,clock=()=>performance.now(),onStage}={}){
++ let task;const note=(stage,page=0)=>{try{onStage?.(stage,page);}catch{}};
++ try{
++  note('seal-source-shape');
++  if(!(source instanceof Uint8Array)||source.length!==sourcePins.bytes||typeof open!=='function'||!OPS||typeof createCanvas!=='function'||!active())return null;
++  const started=clock(),originalBytes=source.slice(),exact=exactFo14TitleEntries(entries);note('seal-source-digest');
++  if(!exact||await sha(originalBytes)!==sourcePins.edition)return null;
++  note('seal-original-object-closure');const original=await readFo14TitleOriginalClosure(originalBytes);if(!original||!active())return null;
++  note('seal-pdf-open');task=open(originalBytes.slice());const pdf=await task.promise;if(pdf.numPages!==8)return null;
++  const sections=[];for(const d of pins){if(!active()||clock()-started>9000){note('seal-deadline',d.page);return null;}note('seal-page-source',d.page);const page=await pdf.getPage(d.page);try{
++   const section=(await extractNativePdfPageText({pg:page,raw:await page.getTextContent(),view:page.getViewport({scale:1}),p:d.page,OPS}))?.section;if(!section||await contextualPageDigest(section,3)!==d.pageSha){note('seal-page-digest-held',d.page);return null;}sections.push(section);
++  }finally{page.cleanup();}}
++  const doc={fileDigest:sourcePins.edition,sections};for(const [i,d] of pins.entries()){note('seal-context-slot',d.page);if(!await verifyContextualSlot(exact[i],{scope:exact[i].scope,doc,section:sections[i],unit:sections[i].units[d.index],index:d.index,pageSha:d.pageSha})){note('seal-context-held',d.page);return null;}}
++  note('seal-pdf-close');await task.destroy();task=null;if(!active()||clock()-started>9000){note('seal-deadline');return null;}note('seal-ready');
++  let current=originalBytes,table=original.table;const pageWitnesses=[],proofs=[];
++  return createFo14TitleOrderedSession({operationNonce,version,initialSha:sourcePins.edition,active,clock,
++   async produce({page,priorSha}){
++    if(!active()||await sha(current)!==priorSha||page!==proofs.length+1)return null;
++    const result=await prepareFo14TitleSerialPage({current,page,previousTable:table,open,OPS,createCanvas,onStage});if(!result||!active()||result.proof.sourceSha!==priorSha||result.proof.finalSha!==await sha(result.bytes))return null;
++    current=result.bytes;table=result.table;pageWitnesses.push(result.witness);proofs.push(result.proof);
++    return {page,sourceSha:priorSha,finalSha:result.proof.finalSha,proofSha:await jsonSha(result.proof)};
++   },
++   async finalize({finalSha,receipts}){
++    if(!active()||proofs.length!==8||pageWitnesses.length!==8||await sha(current)!==finalSha||receipts.length!==8)return null;
++    for(const [i,p] of proofs.entries())if(receipts[i].page!==i+1||receipts[i].proofSha!==await jsonSha(p))return null;
++    const closureSha=await readFo14SerialFinalObjectWitness(original,current,pageWitnesses);if(!closureSha)return null;
++    let readTask;try{readTask=open(current.slice());const pdf=await readTask.promise;if(pdf.numPages!==8)return null;
++     for(const [i,p] of proofs.entries()){if(!active())return null;const page=await pdf.getPage(i+1);try{const items=(await page.getTextContent()).items.filter(v=>v.str?.trim()).map(v=>[v.str,v.transform,v.width,v.height]);if(await jsonSha(items)!==p.nativeSHA)return null;}finally{page.cleanup();}}
++    }finally{await readTask?.destroy().catch(()=>{});}
++    return active()?{finalSha,closureSha,proofs,bytes:current}:null;
++   }});
++ }catch{note('seal-exception');return null;}finally{await task?.destroy().catch(()=>{});}
++}
+diff --git a/src/native-fo14-title-source-pins.mjs b/src/native-fo14-title-source-pins.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..dccc5cd73d36ab3e4b6bef4312a366af3a844517
+--- /dev/null
++++ b/src/native-fo14-title-source-pins.mjs
+@@ -0,0 +1,4 @@
++// Fixed original public edition, exact owner-reviewed object and stream custody.
++// No generic PDF size, resource type, or native omission authority changes.
++const freeze=value=>{if(value&&typeof value==='object'){for(const member of Object.values(value))freeze(member);Object.freeze(value);}return value;};
++export const fo14TitleSourcePins=freeze({"edition":"6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7","bytes":14780934,"objectCount":413,"objectRootSHA":"1efdb906d4584f0389acddbb9cfa8af7c0d1e053202dc759a781a4d4f454a069","rawStreamBytes":14747471,"sourcePages":[{"page":1,"pageRef":"351 0 R","contentArrayRef":null,"pageDictExceptContentsSHA":"06545ce07493f55df758a01444062b992c644e55a416dea0821e422ffdb1dc0b","resourceRootSHA":"4a6f1f93f19462ba520b2daf3ab62b7526ba96fd440989e90c2e5b39573c2871","streamRefs":[{"ref":"353 0 R","offset":0,"length":5674,"sha":"dccb8f6f51376c402c59a58e1ad84792d49beaaccc6e638f1099ff3a89dd8ab7"},{"ref":"354 0 R","offset":5674,"length":5688,"sha":"a9f077676f2a466877eff4f2479086fd74ec22911ca60637364f1c2564690191"},{"ref":"355 0 R","offset":11362,"length":5683,"sha":"86c26db53f101a00a8e3ef5c53d89532a9f8ee026839a409ed7b09f2acf806d0"},{"ref":"356 0 R","offset":17045,"length":5678,"sha":"1b2e42e6c21bc6b6923f1f3a57ee31d3942c0ff8c2f300b91fe5f12d1aed0efe"},{"ref":"357 0 R","offset":22723,"length":5683,"sha":"8fb5574776be755592f2bca0b367842813f40ee40c20882a59a4098f0bbc6279"},{"ref":"358 0 R","offset":28406,"length":5664,"sha":"8eb431fb6786cfe85ba98e2ab882766f52e7f49c90892d50695bec96fc3d2297"},{"ref":"359 0 R","offset":34070,"length":5685,"sha":"12a5f79666a7538c1aaba100af27131e6cd32319aef1e72a3147af858c8bdfa1"},{"ref":"366 0 R","offset":39755,"length":5522,"sha":"805bd663d2a1c0686fe20d68c853436fddd48b61384a58e895d186ff5b55f1a3"}],"decodedPageSHA":"9005fb4949e8d18143a9d11d27b90e5aac15b612fa27e0170c9bbdaf68deadc4","rawAndRenderedShowCount":19,"titleAndProtectedSubtitle":[{"operatorIndex":413,"rawShowOrdinal":16,"owners":[{"streamIndex":7,"streamRef":"366 0 R","offset":4899,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":415,"rawShowOrdinal":17,"owners":[{"streamIndex":7,"streamRef":"366 0 R","offset":5092,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":417,"rawShowOrdinal":18,"owners":[{"streamIndex":7,"streamRef":"366 0 R","offset":5336,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":19,"titleAndSubtitle":[{"index":16,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":17,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":18,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":2,"pageRef":"1 0 R","contentArrayRef":"277 0 R","pageDictExceptContentsSHA":"db6b51f4831d22e099d166c5dbd1788b78f189307eed51ea2bf134cecb442572","resourceRootSHA":"a1d4f0aaec17e810d56c91a3907d1629e03b557ffecdbc5937452bd0e405bdf7","streamRefs":[{"ref":"2 0 R","offset":0,"length":5960,"sha":"a5c88736722171fc8b945e1b5c377aa01f9ec493872d5fa92db1832a49bf74d5"},{"ref":"3 0 R","offset":5960,"length":5925,"sha":"84d4b4afd74195229c2e38b0d69eb0fc5bc8515c852b68d3319c617dfe3c7caf"},{"ref":"4 0 R","offset":11885,"length":5937,"sha":"84c2d7df610dea7b94f19ffa8a642e8857c9668ca05d54e8fadbedb3d0e9b033"},{"ref":"5 0 R","offset":17822,"length":5950,"sha":"530d189415045eebfbab64b304c3798dfe2e09e67d738037f6f9f6e8493eede0"},{"ref":"6 0 R","offset":23772,"length":5945,"sha":"4d4884269f1c3c09ecb3f26b14f41522c93a5ff16e7dd8c9d373dda5d7252801"},{"ref":"7 0 R","offset":29717,"length":5934,"sha":"f4a4292be4440d12a6a20f48928da86be3a2f15fa1241f3c05ef461f142e56e6"},{"ref":"8 0 R","offset":35651,"length":5927,"sha":"686baaa1d64001936c14ad65ec28f6e3ad47c34a37035c82d51e92790ffb35e2"},{"ref":"9 0 R","offset":41578,"length":5814,"sha":"a16c70e67d0fb777ba5c90a73bf158430b6aaa37730a20ddb7faa0f8d5afc0f4"}],"decodedPageSHA":"2462fabd783c16d9748e5722709c77eeb81519272c65a519ad9ab8cb11192809","rawAndRenderedShowCount":46,"titleAndProtectedSubtitle":[{"operatorIndex":331,"rawShowOrdinal":23,"owners":[{"streamIndex":7,"streamRef":"9 0 R","offset":2413,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":333,"rawShowOrdinal":24,"owners":[{"streamIndex":7,"streamRef":"9 0 R","offset":2606,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":335,"rawShowOrdinal":25,"owners":[{"streamIndex":7,"streamRef":"9 0 R","offset":2850,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":45,"titleAndSubtitle":[{"index":23,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":24,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":25,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":3,"pageRef":"34 0 R","contentArrayRef":"283 0 R","pageDictExceptContentsSHA":"3048348fca93db7b2d81269fbf287af4972dbd49a5c1a7562e86e676a6d59fdb","resourceRootSHA":"19a2b1550ae7eca44ac1cad0c050a810400dc5ea48857b4ded0b0ee490b12967","streamRefs":[{"ref":"35 0 R","offset":0,"length":5975,"sha":"0d34726adfb63c4bf1818a02aa26c4aa78d4c35015a3a93a251fc004934a888a"},{"ref":"36 0 R","offset":5975,"length":5978,"sha":"29337cd15372ab76882ff5ebd518b2675514912f3d81a1baae367b7d727428f7"},{"ref":"37 0 R","offset":11953,"length":5992,"sha":"e675bef35b337e33eaa731e9745c3dc91bfa86ac8689bc20d181d5ac5f35dc49"},{"ref":"38 0 R","offset":17945,"length":5990,"sha":"220bafb3333ca0cc2b8d165ac62b8e848a8595199844e60c503d7b3e30879fd7"},{"ref":"39 0 R","offset":23935,"length":5979,"sha":"e308471c4670e5952cb09d5aed8a4b1edba8e6bc3f95541c29d46c333cc48ea9"},{"ref":"40 0 R","offset":29914,"length":5986,"sha":"f1655e42f006c342ac669749b0d91986643e8134f12549b102eb3d87fae82683"},{"ref":"41 0 R","offset":35900,"length":6031,"sha":"4c693ba8029d836d7965d21c76803f58e00b4a5b61d9d0576df75dd45a52c992"},{"ref":"42 0 R","offset":41931,"length":5816,"sha":"8dd48b3fe848eaec0abd166b239c1f3478103c42167e764a782317cf0887877d"}],"decodedPageSHA":"9390bb7d5d7b1fcc90c93dd40d6d5c6d9f3e6e950379bb58b1b56fa1de7c84bc","rawAndRenderedShowCount":34,"titleAndProtectedSubtitle":[{"operatorIndex":281,"rawShowOrdinal":3,"owners":[{"streamIndex":6,"streamRef":"41 0 R","offset":5610,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":283,"rawShowOrdinal":4,"owners":[{"streamIndex":6,"streamRef":"41 0 R","offset":5803,"length":228,"sha":"fccbf411691cce0cda88b90a6a9e88966f80674cb1d2558835f197e34d19929d"},{"streamIndex":7,"streamRef":"42 0 R","offset":0,"length":2,"sha":"4985842a779748cfa0f2b32c6f9420960984295fef685d06378639a3ea2008ce"}],"length":230,"rawSHA":"70e01ffa04465ff2a6385d6f5b9a250066c65bdd24540e7ac9a540476ebfa0ed","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":285,"rawShowOrdinal":5,"owners":[{"streamIndex":7,"streamRef":"42 0 R","offset":17,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":33,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":4,"pageRef":"79 0 R","contentArrayRef":"289 0 R","pageDictExceptContentsSHA":"59d07abc740150bf74ceebf7f22a5d79bfa9b93de14f9aaff3a9c28bada60c55","resourceRootSHA":"d65eb87bb70093c688e54ffafee115920ba5330e057c36c7cce24423ff886d56","streamRefs":[{"ref":"80 0 R","offset":0,"length":6095,"sha":"8c910535a7a7c34068905e676df0ae6f4c03b09276a1de0b2f02b09561769ad9"},{"ref":"81 0 R","offset":6095,"length":6114,"sha":"4ac0ae41934cd481ea3cddc11b71e29fcc22b8863a3b1af426168d8601b72218"},{"ref":"82 0 R","offset":12209,"length":6126,"sha":"fa94215aba9e5f60f04c3f0dbeaa1adf909e1273b570c6403a51118b53156cca"},{"ref":"83 0 R","offset":18335,"length":6094,"sha":"5f942c20685f7856aa7a2ecf851b9ff74322307dcdd34def84870ea4ea981f15"},{"ref":"84 0 R","offset":24429,"length":6106,"sha":"a9e6971804b1e617d1708b14d8518e5ca1b544261cb3ab7299deb2b9eee86e37"},{"ref":"85 0 R","offset":30535,"length":6110,"sha":"f89f879d3d45de9c84413f98adb2929ed28650f4aa989cae3feb18eb19b2203f"},{"ref":"86 0 R","offset":36645,"length":6103,"sha":"feddc8c64e9b588c09296e7cbd53b35f3ea7489b45454656870c97c07f941603"},{"ref":"87 0 R","offset":42748,"length":6006,"sha":"ffb5679c8ef34d2ad00a6a043a6b9526195d54bbec94333f0f8cacc85596ac63"}],"decodedPageSHA":"ef049d40d2917604aa23ec28e9593a4a8633c48bf651a26fdccb693834533477","rawAndRenderedShowCount":26,"titleAndProtectedSubtitle":[{"operatorIndex":281,"rawShowOrdinal":3,"owners":[{"streamIndex":6,"streamRef":"86 0 R","offset":4865,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":283,"rawShowOrdinal":4,"owners":[{"streamIndex":6,"streamRef":"86 0 R","offset":5058,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":285,"rawShowOrdinal":5,"owners":[{"streamIndex":6,"streamRef":"86 0 R","offset":5302,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":26,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":5,"pageRef":"132 0 R","contentArrayRef":"296 0 R","pageDictExceptContentsSHA":"c8ac6465492b60490d9402686996d840e56ec688ca5b4c1735ab035b49fdbc50","resourceRootSHA":"e4e82853372f6018e50021b746922601db52e72440d1e837367d50c237630730","streamRefs":[{"ref":"133 0 R","offset":0,"length":5921,"sha":"854a1749d16a300042b6dba0083693f10a982c1bf6a86581b8edd099a7996b1a"},{"ref":"134 0 R","offset":5921,"length":5924,"sha":"aab61ac36ea035c00e742b005c3c9b437ee8379b901bbe2b1ff012419747fbe3"},{"ref":"135 0 R","offset":11845,"length":5934,"sha":"d682e0a4d042690af3829607b6fc46c7fbd51693a3206d51bbf05b15a72dccf2"},{"ref":"136 0 R","offset":17779,"length":5908,"sha":"b4954d5cda737ec9f6560a91f06a77e17ede6a64a312bbded571eca49ecade76"},{"ref":"137 0 R","offset":23687,"length":5931,"sha":"2b335e2c2c7f9e809e5e2e93be91606ce7cfbabfe58833b9e07fd17c3cbcd75f"},{"ref":"138 0 R","offset":29618,"length":5923,"sha":"1063a0e0d8362c88e4f35ae398fdbe12687058298bf4a55656ad3b2368afc0a6"},{"ref":"139 0 R","offset":35541,"length":5925,"sha":"4543a1ced4e7d035e296f025e95381b0c26312c337513901b252cea694643b6b"},{"ref":"140 0 R","offset":41466,"length":5713,"sha":"fc2aae9ab1726ae3ce458e3d0a03ce69615eceacc5943bbe1b97c3297323d408"}],"decodedPageSHA":"8879abc065af982f0b8eaabc2427936d376c8c73c035ce0e72caa6e3265be4c1","rawAndRenderedShowCount":27,"titleAndProtectedSubtitle":[{"operatorIndex":281,"rawShowOrdinal":3,"owners":[{"streamIndex":7,"streamRef":"140 0 R","offset":45,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":283,"rawShowOrdinal":4,"owners":[{"streamIndex":7,"streamRef":"140 0 R","offset":238,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":285,"rawShowOrdinal":5,"owners":[{"streamIndex":7,"streamRef":"140 0 R","offset":482,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":26,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":6,"pageRef":"163 0 R","contentArrayRef":"303 0 R","pageDictExceptContentsSHA":"774af9a064fe83890c541923325e9f358876ef51a62c2339ced655ea4b1401ef","resourceRootSHA":"4194792be6eda295eb8761cd773595db6d96745e437ffc5573c050ce37824e56","streamRefs":[{"ref":"164 0 R","offset":0,"length":5921,"sha":"854a1749d16a300042b6dba0083693f10a982c1bf6a86581b8edd099a7996b1a"},{"ref":"165 0 R","offset":5921,"length":5889,"sha":"3a73070b30ae3ce2846e07eae408e3a81bec0bf6d39808638b8325088083f474"},{"ref":"166 0 R","offset":11810,"length":5925,"sha":"9a9e27bb7c3a9182ac0190e081687277c3dc4f7d3a9e856ada8522fa9c2becf5"},{"ref":"167 0 R","offset":17735,"length":5912,"sha":"5b2eb8031080dc436f21f90230602241a9845a61dbab90df5244b20cf1a1d817"},{"ref":"168 0 R","offset":23647,"length":5904,"sha":"03219bd3935da298263896566eafdafc311d2c87d7f201b65d4bd98c39af657f"},{"ref":"169 0 R","offset":29551,"length":5888,"sha":"5109cc9a20cae290432a9c478ac9eecce874979e69434e43d13c5c58141c6c80"},{"ref":"170 0 R","offset":35439,"length":5921,"sha":"6b8868038df455769faef99689ff6dc22338605d6a14fec031521acbdb224e8d"},{"ref":"171 0 R","offset":41360,"length":5735,"sha":"41271e363c2782a49c9bb9e5c5f539ee61d4a30b70d8bc8c1a6c2d37db6227b6"}],"decodedPageSHA":"e64b4a9ae25c7b637fa22df5248633cf500c1c898f4c982dc46d9a55f6ba734f","rawAndRenderedShowCount":24,"titleAndProtectedSubtitle":[{"operatorIndex":293,"rawShowOrdinal":3,"owners":[{"streamIndex":7,"streamRef":"171 0 R","offset":289,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":295,"rawShowOrdinal":4,"owners":[{"streamIndex":7,"streamRef":"171 0 R","offset":482,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":297,"rawShowOrdinal":5,"owners":[{"streamIndex":7,"streamRef":"171 0 R","offset":726,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":24,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":7,"pageRef":"192 0 R","contentArrayRef":"309 0 R","pageDictExceptContentsSHA":"346590fc495420b5995e25c0ceb7bbcf705135fc7b72ae5ee55d5ee8c1003ce2","resourceRootSHA":"25d2e02a6eaf1f30d6bef0e6b13085faa7140a8b84271af3244b2c83bf6a2c4d","streamRefs":[{"ref":"193 0 R","offset":0,"length":6013,"sha":"dcc0119dad1b5cf34bfec45ac8483d3969222f1dd32c0ee80c05bfb88ebf74ad"},{"ref":"194 0 R","offset":6013,"length":6004,"sha":"a11c8ff1b4bf1b12b56a2649290c75a31775632e607164d7c7a6100759c8f943"},{"ref":"195 0 R","offset":12017,"length":6019,"sha":"3d84394472780de58eebd18f58f0d348db9a1dc0dbf238241f4ebcadda707b53"},{"ref":"196 0 R","offset":18036,"length":5991,"sha":"a426fb009207b3bcd824f13fa86ecd4bd264301af15cb817980c777f98dd9bdd"},{"ref":"197 0 R","offset":24027,"length":6019,"sha":"6c0960a3d6fd2e2bf0a5132ec8ac5e9af981decb2174677e3446dc4a4ee0c06a"},{"ref":"198 0 R","offset":30046,"length":5992,"sha":"7b1995fed6a50ec83ade2ade50618a19809bccd015dfe861b5f727e9ab7fad9c"},{"ref":"199 0 R","offset":36038,"length":6025,"sha":"a1d83cc59ecdafadfbd7f678560caf61c77ce05c002fd6279a8113276e3e049a"},{"ref":"200 0 R","offset":42063,"length":5860,"sha":"e9673622a683a9925d1142dc6a8021c6cd87a265ed4081114696456ca37c2451"}],"decodedPageSHA":"709e97be36f8eb4f34b75e069e6955cff4a98b004f7ee98872c0859f4c649d18","rawAndRenderedShowCount":31,"titleAndProtectedSubtitle":[{"operatorIndex":291,"rawShowOrdinal":3,"owners":[{"streamIndex":6,"streamRef":"199 0 R","offset":5604,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":293,"rawShowOrdinal":4,"owners":[{"streamIndex":6,"streamRef":"199 0 R","offset":5797,"length":228,"sha":"fccbf411691cce0cda88b90a6a9e88966f80674cb1d2558835f197e34d19929d"},{"streamIndex":7,"streamRef":"200 0 R","offset":0,"length":2,"sha":"4985842a779748cfa0f2b32c6f9420960984295fef685d06378639a3ea2008ce"}],"length":230,"rawSHA":"70e01ffa04465ff2a6385d6f5b9a250066c65bdd24540e7ac9a540476ebfa0ed","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":295,"rawShowOrdinal":5,"owners":[{"streamIndex":7,"streamRef":"200 0 R","offset":17,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":31,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":8,"pageRef":"507 0 R","contentArrayRef":null,"pageDictExceptContentsSHA":"3c97b532916fe4abe677d898fab3176df1b08758f2431c92b265c8814a5ffbab","resourceRootSHA":"40d9d6f71dfcc8ce60713d4523f38fcdad924da4ead9dce1757324c52e0a82cf","streamRefs":[{"ref":"569 0 R","offset":0,"length":6215,"sha":"ba532cdcec1b276dcc100bba26ea5cdac8c25038f118b164eaaffb84224c81ff"},{"ref":"570 0 R","offset":6215,"length":6213,"sha":"98f56f9369c9b9863d8843c0e9d17dd922f3ffa692263d0e99ce3a7051ea6b1a"},{"ref":"571 0 R","offset":12428,"length":6189,"sha":"39830f37ae74f85ec22139ee66a28d8c13df7b293858940a1a5c0642bfdeb07e"},{"ref":"572 0 R","offset":18617,"length":6197,"sha":"8b1f1ba94a53fd279de298208d102f7947f261d0b82c77c8738a42c364baf949"},{"ref":"573 0 R","offset":24814,"length":6194,"sha":"37db965ac41a13d8156f15812864b6dedcbf574d9646843ef1d8cd71cfe999fa"},{"ref":"574 0 R","offset":31008,"length":6203,"sha":"3fff65832aea4da553276728d3a67d2e4e2639b9a9d1002bd291ad3a80cc1ce0"},{"ref":"575 0 R","offset":37211,"length":6217,"sha":"3872c5ee6daf8c4c439d92fe267afb22ee8b53fc934aebcf7c79ec9ba19e786d"},{"ref":"576 0 R","offset":43428,"length":5992,"sha":"9ee7cae7643588bd5676cd961440a8d84fd9dee83f659c29deba0a06406d33ad"}],"decodedPageSHA":"81744436091fe70c16dfa657eaa69e8385aee7f844a9c384bf402ae3ef803246","rawAndRenderedShowCount":41,"titleAndProtectedSubtitle":[{"operatorIndex":281,"rawShowOrdinal":3,"owners":[{"streamIndex":6,"streamRef":"575 0 R","offset":4299,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":283,"rawShowOrdinal":4,"owners":[{"streamIndex":6,"streamRef":"575 0 R","offset":4492,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":285,"rawShowOrdinal":5,"owners":[{"streamIndex":6,"streamRef":"575 0 R","offset":4736,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":41,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}}]});
+diff --git a/src/pdf-native-browser-worker-client.mjs b/src/pdf-native-browser-worker-client.mjs
+index 20097f78d54667b8e5b30ed648583a48188896e6..07e59f6f21daef8b49e1a7fa740abaaddc289192 100644
+--- a/src/pdf-native-browser-worker-client.mjs
++++ b/src/pdf-native-browser-worker-client.mjs
+@@ -1,3 +1,4 @@
++import {requestFo14TitleSerial} from './native-fo14-title-serial-protocol.mjs';
+ import {allowParallelNativeOwnership,nativeOwnershipChildReady} from './pdf-native-ownership-parallel.mjs';
+ import {createNativePdfWorkerClient,nativePreviewWorkerStartFailed} from './pdf-native-worker-boundary.mjs';
+ import {lowCoreCaptionScope} from './publisher-fo04-caption-context.mjs';
+@@ -7,6 +8,7 @@ import {lowCoreCaptionScope} from './publisher-fo04-caption-context.mjs';
+ export function bindNativeWorkerPreparation(producer,isSelected){
+  const review=input=>producer(input);
+  if(producer.lowCoreOnly)review.lowCoreOnly=true;
++ if(typeof producer.fo14TitleSerial==='function')review.fo14TitleSerial=input=>producer.fo14TitleSerial({...input,isCurrent:()=>isSelected()===true&&input.isCurrent?.()===true});
+  if(typeof producer.prepare==='function')review.prepare=renew=>isSelected()===true&&producer.prepare(renew);
+  return review;
+ }
+@@ -159,6 +161,16 @@ export function embeddedNativePdfWorker(version,{opaqueMobileReview=false}={}){
+   const opaque=!input.scopedPage&&opaqueMobileReview===true&&ios();
+   return worker({...input,renderMode:opaque?'opaque':'standard',fractionalPreview:opaque&&input.fractionalPreview===true});
+  };
++ if(!lowCoreOnly)review.fo14TitleSerial=input=>requestFo14TitleSerial({...input,version,capacity:()=>({cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory,fine:globalThis.matchMedia?.('(pointer: fine)').matches,mobile:mobile(),heapUsed:globalThis.performance?.memory?.usedJSHeapSize,heapLimit:globalThis.performance?.memory?.jsHeapSizeLimit}),
++  isCurrent:()=>base()&&document.visibilityState==='visible'&&input.isCurrent?.()===true,
++  startWorker(){
++   worker.discardPrepared();
++   const item=document.querySelector('script[data-native-pdf-worker]'),script=item?.dataset.nativePdfWorker===version?item.textContent:null;
++   if(typeof script!=='string'||script.length<100||script.length>8*1024*1024)return null;
++   const url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}));let exact;
++   try{exact=new Worker(url);return {postMessage:(m,t)=>exact.postMessage(m,t),terminate(){try{exact.terminate();}finally{URL.revokeObjectURL(url);}},set onerror(fn){exact.onerror=fn;},set onmessageerror(fn){exact.onmessageerror=fn;}};}catch{URL.revokeObjectURL(url);return null;}
++  }
++ });
+  if(lowCoreOnly)review.lowCoreOnly=true;
+  if(!mobile()&&!lowCoreOnly){
+   const discard=()=>worker.discardPrepared();
+diff --git a/src/pdf-native-scoped-omission.mjs b/src/pdf-native-scoped-omission.mjs
+index f57b2269011c4d765f9700dab5d6fb90759b73b1..1f99a1977e421b7c12c60c928854b82f563efb93 100644
+--- a/src/pdf-native-scoped-omission.mjs
++++ b/src/pdf-native-scoped-omission.mjs
+@@ -31,7 +31,7 @@ export function nativeOmissionUsesIdentityMatrix(font,fontId,exactSingleHelvetic
+  return font?.vertical===false&&font.isType3Font===false&&(same(Array.from(font.fontMatrix??[]),[.001,0,0,.001,0,0])||
+   exactSingleHelvetica===true&&font.fontMatrix===undefined&&typeof fontId==='string'&&(font.loadedName===fontId&&font.systemFontInfo==null||pinnedSystemHelvetica(font,fontId)));
+ }
+-function capture(page,list,OPS,displayRotation,allowHelveticaDefault=false){
++export function captureNativeTextRunsForProof(page,list,OPS,displayRotation,allowHelveticaDefault=false){
+  const out=[],modes=[],stack=[];
+  const display=displayRotation===undefined?null:page.getViewport({scale:1});
+  const fontIds=allowHelveticaDefault&&new Set(list.fnArray.flatMap((op,i)=>op===OPS.setFont?[list.argsArray[i]?.[0]]:[]));
+@@ -109,7 +109,7 @@ async function read(open,OPS,buffer,pageNumber,displayRotation,allowHelveticaDef
+   if((displayRotation===undefined?Boolean(page.rotate):page.rotate!==displayRotation)||doc.numPages>24)return null;
+   const list=await page.getOperatorList();
+   if(list.fnArray.length>6000)return null;
+-  const transcript=capture(page,list,OPS,displayRotation,allowHelveticaDefault);if(!transcript)return null;
++  const transcript=captureNativeTextRunsForProof(page,list,OPS,displayRotation,allowHelveticaDefault);if(!transcript)return null;
+   const items=(await page.getTextContent()).items.filter(v=>typeof v.str==='string').map(v=>[v.str,v.transform,v.width,v.height]);
+   return {...transcript,items,view:page.view,rotation:page.rotate,pages:doc.numPages};
+  }finally{if(task)await task.destroy().catch(()=>{});}
+diff --git a/src/pdf-native-worker.mjs b/src/pdf-native-worker.mjs
+index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..5950b843ab05d39e7a24605965f743e5cdf7ecc6 100644
+--- a/src/pdf-native-worker.mjs
++++ b/src/pdf-native-worker.mjs
+@@ -1,3 +1,5 @@
++import {serveFo14TitleSerial} from './native-fo14-title-serial-protocol.mjs';
++import {createFo14TitleNativeSession} from './native-fo14-title-serial-session.mjs';
+ import {verifyNativeContextualWorkerTargets} from './native-contextual-worker-proof.mjs';
+ import {createNativeOwnershipChild,serveNativeOwnershipChild} from './pdf-native-ownership-parallel.mjs';
+ import {provePdfInkScalePartition} from './pdf-native-paint-oracle.mjs';
+@@ -36,6 +38,12 @@ const open=(data,extra={})=>pdfjs.getDocument({...opts,...extra,data});
+ let accepted=false;
+ self.onmessage=async({data,ports})=>{
+  if(!Array.isArray(ports))return;
++ if(data?.kind==='fo14-title-serial'){
++  if(accepted||ports.length!==1||!(data.replyPort instanceof MessagePort)||data.replyPort!==ports[0]||typeof OffscreenCanvas!=='function'){for(const p of ports)p.close();return;}
++  accepted=true;
++  await serveFo14TitleSerial({message:data,port:ports[0],version:build,createSession:args=>createFo14TitleNativeSession({...args,open,OPS:pdfjs.OPS,createCanvas:makeCanvas}),stageObserver:row=>self.postMessage({kind:'fo14-title-stage',version:build,nonce:data.nonce,...row})});return;
++ }
++
+  if(data?.kind==='native-omission-child-channel'&&data.version===build&&ports.length===1&&
+     data.port instanceof MessagePort&&data.port===ports[0]){
+   if(accepted){ports[0].close();return;}
+diff --git a/test/native-fo14-title-omission.test.mjs b/test/native-fo14-title-omission.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..898520926374f007b41bd218db77de699013dd0f
+--- /dev/null
++++ b/test/native-fo14-title-omission.test.mjs
+@@ -0,0 +1,20 @@
++import test from 'node:test';import assert from 'node:assert/strict';
++import {readFile} from 'node:fs/promises';
++import {fo14TitleSourcePins as pins} from '../src/native-fo14-title-source-pins.mjs';
++import {readFo14TitleOriginalClosure,prepareFo14TitleOmission,verifyFo14TitleFinalClosure,restoreFo14TitleAbsentAnnotations} from '../src/native-fo14-title-omission.mjs';
++import {prepareFo14TitleNative} from '../src/native-fo14-title-replacement.mjs';
++import {prepareDisplayBoundPageOmission} from '../src/pdf-native-scoped-omission.mjs';
++test('source-specific title closure not generic large PDF admission',async()=>{
++ assert(Object.isFrozen(pins)&&Object.isFrozen(pins.sourcePages)&&Object.isFrozen(pins.sourcePages[0].titleAndProtectedSubtitle[0].owners));
++ const fake=new Uint8Array(100);assert.equal(await prepareFo14TitleNative({source:fake,reviewedTitle:'foreign',createCanvas:()=>{throw Error('must not paint');}}),null);assert.equal(await readFo14TitleOriginalClosure(fake),null);
++ assert.equal(await prepareFo14TitleOmission({source:fake,open:()=>{throw Error('must not open');},OPS:{}}),null);
++ assert.equal(await verifyFo14TitleFinalClosure({source:fake,omission:fake,final:fake}),false);
++ assert.equal(await restoreFo14TitleAbsentAnnotations(fake,fake),null);
++ const stop=new AbortController();stop.abort();assert.equal(await prepareFo14TitleOmission({source:fake,open:()=>{throw Error('must not open');},OPS:{},signal:stop.signal}),null);
++});
++test('fixed original exact 413 original objects and all eight source-page closures, old generic cap unchanged',{skip:!process.env.FO14_FIXED_SOURCE},async()=>{
++ const source=new Uint8Array(await readFile(process.env.FO14_FIXED_SOURCE));assert.equal(source.length,pins.bytes);
++ assert.equal(await prepareDisplayBoundPageOmission({source,sourceSha:pins.edition,pageNumber:1,displayRotation:0,targets:[{scope:[222,739,441,755],original:'exact title'}],open:()=>{throw Error('existing size gate must refuse');},OPS:{}}),null);
++ const exact=await readFo14TitleOriginalClosure(source);assert(exact);assert.equal(exact.table.length,413);assert.equal(exact.doc.getPageCount(),8);
++ const edited=source.slice();edited[edited.length-17]^=1;assert.equal(await readFo14TitleOriginalClosure(edited),null);
++});
+diff --git a/test/native-fo14-title-serial-gate.test.mjs b/test/native-fo14-title-serial-gate.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..abb9829a45d23fafd4590c2e6b45a72334d8ca70
+--- /dev/null
++++ b/test/native-fo14-title-serial-gate.test.mjs
+@@ -0,0 +1,81 @@
++import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
++import {createFo14TitleOrderedSession,fo14TitleEdition,fo14TitleHighCoreCapacity,exactFo14TitleEntries} from '../src/native-fo14-title-serial-gate.mjs';
++const nonce='a'.repeat(32),version='b'.repeat(64),sha=b=>createHash('sha256').update(b).digest('hex');
++function fixture(extra={}){
++ let now=0,active=true,current=fo14TitleEdition;const calls=[],proofs=[],out=new TextEncoder().encode('exact internal final bytes'),finalSha=sha(out);
++ const session=createFo14TitleOrderedSession({operationNonce:nonce,version,initialSha:fo14TitleEdition,clock:()=>now,active:()=>active,
++  async produce({page,priorSha}){calls.push(page);assert.equal(priorSha,current);const next=page===8?finalSha:sha(String(page));current=next;const proof={page,sourceSha:priorSha,finalSha:next};proofs.push(proof);return {...proof,proofSha:sha(JSON.stringify(proof))};},
++  async finalize({finalSha:actual,receipts}){assert.equal(actual,finalSha);assert.equal(receipts.length,8);return {finalSha:actual,closureSha:sha('exact closure'),proofs,bytes:out};},...extra});
++ return {session,calls,out,advance:(page,priorSha)=>session.advance({nonce,version,page,priorSha}),tick:n=>{now=n;},stop:()=>{active=false;}};
++}
++test('only ordered exact private same-session page receipts, no bytes until whole final',async()=>{
++ const f=fixture();let prior=fo14TitleEdition;for(let i=1;i<=8;i++){const r=await f.advance(i,prior);assert(r);if(i<8){assert.equal(r.kind,'fo14-title-page-proved');assert(!Object.hasOwn(r,'bytes'));prior=r.finalSha;}else{assert.equal(r.kind,'fo14-title-complete');assert.deepEqual(r.bytes,f.out);assert.equal(r.receipts.length,8);}}
++ assert.deepEqual(f.calls,[1,2,3,4,5,6,7,8]);assert.equal(await f.advance(8,prior),null);
++});
++test('foreign source, out of order, stale prior, arbitrary candidate, replay and partial permanently refuse',async()=>{
++ for(const request of [{nonce,version,page:2,priorSha:fo14TitleEdition},{nonce,version,page:1,priorSha:'c'.repeat(64)},{nonce:'c'.repeat(32),version,page:1,priorSha:fo14TitleEdition},{nonce,version:'c'.repeat(64),page:1,priorSha:fo14TitleEdition},{nonce,version,page:1,priorSha:fo14TitleEdition,bytes:new Uint8Array(1)}]){
++  const f=fixture();assert.equal(await f.session.advance(request),null);assert.equal(await f.advance(1,fo14TitleEdition),null);assert.equal(f.calls.length,0);
++ }
++ const f=fixture(),r=await f.advance(1,fo14TitleEdition);assert(r);assert.equal(await f.advance(1,fo14TitleEdition),null);assert.equal(await f.advance(2,r.finalSha),null);assert.deepEqual(f.calls,[1]);
++ assert.equal(createFo14TitleOrderedSession({operationNonce:nonce,version,initialSha:'c'.repeat(64),produce:()=>{},finalize:()=>{}}),null);
++});
++test('busy, aborted, stale clock, exceeded page budget and forged final bytes fail closed',async()=>{
++ let release;const f=fixture({produce:()=>new Promise(r=>{release=r;})}),work=f.advance(1,fo14TitleEdition);assert.equal(await f.advance(1,fo14TitleEdition),null);release({page:1,sourceSha:fo14TitleEdition,finalSha:sha('1'),proofSha:sha('proof')});assert.equal(await work,null);
++ const g=fixture();g.stop();assert.equal(await g.advance(1,fo14TitleEdition),null);
++ const h=fixture();h.tick(-1);assert.equal(await h.advance(1,fo14TitleEdition),null);
++ let clock=0;const j=fixture({clock:()=>clock,produce:({page,priorSha})=>{clock=9001;return {page,sourceSha:priorSha,finalSha:sha('1'),proofSha:sha('proof')};}});assert.equal(await j.advance(1,fo14TitleEdition),null);
++ const k=fixture({finalize:({finalSha})=>({finalSha,closureSha:sha('x'),bytes:new Uint8Array([1])})});let prior=fo14TitleEdition;for(let i=1;i<=7;i++){const r=await k.advance(i,prior);assert(r);prior=r.finalSha;}assert.equal(await k.advance(8,prior),null);
++});
++test('highcore narrowly measured and explicit lowcore remains held',()=>{
++ const good={cores:4,memory:8,fine:true,mobile:false,heapUsed:44_700_000,heapLimit:2_330_000_000};assert(fo14TitleHighCoreCapacity(good));
++ for(const change of [{cores:2},{cores:3},{memory:4},{fine:false},{mobile:true},{heapUsed:2_000_000_000},{heapLimit:100_000_000},{heapUsed:NaN}])assert.equal(fo14TitleHighCoreCapacity({...good,...change}),false);
++ assert.equal(exactFo14TitleEntries([]),null);
++});
++test('actual fixed original and eight existing owner title entries seal without any paint',{skip:!process.env.FO14_FIXED_SOURCE||!process.env.FO14_FIXED_PACK},async()=>{
++ const {readFile}=await import('node:fs/promises'),{getDocument,OPS}=await import('pdfjs-dist/legacy/build/pdf.mjs'),{contextualReviewPack,admitContextualReviewPack}=await import('../src/private-contextual-reviewed-batch.mjs');
++ const {extractNativePdfPageText}=await import('../src/native-page-text.mjs'),{fo14TitleSemanticPins:pins}=await import('../src/native-fo14-title-semantic-pins.mjs'),{authorizeFo14TitleSerialSave,readFo14TitleSerialAuthorization}=await import('../src/native-fo14-title-serial-gate.mjs'),{createFo14TitleNativeSession}=await import('../src/native-fo14-title-serial-session.mjs');
++ const source=new Uint8Array(await readFile(process.env.FO14_FIXED_SOURCE)),raw=await readFile(process.env.FO14_FIXED_PACK);assert.equal(sha(source),fo14TitleEdition);assert.equal(sha(raw),'45caed56985a4ef0783c1152ac2e8c9ebde12c95ae90663d99bf5c165a388e00');
++ const originalPack=JSON.parse(raw),rows=originalPack.entries.filter(e=>e.association.edition===fo14TitleEdition&&pins.some(p=>p.reviewSha===e.association.reviewSha));assert.equal(rows.length,8);
++ const pack=await contextualReviewPack(rows),entries=await admitContextualReviewPack({raw:JSON.stringify(pack),existing:[],confirm:s=>s.count===8});assert.equal(exactFo14TitleEntries(entries).length,8);
++ const open=data=>getDocument({data:data.slice(),disableFontFace:true,isEvalSupported:false,useSystemFonts:false,standardFontDataUrl:new URL('../node_modules/pdfjs-dist/standard_fonts/',import.meta.url).pathname});
++ const task=open(source);try{const pdf=await task.promise,sections=[];for(const pin of pins){const p=await pdf.getPage(pin.page);try{sections.push((await extractNativePdfPageText({pg:p,raw:await p.getTextContent(),view:p.getViewport({scale:1}),p:pin.page,OPS})).section);}finally{p.cleanup();}}
++  const doc={fileDigest:fo14TitleEdition,sections},body=sections.map((s,i)=>{const lines=s.units.map(u=>u.text),result=lines.slice(),semanticOnly=lines.map(()=>false),entry=entries.find(e=>e.association.page===i+1);result[pins[i].index]=entry.translation;semanticOnly[pins[i].index]=true;s.units[pins[i].index].tr=null;return {label:s.label,lines,result,semanticOnly};});let current=true;
++  const opts={doc,body,entries,scope:'fab:document-'+fo14TitleEdition,contextFor:i=>({terms:{},options:{nativePageLines:sections[i].units.map(u=>u.text),sourcePage:i+1,documentDigest:fo14TitleEdition}}),isCurrent:()=>current};
++  const token=await authorizeFo14TitleSerialSave(opts);assert(token);assert.equal(readFo14TitleSerialAuthorization(token,doc).length,8);assert(sections.every((s,i)=>s.units[pins[i].index].tr===null));
++  assert.equal(await authorizeFo14TitleSerialSave({...opts,entries:entries.slice(0,7)}),null);assert.equal(await authorizeFo14TitleSerialSave({...opts,overridden:u=>u===sections[0].units[pins[0].index]}),null);
++  body[0].result[pins[0].index]='其他';assert.equal(readFo14TitleSerialAuthorization(token,doc),null);current=false;assert.equal(await authorizeFo14TitleSerialSave(opts),null);
++  const session=await createFo14TitleNativeSession({source,entries,open,OPS,createCanvas:()=>{throw Error('source seal must never paint');},operationNonce:nonce,version});assert(session);session.close();
++ }finally{await task.destroy();}
++});
++test('host whole proof cannot be authorized by Worker counts, wrong digest, stale owner, or arbitrary source',async()=>{
++ const {verifyFo14TitleSerialHost}=await import('../src/native-fo14-title-replacement.mjs'),{verifyFo14SerialHostClosure}=await import('../src/native-fo14-title-omission.mjs');
++ const candidate=new Uint8Array([1,2,3]),source=new Uint8Array([4,5,6]),proofs=Array.from({length:8},(_,i)=>({page:i+1,scopes:[[1,1,2,2],[3,3,4,4]],nativeSHA:'a'.repeat(64)}));let opened=0;
++ const args={source,candidate,finalSha:sha(candidate),proofs,isCurrent:()=>true,open(){opened++;throw Error('invalid source must never open');},OPS:{},createCanvas(){throw Error('invalid source must never paint');}};
++ assert.equal(await verifyFo14TitleSerialHost(args),null);assert.equal(opened,0);
++ assert.equal(await verifyFo14TitleSerialHost({...args,isCurrent:()=>false}),null);assert.equal(await verifyFo14TitleSerialHost({...args,finalSha:'a'.repeat(64)}),null);
++ assert.equal(await verifyFo14SerialHostClosure({source,omission:candidate,final:candidate}),false);
++});
++
++test('ordinary exact-title Save never reuses an old promise across selection, owner or capacity changes',async()=>{
++ const {canReuseFo14OrdinaryExport}=await import('../src/native-fo14-title-serial-gate.mjs');
++ const repairs=[],corrections=[],prior={key:'8:8',repairs,corrections,promise:Promise.resolve('prior result')};
++ const input={edition:fo14TitleEdition,prior,key:prior.key,repairs,corrections};
++ // This exact previous cache-key expression accepted the stale promise.
++ assert(prior.key===input.key&&prior.repairs===input.repairs&&prior.corrections===input.corrections);
++ for(const authority of [{epoch:2},{memoryEnabled:false},{entries:[]},{body:['changed']},{capacity:{cores:2}},{priorHeld:true}]){
++  const priorResult=authority.priorHeld?{...prior,promise:Promise.resolve(null)}:prior;
++  assert.equal(canReuseFo14OrdinaryExport({...input,prior:priorResult,...authority}),false);
++ }
++ if(process.env.FO14_PRIOR_SAVE_RED==='1'){
++  const {execFileSync}=await import('node:child_process'),app=execFileSync('git',['show','518fbea4839a2d39719092ad8c19f274dd652746:src/app.mjs'],{encoding:'utf8'});
++  const expression=app.match(/if\((j\.compareExport\?\.key!==key\|\|j\.compareExport\?\.repairs!==j\.repairs\|\|j\.compareExport\?\.corrections!==snapshot)\)\{/u)?.[1];
++  assert(expression);
++  const priorReuse=new Function('j','key','snapshot','return !('+expression+');');
++  for(const authority of [{epoch:2},{memoryEnabled:false},{entries:[]},{body:['changed']},{capacity:{cores:2}},{priorHeld:true}]){
++   const priorResult=authority.priorHeld?{...prior,promise:Promise.resolve(null)}:prior;
++   assert.equal(priorReuse({compareExport:priorResult,repairs,...authority},prior.key,corrections),true,'actual prior stale promise reused');
++  }
++ }
++ assert.equal(canReuseFo14OrdinaryExport({...input,edition:'a'.repeat(64)}),true);
++ assert.equal(canReuseFo14OrdinaryExport({...input,edition:'a'.repeat(64),corrections:[]}),false);
++});
+diff --git a/test/native-fo14-title-serial-protocol.test.mjs b/test/native-fo14-title-serial-protocol.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d39860e03d7d721a9cbfabe4c752295bdd30c15d
+--- /dev/null
++++ b/test/native-fo14-title-serial-protocol.test.mjs
+@@ -0,0 +1,26 @@
++import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';import {MessageChannel} from 'node:worker_threads';
++import {requestFo14TitleSerial,serveFo14TitleSerial,exactFo14SerialStart} from '../src/native-fo14-title-serial-protocol.mjs';
++import {createFo14TitleOrderedSession,fo14TitleEdition} from '../src/native-fo14-title-serial-gate.mjs';
++const sha=b=>createHash('sha256').update(b).digest('hex'),version='a'.repeat(64),caps={cores:4,memory:8,fine:true,mobile:false,heapUsed:44700000,heapLimit:2330000000};
++const available=!!(process.env.FO14_FIXED_SOURCE&&process.env.FO14_SERIAL_PACK);
++test('real MessageChannel exact source/pack, ordered 8 receipts, no earlier bytes, worker termination and abort/deadline negatives',{skip:!available},async()=>{
++ const source=new Uint8Array(await readFile(process.env.FO14_FIXED_SOURCE)),raw=await readFile(process.env.FO14_SERIAL_PACK);assert.equal(sha(source),fo14TitleEdition);assert.equal(sha(raw),'54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2');
++ const {admitContextualReviewPack}=await import('../src/private-contextual-reviewed-batch.mjs');const entries=await admitContextualReviewPack({raw:raw.toString(),existing:[],confirm:s=>s.count===8}),output=new TextEncoder().encode('synthetic final proof transport only'),finalSha=sha(output);
++ let stops=0,started=0,created=0,closed=0;
++ const make=(ctrl,opts={})=>({source,entries,version,signal:ctrl.signal,capacity:()=>caps,isCurrent:()=>true,makeChannel:()=>new MessageChannel(),
++  startWorker(){started++;return {terminate(){stops++;},postMessage(m){assert(exactFo14SerialStart(m,version));void serveFo14TitleSerial({message:m,port:m.replyPort,version,
++   createSession:async({operationNonce,active})=>{
++    created++;if(opts.stall)return new Promise(()=>{});
++    const proofs=[];const session=createFo14TitleOrderedSession({operationNonce,version,initialSha:fo14TitleEdition,active,
++     async produce({page,priorSha}){const p={page,sourceSha:priorSha,finalSha:page===8?finalSha:sha(String(page))};proofs.push(p);return {...p,proofSha:sha(JSON.stringify(p))};},
++     async finalize(){return {finalSha,closureSha:sha('closure'),proofs,bytes:output.slice()};}});
++    return {advance:req=>session.advance(req),close(){closed++;session.close();}};
++   }});
++  }};},...opts});
++ const ctrl=new AbortController(),r=await requestFo14TitleSerial(make(ctrl));assert(r);assert.equal(r.finalSha,finalSha);assert.equal(r.receipts.length,8);assert.equal(r.proofs.length,8);assert.deepEqual(r.bytes,output);assert.equal(stops,1);assert.equal(closed,1);
++ const low=await requestFo14TitleSerial(make(new AbortController(),{capacity:()=>({...caps,cores:2})}));assert.equal(low,null);assert.equal(started,1);
++ const stale=await requestFo14TitleSerial(make(new AbortController(),{isCurrent:()=>false}));assert.equal(stale,null);assert.equal(started,1);
++ const timers=[];const t=await requestFo14TitleSerial(make(new AbortController(),{stall:true,schedule(fn,ms){timers.push(ms);return setTimeout(fn,ms<=9000?10:1000);}}));assert.equal(t,null);assert.equal(stops,2);assert(timers.some(ms=>ms<=9000&&ms>0));
++ const aborted=new AbortController();setTimeout(()=>aborted.abort(),1);const a=await requestFo14TitleSerial(make(aborted,{stall:true}));assert.equal(a,null);
++ assert(created>=2);
++});
