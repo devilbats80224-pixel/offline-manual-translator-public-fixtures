@@ -12,6 +12,8 @@ env:
   PATCHED_TREE: 308f21a4c067990b0a0a63fdd715d5892fea3fd2
 jobs:
   exact-title-direct:
+    # Freeze the exact already executed diagnostic; the PR verifies its custody.
+    if: github.sha == '509720b3152482afa14f82cb76699a42d632dca8'
     name: Fixed eight Fo14 title occurrences direct original closure and visible native proof
     runs-on: ubuntu-24.04
     timeout-minutes: 10
