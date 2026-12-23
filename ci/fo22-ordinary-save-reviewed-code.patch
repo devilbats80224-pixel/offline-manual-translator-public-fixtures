@@ -250,10 +250,10 @@ index 0000000000000000000000000000000000000000..23491399e5e49005ad151840d4a7c125
 +export function fo22CompoundMayFollowOrdinaryNative({legacyOrScoped,display,legacyEligible,scopedEligible}={}){return !legacyOrScoped&&!display&&!legacyEligible&&!scopedEligible;}
 diff --git a/src/native-fo22-compound-replacement.mjs b/src/native-fo22-compound-replacement.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..29c0e0997df7bd7118a94925754f80be9bc44f9f
+index 0000000000000000000000000000000000000000..7e606384834c362157279cee3126f370bf51ac30
 --- /dev/null
 +++ b/src/native-fo22-compound-replacement.mjs
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,190 @@
 +import {exactFo22OwnedFringe,fo22FringeOwnsPixel} from './native-fo22-owned-fringe.mjs';
 +import {exactFo22CompoundWire,fo22CompoundEdition,fo22CompoundPageSha} from './native-fo22-compound-binding.mjs';
 +import {extractNativePdfPageText} from './native-page-text.mjs';
@@ -321,18 +321,19 @@ index 0000000000000000000000000000000000000000..29c0e0997df7bd7118a94925754f80be
 +  for(const [j,i] of ids.entries()){const text=JSON.stringify(list.argsArray[i]);if(list.fnArray[i]!==OPS.showText||await sha(new TextEncoder().encode(text))!==glyphSHAs[j])return;args.set(i,text);}
 +  result.selectedHashMatch=true;
 +  const vp=p.getViewport({scale:original.scale}),allSource=list.fnArray.flatMap((op,i)=>op===OPS.showText?[{index:i,args:JSON.stringify(list.argsArray[i])}]:[]),ordinals=new Map(allSource.map((v,i)=>[v.index,i]));
-+  async function filtered(wanted){const want=new Set(wanted.map(i=>ordinals.get(i))),seen=new Set();let valid=true,callbacks=0,actualShows=0,mismatch=0,missingList=0;c=createCanvas(original.w,original.h);
++  async function filtered(wanted){const want=new Set(wanted.map(i=>ordinals.get(i))),seen=new Set();let valid=true,callbacks=0,actualShows=0,mismatch=0,missingList=0,invalidIndices=0,nonShowCallbacks=0;const nonShowKinds=new Map();c=createCanvas(original.w,original.h);
 +   try{await p.render({canvas:c,viewport:vp,background:'white',operationsFilter:(i,l)=>{
 +     callbacks++;
 +     if(!l?.fnArray||!l?.argsArray){missingList++;valid=false;return true;}
-+     if(l.fnArray[i]!==OPS.showText)return true;
++     if(!Number.isSafeInteger(i)||i<0||i>=l.fnArray.length||i>=l.argsArray.length||!Number.isSafeInteger(l.fnArray[i])){invalidIndices++;valid=false;return true;}
++     if(l.fnArray[i]!==OPS.showText){nonShowCallbacks++;const kind=l.fnArray[i];nonShowKinds.set(kind,(nonShowKinds.get(kind)??0)+1);return true;}
 +     const ordinal=actualShows++,expected=allSource[ordinal];if(!expected||JSON.stringify(l.argsArray[i])!==expected.args){mismatch++;valid=false;return true;}
 +     if(!want.has(ordinal))return true;seen.add(ordinal);return false;
 +    }}).promise;
-+    return {valid:valid&&seen.size===want.size&&actualShows===allSource.length,pixels:c.getContext('2d').getImageData(0,0,original.w,original.h).data,count:seen.size,callbacks,actualShows,mismatch,missingList,expectedShows:allSource.length};
++    return {valid:valid&&seen.size===want.size&&actualShows===allSource.length,pixels:c.getContext('2d').getImageData(0,0,original.w,original.h).data,count:seen.size,callbacks,actualShows,mismatch,missingList,invalidIndices,nonShowCallbacks,nonShowKinds:[...nonShowKinds.entries()].sort((a,b)=>a[0]-b[0]),expectedShows:allSource.length};
 +   }finally{c.width=c.height=1;c=null;}
 +  }
-+  const all=await filtered(ids);result.callbackCount=all.callbacks;result.actualShows=all.actualShows;result.expectedShows=all.expectedShows;result.argMismatch=all.mismatch;result.missingList=all.missingList;result.selectedCount=all.count;
++  const all=await filtered(ids);result.callbackCount=all.callbacks;result.actualShows=all.actualShows;result.expectedShows=all.expectedShows;result.argMismatch=all.mismatch;result.missingList=all.missingList;result.invalidIndices=all.invalidIndices;result.nonShowCallbacks=all.nonShowCallbacks;result.nonShowKinds=all.nonShowKinds;result.selectedCount=all.count;
 +  if(all.valid){
 +   let other=0;for(let i=0;i<all.pixels.length;i+=4)if([0,1,2,3].some(k=>all.pixels[i+k]!==clean.data[i+k]))other++;
 +   result.filteredVsClean=other;result.filteredEqualClean=other===0;
@@ -445,10 +446,10 @@ index 0000000000000000000000000000000000000000..29c0e0997df7bd7118a94925754f80be
 +}
 diff --git a/src/native-fo22-owned-fringe.mjs b/src/native-fo22-owned-fringe.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..7c0fd06011ab45e73047c0a316303100d23ef990
+index 0000000000000000000000000000000000000000..5d8348edbb41a9ec7380bd1bf79ae9b999ea681d
 --- /dev/null
 +++ b/src/native-fo22-owned-fringe.mjs
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,25 @@
 +// This is not a geometric tolerance. Only the two independently proved
 +// raster samples of the one immutable source and exact first-row glyph
 +// group may be owned by it, at the exact actual scale and dimensions.
@@ -459,11 +460,12 @@ index 0000000000000000000000000000000000000000..7c0fd06011ab45e73047c0a316303100
 +const before=Object.freeze([247,255,255,255]),after=Object.freeze([255,255,255,255]);
 +export function exactFo22OwnedFringe({sourceSha,scale,width,height,exterior,witness}={}){
 + if(sourceSha!==fo22CompoundEdition||scale!==1.5||width!==918||height!==1188||exterior!==2||witness?.phase!=='edge'||witness.scale!==1.5||
-+    witness.selectedHashMatch!==true||witness.filteredEqualClean!==true||witness.filteredVsClean!==0||witness.selectedCount!==11||![450,451].includes(witness.callbackCount)||witness.actualShows!==111||witness.expectedShows!==111||witness.argMismatch!==0||witness.missingList!==0||
++    witness.selectedHashMatch!==true||witness.filteredEqualClean!==true||witness.filteredVsClean!==0||witness.selectedCount!==11||!Number.isSafeInteger(witness.callbackCount)||witness.callbackCount<111||witness.callbackCount>4096||witness.actualShows!==111||witness.expectedShows!==111||witness.argMismatch!==0||witness.missingList!==0||witness.invalidIndices!==0||!Number.isSafeInteger(witness.nonShowCallbacks)||witness.nonShowCallbacks!==witness.callbackCount-111||
 +    !Array.isArray(witness.edges)||witness.edges.length!==2)return null;
-+ // Actual identical source/filter runs reported 450 and 451 callbacks. Only
-+ // these observed counts qualify; the complete ordered 111 showText
-+ // transcript, all 11 selected arguments, exact row3 and pixels remain strict.
++ // Actual identical source/filter renders reported host449 and Worker450/451.
++ // Total non-show visits are execution diagnostics only: every such op is
++ // returned unchanged. Exact ordered 111 showText transcript, selected11,
++ // row3 and bit-identical independent numeric raster remain the authority.
 + const ordered=[...witness.edges].sort((a,b)=>a.y-b.y||a.x-b.x);
 + if(!ordered.every((e,i)=>same([e.x,e.y],samples[i])&&same(e.nearest,[0])&&e.distance===1&&same(e.before,before)&&same(e.after,after)&&same(e.filtered,after)&&e.rowMatchesClean===true&&e.rowSelectedCount===3))return null;
 + const mask=Object.freeze(ordered.map(e=>Object.freeze({x:e.x,y:e.y,row:0,before,after})));verifiedMasks.add(mask);return mask;
@@ -638,10 +640,10 @@ index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..c50390fbdf8e1fbb7dd19cb6942146e3
  }
 diff --git a/test/native-fo22-compound-binding.test.mjs b/test/native-fo22-compound-binding.test.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..0797559a0780b57e0ee90fae989b1ad0a545d973
+index 0000000000000000000000000000000000000000..7e5f818bc15c24494784972ebc2f5cdc6fd9c354
 --- /dev/null
 +++ b/test/native-fo22-compound-binding.test.mjs
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,105 @@
 +import test from 'node:test';import assert from 'node:assert/strict';
 +import {createContextualReviewEntry,contextualReviewPack,admitContextualReviewPack} from '../src/private-contextual-reviewed-batch.mjs';
 +import {exactFo22CompoundWire,fo22CompoundEdition,fo22CompoundPageSha} from '../src/native-fo22-compound-binding.mjs';
@@ -723,15 +725,20 @@ index 0000000000000000000000000000000000000000..0797559a0780b57e0ee90fae989b1ad0
 +test('only exact source-owned actual two fringe samples, never an arbitrary near-edge tolerance',async()=>{
 + const {exactFo22OwnedFringe,fo22FringeOwnsPixel}=await import('../src/native-fo22-owned-fringe.mjs');
 + const before=[247,255,255,255],after=[255,255,255,255];
-+ const witness={phase:'edge',scale:1.5,selectedHashMatch:true,filteredEqualClean:true,filteredVsClean:0,selectedCount:11,callbackCount:450,actualShows:111,expectedShows:111,argMismatch:0,missingList:0,
++ const witness={phase:'edge',scale:1.5,selectedHashMatch:true,filteredEqualClean:true,filteredVsClean:0,selectedCount:11,callbackCount:450,actualShows:111,expectedShows:111,argMismatch:0,missingList:0,invalidIndices:0,nonShowCallbacks:339,
 +  edges:[666,669].map(y=>({x:367,y,nearest:[0],distance:1,before,after,filtered:after,rowMatchesClean:true,rowSelectedCount:3}))};
 + const key={sourceSha:fo22CompoundEdition,scale:1.5,width:918,height:1188,exterior:2,witness},mask=exactFo22OwnedFringe(key);assert(mask);assert.equal(fo22FringeOwnsPixel(mask,367,666,before,after),0);assert.equal(fo22FringeOwnsPixel(mask,367,669,before,after),0);
 + assert.equal(fo22FringeOwnsPixel(mask,367,667,before,after),null);assert.equal(fo22FringeOwnsPixel(mask,367,666,[246,255,255,255],after),null);assert.equal(fo22FringeOwnsPixel(mask,367,666,before,[254,255,255,255]),null);assert.equal(fo22FringeOwnsPixel(structuredClone(mask),367,666,before,after),null);
-+ const actual451=structuredClone(witness);actual451.callbackCount=451;
-+ assert(exactFo22OwnedFringe({...key,witness:actual451}),'actual hosted 451 callbacks with exact unchanged 111-show transcript and complete pixel proof');
-+ for(const n of [449,452,450.5,'451'])assert.equal(exactFo22OwnedFringe({...key,witness:{...actual451,callbackCount:n}}),null);
++ if(process.env.FO22_HOST_COUNT_PRIOR_RED==='1'){
++  const {execFileSync}=await import('node:child_process'),prior=execFileSync('git',['show','38d92cf82deb9645363eef7679537f2bff44936c:src/native-fo22-owned-fringe.mjs'],{encoding:'utf8'});
++  const old=await import('data:text/javascript;base64,'+Buffer.from(prior.replace(/from '([^']+)'/g,(_,p)=>`from '${new URL(p,new URL('../src/native-fo22-owned-fringe.mjs',import.meta.url))}'`)).toString('base64'));
++  const host449={...key,witness:{...witness,callbackCount:449,nonShowCallbacks:338}};
++  assert.equal(old.exactFo22OwnedFringe(host449),null,'actual host449 prior false negative');assert(exactFo22OwnedFringe(host449),'same exact host449 full proof now accepted');
++ }
++ for(const n of [449,450,451,452])assert(exactFo22OwnedFringe({...key,witness:{...witness,callbackCount:n,nonShowCallbacks:n-111}}),'non-show count is diagnostic; actual host449 and Worker450/451 all verified the exact same complete proof');
++ for(const n of [110,4097,450.5,'451',NaN])assert.equal(exactFo22OwnedFringe({...key,witness:{...witness,callbackCount:n,nonShowCallbacks:n-111}}),null);
 + for(const change of [{sourceSha:'a'.repeat(64)},{scale:1},{width:917},{height:1187},{exterior:3},{exterior:1}])assert.equal(exactFo22OwnedFringe({...key,...change}),null);
-+ for(const change of [w=>w.filteredEqualClean=false,w=>w.filteredVsClean=1,w=>w.argMismatch=1,w=>w.callbackCount=449,w=>w.selectedCount=10,w=>w.actualShows=110,w=>w.edges[0].x=368,w=>w.edges[1].rowSelectedCount=2,w=>w.edges[0].nearest=[1],w=>w.edges[1].rowMatchesClean=false,w=>w.edges[1].filtered=[254,255,255,255],w=>w.edges.push(w.edges[0])]){const q=structuredClone(witness);change(q);assert.equal(exactFo22OwnedFringe({...key,witness:q}),null);}
++ for(const change of [w=>w.filteredEqualClean=false,w=>w.filteredVsClean=1,w=>w.argMismatch=1,w=>w.callbackCount=449,w=>w.invalidIndices=1,w=>w.nonShowCallbacks=0,w=>w.actualShows=112,w=>w.missingList=1,w=>w.selectedCount=10,w=>w.actualShows=110,w=>w.edges[0].x=368,w=>w.edges[1].rowSelectedCount=2,w=>w.edges[0].nearest=[1],w=>w.edges[1].rowMatchesClean=false,w=>w.edges[1].filtered=[254,255,255,255],w=>w.edges.push(w.edges[0])]){const q=structuredClone(witness);change(q);assert.equal(exactFo22OwnedFringe({...key,witness:q}),null);}
 +});
 +test('host compares complete actual page native transcript and both raster scales, not Worker union or mask',async()=>{
 + const {exactFo22HostPageMatches}=await import('../src/native-fo22-compound-replacement.mjs');

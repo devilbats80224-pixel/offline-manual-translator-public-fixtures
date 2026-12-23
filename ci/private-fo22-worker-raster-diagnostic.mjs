@@ -53,7 +53,8 @@ try{
     if(r.phase==='edge'){
      const rgba=a=>Array.isArray(a)&&a.length===4&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=255);
      q.selectedHashMatch=r.selectedHashMatch===true;q.filteredEqualClean=r.filteredEqualClean===true;
-     for(const k of ['selectedCount','filteredVsClean','callbackCount','actualShows','expectedShows','argMismatch','missingList'])if(small(r[k]))q[k]=r[k];
+     for(const k of ['selectedCount','filteredVsClean','callbackCount','actualShows','expectedShows','argMismatch','missingList','invalidIndices','nonShowCallbacks'])if(small(r[k]))q[k]=r[k];
+     if(Array.isArray(r.nonShowKinds)&&r.nonShowKinds.length<=128&&r.nonShowKinds.every(v=>Array.isArray(v)&&v.length===2&&Number.isSafeInteger(v[0])&&v[0]>=0&&v[0]<1024&&small(v[1])))q.nonShowKinds=r.nonShowKinds;
      q.edges=Array.isArray(r.edges)&&r.edges.length<=8?r.edges.flatMap(e=>{if(!small(e.x)||!small(e.y)||e.x>4096||e.y>4096||!Array.isArray(e.nearest)||e.nearest.length!==1||!Number.isInteger(e.nearest[0])||e.nearest[0]<0||e.nearest[0]>6||!small(e.distance)||!rgba(e.before)||!rgba(e.after))return [];return [{x:e.x,y:e.y,nearest:e.nearest,distance:e.distance,before:e.before,after:e.after,...(rgba(e.filtered)?{filtered:e.filtered,rowMatchesClean:e.rowMatchesClean===true,rowSelectedCount:small(e.rowSelectedCount)?e.rowSelectedCount:null}:{}),...(rgba(e.rowOnly)?{rowOnly:e.rowOnly,rowOnlyMatchesClean:e.rowOnlyMatchesClean===true}:{})}];}):[];
      if(Array.isArray(r.rowOnlyScales)&&r.rowOnlyScales.length===2)q.rowOnlyScales=r.rowOnlyScales.flatMap(v=>[1,1.5].includes(v.scale)&&v.operators===3&&v.changedStreams===1&&v.counts?.length===7&&v.counts.every(small)&&['exterior','changed','mismatch','missing'].every(k=>small(v[k]))?[{scale:v.scale,operators:3,changedStreams:1,counts:v.counts,exterior:v.exterior,changed:v.changed,mismatch:v.mismatch,missing:v.missing,edgeExact:v.edgeExact===true,nativeSourceProof:v.nativeSourceProof===true}]:[]);
     }
@@ -84,6 +85,8 @@ try{
  const fringe=result.diagnostic?.filter(r=>r.phase==='fringe');need(fringe?.length===2&&fringe[0].step==='owned'&&fringe[1].step==='final-proved'&&fringe.every(r=>r.scale===1.5&&r.ownedFringe===2&&r.unownedExterior===0)&&fringe[1].visibleExterior===0&&fringe[1].carrierDelta===0,'actual exact source-owned two fringe forward proof');
  need(typeof result.hostVerified==='boolean'&&result.hostStages?.length>0&&result.hostMs<=15000,'actual host typed diagnostic completed');
  // Diagnostic scope only: a held host remains a hold and never grants Save.
- need(result.hostVerified===true,'actual independent host reproof remains held');
+ const hostEdge=result.hostDiagnostic?.find(x=>x.phase==='edge'),hostFringe=result.hostDiagnostic?.filter(x=>x.phase==='fringe');
+ need(hostEdge?.actualShows===111&&hostEdge.expectedShows===111&&hostEdge.selectedCount===11&&hostEdge.argMismatch===0&&hostEdge.invalidIndices===0&&hostEdge.missingList===0&&hostEdge.filteredVsClean===0&&hostEdge.nonShowCallbacks===hostEdge.callbackCount-111&&hostFringe?.length===2&&hostFringe.every(x=>x.ownedFringe===2&&x.unownedExterior===0)&&hostFringe[1].visibleExterior===0&&hostFringe[1].carrierDelta===0,'actual host independently rederived exact source two ownership');
+ need(result.hostVerified===true&&result.hostComparison?.nativeEqual===true&&result.hostComparison.scales.length===2&&result.hostComparison.scales.every((x,i)=>x.scale===[1,1.5][i]&&x.shapeEqual===true&&x.changed===0),'actual independent host full native/pixels reproof');
 }catch(e){console.error(JSON.stringify({stage,actual:'held',reason:e?.message?.match(/^[a-zA-Z0-9 /_-]{1,100}$/u)?.[0]??'typed-stage-held'}));process.exitCode=1;}
 finally{await browser?.close();server?.closeAllConnections();server?.close();}
