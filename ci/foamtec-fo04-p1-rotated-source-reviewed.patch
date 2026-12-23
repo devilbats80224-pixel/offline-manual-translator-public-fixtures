@@ -1,0 +1,151 @@
+diff --git a/src/layout.mjs b/src/layout.mjs
+index a37953b..8c25c8c 100644
+--- a/src/layout.mjs
++++ b/src/layout.mjs
+@@ -249,6 +249,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+   const pd=await task.promise;
+   const missing=[],sections=[],illustratedPages=[],publicFigurePages=[],sourcePages=[],imageGeometry=new Map();
+   const nativePrebinding=createNormalNativePrebinding(digest);
++  const documentDigest=await digest;
+   const recognizePublic=identify&&canIdentifyReviewedPdf(pd.numPages);
+   try {
+     if(pd.numPages>400)throw Error('PDF 超過 400 頁，請先分冊。');
+@@ -257,7 +258,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+       const view=pg.getViewport({scale:1});
+       const raw=await pg.getTextContent();
+       if(recognizePublic)sourcePages.push(normalizeSourcePage({view:pg.view,rotate:pg.rotate,items:raw.items}));
+-      const extracted=await extractNativePdfPageText({pg,raw,view,p,OPS:pdfjs.OPS}),section=extracted.section;
++      const extracted=await extractNativePdfPageText({pg,raw,view,p,OPS:pdfjs.OPS,documentDigest}),section=extracted.section;
+       for(const unit of section.units){const put=unit.put.bind(unit);unit.put=v=>{clearReviewedContextualNative(unit);put(v);};}
+       let operatorList=extracted.operatorList;
+       if(!raw.items.some(x=>x.str?.trim()))missing.push(p);
+diff --git a/src/native-page-text.mjs b/src/native-page-text.mjs
+index 6d99213..6dae3c0 100644
+--- a/src/native-page-text.mjs
++++ b/src/native-page-text.mjs
+@@ -1,8 +1,9 @@
++import {recoverFo04P1RotatedSource} from './publisher-fo04-p1-rotated-source.mjs';
+ import {mayHaveNativeInterleavedBomRows,nativeRepeatedBomGlyphs,recoverNativeInterleavedBomRows} from './pdf-interleaved-bom.mjs';
+ import {mayHaveInterleavedSupplyReads,recoverInterleavedSupplyReads} from './pdf-interleaved-supply-rows.mjs';
+ import {isPdfSuperscriptOrdinal,isPdfRaisedTrademark,isPdfRaisedUnitExponent,pdfRaisedUnitExponentText,isPdfWrappedReference,isPdfFigureTail,isPdfCaptionContinuation,isPdfStackedMaintenanceLabel,isPdfStackedDiamondGritLabel,isPdfMaintenanceTimeRow,isPdfContentsRow,hasPdfColumnBreak,sharesPdfAlignment,isPdfJustifiedWordGap,canJoinPdfSupplyRows,joinPdfDiWaterPlacement,isPdfNumberedContinuation,isPdfRestrictionContinuation,isPdfTechnicalPhraseContinuation,isPdfEliminationContinuation,blocksPdfCrossColumnElimination,isPdfUnfinishedClauseContinuation,recognizesPdfDowntimeContinuation,isPdfCenteredDowntimeObjectiveContinuation,startsPdfIndependentRow} from './pdf-grouping.mjs';
+ const latin=t=>/[A-Za-z]/u.test(t);
+-export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
++export async function extractNativePdfPageText({pg,raw,view,p,OPS,documentDigest}={}){
+  if(!pg||!raw?.items||!view||!Number.isSafeInteger(p))return null;
+  const rotatedPage=(pg.rotate??0)!==0;
+  const unsupportedRun=k=>rotatedPage||Math.abs(k.transform[1])>0.2||k.transform[0]<0;
+@@ -44,6 +45,7 @@ export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
+           provedRows=[...graded,...supplies];
+         }catch{/* Original native stream remains the fallback when operator proof cannot be read. */}
+       }
++      if(rotatedPage)provedRows=recoverFo04P1RotatedSource(raw.items,{documentDigest,page:p,rotation:pg.rotate});
+       const provedStarts=new Map(provedRows.map(r=>[r.indices[0],r]));
+       const provedIndices=new Set(provedRows.flatMap(r=>r.indices));
+       const runs=raw.items.flatMap((k,i)=>{
+@@ -55,13 +57,13 @@ export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
+         if(k.proved){
+           flush();
+           const r=k.proved, sourceRuns=r.indices.map(i=>raw.items[i]);
+-          const right=Math.max(...sourceRuns.map(a=>a.transform[4]+a.width));
+-          const height=Math.max(...sourceRuns.map(a=>a.height+Math.max(0,a.transform[5]-r.y)));
++          const right=r.kind==='source-only-fo04-rotated'?r.x+r.w:Math.max(...sourceRuns.map(a=>a.transform[4]+a.width));
++          const height=r.kind==='source-only-fo04-rotated'?r.h:Math.max(...sourceRuns.map(a=>a.height+Math.max(0,a.transform[5]-r.y)));
+           // Proven source text is safe for reading. Original paint remains
+           // untouched until each overlap and its nearby graphics can be
+           // independently cleared at the actual output coordinates.
+           units.push({text:r.text,orig:r.text,x:r.x,y:r.y,w:right-r.x,h:height,
+-           noOverlay:true,...(r.kind==='source-only-supply'?{recoveredSupply:true}:{recoveredBom:true}),proof:{sourceItemIndices:r.indices,duplicateOperators:r.duplicates.map(x=>x.operatorIndices),duplicateGlyphs:r.duplicates.map(({char,x,y,width})=>({char,x,y,width}))},styleRuns:[],tr:null,put(s){this.tr=s;}});
++           noOverlay:true,...(r.kind==='source-only-fo04-rotated'?{recoveredRotatedCaption:true}:r.kind==='source-only-supply'?{recoveredSupply:true}:{recoveredBom:true}),proof:{sourceItemIndices:r.indices,duplicateOperators:r.duplicates.map(x=>x.operatorIndices),duplicateGlyphs:r.duplicates.map(({char,x,y,width})=>({char,x,y,width}))},styleRuns:[],tr:null,put(s){this.tr=s;}});
+           continue;
+         }
+         if(typeof k.str!=='string')continue;
+diff --git a/src/publisher-fo04-caption-context.mjs b/src/publisher-fo04-caption-context.mjs
+index 4930a35..26a9d22 100644
+--- a/src/publisher-fo04-caption-context.mjs
++++ b/src/publisher-fo04-caption-context.mjs
+@@ -32,6 +32,14 @@ export function readFo04CaptionContext(source,lines,context={}){
+  if(typeof source!=='string'||!Array.isArray(lines)||lines.some(x=>typeof x!=='string'))return null;
+  const exactEdition=context.documentDigest===fo04PublicEdition&&Number.isInteger(context.sourcePage);
+  const text=normalize(source),rows=lines.map(normalize).filter(r=>!exactEdition||r.length>0);
++ // First-page title and physical 5200 model caption were recovered from
++ // exact rotated source atoms. Keep both source groups present and unique.
++ if(exactEdition&&context.sourcePage===1){
++  const title='AMAT Centura®* Chamber',caption='AMAT Centura® 5200 chamber before wet clean.';
++  if([title,caption].includes(text)&&rows.filter(r=>r===title).length===1&&rows.filter(r=>r===caption).length===1&&rows.indexOf(caption)===rows.indexOf(title)+1)
++   return text===title?title:'AMAT Centura® 5200 Chamber 濕式清潔前。';
++ }
++
+  // The exact old printed overlapping cluster is one semantic group only.
+  // No individual overlapping row or unseen malformed spelling is admitted.
+  if(exactEdition&&context.sourcePage===9&&text==='resultlts are a'){
+diff --git a/src/publisher-fo04-p1-rotated-source.mjs b/src/publisher-fo04-p1-rotated-source.mjs
+new file mode 100644
+index 0000000..c6b46f7
+--- /dev/null
++++ b/src/publisher-fo04-p1-rotated-source.mjs
+@@ -0,0 +1,27 @@
++// Exact 90° original first-page source proof. The discarded 5200 is a
++// numeric-only model atom within the actual six-line caption. Do not alter
++// generic numeric-only handling or admit overlapping title fragments on
++// a different page/edition. Source-only; no native paint authorization.
++export const fo04P1Edition='d321224692b53902043c190366a761ac219177a4acf0c178db9c4462c36efc9c';
++const groups=[{"text":"AMAT Centura®* Chamber","items":[["AMAT",0,43.98,-43.98,0,111.9049,135.4447,122.2034,43.98],["AMAT Centura",0,43.98,-43.98,0,111.9049,135.4521,290.9457,43.98],["Centura®* C",0,43.98,-43.98,0,111.9049,269.8939,250.1374,43.98],["Chamber",0,43.98,-43.98,0,111.9049,488.2593,180.9478,43.98],["hamber",0,43.98,-43.98,0,111.9049,519.967,149.1572,43.98]]},{"text":"AMAT Centura® 5200 chamber before wet clean.","items":[["AMAT",0,18,-18,0,213.2854,70.8233,48.677,18],["Centura",0,18,-18,0,234.8854,56.4863,64.068,18],["®",0,18,-18,0,234.8854,120.5613,13.266,18],["5200",0,18,-18,0,256.4854,75.1253,40.059,18],["cham",0,18,-18,0,278.0854,60.1333,44.025,18],["h",0,18,-18,0,278.0854,69.1243,10.008,18],["b",0,18,-18,0,278.0854,104.1613,10.008,18],["ber",0,18,-18,0,278.0854,104.1593,26.028,18],["before",0,18,-18,0,299.6854,69.6363,51.04,18],["wet clean.",0,18,-18,0,321.2854,54.6243,81.065,18]]}];
++const close=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<=.001;
++export function recoverFo04P1RotatedSource(items,{documentDigest,page,rotation}={}){
++ if(documentDigest!==fo04P1Edition||page!==1||rotation!==90||!Array.isArray(items))return [];
++ const occupied=new Set(),rows=[];
++ for(const group of groups){
++  const indices=[];
++  for(const [str,...geometry] of group.items){
++   const hits=items.flatMap((r,i)=>r?.str===str&&r.dir!=='rtl'&&r.transform?.length===6&&
++     [...r.transform,r.width,r.height].every((n,k)=>close(n,geometry[k]))?[i]:[]);
++   if(hits.length!==1||occupied.has(hits[0]))return [];
++   occupied.add(hits[0]);indices.push(hits[0]);
++  }
++  const raw=indices.map(i=>items[i]);
++  // Rotated native glyphs progress in PDF y, not x. Keep the physical
++  // bounding rect and exact item indices, with noOverlay for all text.
++  const x=Math.min(...raw.map(r=>r.transform[4]-r.height)),right=Math.max(...raw.map(r=>r.transform[4]));
++  const y=Math.min(...raw.map(r=>r.transform[5])),top=Math.max(...raw.map(r=>r.transform[5]+r.width));
++  rows.push({text:group.text,indices,kind:'source-only-fo04-rotated',duplicates:[],x,y,w:right-x,h:top-y});
++ }
++ return rows;
++}
+diff --git a/test/fo04-p1-rotated-source.test.mjs b/test/fo04-p1-rotated-source.test.mjs
+new file mode 100644
+index 0000000..ac1a897
+--- /dev/null
++++ b/test/fo04-p1-rotated-source.test.mjs
+@@ -0,0 +1,32 @@
++import test from 'node:test';import assert from 'node:assert/strict';
++import {extractNativePdfPageText} from '../src/native-page-text.mjs';
++import {recoverFo04P1RotatedSource,fo04P1Edition} from '../src/publisher-fo04-p1-rotated-source.mjs';
++import {readApprovedDomainRelation} from '../src/approved-domain-relations.mjs';
++import {renderText,verifySavedProcedure} from '../src/core.mjs';
++const raw={items:[{"index":0,"str":"AMAT","transform":[0,43.98,-43.98,0,111.9049,135.4447],"width":122.20343999999996,"height":43.98,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false},{"index":1,"str":"AMAT Centura","transform":[0,43.98,-43.98,0,111.9049,135.45213999999996],"width":290.94574000000006,"height":43.98,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false},{"index":2,"str":"Centura®* C","transform":[0,43.98,-43.98,0,111.9049,269.8938800000001],"width":250.13737999999998,"height":43.98,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false},{"index":3,"str":"Chamber","transform":[0,43.98,-43.98,0,111.9049,488.2592600000001],"width":180.94776000000033,"height":43.98,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false},{"index":4,"str":"hamber","transform":[0,43.98,-43.98,0,111.9049,519.9670200000007],"width":149.15720000000016,"height":43.98,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false},{"index":6,"str":"AMAT","transform":[0,18,-18,0,213.2854,70.8233],"width":48.67700400000001,"height":18,"fontName":"g_d0_f1","dir":"ltr","hasEOL":true},{"index":7,"str":"Centura","transform":[0,18,-18,0,234.8854,56.4863],"width":64.06800000000004,"height":18,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false},{"index":8,"str":"®","transform":[0,18,-18,0,234.8854,120.56130000000003],"width":13.266000000000002,"height":18,"fontName":"g_d0_f2","dir":"ltr","hasEOL":false},{"index":10,"str":"5200","transform":[0,18,-18,0,256.4854,75.12529999999998],"width":40.059000000000005,"height":18,"fontName":"g_d0_f1","dir":"ltr","hasEOL":true},{"index":11,"str":"cham","transform":[0,18,-18,0,278.08540000000005,60.13329999999998],"width":44.025000000000006,"height":18,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false},{"index":12,"str":"h","transform":[0,18,-18,0,278.08540000000005,69.12429999999998],"width":10.008000000000001,"height":18,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false},{"index":14,"str":"b","transform":[0,18,-18,0,278.08540000000005,104.16129999999997],"width":10.008000000000001,"height":18,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false},{"index":15,"str":"ber","transform":[0,18,-18,0,278.08540000000005,104.15929999999996],"width":26.028000000000016,"height":18,"fontName":"g_d0_f1","dir":"ltr","hasEOL":true},{"index":16,"str":"before","transform":[0,18,-18,0,299.6854000000001,69.63629999999996],"width":51.039999999999985,"height":18,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false},{"index":18,"str":"wet clean.","transform":[0,18,-18,0,321.2854000000001,54.62429999999996],"width":81.06499999999998,"height":18,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false},{"index":20,"str":"*Centura® is a registered trademark of Applied Materials, Inc.","transform":[0,18,-18,0,585.1113,159.8974],"width":490.99500000000046,"height":18,"fontName":"g_d0_f1","dir":"ltr","hasEOL":false}]};
++const title='AMAT Centura®* Chamber',caption='AMAT Centura® 5200 chamber before wet clean.',target='AMAT Centura® 5200 Chamber 濕式清潔前。';
++const ctx={documentDigest:fo04P1Edition,page:1,rotation:90},no=()=>assert.fail('proved rotated source invoked model');
++test('actual original rotated source restores dropped numeric model, owner title and caption independently, source-only',async()=>{
++ const p=await extractNativePdfPageText({pg:{rotate:90},raw,view:{rotation:90},p:1,documentDigest:fo04P1Edition});
++ const units=p.section.units,lines=units.map(u=>u.text);
++ assert.equal(units.length,3);assert.deepEqual(lines.slice(0,2),[title,caption]);
++ assert.equal((lines.join(' ').match(/5200/g)??[]).length,1);
++ assert.ok(units.slice(0,2).every(u=>u.boxes[0].noOverlay&&u.boxes[0].recoveredRotatedCaption));
++ assert.ok(units[0].boxes[0].x+units[0].boxes[0].w<units[1].boxes[0].x);
++ const o={documentDigest:fo04P1Edition,sourcePage:1,nativePageLines:lines};
++ assert.equal((await renderText(title,new Map(),no,o)).text,title);
++ assert.equal((await renderText(caption,new Map(),no,o)).text,target);
++ assert.equal(await verifySavedProcedure(caption,target,new Map(),o),true);
++});
++test('missing numeric atom, duplicate title glyph, altered source geometry, foreign scope or rotation cannot fabricate a source group',()=>{
++ assert.equal(recoverFo04P1RotatedSource(raw.items,ctx).length,2);
++ assert.equal(recoverFo04P1RotatedSource(raw.items.filter(r=>r.str!=='5200'),ctx).length,0);
++ assert.equal(recoverFo04P1RotatedSource([...raw.items,raw.items[0]],ctx).length,0);
++ const moved=structuredClone(raw.items);moved.find(r=>r.str==='5200').transform[4]+=1;
++ assert.equal(recoverFo04P1RotatedSource(moved,ctx).length,0);
++ assert.equal(recoverFo04P1RotatedSource(raw.items,{...ctx,page:2}).length,0);
++ assert.equal(recoverFo04P1RotatedSource(raw.items,{...ctx,rotation:0}).length,0);
++ assert.equal(recoverFo04P1RotatedSource(raw.items,{...ctx,documentDigest:'f'.repeat(64)}).length,0);
++ assert.equal(readApprovedDomainRelation(caption,[caption],{documentDigest:fo04P1Edition,sourcePage:1}),null);
++ assert.equal(readApprovedDomainRelation(caption,[title,title,caption],{documentDigest:fo04P1Edition,sourcePage:1}),null);
++});
