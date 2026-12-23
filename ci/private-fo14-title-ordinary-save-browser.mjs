@@ -3,6 +3,8 @@
 import {createHash} from 'node:crypto';import {readFile} from 'node:fs/promises';import {createServer} from 'node:http';import {once} from 'node:events';import {fileURLToPath} from 'node:url';
 import {chromium} from '@playwright/test';import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';import {createCanvas as canvas} from '@napi-rs/canvas';import {openAdvanced} from './open-advanced.mjs';
 import {contextualReviewPack} from '../src/private-contextual-reviewed-batch.mjs';import {fo14TitleEdition,fo14TitleHighCoreCapacity} from '../src/native-fo14-title-serial-gate.mjs';import {fo14TitleSourcePins as sourcePins} from '../src/native-fo14-title-source-pins.mjs';
+import {readWorkspace} from '../src/workspace.mjs';
+import {fo14TitleSemanticPins} from '../src/native-fo14-title-semantic-pins.mjs';
 import {verifyDisplayNativeProtectedPixels} from '../src/pdf-native-display-replacement.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex'),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),flat=x=>x.replace(/\s+/gu,''),need=(v,m)=>{if(!v)throw Error(m);};
 const target=['真空腔室預防保養（PM）','程序應用說明'];
@@ -19,12 +21,20 @@ function witness(){
   return wp.call(this,m,...args);
  };
  Worker.prototype.terminate=function(...args){if(armed&&workers.has(this))terminated++;return term.apply(this,args);};
- MessagePort.prototype.postMessage=function(m,...args){if(armed&&req.length&&m?.nonce===req[0].nonce&&Object.hasOwn(m,'page')){if(Object.keys(m).sort().join()!=='nonce,page,priorSha,version'||m.page!==pages.length+1||m.version!==req[0].version||!hex(m.priorSha))bad=true;else{if(pages.length===0)ports.add(this);else if(!ports.has(this))bad=true;pages.push({page:m.page,priorSha:m.priorSha,ms:performance.now()-started});}}return pp.call(this,m,...args);};
+ MessagePort.prototype.postMessage=function(m,...args){if(armed&&req.length&&m?.nonce===req[0].nonce&&Object.hasOwn(m,'page')){
+  const i=pages.length,phase=i===24?'seal':['omit','carrier','raster'][i%3],page=i===24?8:Math.floor(i/3)+1;
+  if(i>24||Object.keys(m).sort().join()!=='nonce,page,phase,priorPhaseSha,priorSha,version'||m.page!==page||m.phase!==phase||m.version!==req[0].version||!hex(m.priorSha)||(phase==='omit'?m.priorPhaseSha!==null:!hex(m.priorPhaseSha)))bad=true;
+  else{if(i===0)ports.add(this);else if(!ports.has(this))bad=true;pages.push({page:m.page,phase:m.phase,priorSha:m.priorSha,priorPhaseSha:m.priorPhaseSha,ms:performance.now()-started});}
+ }return pp.call(this,m,...args);};
  const d=Object.getOwnPropertyDescriptor(MessagePort.prototype,'onmessage');Object.defineProperty(MessagePort.prototype,'onmessage',{...d,set(listener){return d.set.call(this,typeof listener==='function'?function(e){const m=e.data,q=req[0];if(armed&&q&&m?.nonce===q.nonce){
   if(m.kind==='fo14-title-ready'){if(ready||m.version!==q.version||m.sourceSha!==q.sourceSha||Object.keys(m).sort().join()!=='kind,nonce,sourceSha,version')bad=true;else ready={ms:performance.now()-started};}
   if(m.kind==='fo14-title-held'){if(typeof m.stage==='string'&&/^[a-z-]{1,60}$/u.test(m.stage)&&Number.isInteger(m.page)&&m.page>=0&&m.page<=8&&Number.isSafeInteger(m.elapsedMs)&&m.elapsedMs>=0&&m.elapsedMs<=81000)held={stage:m.stage,page:m.page,elapsedMs:m.elapsedMs};}
-  if(m.kind==='fo14-title-page-proved'){if(m.page!==intermediate.length+1||m.page>7||Object.hasOwn(m,'bytes')||!hex(m.finalSha)||!hex(m.proofSha)||!hex(m.priorSha))bad=true;else intermediate.push({page:m.page,priorSha:m.priorSha,finalSha:m.finalSha,proofSha:m.proofSha,ms:performance.now()-started});}
-  if(m.kind==='fo14-title-complete'){if(final||m.page!==8||!(m.bytes instanceof Uint8Array)||m.bytes.length>17*1024*1024||m.receipts?.length!==8||m.proofs?.length!==8||!hex(m.finalSha)||!hex(m.closureSha))bad=true;else final={version:m.version,nonce:m.nonce,sha:m.finalSha,closureSha:m.closureSha,receipts:structuredClone(m.receipts),proofs:structuredClone(m.proofs),bytes:m.bytes.slice(),ms:performance.now()-started};}
+  if(['fo14-title-phase-proved','fo14-title-page-proved'].includes(m.kind)){
+   const i=intermediate.length,phase=['omit','carrier','raster'][i%3],page=Math.floor(i/3)+1,expected=phase==='raster'?'fo14-title-page-proved':'fo14-title-phase-proved';
+   if(i>=24||m.page!==page||m.phase!==phase||m.kind!==expected||Object.hasOwn(m,'bytes')||!hex(m.phaseSha)||!hex(m.priorSha)||phase==='raster'&&(!hex(m.finalSha)||!hex(m.proofSha)))bad=true;
+   else intermediate.push({page:m.page,phase:m.phase,priorSha:m.priorSha,phaseSha:m.phaseSha,...(phase==='raster'?{finalSha:m.finalSha,proofSha:m.proofSha}:{}),ms:performance.now()-started});
+  }
+  if(m.kind==='fo14-title-complete'){if(final||m.page!==8||m.phase!=='seal'||intermediate.length!==24||!(m.bytes instanceof Uint8Array)||m.bytes.length>17*1024*1024||m.receipts?.length!==8||m.proofs?.length!==8||!hex(m.finalSha)||!hex(m.closureSha))bad=true;else final={version:m.version,nonce:m.nonce,sha:m.finalSha,closureSha:m.closureSha,receipts:structuredClone(m.receipts),proofs:structuredClone(m.proofs),bytes:m.bytes.slice(),ms:performance.now()-started};}
  }return listener.call(this,e);}:listener);}});
  Object.defineProperty(window,'__titleWitness',{value:Object.freeze({arm(){if(armed||req.length||final)bad=true;armed=true;},take(){armed=false;let captured=null;if(final){const {bytes,...rest}=final;let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));captured={...rest,base64:btoa(s)};}const result={bad,req,pages,intermediate,sealStages,ready,held,final:captured,terminated};bad=false;req=[];pages=[];intermediate=[];sealStages=[];ready=null;held=null;final=null;terminated=0;return result;}})});
 }
@@ -50,9 +60,16 @@ try{
   stage=mode+' actual ordinary Save';await p.evaluate(()=>window.__titleWitness.arm());const [download]=await Promise.all([p.waitForEvent('download',{timeout:150000}),p.locator('#save').click()]);let output;try{output=await readFile(await download.path());}finally{await download.delete();}
   const w=await p.evaluate(()=>window.__titleWitness.take());let code=null;try{const control=await openAdvanced(p,'layout-report'),[file]=await Promise.all([p.waitForEvent('download',{timeout:5000}),control.click({timeout:5000})]);try{const raw=await readFile(await file.path());need(raw.length<2*1024*1024,'layout report bounded');const row=JSON.parse(raw).find(x=>x.kind==='native-scoped-boundary');code=/^[a-z-]{1,60}$/u.test(row?.titleSerialStage)?row.titleSerialStage:null;}finally{await file.delete();}}catch{}
   console.log(JSON.stringify({stage:'actual title ordinary dispatch',mode,requests:w.req.length,ready:w.ready?{ms:Math.round(w.ready.ms)}:null,held:w.held,sealStages:w.sealStages,pages:w.pages.length,intermediate:w.intermediate.length,final:!!w.final,terminated:w.terminated,malformed:w.bad,host:code}));
-  need(!w.bad&&w.req.length===1&&w.ready&&w.ready.ms<=9000&&!w.held&&w.pages.length===8&&w.intermediate.length===7&&w.final&&w.terminated===1&&code==='verified','one actual ordered Worker and independent host verified');
+  need(!w.bad&&w.req.length===1&&w.ready&&w.ready.ms<=9000&&!w.held&&w.pages.length===25&&w.intermediate.length===24&&w.final&&w.terminated===1&&code==='verified','one actual ordered Worker and independent host verified');
   const q=w.req[0],r=w.final,worker=Buffer.from(r.base64,'base64');need(q.sourceSha===fo14TitleEdition&&r.nonce===q.nonce&&r.version===q.version&&q.version===await p.locator('script[data-native-pdf-worker]').getAttribute('data-native-pdf-worker')&&sha(worker)===r.sha&&r.ms<=81000,'same actual source and packaged output final identity');
-  let prior=fo14TitleEdition;for(const [i,h] of r.receipts.entries()){const a=w.pages[i],b=w.intermediate[i],proof=r.proofs[i];need(h.page===i+1&&h.sourceSha===prior&&a.priorSha===prior&&proof.page===i+1&&proof.sourceSha===prior&&proof.finalSha===h.finalSha&&sha(JSON.stringify(proof))===h.proofSha&&(!b||b.finalSha===h.finalSha&&b.priorSha===prior&&b.proofSha===h.proofSha)&&((b?.ms??r.ms)-a.ms)<=9000,'exact ordered proof and measured hard page deadline');prior=h.finalSha;}need(prior===r.sha,'final whole receipt');
+  let prior=fo14TitleEdition,lastPhase=null;const pageTiming=[];
+  for(const [i,h] of r.receipts.entries()){
+   const proof=r.proofs[i];need(h.page===i+1&&h.sourceSha===prior&&proof.page===i+1&&proof.sourceSha===prior&&proof.finalSha===h.finalSha&&sha(JSON.stringify(proof))===h.proofSha,'exact page proof');
+   let phaseSha=null;const timings=[];
+   for(const [j,phase] of ['omit','carrier','raster'].entries()){const a=w.pages[i*3+j],b=w.intermediate[i*3+j];need(a.page===i+1&&b.page===i+1&&a.phase===phase&&b.phase===phase&&a.priorSha===prior&&b.priorSha===prior&&a.priorPhaseSha===phaseSha&&b.ms-a.ms<=9000,'exact ordered phase and hard phase deadline');phaseSha=b.phaseSha;timings.push(Math.round(b.ms-a.ms));if(j===2)need(b.finalSha===h.finalSha&&b.proofSha===h.proofSha,'actual raster receipt');}
+   pageTiming.push({page:i+1,phaseMs:timings,totalMs:Math.round(w.intermediate[i*3+2].ms-w.pages[i*3].ms)});prior=h.finalSha;lastPhase=phaseSha;
+  }
+  const seal=w.pages[24];need(prior===r.sha&&seal.page===8&&seal.phase==='seal'&&seal.priorSha===prior&&seal.priorPhaseSha===lastPhase&&r.ms-seal.ms<=9000,'final whole seal within hard phase deadline');
   const a=await native(worker),b=await native(output);need(a.length===8&&same(a,b),'download whole native transcript matches actual worker');const proofCounts=[];
   for(const [i,d] of sourcePins.sourcePages.entries()){
    const before=original[i],after=a[i],proof=r.proofs[i],removed=d.nativeItems.titleAndSubtitle.slice(0,2).map(t=>t.index),remain=before.items.filter((_,j)=>!removed.includes(j));let at=0,added=[];
@@ -61,10 +78,12 @@ try{
    const counts=[];for(const scale of [1,1.5]){const a=await raster(input,i+1,scale),b=await raster(worker,i+1,scale),z=delta(a,b,proof.scopes);need(z.exterior===0&&z.overlap===0&&z.counts.every(n=>n>=20),'all original exterior and both visible scope minima');counts.push({scale,...z});}
    need(await verifyDisplayNativeProtectedPixels({candidate:worker,output,pageNumber:i+1,scopes:proof.scopes,open,createCanvas}),'download exact protected two scopes and halo');proofCounts.push({page:i+1,counts});
   }
-  need(outbound===0,'offline');console.log(JSON.stringify({stage:'actual ordinary title Save verified',mode,sourceSha:fo14TitleEdition,workerSha:r.sha,downloadSha:sha(output),closureSha:r.closureSha,pages:8,nativeScopes:16,elapsedMs:Math.round(r.ms),independentCounts:proofCounts,network:0,ownerDeviceImported:false}));
+  need(outbound===0,'offline');console.log(JSON.stringify({stage:'actual ordinary title Save verified',mode,sourceSha:fo14TitleEdition,workerSha:r.sha,downloadSha:sha(output),closureSha:r.closureSha,pages:8,nativeScopes:16,elapsedMs:Math.round(r.ms),pageTiming,wholeSealMs:Math.round(r.ms-seal.ms),independentCounts:proofCounts,network:0,ownerDeviceImported:false}));
  };
  stage='fresh chooser';await p.locator('#file').setInputFiles({name:'fixed-public-source.pdf',mimeType:'application/pdf',buffer:input});await ready();await save('fresh');
- const snapControl=await openAdvanced(p,'workspace-save');const [snap]=await Promise.all([p.waitForEvent('download',{timeout:15000}),snapControl.click()]);let workspace;try{workspace=await readFile(await snap.path());}finally{await snap.delete();}
+ stage='fresh actual workspace snapshot';const snapControl=await openAdvanced(p,'workspace-save');const [snap]=await Promise.all([p.waitForEvent('download',{timeout:15000}),snapControl.click()]);let workspace;try{workspace=await readFile(await snap.path());}finally{await snap.delete();}
+ const snapshot=await readWorkspace(new Blob([workspace]));need(snapshot.jobs.length===1&&sha(Buffer.from(await snapshot.jobs[0].file.arrayBuffer()))===fo14TitleEdition&&snapshot.jobs[0].sections.length===8&&fo14TitleSemanticPins.every((r,i)=>snapshot.jobs[0].sections[i].result[r.index]===pack.entries.find(e=>e.association.page===i+1).translation&&snapshot.jobs[0].sections[i].semanticOnly?.[r.index]===true)&&snapshot.jobs[0].imageSections.every(x=>!Object.hasOwn(x,'verifiedWordmark')),'actual workspace original and eight title readings without transient authority');
+ console.log(JSON.stringify({stage:'actual workspace snapshot verified',sourceSha:fo14TitleEdition,selectedRows:8,pages:8}));
  stage='same file cache';await p.reload();await configure();await p.locator('#file').setInputFiles({name:'same-byte-source.pdf',mimeType:'application/pdf',buffer:input});await p.waitForFunction(()=>document.getElementById('status').textContent.includes('已沿用這份原檔'),null,{timeout:30000});await ready();await save('cache');
  stage='workspace restore';await p.reload();await configure();await p.locator('#workspace-open').setInputFiles({name:'exact-source.paperflow',mimeType:'application/octet-stream',buffer:workspace});await ready();await save('restore');
  console.log(JSON.stringify({stage:'all ordinary title routes verified',fresh:8,cache:8,restore:8,physicalScopesPerRoute:16,network:0,ownerDeviceImported:false}));
