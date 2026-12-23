@@ -1,0 +1,83 @@
+name: Private fixed Fo22 actual compound ordinary Save
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/private-fo22-ordinary-save.yml'
+      - 'ci/fo22-ordinary-save-reviewed-code.patch'
+      - 'ci/owner-reviewed-fo22-compound-pack-2.json'
+      - 'ci/private-fo22-compound-ordinary-save-browser.mjs'
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+  PATCHED_TREE: 8dcb0bcd55fe08805e72c2fbd632f3dd8ff00456
+jobs:
+  exact-private-ordinary-save:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    name: Exact fixed original actual packaged fresh cache restore compound Save
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            fixtures/foamtec-22.pdf
+            ci/fo22-ordinary-save-reviewed-code.patch
+            ci/owner-reviewed-fo22-compound-pack-2.json
+            ci/private-fo22-compound-ordinary-save-browser.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner private source and reviewed code patch identity
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum fixtures/foamtec-22.pdf|cut -d' ' -f1)" = f0d40bf22a3232151c25116b5c7320b775e0e84d4df0f60b9272a90547036c04
+          test "$(sha256sum ci/fo22-ordinary-save-reviewed-code.patch|cut -d' ' -f1)" = f2472c9307f59e977399d1497354b1e0d1f08a724cab4389b2f8744b3742e233
+          test "$(sha256sum ci/owner-reviewed-fo22-compound-pack-2.json|cut -d' ' -f1)" = 2236183aabb5e53b0afafd73802be45fb421f86d07198152360bda0c17f29b26
+          test "$(sha256sum ci/private-fo22-compound-ordinary-save-browser.mjs|cut -d' ' -f1)" = c7d28ed36a50093be7910bdca15be442917c5adfec36dc319edae8a09bd15339
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness apply --index ../ci/fo22-ordinary-save-reviewed-code.patch
+          test "$(git -C harness write-tree)" = "$PATCHED_TREE"
+          cp ci/private-fo22-compound-ordinary-save-browser.mjs harness/test/
+      - name: Locked parser and exact current source regression
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          FO22_FIXED_SOURCE=../fixtures/foamtec-22.pdf node --test test/native-fo22-compound-binding.test.mjs test/pdf-native-worker-boundary.test.mjs
+      - uses: actions/cache@v4
+        with:
+          path: harness/model-cache
+          key: embedded-model-v2-${{ hashFiles('harness/assets.sha256.json', 'harness/scripts/fetch-model.sh', 'harness/scripts/fetch-ocr.sh') }}
+      - name: One actual reviewed product package
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-model.sh
+          npm run build
+          (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          awk 'NR==1{print "full_html_sha=" $1} NR==2{print "contextual_module_sha=" $1}' dist/SHA256SUMS
+          npx playwright install --with-deps chromium
+      - name: Actual ordinary chooser imported two reviewed members and three Save paths
+        working-directory: harness
+        run: node test/private-fo22-compound-ordinary-save-browser.mjs ../fixtures/foamtec-22.pdf ../ci/owner-reviewed-fo22-compound-pack-2.json
+      - name: Exact narrow private proof only
+        if: always()
+        run: echo 'One exact fixed source and 2 owner-reviewed rows; initial fresh then same-byte cache and workspace restore. No prior 390 import or corpus rerun, no public push, owner-device action, raw PDF/output artifact, or deployment.' >> "$GITHUB_STEP_SUMMARY"

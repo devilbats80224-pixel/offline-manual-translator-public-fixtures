@@ -1,0 +1,437 @@
+diff --git a/build.mjs b/build.mjs
+index bb8eab5d56958b92fea0c157798fb53bc74f1eb4..cd70c79209cd3cbdb53c2acb235981f3f8d1428e 100644
+--- a/build.mjs
++++ b/build.mjs
+@@ -15,7 +15,7 @@ const decoderNotice=(await Promise.all(['LICENSE_JBIG2','LICENSE_PDFJS_JBIG2'].m
+ const anchorEngineFiles=['package-lock.json','assets.sha256.json','src/engine-wasm-core.mjs','src/engine-worker.mjs','src/engine.mjs','src/packed-resource.mjs'];
+ const anchorStamp=lite?'':createHash('sha256').update(JSON.stringify(await Promise.all(anchorEngineFiles.map(async f=>
+  [f,createHash('sha256').update(await readFile(f)).digest('hex')])))).digest('hex');
+-const nativeWorkerFiles=['build.mjs','package-lock.json','src/layout.mjs','src/native-page-text.mjs','src/pdf-grouping.mjs','src/pdf-interleaved-bom.mjs','src/pdf-interleaved-supply-rows.mjs','src/native-contextual-heading.mjs','src/cleaning-context.mjs','src/native-contextual-worker-proof.mjs','src/native-artwork-source.mjs','src/rotated-native-frame.mjs','src/display-neighbor-fence.mjs','src/pdf-native-display-replacement.mjs','src/private-contextual-reviewed-batch.mjs','src/translation-quality.mjs','src/approved-consumable-brands.mjs','src/etch-equipment-terms.mjs','src/private-reviewed-source-association.mjs','src/read.mjs','src/pdf-style.mjs','src/pdf-legacy-counted-bom.mjs','src/pdf-particle-caption.mjs',
++const nativeWorkerFiles=['build.mjs','package-lock.json','src/layout.mjs','src/native-page-text.mjs','src/pdf-grouping.mjs','src/pdf-interleaved-bom.mjs','src/pdf-interleaved-supply-rows.mjs','src/native-contextual-heading.mjs','src/cleaning-context.mjs','src/native-contextual-worker-proof.mjs','src/native-fo22-compound-binding.mjs','src/native-fo22-compound-replacement.mjs','src/native-artwork-source.mjs','src/rotated-native-frame.mjs','src/display-neighbor-fence.mjs','src/pdf-native-display-replacement.mjs','src/private-contextual-reviewed-batch.mjs','src/translation-quality.mjs','src/approved-consumable-brands.mjs','src/etch-equipment-terms.mjs','src/private-reviewed-source-association.mjs','src/read.mjs','src/pdf-style.mjs','src/pdf-legacy-counted-bom.mjs','src/pdf-particle-caption.mjs',
+  'src/pdf-image-bounds.mjs','src/rotated-raster-ocr-frame.mjs','src/rotated-raster-glyph-mask.mjs','src/private-reviewed-raster-association.mjs',
+  'src/verified-maintenance-phrases.mjs','src/supply-labels.mjs','src/pdf-local-codecs.mjs',
+  ...['row-provenance','row-span-pilot','reopen-bridge','browser-readback','browser-transcript','browser-worker-client','worker-boundary','worker','normal-witness','worker-canvas','review-budget','raster-stripes','local-provider','layout-plan',
+@@ -50,7 +50,7 @@ const ocrAssets={
+ // Identity follows extraction, translation and OCR semantics, not the
+ // compiled application, CSS, launch/recovery or PDF preview/paint code.
+ const semanticFiles=[
+- 'read','core','domain-candidate-admission','native-page-text','glossary','etch-equipment-terms','approved-consumable-brands','translation-quality','translation-memory','private-reviewed-source-association','private-contextual-reviewed-batch','sop-contextual-session','chamber-context',
++ 'read','core','domain-candidate-admission','native-page-text','glossary','etch-equipment-terms','approved-consumable-brands','translation-quality','translation-memory','private-reviewed-source-association','private-contextual-reviewed-batch','native-fo22-compound-binding','sop-contextual-session','chamber-context',
+  'private-reviewed-raster-association','pdf-image-bounds','rotated-raster-ocr-frame','rotated-raster-glyph-mask',
+  'scan-step-height-recovery','contextual-data-retry','wafer-cassette-transfer-role','visual-inspection-wipe-order','wipe-action-roles','verified-equipment-lexical-labels','alignment-mark-location-role','scoped-lexical-resolution','consumable-role-equivalence',
+  'cleaning-context','contextual-terms','document-consumables','document-profile',
+diff --git a/src/app.mjs b/src/app.mjs
+index 209a61fefbdef41628863f93a6bdebd98e4343a9..4eec6842c65ae96ecaf9acab0576fe6f7dc87842 100644
+--- a/src/app.mjs
++++ b/src/app.mjs
+@@ -1,9 +1,10 @@
++import {fo22CompoundEdition} from './native-fo22-compound-binding.mjs';
+ import {pendingCustomPairs,confirmSelectedCustomPairs,readCustomApprovals} from './domain-candidate-admission.mjs';
+ import {lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
+ import {renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+ import {contextualPackSchema,admitContextualReviewPack,reconfirmStoredContextualRows,hasContextualStoredRows,authorizeContextualFolderRestore} from './private-contextual-reviewed-batch.mjs';
+ import {readApprovedDomainRelation,refreshApprovedDomainReading,canonicalMiraWipeReading,cassetteRelation} from './approved-domain-relations.mjs';
+-import {resolveReviewedSourcePage,markReviewedContextualNative,clearReviewedContextualNative,reviewedSemanticOnlyBinding} from './private-reviewed-source-association.mjs';
++import {authorizeFo22CompoundSave,resolveReviewedSourcePage,markReviewedContextualNative,clearReviewedContextualNative,reviewedSemanticOnlyBinding} from './private-reviewed-source-association.mjs';
+ import {enforceSemanticDraftAtomicity,keepSemanticReadingOnly} from './private-semantic-reading.mjs';
+ import {resolveReviewedRasterPage,combineReviewedRasterNotes} from './private-reviewed-raster-association.mjs';
+ import {verifiedRecoveryForPdfUnit} from './native-unnumbered-recovery.mjs';
+@@ -1403,13 +1404,20 @@ async function exportResult(j){
+   const notes=j.imageSections.slice();
+   for(const p of touched)notes[p-1]=await reviewedRasterNotes(j,p,notes[p-1]);
+   const key=j.sections.length+':'+(j.imageSections?.length??0);
+-  if(j.compareExport?.key!==key||j.compareExport?.repairs!==j.repairs||j.compareExport?.corrections!==snapshot){
++  if(j.doc.fileDigest===fo22CompoundEdition||j.compareExport?.key!==key||j.compareExport?.repairs!==j.repairs||j.compareExport?.corrections!==snapshot){
+     const saveEpoch=nativeSelectionEpoch,saveDoc=j.doc,saveRepairs=j.repairs;
+     const idle=()=>current===j&&nativeSelectionEpoch===saveEpoch&&j.doc===saveDoc&&j.repairs===saveRepairs&&corrections===snapshot&&finished(j)&&!awaitingImages(j)&&!running&&loading&&!regionBusy&&!comparisonRenderCount&&!pendingImagePrefetch&&!cancelled&&
+       !lateEvidenceJobs.size&&document.visibilityState==='visible';
+     const lowCore=!!nativePdfWorker?.lowCoreOnly&&lowCoreCaptionPages(j.doc.fileDigest).length>0&&!lowCoreSaveOwner&&idle();
+     if(lowCore){lowCoreSaveOwner=j;setButtons();}
+-    const exportOptions={signal:running===j?halt?.signal:undefined,nativeExplicitSave:true,
++    let compoundReceipt=null;
++    if(j.doc.fileDigest===fo22CompoundEdition&&finished(j)&&!running&&exactPrivateSlotsFor(j)){
++      const doc=j.doc,body=j.sections,entries=privateEntriesFor(j),glossary=activeGlossary(j),catalog=catalogStamp(j.docConsumables),profile=scopeFor(j),chamber=chamberScopeFor(j),scope=fileCorrectionScope(profile,doc.fileDigest),memoryScope=memoryScopeFor(j),reviewedStamp=catalogStamp(j.reviewedTerms),automaticScope=j.automaticScope,feedContext=j.cassetteFeedContext,terms=termsFor(j,glossary);
++      const revision=()=>current===j&&nativeSelectionEpoch===saveEpoch&&j.doc===doc&&j.sections===body&&j.repairs===saveRepairs&&corrections===snapshot&&privateEntriesFor(j)===entries&&activeGlossary(j)===glossary&&catalogStamp(j.docConsumables)===catalog&&scopeFor(j)===profile&&chamberScopeFor(j)===chamber&&memoryScopeFor(j)===memoryScope&&catalogStamp(j.reviewedTerms)===reviewedStamp&&j.automaticScope===automaticScope&&j.cassetteFeedContext===feedContext&&finished(j)&&!running&&exactPrivateSlotsFor(j);
++      try{compoundReceipt=await authorizeFo22CompoundSave({doc,body,entries,scope,terms,options:maintenanceRenderingContext(doc,6,chamber,documentMaintenanceFor(doc),feedContext,automaticScope),isCurrent:revision,
++        overridden:u=>Boolean(catalogConflict(u.text,j.docConsumables)??scopedLexicalConflict(u.text,terms[lexicalResolutionKey]))||findScopedCorrection(snapshot,memoryScope,u.text)!==null||findScopedCorrection(snapshot,scope,u.text)!==null});}catch{/* optional native proof fails closed */}
++    }
++    const exportOptions={signal:running===j?halt?.signal:undefined,nativeExplicitSave:true,compoundReceipt,
+       ...(lowCore?{nativeLowCoreIdle:()=>lowCoreSaveOwner===j&&idle()}:{})};
+     const result={key,repairs:j.repairs,corrections:snapshot,promise:j.doc.export(notes,j.repairs,null,null,exportOptions)};
+     j.compareExport=result;
+diff --git a/src/layout.mjs b/src/layout.mjs
+index a37953b44a76d7b84f86c129d975610a64fcfdcc..7fed404186760fd87cab0f480f9493ad23ae75b7 100644
+--- a/src/layout.mjs
++++ b/src/layout.mjs
+@@ -1,5 +1,6 @@
++import {fo22CompoundEdition,fo22CompoundMayFollowOrdinaryNative} from './native-fo22-compound-binding.mjs';
+ import {fo04PublicEdition,fo04CaptionEditionCandidate,lowCoreCaptionScope,lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
+-import {readReviewedContextualNative,clearReviewedContextualNative} from './private-reviewed-source-association.mjs';
++import {readReviewedContextualNative,clearReviewedContextualNative,readFo22CompoundSave} from './private-reviewed-source-association.mjs';
+ import {extractNativePdfPageText} from './native-page-text.mjs';
+ import {nativeContextualDisplayFrame,nativeDisplayCandidate,nativeDisplayFrame} from './native-artwork-source.mjs';
+ import {verifyDisplayNativeAfterPaint} from './pdf-native-display-replacement.mjs';
+@@ -608,14 +609,27 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+   // Save using a chain of verified worker outputs, never independently
+   // replaced whole-document snapshots. All exact candidates on each source
+   // page are admitted together; no silent subset on row budget exhaustion.
++  // One source-specific atomic native group, never a generic semantic
++  // slot paint permission. If its dedicated worker proof is unavailable,
++  // normal Save follows the previous route unchanged.
++  async function checkedFo22CompoundSave(signal,diagnostic,authorization){
++    if(signal?.aborted||typeof nativeReplacementProducer!=='function'||await digest!==fo22CompoundEdition||documentBuffer.byteLength>2*1024*1024)return null;
++    const section=sections[6];if(section?.p!==7||section.view?.rotation!==0)return null;
++    const members=readFo22CompoundSave(authorization,section);if(!members)return null;
++    let receipt;try{receipt=await nativeReplacementProducer({source:new Uint8Array(documentBuffer.slice(0)),sourceSha:fo22CompoundEdition,scopedPage:{pageNumber:7,view:section.view.viewBox.slice(),displayRotation:0,rows:[{kind:'fo22-compound',rowIndex:13,members}]},signal,directPreview:false,onStage:stage=>{if(diagnostic)diagnostic.compoundStage=stage;}});}catch{return null;}
++    if(!readFo22CompoundSave(authorization,section)||signal?.aborted||!receipt||!isNativeWorkerReceipt(receipt)||receipt.sourceSha!==fo22CompoundEdition||receipt.pageNumber!==7||receipt.displayRotation!==0||receipt.scopes?.length!==1)return null;
++    const expected=[146.7598,265.5155,274.6943,349.4376];if(JSON.stringify(receipt.scopes[0])!==JSON.stringify(expected))return null;
++    if(diagnostic)diagnostic.compoundStage='worker-verified';
++    return {display:true,displayPages:[{page:7,rows:members.map(m=>({unit:section.units[m.rowIndex],scope:receipt.scopes[0],translation:m.localized,kind:'fo22-compound'}))}],displayUnresolved:[],nativeReceipt:receipt,read:()=>receipt.read()};
++  }
+   async function checkedDisplaySave(signal,diagnostic,prior,previewPage=null,lowCoreIdle=null){
+     const low=typeof lowCoreIdle==='function', active=()=>!signal?.aborted&&(!low||lowCoreIdle()===true);
+     const trace=diagnostic?diagnostic.displayTrace={stage:'layout-admission',pages:[]}:null;
+     if(signal?.aborted||typeof nativeReplacementProducer!=='function'||documentBuffer.byteLength>8*1024*1024){if(trace)trace.stage=signal?.aborted?'scope-aborted':typeof nativeReplacementProducer!=='function'?'no-producer':'source-size';return null;}
+     let current=new Uint8Array(documentBuffer.slice(0)),sourceSha=await digest,priorNativeReceipt=prior?.nativeReceipt;
+     const contextualEdition=sourceSha;if(!sourceSha||low&&(!active()||prior||documentBuffer.byteLength>2*1024*1024))return null;
+-    if(prior?.scoped||prior?.review){current=prior.scoped?prior.read():prior.review.read('export');sourceSha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',current)),v=>v.toString(16).padStart(2,'0')).join('');}
+-    const task=pdfjs.getDocument({...pipePDF(),data:new Uint8Array(documentBuffer.slice(0))});const proved=[],unresolved=[];
++    if(prior?.scoped||prior?.review||prior?.display){current=prior.scoped||prior.display?prior.read():prior.review.read('export');sourceSha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',current)),v=>v.toString(16).padStart(2,'0')).join('');}
++    const task=pdfjs.getDocument({...pipePDF(),data:new Uint8Array(documentBuffer.slice(0))});const proved=[...(prior?.displayPages??[])],unresolved=[...(prior?.displayUnresolved??[])];
+     try{
+       const original=await task.promise;
+       const scheduled=pdfPreviewSections(sections,previewPage).filter(s=>!low||lowCoreCaptionScope(contextualEdition,s.p)),allScoped=planScopedSavePages(sections,undefined,{allPages:true});
+@@ -648,7 +662,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+         if(low&&(!active()||rows.length!==lowCoreCaptionScope(contextualEdition,s.p).length)){if(trace)trace.stage='low-core-scope-incomplete';return null;}
+         if(!rows.length){if(pageTrace)pageTrace.stage='source-frame-rejected';continue;}
+         const priorUnits=prior?.page===s.p?(prior.scoped?prior.rows.map(r=>r.unit):[prior.unit]):[];
+-        rows=rows.filter(r=>!priorUnits.includes(s.units[r.rowIndex]));
++        rows=rows.filter(r=>!priorUnits.includes(s.units[r.rowIndex])&&!proved.some(p=>p.page===s.p&&p.rows.some(x=>x.unit===s.units[r.rowIndex])));
+         if(!rows.length)continue;
+         const defer=reason=>{if(pageTrace)pageTrace.stage=reason;unresolved.push(...rows.map(r=>({page:s.p,unit:s.units[r.rowIndex],translation:r.localized,reason})));};
+         // When prior scoped rows share this page, recompose them together
+@@ -670,7 +684,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+         if(!receipt||!isNativeWorkerReceipt(receipt)||receipt.sourceSha!==sha||receipt.displayRotation!==rotation||receipt.pageNumber!==s.p||receipt.scopes?.length!==requested.length||
+           mixed&&previousRows.some((_,i)=>JSON.stringify(receipt.scopes[i])!==JSON.stringify(prior.rows[i].scope))){defer('display-worker-proof-unavailable');continue;}
+         current=receipt.read();sourceSha=receipt.finalSha;priorNativeReceipt=receipt;if(pageTrace){pageTrace.stage='worker-verified';pageTrace.verified=rows.length;}
+-        proved.push({page:s.p,rows:rows.map((r,i)=>({unit:s.units[r.rowIndex],scope:receipt.scopes[i+previousRows.length],translation:r.localized,kind:r.kind})),...(mixed?{mixedScopes:receipt.scopes.slice(0,previousRows.length)}:{})});
++        const verifiedRows=rows.map((r,i)=>({unit:s.units[r.rowIndex],scope:receipt.scopes[i+previousRows.length],translation:r.localized,kind:r.kind}));const existingPage=proved.find(p=>p.page===s.p);if(existingPage)existingPage.rows.push(...verifiedRows);else proved.push({page:s.p,rows:verifiedRows,...(mixed?{mixedScopes:receipt.scopes.slice(0,previousRows.length)}:{})});
+       }
+       if(!active()||low&&proved.length!==scheduled.length||proved.some(p=>p.rows.some(r=>r.unit.tr!==r.translation))){if(trace)trace.stage='source-drift-or-aborted';return null;}
+       if(trace){trace.stage=proved.length?'worker-verified':'no-worker-proof';trace.provedPages=proved.length;trace.unresolved=unresolved.length;}
+@@ -701,12 +715,21 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+     const allowHost=direct&&typeof hostRenderer==='function'&&typeof nativeHostPreview?.review==='function'&&
+       typeof artworkControl.allocateTarget==='function'&&typeof artworkControl.shouldStop==='function'&&directCanvases[1]===null;
+     const explicitSave=!direct&&previewPage===null&&artworkControl.nativeExplicitSave===true;
++    const scopedDiagnostic=explicitSave?{stage:'layout-admission',approved:0,matched:0}:null;
+     const legacy=lowOnly?null:await checkedNativeReview(previewPage,direct,allowHost,explicitSave);
++    if(legacy&&scopedDiagnostic)scopedDiagnostic.stage='legacy-selected';
+     const scopedPreview=direct&&artworkControl.nativeScopedPreview===true&&!artwork.stopped();
+-    const scopedDiagnostic=explicitSave?{stage:legacy?'legacy-selected':'layout-admission',approved:0,matched:0}:null;
+     const scopedPending=legacy??(!lowOnly&&(explicitSave||scopedPreview)?await checkedScopedSave(nativeSignal,previewPage,scopedDiagnostic):null);
+     const activeEdition=await digest,contextualPreview=direct&&scopedPreview&&pdfPreviewSections(sections,previewPage).some(s=>s.units.some(u=>readReviewedContextualNative(u,{section:s,edition:activeEdition})));
+-    const pending=(lowSave||!lowOnly&&(!direct&&(explicitSave||previewPage!==null)||contextualPreview))?await checkedDisplaySave(nativeSignal,scopedDiagnostic,scopedPending,previewPage,lowSave?lowIdle:null)??scopedPending:scopedPending;
++    let pending=(lowSave||!lowOnly&&(!direct&&(explicitSave||previewPage!==null)||contextualPreview))?await checkedDisplaySave(nativeSignal,scopedDiagnostic,scopedPending,previewPage,lowSave?lowIdle:null)??scopedPending:scopedPending;
++    // Exact compound never replaces any existing verified native work or
++    // suppresses legacy/scoped eligibility. Generic display already ran.
++    if(!lowOnly&&explicitSave&&artworkControl.compoundReceipt&&fo22CompoundMayFollowOrdinaryNative({legacyOrScoped:scopedPending,display:pending?.display,legacyEligible:pickNormalNativeCandidate(sections),scopedEligible:planScopedSavePages(sections,undefined,{allPages:true}).length})){
++      const compound=await checkedFo22CompoundSave(nativeSignal,scopedDiagnostic,artworkControl.compoundReceipt);
++      if(compound)pending={...compound,displayUnresolved:pending?.displayUnresolved??[]};
++      else if(scopedDiagnostic)scopedDiagnostic.compoundStage??='compound-proof-held';
++    }
++    else if(artworkControl.compoundReceipt&&scopedDiagnostic)scopedDiagnostic.compoundStage='ordinary-native-priority';
+     const rejected=Symbol('native review fallback');
+     let adoptedHostCanvas,retryTarget;
+     function discardAdopted(){
+@@ -736,7 +759,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+         const page=out?.getPage(s.p-1),v=s.view.viewBox;
+         const notes=ocrNotes[s.p-1],mark=notes?.imageAnchor,labelBoxes=notes?.labelBoxes??[];
+         const manual=repairs.filter(r=>r.page===s.p);
+-        const hasWork=mark||labelBoxes.length||manual.length||imageGeometry.get(s.p)?.potentialWordmark||s.units.some(u=>u.tr&&u.tr!==u.orig);
++        const hasWork=displayRows.length||mark||labelBoxes.length||manual.length||imageGeometry.get(s.p)?.potentialWordmark||s.units.some(u=>u.tr&&u.tr!==u.orig);
+         if(!direct&&!hasWork)continue;
+         const originalPage=await sourceDoc.getPage(s.p);
+         if(hasWork&&originalPage.rotate)rotatedWork=true;
+@@ -2395,11 +2418,13 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+         }finally{originalPage.cleanup();}
+       }
+       if(reflowTarget&&scopedDiagnostic.retryPhase!=='fit-selected')return rejected;
++      if(review?.displayPages?.some(p=>p.rows.some(r=>r.kind==='fo22-compound'))&&!readFo22CompoundSave(artworkControl.compoundReceipt,sections[6]))return rejected;
+       const output=direct?null:await out.save();
+       if(rotatedWork&&artwork.stopped())return null;
+       if(!direct&&review?.display)for(const p of [...review.displayPages,...(review.review?[{page:review.page,rows:[{scope:review.box}]}]:[])]){
+         if(!await verifyDisplayNativeAfterPaint({candidate:payload,output,pageNumber:p.page,scopes:[...p.rows.map(r=>r.scope),...(p.mixedScopes??[])],open:data=>pdfjs.getDocument({...pipePDF(),data}),signal:artworkControl.signal,createCanvas:(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;},onStage:stage=>{if(scopedDiagnostic?.displayTrace)scopedDiagnostic.displayTrace.host={page:p.page,stage};}}))return rejected;
+       }
++      if(review?.displayPages?.some(p=>p.rows.some(r=>r.kind==='fo22-compound'))&&!readFo22CompoundSave(artworkControl.compoundReceipt,sections[6]))return rejected;
+       if(reflowTarget)scopedDiagnostic.retryPhase='reproof';
+       if((scopedNeedsReproof||reflowTarget)&&!await verifyScopedSaveAfterPaint({original:documentBuffer,candidate:payload,output,pageNumber:review.page,
+         scopes:review.rows.map(r=>r.scope),open:data=>pdfjs.getDocument({...pipePDF(),data}),signal:artworkControl.signal,
+@@ -2419,6 +2444,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+       if(scopedDiagnostic?.displayTrace)layout.push({kind:'native-display-boundary',state:'diagnostic',...scopedDiagnostic.displayTrace});
+       if(scopedDiagnostic)layout.push({kind:'native-scoped-boundary',state:'diagnostic',
+         stage:review?.scoped?'verified':scopedDiagnostic.stage,approved:scopedDiagnostic.approved,matched:scopedDiagnostic.matched,
++        ...(scopedDiagnostic.compoundStage?{compoundStage:scopedDiagnostic.compoundStage}:{}),
+         planPages:scopedDiagnostic.planPages,geometryRejected:scopedDiagnostic.geometryRejected,approvedGeometryRejected:scopedDiagnostic.approvedGeometryRejected,
+         ...(scopedDiagnostic.hostNeighbor&&scopedDiagnostic.stage==='host-neighbor-pixels'?{hostNeighbor:scopedDiagnostic.hostNeighbor}:{}),
+         ...(reflowTarget&&review?.scoped?{neighborRetry:'proved'}:scopedDiagnostic.neighborRetried?{neighborRetry:'rejected'}:{}),
+diff --git a/src/native-fo22-compound-binding.mjs b/src/native-fo22-compound-binding.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..23491399e5e49005ad151840d4a7c125dbb1a855
+--- /dev/null
++++ b/src/native-fo22-compound-binding.mjs
+@@ -0,0 +1,25 @@
++// One reviewed original source group, not a general V3-to-native bridge.
++// Metadata pins refer to the independently reviewed fixed public edition.
++import {contextualSlotBinding} from './private-contextual-reviewed-batch.mjs';
++export const fo22CompoundEdition='f0d40bf22a3232151c25116b5c7320b775e0e84d4df0f60b9272a90547036c04';
++export const fo22CompoundPageSha='1d2405734dca381d488764b18295351f5466665ca50e95d86846bd71725b3803';
++const review='7f8c2902ebcdcee39e340334c0318630254d082984f7663b399115299980ac92';
++const group=[['c2c43133806e25265f3f919605ad12a07dc8b3a402d059b107373f471a576e5f','00596553e351ac8d8ade2bba267ffecea9ac03865953205cbfc0684a755cd20c'],['0b48396a6d8477506bb298f0a6bb89fc7811800d5b011cf9abcb856e073e3fb5','e8b60ba8c7f3e00c7a4eb3a0e968fc39456897d21a51ec401e2833f9f17fbe7a']];
++const reviews=['523bccaa31456bc51ee440b02ed4443621281dc76c82f106ac2e726d9c4246eb','b11321d730ee7f105bac988e442ad9a4ba7fbff78ade60d68348d310c57f86e0'];
++const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),quant=b=>b.map(x=>x.map(v=>Math.round(v*1000)));
++const boxes=[[[146760,340620,97836,10020],[146760,328500,120911,10020],[146760,316319,125522,10020],[146760,304139,73453,10020],[146760,292019,122484,10981],[146760,279840,127934,10020]],[[153000,267720,12643,10020]]];
++const neighbors=[['39c7793328234c8943002d7283913cc8ded5816ecaecc93d31d6cf5f70f6ed00',group[1][0]],[group[0][0],null]];
++export function exactFo22CompoundMember(entry,index){
++ if(![13,14].includes(index)||entry?.scope!=='fab:document-'+fo22CompoundEdition||Object.keys(entry).sort().join()!=='association,scope,source,translation'||typeof entry.source!=='string'||entry.source.length>240||typeof entry.translation!=='string'||entry.translation.length>96)return false;
++ const a=contextualSlotBinding(entry.association,entry.scope),i=index-13;
++ return !!a&&a.version===3&&a.edition===fo22CompoundEdition&&a.page===7&&a.rotation===0&&a.pageSha===fo22CompoundPageSha&&a.sourceReviewSha===review&&a.reviewSha===reviews[i]&&a.unitSha===group[i][0]&&a.targetSha===group[i][1]&&eq(a.group,group)&&eq(quant(a.boxes),boxes[i])&&eq(a.neighbors,neighbors[i]);
++}
++export function exactFo22CompoundWire({sourceSha,pageNumber,displayRotation,rows}={}){
++ if(sourceSha!==fo22CompoundEdition||pageNumber!==7||displayRotation!==0||!Array.isArray(rows)||rows.length!==1)return null;
++ const r=rows[0];if(r?.kind!=='fo22-compound'||r.rowIndex!==13||!Array.isArray(r.members)||r.members.length!==2)return null;
++ if(!r.members.every((m,i)=>m?.rowIndex===13+i&&exactFo22CompoundMember(m.entry,m.rowIndex)&&m.original===m.entry.source&&m.localized===m.entry.translation&&m.current===m.localized))return null;
++ return {rowIndex:13,kind:'fo22-compound',members:r.members.map(m=>({rowIndex:m.rowIndex,original:m.original,localized:m.localized,current:m.current,entry:structuredClone(m.entry)}))};
++}
++
++// The normal native paths are authoritative even when the special group is ready.
++export function fo22CompoundMayFollowOrdinaryNative({legacyOrScoped,display,legacyEligible,scopedEligible}={}){return !legacyOrScoped&&!display&&!legacyEligible&&!scopedEligible;}
+diff --git a/src/native-fo22-compound-replacement.mjs b/src/native-fo22-compound-replacement.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9709b617677169bf48f7a4c6f7e5dce6fe227d09
+--- /dev/null
++++ b/src/native-fo22-compound-replacement.mjs
+@@ -0,0 +1,42 @@
++import {exactFo22CompoundWire,fo22CompoundEdition,fo22CompoundPageSha} from './native-fo22-compound-binding.mjs';
++import {extractNativePdfPageText} from './native-page-text.mjs';
++import {contextualPageDigest,verifyContextualSlot} from './private-contextual-reviewed-batch.mjs';
++import {prepareDisplayBoundPageOmission} from './pdf-native-scoped-omission.mjs';
++import {paintDisplayNativeCjkCandidate,appendDisplayScopedPageCarriers} from './pdf-native-chinese-carrier.mjs';
++const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join(''),need=(v,s)=>{if(!v)throw Error(s)},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),flat=s=>s.replace(/\s+/gu,'');
++const sourceRows=[
++ ['Fig 16: Amount of',[146.76,338.4155,244.5962,349.4376]],
++ ['residue left behind from',[146.7599,326.2954,267.6713,337.3175]],
++ ['the use of Scotch-Brite™',[146.7599,314.115,272.2815,325.1371]],
++ ['in the past the',[146.7599,301.9347,220.2126,312.9569]],
++ ['MiraSWABS® are able to',[146.7599,289.8145,269.2444,302.2226]],
++ ['clean from holes in pump',[146.7598,277.6353,274.6943,288.6575]],
++ ['l t',[153,265.5155,165.6433,276.5377]]
++];
++const localized=['圖 16：MiraSWABS®','能從泵板孔洞清除過去','使用 Scotch-Brite™ 所留下的','殘留物，清除量','如圖所示。'];
++const placementY=[340.62,328.499808,316.319496,304.139184,292.018992];
++const scopes=sourceRows.map(r=>r[1]);
++async function read(bytes,open,createCanvas,signal){const task=open(bytes.slice());try{const doc=await task.promise,p=await doc.getPage(7),raw=await p.getTextContent(),items=raw.items.filter(x=>x.str?.trim()).map(x=>[x.str,x.transform,x.width,x.height]),renders=[];for(const scale of [1,1.5]){if(signal?.aborted)return null;const vp=p.getViewport({scale}),w=Math.ceil(vp.width),h=Math.ceil(vp.height);need(w*h<=2_000_000,'render-bound');const c=createCanvas(w,h);try{await p.render({canvas:c,viewport:vp,background:'white'}).promise;renders.push({scale,w,h,data:c.getContext('2d').getImageData(0,0,w,h).data,scope:scopes.map(([l,b,r,t])=>{const a=vp.convertToViewportPoint(l,t),z=vp.convertToViewportPoint(r,b);return [Math.floor(a[0]),Math.floor(a[1]),Math.ceil(z[0]),Math.ceil(z[1])];})});}finally{c.width=c.height=1;}}return {pages:doc.numPages,view:p.view,rotation:p.rotate,items,renders};}finally{await task.destroy();}}
++function difference(a,b,paint=false){need(a.w===b.w&&a.h===b.h,'raster-size');const counts=a.scope.map(()=>0);let exterior=0,foreignInk=0,changed=0;for(let i=0;i<a.data.length;i+=4){if(a.data[i]===b.data[i]&&a.data[i+1]===b.data[i+1]&&a.data[i+2]===b.data[i+2]&&a.data[i+3]===b.data[i+3])continue;const x=i/4%a.w,y=Math.floor(i/4/a.w),owners=a.scope.flatMap(([l,t,r,v],j)=>x>=l&&x<r&&y>=t&&y<v?[j]:[]);if(!owners.length)exterior++;for(const j of owners)counts[j]++;if(paint&&(a.data[i+3]!==255||Math.min(a.data[i],a.data[i+1],a.data[i+2])<244))foreignInk++;changed++;}
++ return {counts,exterior,foreignInk,changed};}
++// The one compound protocol returns an aggregate proof only after all
++// seven independently bounded omissions and five foregrounds pass. The
++// clipped tail has no foreground of its own; generic row minima are unchanged.
++export async function prepareFo22CompoundNative({source,sourceSha,pageNumber,displayRotation,rows,open,OPS,createCanvas,signal,onStage}={}){
++ const wire=exactFo22CompoundWire({sourceSha,pageNumber,displayRotation,rows});if(!wire||signal?.aborted||!(source instanceof Uint8Array)||source.length>2*1024*1024||await sha(source)!==fo22CompoundEdition)return null;
++ const note=x=>{try{onStage?.(x);}catch{}};
++ try{
++  note('source-layout-bind');const task=open(source.slice());try{const pdf=await task.promise;if(pdf.numPages!==7)return null;const p=await pdf.getPage(7);try{if(p.rotate!==0)return null;const s=(await extractNativePdfPageText({pg:p,raw:await p.getTextContent(),view:p.getViewport({scale:1}),p:7,OPS}))?.section;if(!s||await contextualPageDigest(s,3)!==fo22CompoundPageSha)return null;const sections=Array(7);sections[6]=s;const d={fileDigest:sourceSha,sections};for(const m of wire.members){const u=s.units[m.rowIndex];if(!await verifyContextualSlot(m.entry,{scope:m.entry.scope,doc:d,section:s,unit:u,index:m.rowIndex,pageSha:fo22CompoundPageSha}))return null;}}finally{p.cleanup();}}finally{await task.destroy();}
++  if(flat(localized.join(''))!==flat(wire.members.map(m=>m.localized).join(''))||flat(sourceRows.map(r=>r[0]).join(''))!==flat(wire.members.map(m=>m.original).join('')))return null;
++  note('source-omission');const omitted=await prepareDisplayBoundPageOmission({source,sourceSha,pageNumber:7,displayRotation:0,targets:sourceRows.map(([original,scope])=>({original,scope})),open,OPS,onStage:x=>note('omission-'+x)});if(!omitted||omitted.binding.operators!==11||omitted.binding.changedStreams!==1||signal?.aborted)return null;
++  note('omission-raster');const original=await read(source,open,createCanvas,signal),clean=await read(omitted.bytes,open,createCanvas,signal);if(!original||!clean||original.pages!==clean.pages||!same(original.view,clean.view)||original.rotation!==clean.rotation)return null;
++  const removal=original.renders.map((r,i)=>difference(r,clean.renders[i]));if(removal.some(d=>!d.changed||d.exterior||d.counts.slice(0,6).some(n=>n<20)))return null;
++  note('visible-paint');const paintRows=localized.map((text,i)=>({localized:text,box:scopes[i],placement:{x:scopes[i][0]+.85,y:placementY[i],size:10.02},ink:'#000000',traits:{bold:false,italic:false},createCanvas}));const visible=await paintDisplayNativeCjkCandidate({omissionPdf:omitted.bytes,omissionSha:omitted.binding.sha,pageNumber:7,displayRotation:0,rows:paintRows,signal,onStage:note});if(!visible)return null;
++  note('search-layer');const output=await appendDisplayScopedPageCarriers({visiblePdf:visible.visiblePdf,visibleSha:await sha(visible.visiblePdf),pageNumber:7,displayRotation:0,rows:visible.rows,signal});if(!output)return null;
++  note('independent-reopen');const v=await read(visible.visiblePdf,open,createCanvas,signal),f=await read(output,open,createCanvas,signal);if(!v||!f||![v,f].every(x=>x.pages===original.pages&&same(x.view,original.view)&&x.rotation===original.rotation)||!same(v.items,clean.items))return null;
++  let j=0;const additions=[];for(const item of f.items){if(j<clean.items.length&&same(item,clean.items[j]))j++;else additions.push(item);}if(j!==clean.items.length||additions.length!==localized.length||flat(additions.map(x=>x[0]).join(''))!==flat(localized.join('')))return null;
++  note('pixel-proof');const written=clean.renders.map((x,i)=>difference(x,v.renders[i],true)),final=original.renders.map((x,i)=>difference(x,f.renders[i]));for(let i=0;i<written.length;i++)if(written[i].exterior||written[i].foreignInk||written[i].counts.slice(0,localized.length).some(n=>n<20)||final[i].exterior||difference(v.renders[i],f.renders[i]).changed)return null;
++  if(signal?.aborted)return null;const union=[Math.min(...scopes.map(r=>r[0])),Math.min(...scopes.map(r=>r[1])),Math.max(...scopes.map(r=>r[2])),Math.max(...scopes.map(r=>r[3]))];
++  return {bytes:output,binding:{sourceSha,pageNumber:7,displayRotation:0,scopes:[union],sha:await sha(output),changes:written.map((w,i)=>({scale:[1,1.5][i],removed:[removal[i].changed],written:[w.changed],finalDelta:[final[i].changed]}))}};
++ }catch{return null;}
++}
+diff --git a/src/pdf-native-worker-boundary.mjs b/src/pdf-native-worker-boundary.mjs
+index 53b23ecbcce214a8dcbb8340cd4e9278bdec3f21..85e84d933d6561849fcfdf26af310af6e3f238bc 100644
+--- a/src/pdf-native-worker-boundary.mjs
++++ b/src/pdf-native-worker-boundary.mjs
+@@ -1,3 +1,4 @@
++import {exactFo22CompoundWire} from './native-fo22-compound-binding.mjs';
+ import {fo04PublicEdition,publicCaptionChain} from './publisher-fo04-caption-context.mjs';
+ import {contextualSlotBinding} from './private-contextual-reviewed-batch.mjs';
+ import {liveNativeReviewDeadline,matchesNativeReviewDeadline} from './pdf-native-review-budget.mjs';
+@@ -31,6 +32,11 @@ export function boundedScopedSaveWorkerRequest({source,sourceSha,contextualOrigi
+  if(renderMode!=='standard'||fractionalPreview!==false||!hash(version)||!hash(sourceSha)||!pdf(source,maxSource)||
+     !integer(scopedPage?.pageNumber,1,24)||!box(scopedPage?.view)||!Array.isArray(scopedPage?.rows)||
+     !scopedPage.rows.length||scopedPage.rows.length>(scopedPage.displayRotation===undefined?4:192))return null;
++ if(scopedPage.rows.some(r=>r?.kind==='fo22-compound')){
++  if(contextualOriginal!==undefined||contextualEdition!==undefined||publicCaptionOriginal!==undefined||publicCaptionEdition!==undefined||publicCaptionLinks!==undefined||source.length>2*1024*1024)return null;
++  const compound=exactFo22CompoundWire({sourceSha,pageNumber:scopedPage.pageNumber,displayRotation:scopedPage.displayRotation,rows:scopedPage.rows});
++  return compound?{source:source.slice(),sourceSha,version,renderMode,fractionalPreview,scopedPage:{pageNumber:7,view:scopedPage.view.slice(),displayRotation:0,rows:[compound]}}:null;
++ }
+  const display=scopedPage.displayRotation!==undefined;
+  if(display&&![0,90,180,270].includes(scopedPage.displayRotation))return null;
+  if(display&&scopedPage.displayRotation!==0&&scopedPage.rows.some(r=>r.kind!=='display'))return null;
+diff --git a/src/pdf-native-worker.mjs b/src/pdf-native-worker.mjs
+index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..8110f1e6827dc6627140403dbbf7c85534c53c47 100644
+--- a/src/pdf-native-worker.mjs
++++ b/src/pdf-native-worker.mjs
+@@ -1,3 +1,4 @@
++import {prepareFo22CompoundNative} from './native-fo22-compound-replacement.mjs';
+ import {verifyNativeContextualWorkerTargets} from './native-contextual-worker-proof.mjs';
+ import {createNativeOwnershipChild,serveNativeOwnershipChild} from './pdf-native-ownership-parallel.mjs';
+ import {provePdfInkScalePartition} from './pdf-native-paint-oracle.mjs';
+@@ -73,7 +74,13 @@ self.onmessage=async({data,ports})=>{
+    scopedIdentity={sourceSha:safe.sourceSha,pageNumber:safe.scopedPage.pageNumber};
+    scopedStage='source-page';
+    const open=(bytes,extra={})=>pdfjs.getDocument({...opts,...extra,data:bytes});
+-   const intent=safe.scopedPage,task=open(safe.source.slice());
++   const intent=safe.scopedPage;
++   if(intent.rows.length===1&&intent.rows[0].kind==='fo22-compound'){
++    const result=await prepareFo22CompoundNative({source:safe.source,sourceSha:safe.sourceSha,pageNumber:intent.pageNumber,displayRotation:intent.displayRotation,rows:intent.rows,open,OPS:pdfjs.OPS,createCanvas:makeCanvas,onStage:stage=>{scopedStage=stage;}});
++    if(!result||result.binding.sourceSha!==safe.sourceSha||await hash(result.bytes)!==result.binding.sha)return miss();
++    return reply({kind:'scoped-reviewed',version:build,nonce,bytes:result.bytes,sourceSha:safe.sourceSha,finalSha:result.binding.sha,pageNumber:intent.pageNumber,displayRotation:0,scopes:result.binding.scopes,proofs:result.binding.changes},[result.bytes.buffer]);
++   }
++   const task=open(safe.source.slice());
+    let targets;
+    try{
+     const page=await (await task.promise).getPage(intent.pageNumber);
+diff --git a/src/private-reviewed-source-association.mjs b/src/private-reviewed-source-association.mjs
+index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..e5e80a40c2cfbc6bcae2dc5e4413e2661cd9b754 100644
+--- a/src/private-reviewed-source-association.mjs
++++ b/src/private-reviewed-source-association.mjs
+@@ -1,10 +1,46 @@
+ import {contextualSlotBinding,contextualPageDigest,verifyContextualSlot,isContextualAssociation} from './private-contextual-reviewed-batch.mjs';
+ import {renderText} from './core.mjs';
++import {exactFo22CompoundMember,fo22CompoundEdition} from './native-fo22-compound-binding.mjs';
+ import {readComparisonFigureCaption} from './supply-labels.mjs';
+ import {readMaintenanceHeading} from './maintenance-headings.mjs';
+ 
+ const tag=/^[a-f0-9]{64}$/u;
+-const matchedContextual=new WeakMap(),activeNativeContextual=new WeakMap(),reviewedSemanticOnly=new WeakMap();
++const matchedContextual=new WeakMap(),activeNativeContextual=new WeakMap(),reviewedSemanticOnly=new WeakMap(),reviewedFo22Members=new WeakMap();
++// Revalidate the currently committed reading body against the current approved
++// source entries at Save. Cached/restored bodies alone cannot mint paint authority.
++const compoundSaveReceipts=new WeakMap();
++export async function authorizeFo22CompoundSave({doc,body,entries,scope,terms,options,overridden,isCurrent}={}){
++ if(doc?.fileDigest!==fo22CompoundEdition||typeof isCurrent!=='function'||!isCurrent())return null;
++ const section=doc.sections?.[6],reading=body?.[6];
++ if(!section||section.p!==7||!reading||reading.label!==section.label||reading.lines?.length!==section.units.length||
++    reading.result?.length!==section.units.length||reading.lines.some((x,i)=>x!==section.units[i].text))return null;
++ const indices=[13,14];
++ // The normal app omits unresolved when every row is resolved. An
++ // explicit field must be an exact complete Boolean vector, not a sparse
++ // or truthy substitute, and both members must be resolved.
++ if(!Array.isArray(reading.semanticOnly)||reading.semanticOnly.length!==section.units.length||!section.units.every((_,i)=>typeof reading.semanticOnly[i]==='boolean')||
++    Object.hasOwn(reading,'unresolved')&&(!Array.isArray(reading.unresolved)||reading.unresolved.length!==section.units.length||!section.units.every((_,i)=>typeof reading.unresolved[i]==='boolean')||indices.some(i=>reading.unresolved[i]!==false)))return null;
++ const snapshot=JSON.stringify([reading.lines,reading.result,reading.semanticOnly,Object.hasOwn(reading,'unresolved'),reading.unresolved]);
++ const eligible=entries?.filter(e=>indices.some(i=>exactFo22CompoundMember(e,i)))??[];
++ const sourceSnapshot=()=>JSON.stringify([doc.fileDigest,section.p,section.view?.rotation,section.units.map(u=>[u.text,u.orig,u.boxes.map(b=>[b.x,b.y,b.w,b.h,b.noOverlay===true])]),eligible]);
++ const sourceState=sourceSnapshot(),unitRefs=section.units.slice();
++ if(eligible.length!==2)return null;
++ const resolved=await resolveReviewedSourcePage({doc,section,entries:eligible,scope,terms,options,overridden});
++ const members=indices.map(rowIndex=>{
++  const u=section.units[rowIndex],m=reviewedFo22Members.get(u);
++  return m?.section===section&&m.entry.source===u.orig&&m.entry.translation===reading.result[rowIndex]&&
++    resolved.get(u)===m.entry.translation&&reading.semanticOnly[rowIndex]===true&&
++    u.tr===null&&exactFo22CompoundMember(m.entry,rowIndex)?{rowIndex,original:u.orig,localized:m.entry.translation,current:m.entry.translation,entry:structuredClone(m.entry)}:null;
++ });
++ if(members.some(m=>!m)||!isCurrent()||sourceSnapshot()!==sourceState||snapshot!==JSON.stringify([reading.lines,reading.result,reading.semanticOnly,Object.hasOwn(reading,'unresolved'),reading.unresolved]))return null;
++ const receipt=Object.freeze({});
++ compoundSaveReceipts.set(receipt,{section,members,valid:()=>isCurrent()&&doc.sections[6]===section&&section.units.length===unitRefs.length&&unitRefs.every((u,i)=>section.units[i]===u)&&sourceSnapshot()===sourceState&&body[6]===reading&&snapshot===JSON.stringify([reading.lines,reading.result,reading.semanticOnly,Object.hasOwn(reading,'unresolved'),reading.unresolved])&&indices.every((i,j)=>section.units[i]?.orig===members[j].original&&section.units[i].tr===null)});
++ return receipt;
++}
++export function readFo22CompoundSave(receipt,section){
++ const r=compoundSaveReceipts.get(receipt);
++ try{return r?.section===section&&r.valid()?structuredClone(r.members):null;}catch{return null;}
++}
+ export function reviewedSemanticOnlyBinding(unit){const b=reviewedSemanticOnly.get(unit);return b?structuredClone(b):null;}
+ export function markReviewedContextualNative(unit,translation){
+  activeNativeContextual.delete(unit);const match=matchedContextual.get(unit);
+@@ -50,7 +86,7 @@ async function canonicalReading(row,source,terms,options){
+ // No model, source download, implicit admission or weaker text-only route.
+ export async function resolveReviewedSourcePage({entries,doc,section,scope,terms,options,overridden=()=>false}={}){
+  const out=new Map();
+- for(const u of section?.units??[])reviewedSemanticOnly.delete(u);
++ for(const u of section?.units??[]){reviewedSemanticOnly.delete(u);reviewedFo22Members.delete(u);}
+  if(!Array.isArray(entries)||entries.length>500||!tag.test(doc?.fileDigest??'')||!Array.isArray(doc.sections)||
+   ![0,90,180,270].includes(section?.view?.rotation)||!Number.isSafeInteger(section?.p)||doc.sections[section.p-1]!==section||
+   !section.units?.length||!globalThis.crypto?.subtle)return out;
+@@ -90,6 +126,6 @@ export async function resolveReviewedSourcePage({entries,doc,section,scope,terms
+    else {reviewedSemanticOnly.set(u,{sourceReviewSha:bind.sourceReviewSha,unitSha:bind.unitSha,targetSha:bind.targetSha,group:null});out.set(u,entry.translation);}
+   }else if(await canonicalReading(bind,u.text,terms,options)===entry.translation)out.set(u,entry.translation);
+  }
+- for(const key of new Set(groupCandidates)){const candidates=semanticGroups.get(key).sort((a,b)=>a.i-b.i),needed=candidates[0].bind.group;if(candidates.length===needed.length&&candidates.every((x,j)=>x.bind.unitSha===needed[j][0]&&x.bind.targetSha===needed[j][1]&&(j===0||x.i===candidates[j-1].i+1)))for(const x of candidates){reviewedSemanticOnly.set(x.u,{sourceReviewSha:x.bind.sourceReviewSha,unitSha:x.bind.unitSha,targetSha:x.bind.targetSha,group:x.bind.group});out.set(x.u,x.entry.translation);}}
++ for(const key of new Set(groupCandidates)){const candidates=semanticGroups.get(key).sort((a,b)=>a.i-b.i),needed=candidates[0].bind.group;if(candidates.length===needed.length&&candidates.every((x,j)=>x.bind.unitSha===needed[j][0]&&x.bind.targetSha===needed[j][1]&&(j===0||x.i===candidates[j-1].i+1)))for(const x of candidates){reviewedSemanticOnly.set(x.u,{sourceReviewSha:x.bind.sourceReviewSha,unitSha:x.bind.unitSha,targetSha:x.bind.targetSha,group:x.bind.group});if(exactFo22CompoundMember(x.entry,x.i))reviewedFo22Members.set(x.u,{section,entry:structuredClone(x.entry)});out.set(x.u,x.entry.translation);}}
+  return out;
+ }
+diff --git a/test/native-fo22-compound-binding.test.mjs b/test/native-fo22-compound-binding.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4de339a1df475b7e2b5a19f333ff68f53ec9ab0c
+--- /dev/null
++++ b/test/native-fo22-compound-binding.test.mjs
+@@ -0,0 +1,62 @@
++import test from 'node:test';import assert from 'node:assert/strict';
++import {createContextualReviewEntry,contextualReviewPack,admitContextualReviewPack} from '../src/private-contextual-reviewed-batch.mjs';
++import {exactFo22CompoundWire,fo22CompoundEdition,fo22CompoundPageSha} from '../src/native-fo22-compound-binding.mjs';
++import {boundedScopedSaveWorkerRequest} from '../src/pdf-native-worker-boundary.mjs';
++const scope='fab:document-'+fo22CompoundEdition,review='7f8c2902ebcdcee39e340334c0318630254d082984f7663b399115299980ac92';
++const group=[['c2c43133806e25265f3f919605ad12a07dc8b3a402d059b107373f471a576e5f','00596553e351ac8d8ade2bba267ffecea9ac03865953205cbfc0684a755cd20c'],['0b48396a6d8477506bb298f0a6bb89fc7811800d5b011cf9abcb856e073e3fb5','e8b60ba8c7f3e00c7a4eb3a0e968fc39456897d21a51ec401e2833f9f17fbe7a']];
++const source=['Fig 16: Amount of residue left behind from the use of Scotch-Brite™ in the past the MiraSWABS® are able to clean from holes in pump','l t'];
++const target=['圖 16：MiraSWABS® 能從泵板孔洞清除過去使用 Scotch-Brite™ 所留下的殘留物，','清除量如圖所示。'];
++const boxes=[[[146.76,340.62,97.83618000000001,10.02],[146.75989800000002,328.49980800000003,120.91134000000005,10.02],[146.75989800000002,316.319496,125.52154200000007,10.02],[146.75989800000002,304.139184,73.45261200000004,10.02],[146.75989800000002,292.018992,122.48448000000002,10.981107999999988],[146.75989800000002,279.839788,127.93435799999997,10.02]],[[153,267.72,12.643236000000002,10.02]]];
++const neighbors=[['39c7793328234c8943002d7283913cc8ded5816ecaecc93d31d6cf5f70f6ed00',group[1][0]],[group[0][0],null]];
++async function fixture(){const entries=await Promise.all(source.map((s,i)=>createContextualReviewEntry({scope,source:s,translation:target[i],semanticOnly:true,association:{edition:fo22CompoundEdition,page:7,rotation:0,pageSha:fo22CompoundPageSha,boxes:boxes[i],neighbors:neighbors[i],sourceReviewSha:review,group}})));assert(entries.every(Boolean));const pack=await contextualReviewPack(entries),approved=await admitContextualReviewPack({raw:JSON.stringify(pack),existing:[],confirm:v=>v.count===2});return {sourceSha:fo22CompoundEdition,pageNumber:7,displayRotation:0,rows:[{kind:'fo22-compound',rowIndex:13,members:approved.map((e,i)=>({rowIndex:13+i,original:e.source,localized:e.translation,current:e.translation,entry:e}))}]};}
++function request(w){return {source:new TextEncoder().encode('%PDF-1.4\n0123456789'),sourceSha:w.sourceSha,scopedPage:{pageNumber:w.pageNumber,displayRotation:w.displayRotation,view:[0,0,612,792],rows:w.rows}}}
++test('only exact owner-approved two-member compound passes bounded wire, not ordinary generic target',async()=>{const w=await fixture();assert(exactFo22CompoundWire(w));assert(boundedScopedSaveWorkerRequest(request(w),'a'.repeat(64)));const g=structuredClone(w);g.rows[0].kind='contextual';assert.equal(boundedScopedSaveWorkerRequest(request(g),'a'.repeat(64)),null);});
++test('compound refuses partial, wrong source/page, wrong target, foreign neighbor, unrelated row',async()=>{const w=await fixture();for(const change of [x=>x.rows[0].members.pop(),x=>x.sourceSha='a'.repeat(64),x=>x.pageNumber=6,x=>x.rows[0].members[0].localized='其他',x=>x.rows[0].members[0].entry.association.neighbors[0]='a'.repeat(64),x=>x.rows[0].members[1].rowIndex=15,x=>x.rows.push({kind:'display'})]){const x=structuredClone(w);change(x);assert.equal(exactFo22CompoundWire(x),null);assert.equal(boundedScopedSaveWorkerRequest(request(x),'a'.repeat(64)),null);}});
++
++test('ordinary prior verified and eligible paths are never replaced by compound',async()=>{
++ const {fo22CompoundMayFollowOrdinaryNative:can}=await import('../src/native-fo22-compound-binding.mjs');
++ assert.equal(can({}),true);
++ for(const key of ['legacyOrScoped','display','legacyEligible','scopedEligible'])assert.equal(can({[key]:true}),false);
++});
++test('actual exact fixed original: committed fresh, cached and restored reading authorize only this compound at Save', {skip:!process.env.FO22_FIXED_SOURCE},async()=>{
++ const {readFile}=await import('node:fs/promises'),{createHash}=await import('node:crypto');
++ const {getDocument,OPS}=await import('pdfjs-dist/legacy/build/pdf.mjs');
++ const {extractNativePdfPageText}=await import('../src/native-page-text.mjs');
++ const {authorizeFo22CompoundSave,readFo22CompoundSave}=await import('../src/private-reviewed-source-association.mjs');
++ const {keepSemanticReadingOnly}=await import('../src/private-semantic-reading.mjs');
++ const bytes=await readFile(process.env.FO22_FIXED_SOURCE);
++ assert.equal(createHash('sha256').update(bytes).digest('hex'),fo22CompoundEdition);
++ const task=getDocument({data:new Uint8Array(bytes),disableFontFace:true,isEvalSupported:false,useSystemFonts:false,useWorkerFetch:false});
++ try{
++  const pdf=await task.promise;assert.equal(pdf.numPages,7);const pg=await pdf.getPage(7);
++  const section=(await extractNativePdfPageText({pg,raw:await pg.getTextContent(),view:pg.getViewport({scale:1}),p:7,OPS})).section;
++  const make=()=>{const sections=Array.from({length:7},(_,i)=>({p:i+1,units:[]}));sections[6]=section;const doc={fileDigest:fo22CompoundEdition,sections};const lines=section.units.map(u=>u.text),result=lines.slice(),semanticOnly=lines.map(()=>false),unresolved=lines.map(()=>false);for(const i of [13,14]){result[i]=target[i-13];semanticOnly[i]=true;keepSemanticReadingOnly(section.units[i]);}const body=Array.from({length:7},()=>null);body[6]={label:section.label,lines,result,semanticOnly,unresolved};return {doc,body};};
++  const entries=(await fixture()).rows[0].members.map(m=>m.entry);
++  // Optional exact prior-source RED witness for the private proof lane.
++  if(process.env.FO22_PRIOR_SAVE_RED==='1'){
++   const {execFileSync}=await import('node:child_process');
++   const prior=execFileSync('git',['show','b8015febe374c6a622f245803afc164f77cfcda6:src/private-reviewed-source-association.mjs'],{encoding:'utf8'});
++   const sourceModule=prior.replace(/from '([^']+)'/g,(_,x)=>`from '${new URL(x,new URL('../src/private-reviewed-source-association.mjs',import.meta.url))}'`);
++   const old=await import('data:text/javascript;base64,'+Buffer.from(sourceModule).toString('base64'));
++   const {doc}=make();const accepted=await old.resolveReviewedSourcePage({entries,doc,section,scope,terms:{},options:{nativePageLines:section.units.map(u=>u.text),sourcePage:7,documentDigest:fo22CompoundEdition}});
++   assert.equal(accepted.size,2);assert(section.units.slice(13,15).every(u=>u.tr===null));
++   for(const i of [13,14])assert.equal(old.readReviewedFo22CompoundMember(section.units[i],{section,edition:fo22CompoundEdition,index:i}),null,'exact prior ordinary Save admission RED');
++  }
++  for(const mode of ['fresh','cache','restore']){
++   const {doc,body}=make();if(mode!=='cache')delete body[6].unresolved;const committed=mode==='fresh'?body:JSON.parse(JSON.stringify(body));let current=true;
++   const args={doc,body:committed,entries,scope,terms:{},options:{nativePageLines:section.units.map(u=>u.text),sourcePage:7,documentDigest:fo22CompoundEdition},isCurrent:()=>current};
++   const r=await authorizeFo22CompoundSave(args);
++   assert(r,mode);assert.deepEqual(readFo22CompoundSave(r,section).map(m=>m.localized),target);assert(section.units.slice(13,15).every(u=>u.tr===null));
++   assert.equal(readFo22CompoundSave({},section),null);
++   const old=committed[6].result[13];committed[6].result[13]='其他';assert.equal(readFo22CompoundSave(r,section),null);committed[6].result[13]=old;
++   current=false;assert.equal(readFo22CompoundSave(r,section),null);
++  }
++  const {doc,body}=make(),args={doc,body,entries,scope,terms:{},options:{nativePageLines:section.units.map(u=>u.text),sourcePage:7,documentDigest:fo22CompoundEdition},isCurrent:()=>true};
++  assert.equal(await authorizeFo22CompoundSave({...args,entries:entries.slice(0,1)}),null);
++  assert.equal(await authorizeFo22CompoundSave({...args,overridden:u=>u===section.units[14]}),null);
++  body[6].unresolved[13]=true;assert.equal(await authorizeFo22CompoundSave(args),null);
++  body[6].unresolved[13]=false;
++  for(const malformed of [null,undefined,{},[],Array(section.units.length).fill(0),Array(section.units.length),[false]]){body[6].unresolved=malformed;assert.equal(await authorizeFo22CompoundSave(args),null);}
++  delete body[6].unresolved;const r=await authorizeFo22CompoundSave(args);assert(r);section.units[13].boxes[0].x+=1;assert.equal(readFo22CompoundSave(r,section),null);
++ }finally{await task.destroy();}
++});
