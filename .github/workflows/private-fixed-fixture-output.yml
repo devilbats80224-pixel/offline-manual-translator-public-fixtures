@@ -49,8 +49,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B ci/private-output-retry-scope.py
+      - name: Verify actual completed TEL-only output with unchanged executed source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B ci/private-output-final-proof.py
       - name: Verify exact current served public release metadata
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --max-time 30 "https://devilbats80224-pixel.github.io/offline-manual-translator/build.json?v=$PUBLIC_COMMIT" |
@@ -58,7 +62,7 @@ jobs:
   output:
     name: Ordinary local-fixture output and visual proof shard ${{ matrix.shard }}
     needs: test-observation
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -127,7 +131,7 @@ jobs:
   aggregate:
     name: Aggregate exact private held-only evidence
     needs: [test-observation,output]
-    if: always() && github.event_name != 'pull_request' && needs.test-observation.result == 'success'
+    if: always() && github.event_name == 'workflow_dispatch' && needs.test-observation.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

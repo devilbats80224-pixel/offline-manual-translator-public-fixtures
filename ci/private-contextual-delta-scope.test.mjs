@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readFileSync as read} from 'node:fs';import {resolve} from 'node:path';
+import {readDeltaScope,selectDelta} from './private-contextual-delta-scope.mjs';
+const root=resolve(process.env.PRIVATE_FIXTURE_ROOT??'.');
+const files=['ci/owner-reviewed-corpus-bank-346.json','ci/owner-reviewed-corpus-correction-delta-43.json','ci/prior-contextual-source-runtime-evidence-346.json'].map(p=>read(resolve(root,p)));
+const fresh=()=>files.map(b=>JSON.parse(b));
+test('exact archived unchanged receipt retained; only 43 new + six prior held partners selected',()=>{const out=readDeltaScope(...files),[base]=fresh(),old=new Set(base.rows.map(x=>x.index));assert.equal(out.length,49);assert.equal(out.filter(x=>old.has(x.index)).length,6);assert.equal(new Set(out.map(x=>x.document)).size,19);assert.deepEqual(out.filter(x=>x.mode.includes('hold')).map(x=>x.index),[20]);assert.ok(!out.some(x=>x.index===21));});
+test('one byte drift and foreign source proof cannot authorize a delta',()=>{const a=Buffer.from(files[1]);a[0]^=1;assert.throws(()=>readDeltaScope(files[0],a,files[2]),/immutable-delta-files/);const [b,d,p]=fresh();p.rows[0].sourceSHA='1'.repeat(64);assert.throws(()=>selectDelta(b,d,p),/prior-row-identity/);});
+test('missing/foreign/duplicate companion fails closed; existing verified row not released',()=>{for(const mutate of [d=>d.releaseExisting.pop(),d=>{d.releaseExisting[0].index=0},d=>{d.releaseExisting[1]=d.releaseExisting[0]},d=>{d.rows.find(r=>r.mode==='atomic').group=[72,999]}]){const [b,d,p]=fresh();mutate(d);assert.throws(()=>selectDelta(b,d,p));}});
+test('changed target without peer and incorrectly altered old partner are refused',()=>{const [b,d,p]=fresh();d.rows[0].correctionPeerReceiptSHA='unknown';assert.throws(()=>selectDelta(b,d,p),/new-reviewed-correction/);const [b2,d2,p2]=fresh();d2.releaseExisting[0].draftSHA='0'.repeat(64);assert.throws(()=>selectDelta(b2,d2,p2),/release-only-held-partner/);});
