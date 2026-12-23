@@ -1,0 +1,75 @@
+name: Private fixed Fo14 actual fresh composition diagnostic
+on:
+  push:
+    branches: [review/private-fo14-fresh-composition-12f5]
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+  PATCHED_TREE: 293201ed2104fa0bc7cb4f7b38ae129e5752aa19
+jobs:
+  exact-private-ordinary-save:
+    name: Exact fixed original actual packaged fresh-only final title composition
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            fixtures/foamtec-14.pdf
+            ci/fo14-title-fresh-composition-reviewed.patch
+            ci/owner-reviewed-fo14-title-pack-8.json
+            ci/private-fo14-title-fresh-composition-browser.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner private source and reviewed code patch identity
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(shasum -a 256 fixtures/foamtec-14.pdf|cut -d' ' -f1)" = 6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7
+          test "$(shasum -a 256 ci/fo14-title-fresh-composition-reviewed.patch|cut -d' ' -f1)" = c35119ea75d56d89fef8793ec09e45fc1be7f208a8e1f762ad4ff4484cbf825d
+          test "$(shasum -a 256 ci/owner-reviewed-fo14-title-pack-8.json|cut -d' ' -f1)" = 54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2
+          test "$(shasum -a 256 ci/private-fo14-title-fresh-composition-browser.mjs|cut -d' ' -f1)" = c7b05701e4b0f754d374954cd63510e0d2af653e11d3ff70a1b749396d7d9f0d
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness apply --index ../ci/fo14-title-fresh-composition-reviewed.patch
+          test "$(git -C harness write-tree)" = "$PATCHED_TREE"
+          cp ci/private-fo14-title-fresh-composition-browser.mjs harness/test/
+      - name: Locked parser and exact current source regression
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          test "$RUNNER_OS" = macOS && test "$RUNNER_ARCH" = X64
+          FO14_FIXED_SOURCE=../fixtures/foamtec-14.pdf FO14_SERIAL_PACK=../ci/owner-reviewed-fo14-title-pack-8.json node --test test/native-fo14-title-serial-gate.test.mjs test/native-fo14-title-serial-protocol.test.mjs test/native-fo14-title-omission.test.mjs test/pdf-native-worker-boundary.test.mjs test/native-annotation-custody.test.mjs test/private-reading-cache.test.mjs test/repeat-cache.test.mjs test/repeat-storage-fence.test.mjs test/image-review.test.mjs
+      - uses: actions/cache@v4
+        with:
+          path: harness/model-cache
+          key: embedded-model-v2-${{ hashFiles('harness/assets.sha256.json', 'harness/scripts/fetch-model.sh', 'harness/scripts/fetch-ocr.sh') }}
+      - name: One actual reviewed product package
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-model.sh
+          npm run build
+          (cd dist && shasum -a 256 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          awk 'NR==1{print "full_html_sha=" $1} NR==2{print "contextual_module_sha=" $1}' dist/SHA256SUMS
+          npx playwright install chromium
+      - name: Actual ordinary fresh chooser imported eight reviewed title rows, title final composition
+        working-directory: harness
+        run: node test/private-fo14-title-fresh-composition-browser.mjs ../fixtures/foamtec-14.pdf ../ci/owner-reviewed-fo14-title-pack-8.json
+      - name: Exact narrow private proof only
+        if: always()
+        run: echo 'One exact fixed source and 8 owner-reviewed title rows; fresh-only actual composition diagnostic; cache/workspace later. No prior 390 import or corpus rerun, no public push, owner-device action, raw PDF/output artifact, or deployment.' >> "$GITHUB_STEP_SUMMARY"
