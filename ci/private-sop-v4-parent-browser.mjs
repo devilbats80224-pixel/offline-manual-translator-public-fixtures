@@ -4,7 +4,7 @@ import {localSopBundle,localFullSopBundle} from '../scripts/stage-pages.mjs';
 import {bytes,edition,examples,semanticPack} from './contextual-pack-synthetic-fixture.mjs';
 import {contextualReviewPack,admitContextualReviewPack} from '../src/private-contextual-reviewed-batch.mjs';
 import {createDependencyGroup} from '../src/private-contextual-dependency-group.mjs';
-const H=b=>createHash('sha256').update(b).digest('hex');let browser,server,stage='identity',oldPeer=false;
+const H=b=>createHash('sha256').update(b).digest('hex');let browser,server,stage='identity',oldPeer=false,diagnostic={};
 try{
  assert.equal(process.env.GITHUB_REPOSITORY,'devilbats80224-pixel/offline-manual-translator-public-fixtures');assert.equal(process.env.PRIVATE_REPO,'true');assert.equal(process.env.PRIVATE_REPO_ID,'1509056338');
  const output=resolve(process.env.SOP_V4_PRIVATE_OUTPUT??''),manifest=JSON.parse(await readFile(join(output,'build.json'))),peer=manifest.dependency_peer;
@@ -47,13 +47,17 @@ try{
  const page=await context.newPage();page.on('dialog',async d=>{dialogs++;await d.accept();});
  const wait=selector=>page.locator(selector).waitFor({timeout:45000});
  const approve=async()=>{
-  await page.goto(origin+'/sop-browser/');await wait('#sop-dependency');await page.locator('#sop-dependency > summary').click();assert.equal(await page.locator('#dependency-groups').isDisabled(),true);
-  await page.locator('#dependency-original-file').setInputFiles({name:'synthetic-prior.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(original))});
-  await page.waitForFunction(()=>!document.querySelector('#dependency-groups').disabled);
-  await page.locator('#dependency-group-files').setInputFiles({name:'synthetic-group.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(group))});
-  await page.waitForFunction(()=>document.querySelector('#dependency-status').textContent.includes('1 個完整群組可用'));
-  await page.locator('#single-files').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:bytes});
-  await page.locator('.card').filter({hasText:'synthetic.pdf'}).locator('button.open').click();await wait('.pdf-paper[data-page="1"] canvas:not([hidden])');
+  const prefix=stage;
+  stage=prefix+'-load-parent';await page.goto(origin+'/sop-browser/');await wait('#sop-dependency');
+  stage=prefix+'-open-owner-panel';await page.locator('#sop-dependency > summary').click();assert.equal(await page.locator('#dependency-groups').isDisabled(),true);
+  const snapshot=()=>page.evaluate(()=>{const t=document.getElementById('dependency-status')?.textContent??'';return {status:t.includes('未被核准')?'prior-refused':t.includes('缺少原始')?'group-refused':t.includes('尚未載入')?'module-unavailable':t.includes('本次已保留')?'prior-ready':t.includes('完整群組可用')?'groups-ready':t.includes('正在')?'pending':t.includes('尚未選擇')?'initial':'other',groupDisabled:document.getElementById('dependency-groups')?.disabled===true,clearDisabled:document.getElementById('dependency-clear')?.disabled===true,cardCount:document.querySelectorAll('.card').length,canvasCount:document.querySelectorAll('.pdf-paper canvas').length};});
+  stage=prefix+'-select-original';await page.locator('#dependency-original-file').setInputFiles({name:'synthetic-prior.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(original))});
+  stage=prefix+'-original-confirmed';try{await page.waitForFunction(()=>!document.querySelector('#dependency-groups').disabled,{},{timeout:30000});}catch(e){diagnostic={...await snapshot(),dialogs};throw e;}
+  stage=prefix+'-select-group';await page.locator('#dependency-group-files').setInputFiles({name:'synthetic-group.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(group))});
+  stage=prefix+'-group-confirmed';try{await page.waitForFunction(()=>document.querySelector('#dependency-status').textContent.includes('1 個完整群組可用'),{},{timeout:30000});}catch(e){diagnostic={...await snapshot(),dialogs};throw e;}
+  stage=prefix+'-select-source';await page.locator('#single-files').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:bytes});
+  stage=prefix+'-open-source-card';try{await page.locator('.card').filter({hasText:'synthetic.pdf'}).locator('button.open').click();}catch(e){diagnostic={...await snapshot(),dialogs};throw e;}
+  stage=prefix+'-source-native-canvas';try{await wait('.pdf-paper[data-page="1"] canvas:not([hidden])');}catch(e){diagnostic={...await snapshot(),dialogs};throw e;}
  };
  const button=async name=>{const b=page.getByRole('button',{name,exact:true});if(!await b.isVisible())await page.locator('#reader-overflow > summary').click();return b;};
  async function waitObservation(predicate){const deadline=Date.now()+45000;while(Date.now()<deadline){const v=messages.find(predicate);if(v)return v;await new Promise(r=>setTimeout(r,100));}throw Error('Missing authenticated child observation');}
@@ -71,5 +75,5 @@ try{
  stage='old-child-no-transfer';const transferBefore=messages.filter(x=>x.kind==='request').length;oldPeer=true;await approve();await (await button('翻成中文')).click();
  await waitObservation(x=>x.kind==='legacyReady');await page.getByText(/此版本的翻譯工具尚未接受已核對譯文/).waitFor({timeout:55000});assert.equal(await page.locator('iframe[title="離線 PDF 翻譯引擎"]').count(),0);assert.equal(messages.filter(x=>x.kind==='legacyTransfer').length,0);assert.equal(messages.filter(x=>x.kind==='request').length,transferBefore);await page.locator('#minimize').click();await page.locator('#dependency-clear').click();
  assert.deepEqual(outside,[]);console.log(JSON.stringify({stage:'actual-SOP-parent-V4-candidate',inline:1,focus:1,priorReceipts:1,expectedSemanticRows:2,nativeVerified:0,oldPeerTransfer:0,network:0,dialogConfirmations:dialogs,productionRelease:false}));
-}catch{console.error(JSON.stringify({stage,expected:'actual packaged SOP parent UI and authenticated same-origin V4 child; no provider/visual',actual:'stage-held'}));process.exitCode=1;}
+}catch{console.error(JSON.stringify({stage,expected:'actual packaged SOP parent UI and authenticated same-origin V4 child; no provider/visual',actual:'stage-held',diagnostic}));process.exitCode=1;}
 finally{await browser?.close();if(server){server.closeAllConnections();await new Promise(r=>server.close(r));}}

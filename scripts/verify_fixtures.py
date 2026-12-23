@@ -67,7 +67,7 @@ need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
     'ci/sop-v4-parent-reviewed.patch':'37761c39ce47b9d85a0e96b1b518ec1a9a2c1467fd0ee9fbd5113b2ce6726134',
     'ci/stage-sop-v4-candidate.py':'b9071b17224b88600e6196c82b8d1649422fb0d12e314125c91e5cfbbae36bc1',
-    'ci/private-sop-v4-parent-browser.mjs':'f52ea49033adacd774e2b56a30a3fcea8e2d432e5ff917bc669f7078e668fc85',
+    'ci/private-sop-v4-parent-browser.mjs':'14001c7005c311a4eb2d37e8d1c40248b9c2886ab8187fffc0fdf7fc2d1de8c4',
     'ci/private-sop-v4-current-scope.mjs':'4abc7b44cf44afce9c48bda3c8531dee24696d32d361cffca90bf8b0e644c1c3',
     'ci/owner-reviewed-oxs-ligature15.json':'ef96190a03a06c3d7a3a41be51c730bc55dd7f560c1209d2d9222e9f3e1f8ccd',
     'ci/owner-reviewed-oxs-ligature15-anchor.json':'369ee907f7aacc5fc422b5d006323b1bdd45173692d36a7f30cacacdaf2eff7d',
