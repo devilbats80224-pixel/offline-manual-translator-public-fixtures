@@ -85,6 +85,7 @@ jobs:
           bash scripts/fetch-model.sh
           npm run build
           (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          awk 'NR==1{print "full_html_sha=" $1} NR==2{print "contextual_module_sha=" $1}' dist/SHA256SUMS; printf "two_public_artifact_manifest_sha=%s\n" "$(sha256sum dist/SHA256SUMS|cut -d' ' -f1)"
           npx playwright install --with-deps chromium
       - name: Actual same package original Fo04 ordinary Save and independent readback
         if: steps.bundle.outcome == 'success'
