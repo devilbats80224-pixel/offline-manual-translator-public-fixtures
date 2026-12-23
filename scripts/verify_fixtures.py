@@ -38,7 +38,7 @@ for row in rows:
     match=re.search(r'^Pages:\s+(\d+)\s*$',proc.stdout,re.M)
     need(proc.returncode==0 and match is not None and int(match[1])==p,'fixture page count '+ident)
     total+=n;pages+=p
-expected={'README.md','.gitignore','.gitattributes','manifest.json','scripts/verify_fixtures.py','.github/workflows/verify-fixtures.yml','.github/workflows/private-contextual-approval-batch.yml','ci/private-contextual-approval-run.mjs','ci/private-contextual-proof-identity.mjs','ci/private-contextual-proof-identity.test.mjs','ci/owner-reviewed-corpus-bank-346.json','ci/owner-reviewed-corpus-bank-346-custody.json'}|{'fixtures/'+k+'.pdf' for k in ids}
+expected={'README.md','.gitignore','.gitattributes','manifest.json','scripts/verify_fixtures.py','.github/workflows/verify-fixtures.yml','.github/workflows/private-contextual-approval-batch.yml','ci/private-contextual-approval-run.mjs','ci/private-contextual-proof-identity.mjs','ci/private-contextual-proof-identity.test.mjs','ci/owner-reviewed-corpus-bank-346.json','ci/owner-reviewed-corpus-bank-346-custody.json','.github/workflows/private-contextual-approved-delta.yml','ci/private-contextual-delta-run.mjs','ci/private-contextual-delta-scope.mjs','ci/private-contextual-delta-scope.test.mjs','ci/owner-reviewed-corpus-correction-delta-43.json','ci/prior-contextual-source-runtime-evidence-346.json'}|{'fixtures/'+k+'.pdf' for k in ids}
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 need(total==87013468 and pages==384,'exact total bytes/pages')
