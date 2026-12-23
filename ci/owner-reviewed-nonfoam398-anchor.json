@@ -1,5 +1,5 @@
 {
-  "bankSHA": "639022f69c17695cf0c92c5363b272cffee595d80c929cf2179720aebb3080bd",
+  "bankSHA": "4ecad1379c1a9c305b0d30c1ee554705b17c812bae228cd0ea726165074ca797",
   "rows": [
     {
       "document": "amat-p5000-rit-teos",
@@ -1575,18 +1575,6 @@
     },
     {
       "document": "amat-wxp-wxz-correct",
-      "draftSHA": "f776bb112217a0464ea2423dd661fad034bb7e34ff63c261b42e4eaa2438a894",
-      "group": null,
-      "neighborSHA": [
-        "1c298bcd53ada50f2c09be24d86071ddb4d57193de3f062241fc7165c0e40915",
-        "74c6a37c364c2e5d0fac0ea1d4dda33e29b0b82c57d56a620d105efac9e2b515"
-      ],
-      "sourceReviewSHA": "b037af911f2ab99453323574a9385cbf87e535df5061b479a6036c2244ec5a73",
-      "sourceSHA": "ddf33d71b1d4fe60332fe4325b3d74944a2a21f6bd52eccfe075103bd57287a3",
-      "uid": "6:9"
-    },
-    {
-      "document": "amat-wxp-wxz-correct",
       "draftSHA": "865f631d19f2a00a7f6c050285ed30d801c5d9c41d3ba5d5a781fb30dac748c6",
       "group": null,
       "neighborSHA": [
@@ -1596,18 +1584,6 @@
       "sourceReviewSHA": "b037af911f2ab99453323574a9385cbf87e535df5061b479a6036c2244ec5a73",
       "sourceSHA": "fc26d33fead50a55300f2336e2729a6a775d18c9a94a64ab71d6f16b2f31773d",
       "uid": "6:12"
-    },
-    {
-      "document": "amat-wxp-wxz-correct",
-      "draftSHA": "17d6e226db4c3614afe110ce4b762497201dc5f31330fa3ba0a75d4e7f339217",
-      "group": null,
-      "neighborSHA": [
-        "396c12cd0f8c207261d2068cbe759407c2dee427d57f478b0fc5d8e4ce74616d",
-        "685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74"
-      ],
-      "sourceReviewSHA": "b037af911f2ab99453323574a9385cbf87e535df5061b479a6036c2244ec5a73",
-      "sourceSHA": "9e6fb1e0590da6e6cf3782df5db34425867aa41c887e9a06ffa87ca779820ca4",
-      "uid": "6:17"
     },
     {
       "document": "asml-cornell-stepper-training",
@@ -2784,18 +2760,6 @@
       "sourceReviewSHA": "2245eca81ca577a52f41842c9ef5b538f814bef7a587667e751f9e9a1304fe48",
       "sourceSHA": "6726c57736b037abfd4d245d337a90486e5a621d1151495f47dd285ca16bb252",
       "uid": "2:10"
-    },
-    {
-      "document": "tel-unity-drm",
-      "draftSHA": "59374fadeb4158b5e6d7a52735b1b4efe5cba8bb6b79ae0505780a581fd8e51e",
-      "group": null,
-      "neighborSHA": [
-        "4f47bbe8198b05880409b72ee6a9b26592d1b2380f286b2008b1622389a2587c",
-        "3bf083c5722a4f9857aeb7ba244a84943c08e8c4d206f0b2c8f8a6774c5516df"
-      ],
-      "sourceReviewSHA": "2245eca81ca577a52f41842c9ef5b538f814bef7a587667e751f9e9a1304fe48",
-      "sourceSHA": "158d76ae74f021927c2d6015ba34da53f444a1a8d6ba29ca21651e56d61ff277",
-      "uid": "2:12"
     },
     {
       "document": "tel-unity-drm",

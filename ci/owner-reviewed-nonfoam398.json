@@ -1,5 +1,49 @@
 {
   "atomicGroups": 67,
+  "excludedPriorSourceRows": [
+    {
+      "authorityExcluded": true,
+      "document": "amat-wxp-wxz-correct",
+      "originalActualPositionVerified": true,
+      "priorBank": "owner-reviewed-foamtec-prose387.json",
+      "priorDocument": "foamtec-22",
+      "priorSameTarget": true,
+      "priorStatus": "v3-semantic-three-path-verified",
+      "priorTargetSHA": "f776bb112217a0464ea2423dd661fad034bb7e34ff63c261b42e4eaa2438a894",
+      "priorUid": "6:10",
+      "sourceSHA": "ddf33d71b1d4fe60332fe4325b3d74944a2a21f6bd52eccfe075103bd57287a3",
+      "targetSHA": "f776bb112217a0464ea2423dd661fad034bb7e34ff63c261b42e4eaa2438a894",
+      "uid": "6:9"
+    },
+    {
+      "authorityExcluded": true,
+      "document": "amat-wxp-wxz-correct",
+      "originalActualPositionVerified": true,
+      "priorBank": "owner-reviewed-foamtec-prose387.json",
+      "priorDocument": "foamtec-01",
+      "priorSameTarget": true,
+      "priorStatus": "v3-semantic-three-path-verified",
+      "priorTargetSHA": "17d6e226db4c3614afe110ce4b762497201dc5f31330fa3ba0a75d4e7f339217",
+      "priorUid": "7:14",
+      "sourceSHA": "9e6fb1e0590da6e6cf3782df5db34425867aa41c887e9a06ffa87ca779820ca4",
+      "targetSHA": "17d6e226db4c3614afe110ce4b762497201dc5f31330fa3ba0a75d4e7f339217",
+      "uid": "6:17"
+    },
+    {
+      "authorityExcluded": true,
+      "document": "tel-unity-drm",
+      "originalActualPositionVerified": true,
+      "priorBank": "owner-reviewed-foamtec-prose387.json",
+      "priorDocument": "foamtec-17",
+      "priorSameTarget": false,
+      "priorStatus": "v3-runtime-held",
+      "priorTargetSHA": "6fa6487564148a0a280afb5cab44a434c88c325823bd5567e8f4cf5d31120945",
+      "priorUid": "3:4",
+      "sourceSHA": "158d76ae74f021927c2d6015ba34da53f444a1a8d6ba29ca21651e56d61ff277",
+      "targetSHA": "59374fadeb4158b5e6d7a52735b1b4efe5cba8bb6b79ae0505780a581fd8e51e",
+      "uid": "2:12"
+    }
+  ],
   "groupMetadata": [
     {
       "id": "rit-pinch",
@@ -952,7 +996,8 @@
       "requiresAllCurrentBindingsBeforeRuntimeAcceptance": true
     }
   ],
-  "newLocators": 398,
+  "newLocators": 395,
+  "originalSourceReviewedPositions": 398,
   "paintBlocked": true,
   "priorBankPins": {
     "owner-contextual-approval-import-390.json": "ba090421bbd94dbc41ebf4f668a011d8ee257801f61cbc0005d6d221d58b233f",
@@ -963,6 +1008,8 @@
     "owner-reviewed-figures181.json": "ca5547ec35e5cbedfd4dd80c05c494d7b180eadc478ed39dba7a70602e35ef90",
     "owner-reviewed-fo14-title-pack-8.json": "54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2",
     "owner-reviewed-fo22-compound-pack-2.json": "2236183aabb5e53b0afafd73802be45fb421f86d07198152360bda0c17f29b26",
+    "owner-reviewed-foamtec-priority15.json": "be6aff31ae54aecabe2c6e76aa5f84b50adacd850a551f9256fd568024832546",
+    "owner-reviewed-foamtec-prose387.json": "1c0b8ae17728e6e9e007c5749f461fc4a8913cf35d3cc806ef431fb80799e1f1",
     "owner-reviewed-highrisk87.json": "472c45cefb8b0f8f0988351081e4ca8bcf058960bec671261a6e46a1cb442c17",
     "owner-reviewed-operational-delta-11.json": "af0d5e68b9082a8a4185b1e4aa51768eb4617cb48d4f21d1a7e82c8f61f7c51c",
     "owner-reviewed-operational20.json": "56aa7962360727e690dbcfa5d19472d937be32e96fbb3af876e8fc735e3b0006",
@@ -4231,40 +4278,6 @@
     {
       "archiveSHA": "11dce972239aeb1d76d59748b0a048ffc7ce1433fbfe43202690198d3026bf2b",
       "document": "amat-wxp-wxz-correct",
-      "draft": "下圖顯示，和廠內標準擦拭布相比，Foamtec International MiraWIPE® 高纖無塵布能從關鍵表面多去除多少沉積物。因此，用 MiraWIPE® 高纖無塵布 做最後一道擦拭，是保養中最關鍵的一步。",
-      "draftSHA": "f776bb112217a0464ea2423dd661fad034bb7e34ff63c261b42e4eaa2438a894",
-      "edition": "c3282c495a90aff9f9ef0e6d472a6d5ef61a4e5c272e3e3e30b8fd5284609fb3",
-      "group": null,
-      "paintBlocked": true,
-      "peerReviewedReceiptSHA": "b037af911f2ab99453323574a9385cbf87e535df5061b479a6036c2244ec5a73",
-      "runtimeAccepted": false,
-      "source": "Figure below shows how much more deposition the Foamtec International MiraWIPE® can remove from a critical surface compared to the standard fab wiper, making the MiraWIPE® FINAL WIPE PROCEDURE the most CRITICAL STEP of the PM procedure",
-      "sourceBoxes": [
-        [
-          108,
-          474.72,
-          461.13342,
-          13.500099999999957
-        ],
-        [
-          108,
-          460.20000000000005,
-          461.2320000000002,
-          12
-        ],
-        [
-          107.99999999999997,
-          445.74000000000007,
-          461.2199999999997,
-          13.499999999999925
-        ]
-      ],
-      "sourceSHA": "ddf33d71b1d4fe60332fe4325b3d74944a2a21f6bd52eccfe075103bd57287a3",
-      "uid": "6:9"
-    },
-    {
-      "archiveSHA": "11dce972239aeb1d76d59748b0a048ffc7ce1433fbfe43202690198d3026bf2b",
-      "document": "amat-wxp-wxz-correct",
       "draft": "使用 IPA 沾濕 HT5790S MiraWIPES® 高纖無塵布，徹底且有效地最終擦拭整個 腔室總成，包括陰極、狹縫閥及所有真空密封面。",
       "draftSHA": "865f631d19f2a00a7f6c050285ed30d801c5d9c41d3ba5d5a781fb30dac748c6",
       "edition": "c3282c495a90aff9f9ef0e6d472a6d5ef61a4e5c272e3e3e30b8fd5284609fb3",
@@ -4295,34 +4308,6 @@
       ],
       "sourceSHA": "fc26d33fead50a55300f2336e2729a6a775d18c9a94a64ab71d6f16b2f31773d",
       "uid": "6:12"
-    },
-    {
-      "archiveSHA": "11dce972239aeb1d76d59748b0a048ffc7ce1433fbfe43202690198d3026bf2b",
-      "document": "amat-wxp-wxz-correct",
-      "draft": "使用高纖無塵布（MiraWIPES®）是減少缺陷並改善復機的關鍵步驟。",
-      "draftSHA": "17d6e226db4c3614afe110ce4b762497201dc5f31330fa3ba0a75d4e7f339217",
-      "edition": "c3282c495a90aff9f9ef0e6d472a6d5ef61a4e5c272e3e3e30b8fd5284609fb3",
-      "group": null,
-      "paintBlocked": true,
-      "peerReviewedReceiptSHA": "b037af911f2ab99453323574a9385cbf87e535df5061b479a6036c2244ec5a73",
-      "runtimeAccepted": false,
-      "source": "MiraWIPES® are the KEY STEP for DEFECT REDUCTION and IMPROVED TOOL RECOVERY",
-      "sourceBoxes": [
-        [
-          172.74,
-          250.44,
-          273.871092,
-          14.520099999999974
-        ],
-        [
-          160.5,
-          234.66,
-          298.41111599999954,
-          13.02
-        ]
-      ],
-      "sourceSHA": "9e6fb1e0590da6e6cf3782df5db34425867aa41c887e9a06ffa87ca779820ca4",
-      "uid": "6:17"
     },
     {
       "archiveSHA": "bf5754943f9c3a833011aa1b4be149a5bf371124df29b0c97f970d6ff0dea4d6",
@@ -6893,34 +6878,6 @@
       ],
       "sourceSHA": "6726c57736b037abfd4d245d337a90486e5a621d1151495f47dd285ca16bb252",
       "uid": "2:10"
-    },
-    {
-      "archiveSHA": "3024a61f32d9602f3b20acac124091e4c0d3c424fb5fd6c04ef6cee55ce0ddeb",
-      "document": "tel-unity-drm",
-      "draft": "將 UltraSOLV® 放入盛有去離子水的容器中徹底沖洗，盡量洗掉沉積物（見圖 4、5）。",
-      "draftSHA": "59374fadeb4158b5e6d7a52735b1b4efe5cba8bb6b79ae0505780a581fd8e51e",
-      "edition": "5f4259f3ac252a76195ab765034c46370c07c71a645c0828a7129cd0d799f630",
-      "group": null,
-      "paintBlocked": true,
-      "peerReviewedReceiptSHA": "2245eca81ca577a52f41842c9ef5b538f814bef7a587667e751f9e9a1304fe48",
-      "runtimeAccepted": false,
-      "source": "Unload UltraSOLV® as much as possible by placing it in container of DI water and RINSE-OUT thoroughly (See Fig 4 & 5)",
-      "sourceBoxes": [
-        [
-          117,
-          304.38,
-          432.03239999999937,
-          13.499999999999982
-        ],
-        [
-          116.99999999999994,
-          291.42,
-          237.1416000000001,
-          12
-        ]
-      ],
-      "sourceSHA": "158d76ae74f021927c2d6015ba34da53f444a1a8d6ba29ca21651e56d61ff277",
-      "uid": "2:12"
     },
     {
       "archiveSHA": "3024a61f32d9602f3b20acac124091e4c0d3c424fb5fd6c04ef6cee55ce0ddeb",
@@ -11331,6 +11288,6 @@
     "owner-nonfoamtec-systematic-figure-body63-peer-amended.local.json": "b037af911f2ab99453323574a9385cbf87e535df5061b479a6036c2244ec5a73",
     "owner-nonfoamtec-systematic-short-material-peer-amended.local.json": "8ed88c7d024652ee1124f9889f660e1224c0f14cf7308165032616f93570e064"
   },
-  "uniqueSourceTargetRelations": 398,
+  "uniqueSourceTargetRelations": 395,
   "visualAccepted": 0
 }

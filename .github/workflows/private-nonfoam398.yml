@@ -44,8 +44,8 @@ jobs:
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
           test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
-          test "$(sha256sum ci/owner-reviewed-nonfoam398.json|cut -d' ' -f1)" = 639022f69c17695cf0c92c5363b272cffee595d80c929cf2179720aebb3080bd
-          test "$(sha256sum ci/owner-reviewed-nonfoam398-anchor.json|cut -d' ' -f1)" = ee4a19e866df2d1fd7ffd69ae94fcd2e4a46fb5d3b0ca59d58bcd864d253f6ae
+          test "$(sha256sum ci/owner-reviewed-nonfoam398.json|cut -d' ' -f1)" = 4ecad1379c1a9c305b0d30c1ee554705b17c812bae228cd0ea726165074ca797
+          test "$(sha256sum ci/owner-reviewed-nonfoam398-anchor.json|cut -d' ' -f1)" = fb6c8069979ac4f637f16ebacf2dfe40fc02ac5e7653c43bb7006edd441eefa3
           cp ci/private-nonfoam398-run.mjs ci/private-nonfoam398.test.mjs ci/private-contextual-proof-identity.mjs harness/test/
       - name: Existing locked source parser packages only
         working-directory: harness
