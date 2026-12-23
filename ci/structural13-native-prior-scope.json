@@ -1,0 +1,486 @@
+{
+  "originalSourceCount": 87,
+  "ownerAmendmentSHA": "c57add72a3065dd63ccb32e6dda423cfa01a26696ec48c74285a032ce8c2f487",
+  "prior35AcceptedNotRepeated": 35,
+  "prior39HeldOtherNotRepeated": 39,
+  "priorActualProofSHA": "bdc414e2fa9aaa405d930c846c54ec6bcf48d60ec7a3cc0b1fe5184b7987ed0a",
+  "rows": [
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "boxes": [
+        [
+          126,
+          468.78,
+          432.0228000000001,
+          12
+        ],
+        [
+          126,
+          455.82,
+          247.41341999999997,
+          13.499999999999982
+        ]
+      ],
+      "document": "foamtec-07",
+      "draftSHA": "96f5e7944757d463e27cf3bc7b6b6565c774436eb2042883a8f137e5e22e170b",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "prior-member-interleaved-or-discontinuous-group-unsupported-by-existing-V3",
+      "groupId": "Fo07-after-cool-ring",
+      "neighborSHA": [
+        "144163eabf7923d50adb7da2f1f47533a5cbf69f82ce7de71e12939273c80082",
+        "78db9b42f4e30fc8feefd4dfdbe4f60c9b34ec17f11cd2d1ad7d3c0e58e27320"
+      ],
+      "occurrenceCount": 1,
+      "page": 17,
+      "pageSha": "6b810de8fb61c1cab9bb5dbdb0ea0f6ba0d2896bf78434eacebde046f85914d4",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 6,
+      "sourceSHA": "99b975755c953c5c892d289f4aefa5e163d8f3bd2bf1830e8936740b41fe4d35",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "將冷卻環正確裝回除氣腔室後，使用 IPA 浸透的 MiraWIPE® 高纖無塵布進行最後擦拭。",
+      "targetSHA": "96f5e7944757d463e27cf3bc7b6b6565c774436eb2042883a8f137e5e22e170b",
+      "uid": "17:7"
+    },
+    {
+      "action": "contextual-only",
+      "boxes": [
+        [
+          135,
+          416.94,
+          380.25342,
+          13.499999999999982
+        ]
+      ],
+      "document": "foamtec-07",
+      "draftSHA": "edae2030db14ca58199b3e59517a288a01bd3ee7352967601af11a04f3b860a4",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "prior-member-interleaved-or-discontinuous-group-unsupported-by-existing-V3",
+      "groupId": "Fo07-after-cool-ring",
+      "neighborSHA": [
+        "78db9b42f4e30fc8feefd4dfdbe4f60c9b34ec17f11cd2d1ad7d3c0e58e27320",
+        "dd4e6b8819ebe9cb3dd2c28b14783ab9110d08d7cfaa82ab461e6268eadfa181"
+      ],
+      "occurrenceCount": 1,
+      "page": 17,
+      "pageSha": "6b810de8fb61c1cab9bb5dbdb0ea0f6ba0d2896bf78434eacebde046f85914d4",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 8,
+      "sourceSHA": "8a4cdc991168b0276554d49394bce5a8c994feba40ea316ab606ea9703247163",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "2. 用沾透 IPA 的全新 MiraWIPE® 高纖無塵布擦拭上方反射板。",
+      "targetSHA": "811bee63910cd111051c9f3dd195d85a02547af212672f503c27515e9a74981f",
+      "uid": "17:9"
+    },
+    {
+      "action": "align-current-canonical",
+      "boxes": [
+        [
+          126,
+          598.92,
+          422.84279999999967,
+          12
+        ]
+      ],
+      "document": "foamtec-12",
+      "draftSHA": "ba8f65e7fd606779c7ee71d21191a5d8c7b2903c7889ba6d2e0f447ce20c3749",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "prior-member-interleaved-or-discontinuous-group-unsupported-by-existing-V3",
+      "groupId": "Fo12-heater-only-and-forbidden",
+      "neighborSHA": [
+        "c87e5f31869e93a5cc10b7e43208e24987fe5d046fbc1a6cafcf2e26b031f459",
+        "933ee6c5c22039866181104fa769a3c0e040bd606e55febe0187d74eece92d7f"
+      ],
+      "occurrenceCount": 1,
+      "page": 3,
+      "pageSha": "c529af7e6ae9a04c06b5cd039c946e75af97643d4a5fceb0532ae7a14b015d20",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 8,
+      "sourceSHA": "7096db3b81f9c1921eef6710490786e65da0705ec07638cf3f7854e8ee69cba5",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "切勿刷洗加熱器內部或凸起的外緣。",
+      "targetSHA": "415acf623cf34e65bc6e15b5a77db6e400b36afd12b8c56b3e2f623e91e97041",
+      "uid": "3:9"
+    },
+    {
+      "action": "contextual-only",
+      "boxes": [
+        [
+          126,
+          585.9599999999999,
+          137.4696,
+          12
+        ]
+      ],
+      "document": "foamtec-12",
+      "draftSHA": "014164ae2e0bbf93ddf1dd06ed5968e10e28c03b5d68b33f616e6816b6153239",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "prior-member-interleaved-or-discontinuous-group-unsupported-by-existing-V3",
+      "groupId": "Fo12-heater-only-and-forbidden",
+      "neighborSHA": [
+        "7096db3b81f9c1921eef6710490786e65da0705ec07638cf3f7854e8ee69cba5",
+        "3ead1405345a7e2c65b10dc49c54bfc3c2c7c5d76d3d84da4ee867a05f113315"
+      ],
+      "occurrenceCount": 1,
+      "page": 3,
+      "pageSha": "c529af7e6ae9a04c06b5cd039c946e75af97643d4a5fceb0532ae7a14b015d20",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 9,
+      "sourceSHA": "933ee6c5c22039866181104fa769a3c0e040bd606e55febe0187d74eece92d7f",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "（見圖 3、4、5）",
+      "targetSHA": "014164ae2e0bbf93ddf1dd06ed5968e10e28c03b5d68b33f616e6816b6153239",
+      "uid": "3:10"
+    },
+    {
+      "action": "contextual-only",
+      "boxes": [
+        [
+          390,
+          475.44,
+          119.07119999999986,
+          12
+        ],
+        [
+          390,
+          461.4,
+          100.34880000000038,
+          12
+        ]
+      ],
+      "document": "foamtec-12",
+      "draftSHA": "7dbb146d2f04d66abcc9eafe3d511adf9027f4ff5fbd38f04e2abb3142d7546c",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "prior-member-interleaved-or-discontinuous-group-unsupported-by-existing-V3",
+      "groupId": "Fo12-heater-only-and-forbidden",
+      "neighborSHA": [
+        "0f4168490e38b8447e11ba4bd656aa11b925bd22af30bac464bc153fdb608501",
+        "0ea96bb2622c839e8d9610f4f2774e2a8147f71117d838d546d5052389ca1b89"
+      ],
+      "occurrenceCount": 1,
+      "page": 3,
+      "pageSha": "c529af7e6ae9a04c06b5cd039c946e75af97643d4a5fceb0532ae7a14b015d20",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 14,
+      "sourceSHA": "e2b057e3e3750a735ce2a7f0b4f33acc575e44730a3be3f24aa7af42b9319708",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "圖 4：僅刷洗加熱器的此區域。",
+      "targetSHA": "7dbb146d2f04d66abcc9eafe3d511adf9027f4ff5fbd38f04e2abb3142d7546c",
+      "uid": "3:15"
+    },
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "boxes": [
+        [
+          390,
+          403.44,
+          81.92400000000004,
+          12
+        ],
+        [
+          390,
+          389.21999999999997,
+          115.58039999999994,
+          12
+        ]
+      ],
+      "document": "foamtec-12",
+      "draftSHA": "1fbe307f3052b4c58a5d865e404302ea505fda3aa9ea3ef9934646f7f23bd900",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "prior-member-interleaved-or-discontinuous-group-unsupported-by-existing-V3",
+      "groupId": "Fo12-heater-only-and-forbidden",
+      "neighborSHA": [
+        "e2b057e3e3750a735ce2a7f0b4f33acc575e44730a3be3f24aa7af42b9319708",
+        "69131416187edfba62840131a9514fb2ac5447a2b8610e37bf88ff0893def4e1"
+      ],
+      "occurrenceCount": 1,
+      "page": 3,
+      "pageSha": "c529af7e6ae9a04c06b5cd039c946e75af97643d4a5fceb0532ae7a14b015d20",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 15,
+      "sourceSHA": "0ea96bb2622c839e8d9610f4f2774e2a8147f71117d838d546d5052389ca1b89",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "圖 5：不得刷洗凸起的外緣。",
+      "targetSHA": "1fbe307f3052b4c58a5d865e404302ea505fda3aa9ea3ef9934646f7f23bd900",
+      "uid": "3:16"
+    },
+    {
+      "action": "align-current-canonical",
+      "boxes": [
+        [
+          390,
+          538.4401,
+          111.43199999999962,
+          12
+        ],
+        [
+          390,
+          524.4001000000001,
+          85.632,
+          12
+        ]
+      ],
+      "document": "foamtec-12",
+      "draftSHA": "2e3bce1a83415ddd632374e54ad7ded93d86cb34dcdc3ad6b7b70ce2e0dbcb08",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "prior-member-interleaved-or-discontinuous-group-unsupported-by-existing-V3",
+      "groupId": "Fo12-heater-only-and-forbidden",
+      "neighborSHA": [
+        "0ea96bb2622c839e8d9610f4f2774e2a8147f71117d838d546d5052389ca1b89",
+        "d2d8bef7c963d807cb488431515407774cd0da5153209aa88b7fa63085da3973"
+      ],
+      "occurrenceCount": 1,
+      "page": 3,
+      "pageSha": "c529af7e6ae9a04c06b5cd039c946e75af97643d4a5fceb0532ae7a14b015d20",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 16,
+      "sourceSHA": "69131416187edfba62840131a9514fb2ac5447a2b8610e37bf88ff0893def4e1",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "圖 3：加熱器邊緣的製程沉積物。",
+      "targetSHA": "2e3bce1a83415ddd632374e54ad7ded93d86cb34dcdc3ad6b7b70ce2e0dbcb08",
+      "uid": "3:17"
+    },
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "boxes": [
+        [
+          53.9999,
+          304.2,
+          500.3304999999996,
+          12
+        ]
+      ],
+      "document": "foamtec-17",
+      "draftSHA": "6d30f694a0be104e8624e7326b8f4a55d40f787bb8442f5d81c5d43219ee56ea",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "noncontiguous-group-unsupported-by-existing-V3",
+      "groupId": "Fo17-dry-perimeter",
+      "neighborSHA": [
+        "7d890cfcd2c9679547a045125f032b3956aa2b9f5d90a7e4fe1900dfc8d0e3c6",
+        "af825a919c08d69f3a274bd2f4f214182f8d5eb48c2639b995cdb844863a9160"
+      ],
+      "occurrenceCount": 1,
+      "page": 4,
+      "pageSha": "eba8c1cde6ba4691b04df25f013d6e8a00dcf47d4744fdd3a398d83a548cab60",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 14,
+      "sourceSHA": "5e9975b17211c02dee64dd50b7f58e17a29eba0ec28a708ac5aaa28463c1517b",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "步驟 13：使用 HT4512P-10 ScrubPAD 清潔研磨墊，每次以周邊的 10% 為一區進行清潔。務必",
+      "targetSHA": "dc1dc2e209cff54a9b79a4bfad9b223feda22861f2614ae2264c7d4f96989e7c",
+      "uid": "4:15"
+    },
+    {
+      "action": "align-current-canonical",
+      "boxes": [
+        [
+          108,
+          291.24,
+          432.20399999999984,
+          12
+        ],
+        [
+          108.00000000000006,
+          278.28000000000003,
+          148.6751999999998,
+          12
+        ]
+      ],
+      "document": "foamtec-17",
+      "draftSHA": "4b165abe26109526892604cdae52cb0f5b2750297f847a7d1ccb78d72ea21507",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "noncontiguous-group-unsupported-by-existing-V3",
+      "groupId": "Fo17-dry-perimeter",
+      "neighborSHA": [
+        "5e9975b17211c02dee64dd50b7f58e17a29eba0ec28a708ac5aaa28463c1517b",
+        "1c298bcd53ada50f2c09be24d86071ddb4d57193de3f062241fc7165c0e40915"
+      ],
+      "occurrenceCount": 1,
+      "page": 4,
+      "pageSha": "eba8c1cde6ba4691b04df25f013d6e8a00dcf47d4744fdd3a398d83a548cab60",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 15,
+      "sourceSHA": "af825a919c08d69f3a274bd2f4f214182f8d5eb48c2639b995cdb844863a9160",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "每刷洗一個新區域，都使用研磨墊的乾淨部分，因為轉移的殘留物會堵塞研磨墊。",
+      "targetSHA": "9a2c117a8fdf0c526320880bdd5eef1cf15625b8d46b3653797ef540824c8d10",
+      "uid": "4:16"
+    },
+    {
+      "action": "exact-scoped-deterministic-wording",
+      "boxes": [
+        [
+          107.976,
+          252.36,
+          442.4880000000004,
+          12
+        ],
+        [
+          108,
+          239.46,
+          252.24119999999948,
+          12
+        ]
+      ],
+      "document": "foamtec-17",
+      "draftSHA": "48ac1bcaf36bd6e699c6fc6170e8a30ecc9bd252a18af62c5199ba845e38a598",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "noncontiguous-group-unsupported-by-existing-V3",
+      "groupId": "Fo17-dry-perimeter",
+      "neighborSHA": [
+        "1c298bcd53ada50f2c09be24d86071ddb4d57193de3f062241fc7165c0e40915",
+        "ad1661ea38c0c5c1547e49938eef554f5292f3ec0c759313d8aed2f688eb6a29"
+      ],
+      "occurrenceCount": 1,
+      "page": 4,
+      "pageSha": "eba8c1cde6ba4691b04df25f013d6e8a00dcf47d4744fdd3a398d83a548cab60",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 17,
+      "sourceSHA": "c6152e92fb681e624e3e5494afd317855dac1c8c3c6c8bc515056ce52e1872d6",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "由於此為乾式程序，不建議依一般程序以沾濕的擦拭布清潔 ScrubPAD 清潔研磨墊。",
+      "targetSHA": "34f9f9f35abf460b963e008b6589f6b4ae92cba9b271ca66312e50e7971d8f32",
+      "uid": "4:18"
+    },
+    {
+      "action": "align-current-canonical",
+      "boxes": [
+        [
+          54,
+          618.78,
+          495.0132000000002,
+          12
+        ],
+        [
+          54,
+          597.06,
+          495.0132,
+          13.500000000000096
+        ],
+        [
+          54,
+          575.3401,
+          273.72599999999983,
+          12
+        ]
+      ],
+      "document": "foamtec-33",
+      "draftSHA": "916e03d36a97ab6c3378c47edba61567d3cbe1c22c06a4beefd6b43a861cde1f",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "noncontiguous-group-unsupported-by-existing-V3",
+      "groupId": "Fo33-turbo-seal-prohibition",
+      "neighborSHA": [
+        "ed99f4e13c587b921351dd673949818dbd0d1be31e6a70dbcdabff05c42cb470",
+        "f4e90803f956ccbc6c618e75211214e3fe7d032aca318e6efddf1e9735afdecc"
+      ],
+      "occurrenceCount": 1,
+      "page": 7,
+      "pageSha": "a1f3b4776eabf0f4410a84c5d1fc3a348de43e09f2794113952bf5b63b66e93a",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 7,
+      "sourceSHA": "76de13a1f0f2410a3b7544adc7db97e0edd81ce50f176358744876a6277039d0",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "除非計畫拆下並更換渦輪泵，否則切勿刷洗渦輪泵密封部位。最終擦拭程序只使用 IPA 及 MIRAWIPES® 高纖無塵布擦拭（見圖 21）。",
+      "targetSHA": "57897ec83771ace9854cec6594652a5e0a6782bd8ce6cf4f02ef8febf74ccd15",
+      "uid": "7:8"
+    },
+    {
+      "action": "align-current-canonical",
+      "boxes": [
+        [
+          137.76,
+          523.2,
+          106.78804799999997,
+          10.02
+        ],
+        [
+          137.759898,
+          511.07980800000007,
+          115.38530999999995,
+          10.02
+        ],
+        [
+          137.759898,
+          498.89949600000006,
+          111.46548600000003,
+          10.02
+        ]
+      ],
+      "document": "foamtec-33",
+      "draftSHA": "09e3847037d723b6e6d37a3d94c261b91413ecec8f86a367a099d237439055fb",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "noncontiguous-group-unsupported-by-existing-V3",
+      "groupId": "Fo33-turbo-seal-prohibition",
+      "neighborSHA": [
+        "cbcf477a0cce0070d6175c626645134d4a798602d550b0802161aabcb572e978",
+        "0b203c464bb32a27e8621a5cfcfae0f86753a7d8881006de7d64090ad5785214"
+      ],
+      "occurrenceCount": 1,
+      "page": 7,
+      "pageSha": "a1f3b4776eabf0f4410a84c5d1fc3a348de43e09f2794113952bf5b63b66e93a",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 15,
+      "sourceSHA": "912194003ea416bb8e56ff835a16f0637d2a5b105b64879928e1ba56ac4bcd5f",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "圖 21：渦輪泵密封件「不得刷洗」，除非要更換渦輪",
+      "targetSHA": "97f9283f2925c63956e9de202a7541a628ac0e11443f2922b748b8ab7ce62b8d",
+      "uid": "7:16"
+    },
+    {
+      "action": "align-current-canonical",
+      "boxes": [
+        [
+          137.759898,
+          486.83942400000007,
+          28.54397400000002,
+          10.02
+        ]
+      ],
+      "document": "foamtec-33",
+      "draftSHA": "ba101e4c14a76422705b28b2d106bba3482d9eb6b16bc9b89dbde98c3853b521",
+      "geometryNeighborMatches": 1,
+      "groupHoldReason": "noncontiguous-group-unsupported-by-existing-V3",
+      "groupId": "Fo33-turbo-seal-prohibition",
+      "neighborSHA": [
+        "912194003ea416bb8e56ff835a16f0637d2a5b105b64879928e1ba56ac4bcd5f",
+        "685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74"
+      ],
+      "occurrenceCount": 1,
+      "page": 7,
+      "pageSha": "a1f3b4776eabf0f4410a84c5d1fc3a348de43e09f2794113952bf5b63b66e93a",
+      "paintBlocked": true,
+      "rotation": 0,
+      "rowIndex": 16,
+      "sourceSHA": "0b203c464bb32a27e8621a5cfcfae0f86753a7d8881006de7d64090ad5785214",
+      "sourceStatusBeforeGroupHold": "exact-current-source-bound",
+      "status": "unsupported-group-context-held",
+      "target": "泵。",
+      "targetSHA": "ba101e4c14a76422705b28b2d106bba3482d9eb6b16bc9b89dbde98c3853b521",
+      "uid": "7:17"
+    }
+  ],
+  "schema": "owner-structural13-exact-prior-and-target-v4"
+}
