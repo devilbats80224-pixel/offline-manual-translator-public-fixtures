@@ -88,10 +88,11 @@ index 209a61fefbdef41628863f93a6bdebd98e4343a9..c40ed08701d4ed804dd1279623d98dfe
  function openPdfPreview(j,{automatic=false}={}){
    if(j!==current||loading||!previewReadyCount(j))return;
 diff --git a/src/layout.mjs b/src/layout.mjs
-index a37953b44a76d7b84f86c129d975610a64fcfdcc..34b8d604c85ec117d434fa05e3227a57000c54b6 100644
+index a37953b44a76d7b84f86c129d975610a64fcfdcc..d5bbc92dcc5741b3d977f420787309dcc1f48646 100644
 --- a/src/layout.mjs
 +++ b/src/layout.mjs
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,7 @@
++import {verifyFo22CompoundHost} from './native-fo22-compound-replacement.mjs';
 +import {fo22CompoundEdition,fo22CompoundMayFollowOrdinaryNative} from './native-fo22-compound-binding.mjs';
  import {fo04PublicEdition,fo04CaptionEditionCandidate,lowCoreCaptionScope,lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
 -import {readReviewedContextualNative,clearReviewedContextualNative} from './private-reviewed-source-association.mjs';
@@ -99,7 +100,7 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..34b8d604c85ec117d434fa05e3227a57
  import {extractNativePdfPageText} from './native-page-text.mjs';
  import {nativeContextualDisplayFrame,nativeDisplayCandidate,nativeDisplayFrame} from './native-artwork-source.mjs';
  import {verifyDisplayNativeAfterPaint} from './pdf-native-display-replacement.mjs';
-@@ -608,14 +609,28 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -608,14 +610,36 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
    // Save using a chain of verified worker outputs, never independently
    // replaced whole-document snapshots. All exact candidates on each source
    // page are admitted together; no silent subset on row budget exhaustion.
@@ -114,7 +115,15 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..34b8d604c85ec117d434fa05e3227a57
 +    let receipt;try{receipt=await nativeReplacementProducer({source:new Uint8Array(documentBuffer.slice(0)),sourceSha:fo22CompoundEdition,scopedPage:{pageNumber:7,view:section.view.viewBox.slice(),displayRotation:0,rows:[{kind:'fo22-compound',rowIndex:13,members}]},signal,directPreview:false,...(low?{lowCoreExplicitSave:true,lowCoreIdle}:{}),onStage:stage=>{if(diagnostic)diagnostic.compoundStage=stage;}});}catch{return null;}
 +    if(!readFo22CompoundSave(authorization,section)||!active()||!receipt||!isNativeWorkerReceipt(receipt)||receipt.sourceSha!==fo22CompoundEdition||receipt.pageNumber!==7||receipt.displayRotation!==0||receipt.scopes?.length!==1)return null;
 +    const expected=[146.7598,265.5155,274.6943,349.4376];if(JSON.stringify(receipt.scopes[0])!==JSON.stringify(expected))return null;
++    if(diagnostic)diagnostic.compoundStage='host-source-reproof';
++    const actual=receipt.read();
++    if(!await verifyFo22CompoundHost({source:new Uint8Array(documentBuffer.slice(0)),sourceSha:fo22CompoundEdition,pageNumber:7,displayRotation:0,rows:[{kind:'fo22-compound',rowIndex:13,members}],candidate:actual,finalSha:receipt.finalSha,
++      open:data=>pdfjs.getDocument({...pipePDF(),disableFontFace:true,data}),OPS:pdfjs.OPS,createCanvas:(w,h)=>{const c=new OffscreenCanvas(w,h);c.toBlob=(fn,type)=>{void c.convertToBlob({type}).then(fn,()=>fn(null));};return c;},signal,onStage:stage=>{if(diagnostic)diagnostic.compoundHostStage=stage;}})){
++      if(diagnostic)diagnostic.compoundStage='host-source-reproof-held';return null;
++    }
++    if(!readFo22CompoundSave(authorization,section)||!active())return null;
 +    if(diagnostic)diagnostic.compoundStage='worker-verified';
++
 +    return {display:true,displayPages:[{page:7,rows:members.map(m=>({unit:section.units[m.rowIndex],scope:receipt.scopes[0],translation:m.localized,kind:'fo22-compound'}))}],displayUnresolved:[],nativeReceipt:receipt,read:()=>receipt.read()};
 +  }
    async function checkedDisplaySave(signal,diagnostic,prior,previewPage=null,lowCoreIdle=null){
@@ -130,7 +139,7 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..34b8d604c85ec117d434fa05e3227a57
      try{
        const original=await task.promise;
        const scheduled=pdfPreviewSections(sections,previewPage).filter(s=>!low||lowCoreCaptionScope(contextualEdition,s.p)),allScoped=planScopedSavePages(sections,undefined,{allPages:true});
-@@ -648,7 +663,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -648,7 +672,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
          if(low&&(!active()||rows.length!==lowCoreCaptionScope(contextualEdition,s.p).length)){if(trace)trace.stage='low-core-scope-incomplete';return null;}
          if(!rows.length){if(pageTrace)pageTrace.stage='source-frame-rejected';continue;}
          const priorUnits=prior?.page===s.p?(prior.scoped?prior.rows.map(r=>r.unit):[prior.unit]):[];
@@ -139,7 +148,7 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..34b8d604c85ec117d434fa05e3227a57
          if(!rows.length)continue;
          const defer=reason=>{if(pageTrace)pageTrace.stage=reason;unresolved.push(...rows.map(r=>({page:s.p,unit:s.units[r.rowIndex],translation:r.localized,reason})));};
          // When prior scoped rows share this page, recompose them together
-@@ -670,7 +685,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -670,7 +694,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
          if(!receipt||!isNativeWorkerReceipt(receipt)||receipt.sourceSha!==sha||receipt.displayRotation!==rotation||receipt.pageNumber!==s.p||receipt.scopes?.length!==requested.length||
            mixed&&previousRows.some((_,i)=>JSON.stringify(receipt.scopes[i])!==JSON.stringify(prior.rows[i].scope))){defer('display-worker-proof-unavailable');continue;}
          current=receipt.read();sourceSha=receipt.finalSha;priorNativeReceipt=receipt;if(pageTrace){pageTrace.stage='worker-verified';pageTrace.verified=rows.length;}
@@ -148,7 +157,7 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..34b8d604c85ec117d434fa05e3227a57
        }
        if(!active()||low&&proved.length!==scheduled.length||proved.some(p=>p.rows.some(r=>r.unit.tr!==r.translation))){if(trace)trace.stage='source-drift-or-aborted';return null;}
        if(trace){trace.stage=proved.length?'worker-verified':'no-worker-proof';trace.provedPages=proved.length;trace.unresolved=unresolved.length;}
-@@ -701,12 +716,24 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -701,12 +725,24 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
      const allowHost=direct&&typeof hostRenderer==='function'&&typeof nativeHostPreview?.review==='function'&&
        typeof artworkControl.allocateTarget==='function'&&typeof artworkControl.shouldStop==='function'&&directCanvases[1]===null;
      const explicitSave=!direct&&previewPage===null&&artworkControl.nativeExplicitSave===true;
@@ -175,7 +184,7 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..34b8d604c85ec117d434fa05e3227a57
      const rejected=Symbol('native review fallback');
      let adoptedHostCanvas,retryTarget;
      function discardAdopted(){
-@@ -736,7 +763,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -736,7 +772,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
          const page=out?.getPage(s.p-1),v=s.view.viewBox;
          const notes=ocrNotes[s.p-1],mark=notes?.imageAnchor,labelBoxes=notes?.labelBoxes??[];
          const manual=repairs.filter(r=>r.page===s.p);
@@ -184,7 +193,7 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..34b8d604c85ec117d434fa05e3227a57
          if(!direct&&!hasWork)continue;
          const originalPage=await sourceDoc.getPage(s.p);
          if(hasWork&&originalPage.rotate)rotatedWork=true;
-@@ -2395,11 +2422,13 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -2395,11 +2431,13 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
          }finally{originalPage.cleanup();}
        }
        if(reflowTarget&&scopedDiagnostic.retryPhase!=='fit-selected')return rejected;
@@ -198,11 +207,12 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..34b8d604c85ec117d434fa05e3227a57
        if(reflowTarget)scopedDiagnostic.retryPhase='reproof';
        if((scopedNeedsReproof||reflowTarget)&&!await verifyScopedSaveAfterPaint({original:documentBuffer,candidate:payload,output,pageNumber:review.page,
          scopes:review.rows.map(r=>r.scope),open:data=>pdfjs.getDocument({...pipePDF(),data}),signal:artworkControl.signal,
-@@ -2419,6 +2448,8 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -2419,6 +2457,9 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
        if(scopedDiagnostic?.displayTrace)layout.push({kind:'native-display-boundary',state:'diagnostic',...scopedDiagnostic.displayTrace});
        if(scopedDiagnostic)layout.push({kind:'native-scoped-boundary',state:'diagnostic',
          stage:review?.scoped?'verified':scopedDiagnostic.stage,approved:scopedDiagnostic.approved,matched:scopedDiagnostic.matched,
 +        ...(scopedDiagnostic.compoundStage?{compoundStage:scopedDiagnostic.compoundStage}:{}),
++        ...(scopedDiagnostic.compoundHostStage?{compoundHostStage:scopedDiagnostic.compoundHostStage}:{}),
 +        ...(scopedDiagnostic.compoundAuthorization?{compoundAuthorization:scopedDiagnostic.compoundAuthorization,compoundLowCore:scopedDiagnostic.compoundLowCore,compoundProducer:scopedDiagnostic.compoundProducer,compoundPriority:scopedDiagnostic.compoundPriority}:{}),
          planPages:scopedDiagnostic.planPages,geometryRejected:scopedDiagnostic.geometryRejected,approvedGeometryRejected:scopedDiagnostic.approvedGeometryRejected,
          ...(scopedDiagnostic.hostNeighbor&&scopedDiagnostic.stage==='host-neighbor-pixels'?{hostNeighbor:scopedDiagnostic.hostNeighbor}:{}),
@@ -240,10 +250,10 @@ index 0000000000000000000000000000000000000000..23491399e5e49005ad151840d4a7c125
 +export function fo22CompoundMayFollowOrdinaryNative({legacyOrScoped,display,legacyEligible,scopedEligible}={}){return !legacyOrScoped&&!display&&!legacyEligible&&!scopedEligible;}
 diff --git a/src/native-fo22-compound-replacement.mjs b/src/native-fo22-compound-replacement.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..615e103e2c4907e883276d338d582d1b3336c46a
+index 0000000000000000000000000000000000000000..29c0e0997df7bd7118a94925754f80be9bc44f9f
 --- /dev/null
 +++ b/src/native-fo22-compound-replacement.mjs
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,189 @@
 +import {exactFo22OwnedFringe,fo22FringeOwnsPixel} from './native-fo22-owned-fringe.mjs';
 +import {exactFo22CompoundWire,fo22CompoundEdition,fo22CompoundPageSha} from './native-fo22-compound-binding.mjs';
 +import {extractNativePdfPageText} from './native-page-text.mjs';
@@ -362,7 +372,7 @@ index 0000000000000000000000000000000000000000..615e103e2c4907e883276d338d582d1b
 +// The one compound protocol returns an aggregate proof only after all
 +// seven independently bounded omissions and five foregrounds pass. The
 +// clipped tail has no foreground of its own; generic row minima are unchanged.
-+export async function prepareFo22CompoundNative({source,sourceSha,pageNumber,displayRotation,rows,open,OPS,createCanvas,signal,onStage,onDiagnostic}={}){
++export async function prepareFo22CompoundNative({source,sourceSha,pageNumber,displayRotation,rows,open,OPS,createCanvas,signal,onStage,onDiagnostic,requireOwnedFringe=false}={}){
 + const wire=exactFo22CompoundWire({sourceSha,pageNumber,displayRotation,rows});if(!wire||signal?.aborted||!(source instanceof Uint8Array)||source.length>2*1024*1024||await sha(source)!==fo22CompoundEdition)return null;
 + const note=x=>{try{onStage?.(x);}catch{}};const diagnostic=x=>{try{onDiagnostic?.(x);}catch{}};
 + try{
@@ -388,6 +398,7 @@ index 0000000000000000000000000000000000000000..615e103e2c4907e883276d338d582d1b
 +    diagnostic({phase:'fringe',scale:1.5,step:'owned',ownedFringe:owned.ownedFringe,unownedExterior:owned.exterior});
 +   }
 +  }
++  if(requireOwnedFringe&&masks[1]?.length!==2){note('compound-host-fringe-held');return null;}
 +  note('visible-paint');const paintRows=localized.map((text,i)=>({localized:text,box:scopes[i],placement:{x:scopes[i][0]+.85,y:placementY[i],size:10.02},ink:'#000000',traits:{bold:false,italic:false},createCanvas}));const visible=await paintDisplayNativeCjkCandidate({omissionPdf:omitted.bytes,omissionSha:omitted.binding.sha,pageNumber:7,displayRotation:0,rows:paintRows,signal,onStage:note});if(!visible)return null;
 +  note('search-layer');const output=await appendDisplayScopedPageCarriers({visiblePdf:visible.visiblePdf,visibleSha:await sha(visible.visiblePdf),pageNumber:7,displayRotation:0,rows:visible.rows,signal});if(!output)return null;
 +  note('independent-reopen');const v=await read(visible.visiblePdf,open,createCanvas,signal,'visible',diagnostic),f=await read(output,open,createCanvas,signal,'final',diagnostic);if(!v||!f||![v,f].every(x=>x.pages===original.pages&&same(x.view,original.view)&&x.rotation===original.rotation)||!same(v.items,clean.items))return null;
@@ -400,6 +411,37 @@ index 0000000000000000000000000000000000000000..615e103e2c4907e883276d338d582d1b
 +  if(signal?.aborted)return null;const union=[Math.min(...scopes.map(r=>r[0])),Math.min(...scopes.map(r=>r[1])),Math.max(...scopes.map(r=>r[2])),Math.max(...scopes.map(r=>r[3]))];
 +  return {bytes:output,binding:{sourceSha,pageNumber:7,displayRotation:0,scopes:[union],sha:await sha(output),changes:written.map((w,i)=>({scale:[1,1.5][i],removed:[removal[i].changed],written:[w.changed],finalDelta:[final[i].changed]}))}};
 + }catch{return null;}
++}
++
++
++// Host independently recomputes the sealed source omission, exact glyph
++// filter and both owned samples. No worker-supplied mask or aggregate proof
++// can establish this authority. Reopen the actual candidate and compare
++// the complete page, not the union rectangle or its bounding-box counts.
++export function exactFo22HostPageMatches(a,b){
++ try{
++  if(!a||!b||a.pages!==7||b.pages!==7||a.rotation!==0||b.rotation!==0||!same(a.view,b.view)||!same(a.items,b.items)||
++   !Array.isArray(a.renders)||a.renders.length!==2||!Array.isArray(b.renders)||b.renders.length!==2)return false;
++  return a.renders.every((r,i)=>{const q=b.renders[i],scale=[1,1.5][i],w=[612,918][i],h=[792,1188][i];
++   return r.scale===scale&&q.scale===scale&&r.w===w&&q.w===w&&r.h===h&&q.h===h&&r.data instanceof Uint8ClampedArray&&q.data instanceof Uint8ClampedArray&&r.data.length===w*h*4&&q.data.length===r.data.length&&r.data.every((v,j)=>v===q.data[j]);
++  });
++ }catch{return false;}
++}
++export async function verifyFo22CompoundHost({source,sourceSha,pageNumber,displayRotation,rows,candidate,finalSha,open,OPS,createCanvas,signal,onStage,onDiagnostic}={}){
++ const note=stage=>{try{onStage?.(stage);}catch{}},diagnostic=r=>{try{onDiagnostic?.(r);}catch{}};
++ try{
++  note('host-candidate-identity');
++  if(!(candidate instanceof Uint8Array)||candidate.length===0||candidate.length>4*1024*1024||await sha(candidate)!==finalSha||signal?.aborted)return false;
++  const fresh=await prepareFo22CompoundNative({source,sourceSha,pageNumber,displayRotation,rows,open,OPS,createCanvas,signal,requireOwnedFringe:true,onStage:x=>note('host-fresh-'+x),onDiagnostic:diagnostic});
++  if(!fresh||signal?.aborted)return false;
++  note('host-actual-candidate-reopen');
++  const a=await read(fresh.bytes,open,createCanvas,signal,'host-source-proof',diagnostic),b=await read(candidate,open,createCanvas,signal,'host-candidate',diagnostic);
++  if(!a||!b){note('host-candidate-raster-held');return false;}
++  const nativeEqual=same(a.items,b.items),scales=a.renders.map((r,i)=>{const z=b.renders[i];let changed=0;if(!z||r.w!==z.w||r.h!==z.h)return {scale:r.scale,shapeEqual:false};for(let n=0;n<r.data.length;n+=4)if([0,1,2,3].some(k=>r.data[n+k]!==z.data[n+k]))changed++;return {scale:r.scale,shapeEqual:true,changed};});
++  diagnostic({phase:'host-compare',nativeEqual,scales});
++  if(!exactFo22HostPageMatches(a,b)){note(nativeEqual?'host-candidate-pixels-held':'host-candidate-native-held');return false;}
++  const ok=!signal?.aborted&&await sha(candidate)===finalSha;note(ok?'host-candidate-verified':'host-candidate-final-identity-held');return ok;
++ }catch{note('host-reproof-exception');return false;}
 +}
 diff --git a/src/native-fo22-owned-fringe.mjs b/src/native-fo22-owned-fringe.mjs
 new file mode 100644
@@ -596,10 +638,10 @@ index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..c50390fbdf8e1fbb7dd19cb6942146e3
  }
 diff --git a/test/native-fo22-compound-binding.test.mjs b/test/native-fo22-compound-binding.test.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e5ce436e9a054b68bf1c58867a999adb49a6c7b9
+index 0000000000000000000000000000000000000000..0797559a0780b57e0ee90fae989b1ad0a545d973
 --- /dev/null
 +++ b/test/native-fo22-compound-binding.test.mjs
-@@ -0,0 +1,91 @@
+@@ -0,0 +1,100 @@
 +import test from 'node:test';import assert from 'node:assert/strict';
 +import {createContextualReviewEntry,contextualReviewPack,admitContextualReviewPack} from '../src/private-contextual-reviewed-batch.mjs';
 +import {exactFo22CompoundWire,fo22CompoundEdition,fo22CompoundPageSha} from '../src/native-fo22-compound-binding.mjs';
@@ -690,4 +732,13 @@ index 0000000000000000000000000000000000000000..e5ce436e9a054b68bf1c58867a999adb
 + for(const n of [449,452,450.5,'451'])assert.equal(exactFo22OwnedFringe({...key,witness:{...actual451,callbackCount:n}}),null);
 + for(const change of [{sourceSha:'a'.repeat(64)},{scale:1},{width:917},{height:1187},{exterior:3},{exterior:1}])assert.equal(exactFo22OwnedFringe({...key,...change}),null);
 + for(const change of [w=>w.filteredEqualClean=false,w=>w.filteredVsClean=1,w=>w.argMismatch=1,w=>w.callbackCount=449,w=>w.selectedCount=10,w=>w.actualShows=110,w=>w.edges[0].x=368,w=>w.edges[1].rowSelectedCount=2,w=>w.edges[0].nearest=[1],w=>w.edges[1].rowMatchesClean=false,w=>w.edges[1].filtered=[254,255,255,255],w=>w.edges.push(w.edges[0])]){const q=structuredClone(witness);change(q);assert.equal(exactFo22OwnedFringe({...key,witness:q}),null);}
++});
++test('host compares complete actual page native transcript and both raster scales, not Worker union or mask',async()=>{
++ const {exactFo22HostPageMatches}=await import('../src/native-fo22-compound-replacement.mjs');
++ const a={pages:7,rotation:0,view:[0,0,612,792],items:[['原位文字',[1,0,0,1,153,270],30,10]],renders:[[1,612,792],[1.5,918,1188]].map(([scale,w,h])=>({scale,w,h,data:new Uint8ClampedArray(w*h*4).fill(255)}))};
++ const b=structuredClone(a);assert(exactFo22HostPageMatches(a,b));
++ for(const [x,y] of [[367,666],[367,669],[367,667],[10,10],[230,520]]){const i=(y*918+x)*4;b.renders[1].data[i]=247;assert.equal(exactFo22HostPageMatches(a,b),false);b.renders[1].data[i]=255;}
++ b.items[0][0]='foreign';assert.equal(exactFo22HostPageMatches(a,b),false);b.items=structuredClone(a.items);
++ b.renders[0].data[2]=10;assert.equal(exactFo22HostPageMatches(a,b),false);b.renders[0].data[2]=255;
++ b.renders[1].scale=1;assert.equal(exactFo22HostPageMatches(a,b),false);
 +});

@@ -18,22 +18,35 @@ try{
  const code=`import {build} from '${import.meta.resolve('esbuild')}';import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';const nativeWorkerBuild=true,nativeOpaqueReview=true;\n${buildSource.slice(start,end)}\nexport {nativeWorkerVersion,nativePdfWorker};`;
  const {nativeWorkerVersion:version,nativePdfWorker}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
  const script=nativePdfWorker.outputFiles[0].text.replace(/<\/script/giu,'<\\/script');
+ const {build}=await import('esbuild');
+ const host=await build({stdin:{resolveDir:process.cwd(),sourcefile:'exact-host-only.mjs',contents:`
+ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+ import {WorkerMessageHandler} from 'pdfjs-dist/legacy/build/pdf.worker.mjs';
+ import {pipePDF} from './src/layout.mjs';
+ import {verifyFo22CompoundHost} from './src/native-fo22-compound-replacement.mjs';
+ globalThis.pdfjsWorker={WorkerMessageHandler};
+ globalThis.__fo22ExactHost=({source,sourceSha,rows,candidate,finalSha,signal,onStage,onDiagnostic})=>verifyFo22CompoundHost({source,sourceSha,pageNumber:7,displayRotation:0,rows,candidate,finalSha,
+  open:data=>pdfjs.getDocument({...pipePDF(),disableFontFace:true,data}),OPS:pdfjs.OPS,createCanvas:(w,h)=>{const c=new OffscreenCanvas(w,h);c.toBlob=(fn,type)=>{void c.convertToBlob({type}).then(fn,()=>fn(null));};return c;},signal,onStage,onDiagnostic});
+ `},bundle:true,write:false,minify:true,format:'iife',platform:'browser',loader:{'.wasm':'binary'},define:{'import.meta.url':'location.href'},target:'chrome138'});
+ const hostScript=host.outputFiles[0].text;
+
  need(script.length>100&&script.length<=8*1024*1024&&/^[a-f0-9]{64}$/u.test(version),'bounded exact worker bundle');
  const members=approved.map((entry,i)=>({rowIndex:13+i,original:entry.source,localized:entry.translation,current:entry.translation,entry}));
  const wire=boundedScopedSaveWorkerRequest({source:new Uint8Array(source),sourceSha,scopedPage:{pageNumber:7,view:[0,0,612,792],displayRotation:0,rows:[{kind:'fo22-compound',rowIndex:13,members}]}},version);need(wire,'exact worker wire');
  stage='isolated real browser Worker';server=createServer((q,r)=>{if(q.url!=='/')return r.writeHead(404).end();r.setHeader('Content-Type','text/html');r.end('<!doctype html><title>Exact private Worker scope</title>');});server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port+'/';
  browser=await chromium.launch();const context=await browser.newContext({serviceWorkers:'block'});let outbound=0;await context.route(/^https?:/u,r=>r.request().url()===url&&r.request().isNavigationRequest()?r.continue():(outbound++,r.abort()));await context.routeWebSocket('**/*',async s=>{outbound++;await s.close();});
- const page=await context.newPage();await page.goto(url);
+ const page=await context.newPage();await page.goto(url);await page.addScriptTag({content:hostScript});
  const result=await page.evaluate(async({script,version,source64,wire})=>{
   const b=atob(source64),source=Uint8Array.from(b,c=>c.charCodeAt(0)),nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
-  const started=performance.now(),workerURL=URL.createObjectURL(new Blob([script],{type:'text/javascript'})),worker=new Worker(workerURL),channel=new MessageChannel();
+  const original=source.slice(),started=performance.now(),workerURL=URL.createObjectURL(new Blob([script],{type:'text/javascript'})),worker=new Worker(workerURL),channel=new MessageChannel();
   const caps={cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory??null,heapUsed:performance.memory?.usedJSHeapSize??null,heapLimit:performance.memory?.jsHeapSizeLimit??null};
   return await new Promise(resolve=>{
-   let done=false,timer;
-   const finish=value=>{if(done)return;done=true;clearTimeout(timer);channel.port1.close();worker.terminate();URL.revokeObjectURL(workerURL);resolve({caps,elapsedMs:Math.round(performance.now()-started),...value});};
+   let done=false,workerStopped=false,timer;
+   const stopWorker=()=>{if(workerStopped)return;workerStopped=true;channel.port1.close();worker.terminate();URL.revokeObjectURL(workerURL);};
+   const finish=value=>{if(done)return;done=true;clearTimeout(timer);stopWorker();resolve({caps,elapsedMs:Math.round(performance.now()-started),...value});};
    const small=v=>Number.isSafeInteger(v)&&v>=0&&v<=2_000_000;
-   const diag=list=>Array.isArray(list)&&list.length<=16?list.flatMap(r=>{
-    if(!['original','clean','visible','final','removal','edge','row-only','fringe'].includes(r?.phase)||![0,1,1.5].includes(r.scale)||!['open','native-items','viewport','canvas','render','readback','complete','delta','ownership','owned','final-proved'].includes(r.step))return [];
+   const diag=list=>Array.isArray(list)&&list.length<=24?list.flatMap(r=>{
+    if(!['original','clean','visible','final','removal','edge','row-only','fringe','host-source-proof','host-candidate'].includes(r?.phase)||![0,1,1.5].includes(r.scale)||!['open','native-items','viewport','canvas','render','readback','complete','delta','ownership','owned','final-proved'].includes(r.step))return [];
     const q={phase:r.phase,scale:r.scale,step:r.step};if(small(r.ms))q.ms=r.ms;if(small(r.width)&&r.width<=4096)q.width=r.width;if(small(r.height)&&r.height<=4096)q.height=r.height;
     if(['document-unavailable','canvas-factory','image-canvas','font-loader','typeerror','invalidstateerror','formaterror','unknownerrorexception','rangeerror','renderingcancelledexception','other'].includes(r.error))q.error=r.error;
     if(r.counts?.length===7&&r.counts.every(small)&&small(r.exterior)&&small(r.changed)){q.counts=r.counts;q.exterior=r.exterior;q.changed=r.changed;}
@@ -54,7 +67,14 @@ try{
     if(d.kind==='scoped-no-op')return finish({kind:d.kind,stage:typeof d.stage==='string'&&/^[a-z-]{1,80}$/u.test(d.stage)?d.stage:'unknown-stage',diagnostic:diag(d.compoundDiagnostic)});
     if(d.kind!=='scoped-reviewed'||!(d.bytes instanceof Uint8Array)||typeof d.finalSha!=='string')return finish({kind:'unexpected-reply'});
     const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',d.bytes)),v=>v.toString(16).padStart(2,'0')).join('');
-    finish({kind:d.kind,finalSha:digest,hashMatches:digest===d.finalSha,scopeCount:d.scopes?.length,diagnostic:diag(d.compoundDiagnostic),proofs:Array.isArray(d.proofs)&&d.proofs.length===2?d.proofs.map(v=>({scale:[1,1.5].includes(v.scale)?v.scale:null,removed:Array.isArray(v.removed)&&v.removed.every(small)?v.removed.slice(0,1):[],written:Array.isArray(v.written)&&v.written.every(small)?v.written.slice(0,1):[],finalDelta:Array.isArray(v.finalDelta)&&v.finalDelta.every(small)?v.finalDelta.slice(0,1):[]})):[]});
+    const workerElapsedMs=Math.round(performance.now()-started);clearTimeout(timer);stopWorker();
+    const hostStages=[],hostRows=[];let hostVerified=false,hostMs=0;
+    const hostStart=performance.now();
+    const hostController=new AbortController();let hostTimer;
+    try{hostVerified=await Promise.race([globalThis.__fo22ExactHost({source:original,sourceSha:wire.sourceSha,rows:wire.scopedPage.rows,candidate:d.bytes.slice(),finalSha:d.finalSha,signal:hostController.signal,onStage:s=>{if(hostStages.length<32&&typeof s==='string'&&/^[a-z-]{1,100}$/u.test(s))hostStages.push(s);},onDiagnostic:r=>{if(hostRows.length<24)hostRows.push(r);}}),new Promise(resolve=>{hostTimer=setTimeout(()=>{hostStages.push('host-diagnostic-timeout');hostController.abort();resolve(false);},15000);})]);}catch{}finally{clearTimeout(hostTimer);hostController.abort();}
+    hostMs=Math.round(performance.now()-hostStart);const compare=hostRows.find(r=>r.phase==='host-compare');
+    const hostComparison=compare?{nativeEqual:compare.nativeEqual===true,scales:Array.isArray(compare.scales)&&compare.scales.length===2?compare.scales.map(v=>({scale:[1,1.5].includes(v.scale)?v.scale:null,shapeEqual:v.shapeEqual===true,changed:small(v.changed)?v.changed:null})):[]}:null;
+    finish({kind:d.kind,elapsedMs:workerElapsedMs,hostVerified,hostMs,hostStages,hostDiagnostic:diag(hostRows),hostComparison,finalSha:digest,hashMatches:digest===d.finalSha,scopeCount:d.scopes?.length,diagnostic:diag(d.compoundDiagnostic),proofs:Array.isArray(d.proofs)&&d.proofs.length===2?d.proofs.map(v=>({scale:[1,1.5].includes(v.scale)?v.scale:null,removed:Array.isArray(v.removed)&&v.removed.every(small)?v.removed.slice(0,1):[],written:Array.isArray(v.written)&&v.written.every(small)?v.written.slice(0,1):[],finalDelta:Array.isArray(v.finalDelta)&&v.finalDelta.every(small)?v.finalDelta.slice(0,1):[]})):[]});
    };
    worker.postMessage({...wire,source,kind:'scoped-review',nonce,replyPort:channel.port2},[source.buffer,channel.port2]);
   });
@@ -62,5 +82,8 @@ try{
  need(outbound===0,'offline worker');console.log(JSON.stringify({diagnostic:'actual exact browser worker raster diagnostic',version,workerBundleSHA:sha(script),...result,outbound,ordinarySaveVerified:false,modelCalls:0}));
  need(result.kind==='scoped-reviewed'&&result.hashMatches===true&&result.scopeCount===1&&result.elapsedMs<=9000&&result.proofs?.length===2&&result.proofs.every((q,i)=>q.scale===[1,1.5][i]&&['removed','written','finalDelta'].every(k=>q[k]?.length===1&&Number.isInteger(q[k][0])&&q[k][0]>=20)),'actual scoped Worker green');
  const fringe=result.diagnostic?.filter(r=>r.phase==='fringe');need(fringe?.length===2&&fringe[0].step==='owned'&&fringe[1].step==='final-proved'&&fringe.every(r=>r.scale===1.5&&r.ownedFringe===2&&r.unownedExterior===0)&&fringe[1].visibleExterior===0&&fringe[1].carrierDelta===0,'actual exact source-owned two fringe forward proof');
+ need(typeof result.hostVerified==='boolean'&&result.hostStages?.length>0&&result.hostMs<=15000,'actual host typed diagnostic completed');
+ // Diagnostic scope only: a held host remains a hold and never grants Save.
+ need(result.hostVerified===true,'actual independent host reproof remains held');
 }catch(e){console.error(JSON.stringify({stage,actual:'held',reason:e?.message?.match(/^[a-zA-Z0-9 /_-]{1,100}$/u)?.[0]??'typed-stage-held'}));process.exitCode=1;}
 finally{await browser?.close();server?.closeAllConnections();server?.close();}
