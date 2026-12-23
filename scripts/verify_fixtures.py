@@ -1,0 +1,45 @@
+"""Exact owner-approved fixture source set; no network or raw PDF output."""
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+import urllib.parse
+
+ROOT=pathlib.Path(__file__).resolve().parent.parent
+PIN='c541d06f9f639a0164397b11d2cb610c4b4939c925ad427cfaa6b44715c65168'
+HOSTS={'www.foamtecintlwcc.com','foamtecintlwcc.com','nano-fab.git-pages.rit.edu','www.cnfusers.cornell.edu','web.mit.edu','research.yale.edu','ncf.uic.edu','wp.optics.arizona.edu','www.nanofab.utah.edu','mfc.arizona.edu'}
+def need(ok,label):
+    if not ok: raise SystemExit('Fixture guard failed: '+label)
+m=json.loads((ROOT/'manifest.json').read_text())
+need(set(m)=={'schema','scope','manifestSHA','rows'} and type(m['schema']) is int and m['schema']==1 and m['manifestSHA']==PIN,'manifest identity')
+rows=m['rows'];need(type(rows) is list and len(rows)==51,'exact 51')
+raw=json.dumps(rows,sort_keys=True,separators=(',',':')).encode()
+need(hashlib.sha256(raw).hexdigest()==PIN,'manifest canonical SHA')
+ids=set();digests=set();total=pages=0
+for row in rows:
+    need(type(row) is dict and set(row)=={'id','sha256','bytes','pages','sourceUrl'},'manifest field scope')
+    ident=row['id'];need(type(ident) is str and re.fullmatch('[a-z0-9-]{1,80}',ident) and ident not in ids,'unique fixture ID')
+    s=row['sha256'];need(type(s) is str and re.fullmatch('[a-f0-9]{64}',s) and s not in digests,'unique byte SHA')
+    ids.add(ident);digests.add(s)
+    n,p=row['bytes'],row['pages'];need(type(n) is int and 0<n<=24*1024*1024 and type(p) is int and 0<p<=120,'bounded byte/page counts')
+    u=urllib.parse.urlsplit(row['sourceUrl'])
+    need(u.scheme=='https' and u.hostname in HOSTS and not(u.username or u.password or u.port or u.query or u.fragment) and u.path.startswith('/'),'official source metadata')
+    file=ROOT/'fixtures'/(ident+'.pdf')
+    need(file.resolve()==file and file.is_file() and not file.is_symlink(),'regular contained fixture')
+    h=hashlib.sha256()
+    with file.open('rb') as f:
+        need(f.read(5)==b'%PDF-','PDF signature')
+        f.seek(0)
+        for block in iter(lambda:f.read(1024*1024),b''):h.update(block)
+    need(file.stat().st_size==n and h.hexdigest()==s,'fixture bytes '+ident)
+    # PDF info is consumed, not printed: output may include publisher metadata.
+    proc=subprocess.run(['pdfinfo',str(file)],capture_output=True,text=True,timeout=15)
+    match=re.search(r'^Pages:\s+(\d+)\s*$',proc.stdout,re.M)
+    need(proc.returncode==0 and match is not None and int(match[1])==p,'fixture page count '+ident)
+    total+=n;pages+=p
+expected={'README.md','.gitignore','.gitattributes','manifest.json','scripts/verify_fixtures.py','.github/workflows/verify-fixtures.yml'}|{'fixtures/'+k+'.pdf' for k in ids}
+tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
+need(tracked==expected,'exact tracked file allowlist')
+need(total==87013468 and pages==384,'exact total bytes/pages')
+print(json.dumps({'fixtures':len(ids),'pages':pages,'bytes':total,'manifestSHA':PIN,'scope':'private fixture byte/page verification only'}))
