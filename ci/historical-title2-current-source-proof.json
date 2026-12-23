@@ -1,0 +1,132 @@
+{
+  "schema": "owner-nonfoam398-historical-title2-candidate-proof-v1",
+  "sourceCommit": "756926c054c51902ede2166b6d3574e0cc12c6d7",
+  "sourceProofSHA": "8e98622fa421df7000629f885ae07ec7b6f714db390368dfeeb147cb8d71eb47",
+  "ownerBankSHA": "4ecad1379c1a9c305b0d30c1ee554705b17c812bae228cd0ea726165074ca797",
+  "rows": [
+    {
+      "candidateCalls": 0,
+      "candidateTarget": "過往復機前一律不進行清潔：",
+      "candidateVerifiedProcedure": true,
+      "candidateVerifiedLiteral": false,
+      "negativeChecks": 8,
+      "proposedTarget": "過往復機前一律不進行清潔：",
+      "proposedTargetSHA": "236374112845eb3a9d0f98ffe77acf15bf81cc2e6ae7db57107076d34fede8b0",
+      "proposedImporterAdmitted": true,
+      "proposedIssues": [],
+      "document": "tel-rie-pc",
+      "uid": "1:16",
+      "page": 1,
+      "source": "Never clean before Tool Recovery:",
+      "sourceSHA": "32eab3cdddad2482251156393d39a0cff712d5554cd05d43d865b0880b819017",
+      "draft": "復機前未進行清潔：",
+      "draftSHA": "63eaf4d21c895200bac8b7971ef6b9ccf0faa602efce8c05aa74e7a562d73880",
+      "sourceIndex": 15,
+      "actualPageSHA": "2f82093bbe67f3bf765ca0eeea09ad8166a8e735e1a7835d192e4114b0a5afdf",
+      "previousStatus": "current-exact-draft-quality-held",
+      "previousPageSHA": "2f82093bbe67f3bf765ca0eeea09ad8166a8e735e1a7835d192e4114b0a5afdf",
+      "actualBoxes": [
+        [
+          234.00077105999998,
+          356.58,
+          99.97452310000017,
+          12
+        ],
+        [
+          234.02831885,
+          342.06,
+          91.04065502999998,
+          12
+        ]
+      ],
+      "archiveBoxes": [
+        [
+          234.00077105999998,
+          356.58,
+          99.97452310000017,
+          12
+        ],
+        [
+          234.02831885,
+          342.06,
+          91.04065502999998,
+          12
+        ]
+      ],
+      "archiveGeometryMatch": true,
+      "actualNeighborSHA": [
+        "2e025093d2015592424b91d56b78565fb4d8d0c2d6fcc6dc3e12e9a0a541f83c",
+        "a18a60bc90b045d0777d528b3bec4625429c528327b23b85dc7f5771157edcfd"
+      ],
+      "archiveNeighborSHA": [
+        "2e025093d2015592424b91d56b78565fb4d8d0c2d6fcc6dc3e12e9a0a541f83c",
+        "a18a60bc90b045d0777d528b3bec4625429c528327b23b85dc7f5771157edcfd"
+      ],
+      "actualNeighborMatch": true,
+      "currentTarget": "復機前不進行清潔：",
+      "currentTargetSHA": "eca76745cb51247cee84b5218573f2aa4f871f5d7b45b6dc1244b326aa8682a5",
+      "modelStubCalls": 0,
+      "verifiedProcedure": true,
+      "originalImporterAccepted": false,
+      "actualPrevious": "Old Procedure:",
+      "actualNext": "Extended recovery time out"
+    },
+    {
+      "candidateCalls": 0,
+      "candidateTarget": "TEL UNITY 2 DRM Chamber",
+      "candidateVerifiedProcedure": false,
+      "candidateVerifiedLiteral": true,
+      "negativeChecks": 8,
+      "proposedTarget": "TEL UNITY 2 DRM Chamber",
+      "proposedTargetSHA": "cfb9bf5fad642ee29206489963c5c8661643bfd990b14f4f857cb52ba4474b37",
+      "proposedImporterAdmitted": false,
+      "proposedIssues": [],
+      "document": "tel-unity-drm",
+      "uid": "1:5",
+      "page": 1,
+      "source": "TEL UNITY 2 DRM CHAMBER",
+      "sourceSHA": "f123964cfc3e253ca94b6cbbfcda0b06de194621f1c775aefcb684b2f9b8c6d3",
+      "draft": "TEL UNITY 2 DRM Chamber",
+      "draftSHA": "cfb9bf5fad642ee29206489963c5c8661643bfd990b14f4f857cb52ba4474b37",
+      "sourceIndex": 4,
+      "actualPageSHA": "8b508b677804d3937a804218c1696b645a1a5eb23760c2f58bc1e148b2ef5a2b",
+      "previousStatus": "current-exact-draft-quality-held",
+      "previousPageSHA": "8b508b677804d3937a804218c1696b645a1a5eb23760c2f58bc1e148b2ef5a2b",
+      "actualBoxes": [
+        [
+          190.9806,
+          580.56,
+          229.95954000000015,
+          18
+        ]
+      ],
+      "archiveBoxes": [
+        [
+          190.9806,
+          580.56,
+          229.95954000000015,
+          18
+        ]
+      ],
+      "archiveGeometryMatch": true,
+      "actualNeighborSHA": [
+        "125aaea27d9f12b3325b3f81d0643ebd552d1689a07dd620eea4cbb699c4193a",
+        "6f10c726adb60d6a651ba5d7e279277b69951d3c6b138273065e7bc27596760d"
+      ],
+      "archiveNeighborSHA": [
+        "125aaea27d9f12b3325b3f81d0643ebd552d1689a07dd620eea4cbb699c4193a",
+        "6f10c726adb60d6a651ba5d7e279277b69951d3c6b138273065e7bc27596760d"
+      ],
+      "actualNeighborMatch": true,
+      "currentTarget": "TEL UNITY 2 DRM 腔室",
+      "currentTargetSHA": "761332ee619abde26334586a24d073fef4cfdca858fb617ca599c5b309865a16",
+      "modelStubCalls": 0,
+      "verifiedProcedure": true,
+      "originalImporterAccepted": false,
+      "actualPrevious": "VACUUM CHAMBER PM TECHNIQUE",
+      "actualNext": "OBJECTIVE:"
+    }
+  ],
+  "visualAccepted": 0,
+  "runtimeAccepted": false
+}
