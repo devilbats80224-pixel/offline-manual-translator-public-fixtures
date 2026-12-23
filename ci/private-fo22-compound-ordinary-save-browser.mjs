@@ -44,7 +44,11 @@ function witness(){
    if(armed&&q&&d?.kind==='scoped-reviewed'&&d.nonce===q.nonce){
     if(replies.length||d.version!==q.version||d.sourceSha!==q.sourceSha||d.pageNumber!==7||d.displayRotation!==0||!sha(d.finalSha)||!(d.bytes instanceof Uint8Array)||d.bytes.length<14||d.bytes.length>2*1024*1024||d.scopes?.length!==1||
       d.proofs?.length!==2||!d.proofs.every((v,i)=>v.scale===[1,1.5][i]&&['removed','written','finalDelta'].every(k=>v[k]?.length===1&&Number.isSafeInteger(v[k][0])&&v[k][0]>=20)))bad=true;
-    else replies.push({version:d.version,nonce:d.nonce,sourceSha:d.sourceSha,finalSha:d.finalSha,scopes:d.scopes,proofs:d.proofs,bytes:d.bytes.slice()});
+    else {
+     const fringe=d.compoundDiagnostic?.filter(x=>x.phase==='fringe'&&x.scale===1.5),valid=Array.isArray(fringe)&&fringe.length===2&&fringe[0].step==='owned'&&fringe[0].ownedFringe===2&&fringe[0].unownedExterior===0&&fringe[1].step==='final-proved'&&fringe[1].ownedFringe===2&&fringe[1].unownedExterior===0&&fringe[1].visibleExterior===0&&fringe[1].carrierDelta===0;
+     if(!valid)bad=true;
+     else replies.push({version:d.version,nonce:d.nonce,sourceSha:d.sourceSha,finalSha:d.finalSha,scopes:d.scopes,proofs:d.proofs,ownedFringe:2,bytes:d.bytes.slice()});
+    }
    }
    return listener.call(this,event);
   });
@@ -87,14 +91,15 @@ try{
     report={authorization:code(d?.compoundAuthorization),stage:code(d?.compoundStage),producer:d?.compoundProducer===true,lowCore:d?.compoundLowCore===true,priority:d?.compoundPriority?{legacyOrScoped:d.compoundPriority.legacyOrScoped===true,display:d.compoundPriority.display===true,legacyEligible:d.compoundPriority.legacyEligible===true,scopedEligible:Number.isSafeInteger(d.compoundPriority.scopedEligible)?d.compoundPriority.scopedEligible:null}:null,display:code(t?.stage),fallback:t?.fallback===true,host:code(t?.host?.stage)};
    }finally{await file.delete();}}catch{/* exact bounded route diagnostic remains unavailable */}
   console.log(JSON.stringify({stage:'ordinary compound dispatch diagnostic',mode,caps,requests:w.requests.length,replies:w.replies.length,ordinaryRequests:w.ordinaryRequests,ordinaryReplies:w.ordinaryReplies,malformed:w.bad,report}));
-  need(!w.bad&&w.requests.length===1&&w.replies.length===1,'actual compound request/reply');const r=w.replies[0],q=w.requests[0],worker=Buffer.from(r.base64,'base64'),version=await p.locator('script[data-native-pdf-worker]').getAttribute('data-native-pdf-worker');
+  need(!w.bad&&w.requests.length===1&&w.replies.length===1,'actual compound request/reply');
+  need(report?.stage==='worker-verified'&&report.fallback===false&&w.replies[0].ownedFringe===2,'ordinary host independently revalidated exact fringe and candidate');const r=w.replies[0],q=w.requests[0],worker=Buffer.from(r.base64,'base64'),version=await p.locator('script[data-native-pdf-worker]').getAttribute('data-native-pdf-worker');
   need(q.version===version&&r.nonce===q.nonce&&q.sourceSha===fo22CompoundEdition&&r.sourceSha===fo22CompoundEdition&&hash(worker)===r.finalSha&&same(r.scopes,[scope]),'actual compound worker identity');
   const [a,b]=await Promise.all([native(worker),native(output)]);need(a.count===original.count&&a.rotation===original.rotation&&same(a.view,original.view)&&same(a,b),'native final reopen exact actual worker transcript');
   const unchanged=inputNative.filter(x=>!own(x)),actualUnchanged=a.items.filter(x=>!own(x)),inside=a.items.filter(own);
   need(same(unchanged,actualUnchanged)&&same(inside.map(x=>flat(x[0])),targetRows.map(flat)),'exact source removal, searchable replacement and all nonselected native rows');
   const counts=[];for(const {scale,src,clean,removed} of baseline){const cand=await raster(worker,scale),delta=changed(src,cand),written=changed(clean,cand,true);need(delta.exterior===0&&delta.counts.slice(0,5).every(n=>n>=20)&&written.exterior===0&&written.foreignInk===0&&written.counts.slice(0,5).every(n=>n>=20)&&written.counts.slice(5).every(n=>n===0),'independent worker source/visible scopes');counts.push({scale,removed,written,final:delta});}
   need(await verifyDisplayNativeProtectedPixels({candidate:worker,output,pageNumber:7,scopes:[scope],open,createCanvas}),'actual downloaded protected scope and halo');
-  need(outbound===0,'offline');console.log(JSON.stringify({stage,mode,sourceSha:fo22CompoundEdition,workerSha:r.finalSha,downloadSha:hash(output),pages:a.count,searchableSegments:inside.length,sourceScopes:7,visibleScopes:5,typedWorkerProof:r.proofs,independentCounts:counts,protectedHaloEqual:true,network:0}));
+  need(outbound===0,'offline');console.log(JSON.stringify({stage,mode,sourceSha:fo22CompoundEdition,workerSha:r.finalSha,downloadSha:hash(output),pages:a.count,searchableSegments:inside.length,sourceScopes:7,visibleScopes:5,typedWorkerProof:r.proofs,independentCounts:counts,protectedHaloEqual:true,browserOwnedFringe:2,hostWholePageVerified:true,network:0}));
  };
  stage='fresh original chooser';await p.locator('#file').setInputFiles({name:'fixed-public-source.pdf',mimeType:'application/pdf',buffer:input});await ready();await save('fresh');
  const snapControl=await openAdvanced(p,'workspace-save');const [snap]=await Promise.all([p.waitForEvent('download',{timeout:15000}),snapControl.click()]);let workspace;try{workspace=await readFile(await snap.path());}finally{await snap.delete();}
