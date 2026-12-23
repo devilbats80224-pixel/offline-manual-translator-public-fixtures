@@ -9,7 +9,7 @@ env:
   PRIVATE_REPO_ID: ${{ github.event.repository.id }}
   HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
   HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
-  PATCHED_TREE: ab01a25a6160147c81938c560927d2377b72fb69
+  PATCHED_TREE: 28583e5a022bef2d9259bb9134f00d2440be81e2
 jobs:
   exact-worker-diagnostic:
     name: Exact actual browser Worker source/omission raster boundary only
@@ -36,8 +36,8 @@ jobs:
           test "$PRIVATE_REPO_ID" = 1509056338
           test "$(sha256sum fixtures/foamtec-22.pdf|cut -d' ' -f1)" = f0d40bf22a3232151c25116b5c7320b775e0e84d4df0f60b9272a90547036c04
           test "$(sha256sum ci/owner-reviewed-fo22-compound-pack-2.json|cut -d' ' -f1)" = 2236183aabb5e53b0afafd73802be45fb421f86d07198152360bda0c17f29b26
-          test "$(sha256sum ci/fo22-ordinary-save-reviewed-code.patch|cut -d' ' -f1)" = d43b0a7c881854ae2bb5d8e3e12d26d7a912d297821f9fbc7a6c762f71d2330f
-          test "$(sha256sum ci/private-fo22-worker-raster-diagnostic.mjs|cut -d' ' -f1)" = 214f166b71fb1a63fa51c00b9222c9d1731839f4129d14751ae62ad2ff70085f
+          test "$(sha256sum ci/fo22-ordinary-save-reviewed-code.patch|cut -d' ' -f1)" = 0542d34fe61fb55f94992ce88081dc77c489b2456a4df3dab00ae40c4402d031
+          test "$(sha256sum ci/private-fo22-worker-raster-diagnostic.mjs|cut -d' ' -f1)" = 9ba53818b36efc1eeecf22b588de0ef4171aced4bee77efc6720e8b0e822902b
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness
           git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"

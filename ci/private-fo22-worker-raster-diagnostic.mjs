@@ -33,10 +33,17 @@ try{
    const finish=value=>{if(done)return;done=true;clearTimeout(timer);channel.port1.close();worker.terminate();URL.revokeObjectURL(workerURL);resolve({caps,elapsedMs:Math.round(performance.now()-started),...value});};
    const small=v=>Number.isSafeInteger(v)&&v>=0&&v<=2_000_000;
    const diag=list=>Array.isArray(list)&&list.length<=16?list.flatMap(r=>{
-    if(!['original','clean','visible','final','removal'].includes(r?.phase)||![0,1,1.5].includes(r.scale)||!['open','native-items','viewport','canvas','render','readback','complete','delta'].includes(r.step))return [];
+    if(!['original','clean','visible','final','removal','edge'].includes(r?.phase)||![0,1,1.5].includes(r.scale)||!['open','native-items','viewport','canvas','render','readback','complete','delta','ownership'].includes(r.step))return [];
     const q={phase:r.phase,scale:r.scale,step:r.step};if(small(r.ms))q.ms=r.ms;if(small(r.width)&&r.width<=4096)q.width=r.width;if(small(r.height)&&r.height<=4096)q.height=r.height;
     if(['document-unavailable','canvas-factory','image-canvas','font-loader','typeerror','invalidstateerror','formaterror','unknownerrorexception','rangeerror','renderingcancelledexception','other'].includes(r.error))q.error=r.error;
-    if(r.counts?.length===7&&r.counts.every(small)&&small(r.exterior)&&small(r.changed)){q.counts=r.counts;q.exterior=r.exterior;q.changed=r.changed;}return [q];
+    if(r.counts?.length===7&&r.counts.every(small)&&small(r.exterior)&&small(r.changed)){q.counts=r.counts;q.exterior=r.exterior;q.changed=r.changed;}
+    if(r.phase==='edge'){
+     const rgba=a=>Array.isArray(a)&&a.length===4&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=255);
+     q.selectedHashMatch=r.selectedHashMatch===true;q.filteredEqualClean=r.filteredEqualClean===true;
+     if(small(r.selectedCount))q.selectedCount=r.selectedCount;if(small(r.filteredVsClean))q.filteredVsClean=r.filteredVsClean;
+     q.edges=Array.isArray(r.edges)&&r.edges.length<=8?r.edges.flatMap(e=>{if(!small(e.x)||!small(e.y)||e.x>4096||e.y>4096||!Array.isArray(e.nearest)||e.nearest.length!==1||!Number.isInteger(e.nearest[0])||e.nearest[0]<0||e.nearest[0]>6||!small(e.distance)||!rgba(e.before)||!rgba(e.after))return [];return [{x:e.x,y:e.y,nearest:e.nearest,distance:e.distance,before:e.before,after:e.after,...(rgba(e.filtered)?{filtered:e.filtered,rowMatchesClean:e.rowMatchesClean===true,rowSelectedCount:small(e.rowSelectedCount)?e.rowSelectedCount:null}:{})}];}):[];
+    }
+    return [q];
    }):[];
    timer=setTimeout(()=>finish({kind:'timeout'}),9000);
    worker.onerror=()=>finish({kind:'worker-error'});worker.onmessageerror=()=>finish({kind:'worker-messageerror'});channel.port1.onmessageerror=()=>finish({kind:'port-messageerror'});
@@ -50,7 +57,7 @@ try{
    worker.postMessage({...wire,source,kind:'scoped-review',nonce,replyPort:channel.port2},[source.buffer,channel.port2]);
   });
  },{script,version,source64:source.toString('base64'),wire:{...wire,source:undefined}});
- need(outbound===0,'offline worker');console.log(JSON.stringify({stage:'actual exact browser worker raster diagnostic',version,workerBundleSHA:sha(script),...result,outbound,ordinarySaveVerified:false,modelCalls:0}));
+ need(outbound===0,'offline worker');console.log(JSON.stringify({diagnostic:'actual exact browser worker raster diagnostic',version,workerBundleSHA:sha(script),...result,outbound,ordinarySaveVerified:false,modelCalls:0}));
  need(['scoped-no-op','scoped-reviewed'].includes(result.kind),'bound worker response');
 }catch(e){console.error(JSON.stringify({stage,actual:'held',reason:e?.message?.match(/^[a-zA-Z0-9 /_-]{1,100}$/u)?.[0]??'typed-stage-held'}));process.exitCode=1;}
 finally{await browser?.close();server?.closeAllConnections();server?.close();}
