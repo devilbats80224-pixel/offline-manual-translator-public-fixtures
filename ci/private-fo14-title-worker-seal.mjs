@@ -23,7 +23,7 @@ try{
   return await new Promise(resolve=>{
    let done=false,timer;const finish=v=>{if(done)return;done=true;clearTimeout(timer);channel.port1.close();worker.terminate();URL.revokeObjectURL(url);resolve({elapsedMs:Math.round(performance.now()-started),stages,terminated:true,...v});};
    const typed=r=>typeof r?.stage==='string'&&/^[a-z-]{1,60}$/u.test(r.stage)&&Number.isInteger(r.page)&&r.page>=0&&r.page<=8&&Number.isInteger(r.elapsedMs)&&r.elapsedMs>=0&&r.elapsedMs<=81000;
-   worker.onmessage=({data:r})=>{if(r?.kind==='fo14-title-stage'&&r.version===version&&r.nonce===n&&typed(r)&&stages.length<32)stages.push({stage:r.stage,page:r.page,elapsedMs:r.elapsedMs});};
+   worker.onmessage=({data:r})=>{if(r?.kind==='fo14-title-stage'&&r.version===version&&r.nonce===n&&typed(r)&&stages.length<48)stages.push({stage:r.stage,page:r.page,elapsedMs:r.elapsedMs});};
    worker.onerror=()=>finish({kind:'worker-error'});worker.onmessageerror=()=>finish({kind:'worker-messageerror'});channel.port1.onmessageerror=()=>finish({kind:'port-messageerror'});
    channel.port1.onmessage=({data:r})=>{if(r?.version!==version||r.nonce!==n)return finish({kind:'unbound-reply'});
     if(r.kind==='fo14-title-ready'&&r.sourceSha===edition&&Object.keys(r).sort().join()==='kind,nonce,sourceSha,version')return finish({kind:r.kind});

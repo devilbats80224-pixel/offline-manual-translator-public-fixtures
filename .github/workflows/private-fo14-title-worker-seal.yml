@@ -9,7 +9,7 @@ env:
   PRIVATE_REPO_ID: ${{ github.event.repository.id }}
   HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
   HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
-  PATCHED_TREE: 795a48ce4d06291a7bf4a757cb1b471947bb971a
+  PATCHED_TREE: c82353bbdb10f052d381f38efb4e46767d3ad248
 jobs:
   exact-fo14-seal:
     runs-on: macos-26-intel
@@ -36,8 +36,8 @@ jobs:
           test "$RUNNER_OS" = macOS && test "$RUNNER_ARCH" = X64
           test "$(shasum -a 256 fixtures/foamtec-14.pdf|cut -d' ' -f1)" = 6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7
           test "$(shasum -a 256 ci/owner-reviewed-fo14-title-pack-8.json|cut -d' ' -f1)" = 54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2
-          test "$(shasum -a 256 ci/fo14-title-worker-seal-reviewed-code.patch|cut -d' ' -f1)" = c3447a2ff0db6d5eb428ed7bff777d0b15d51db1c947aceb84699e5bf04a4676
-          test "$(shasum -a 256 ci/private-fo14-title-worker-seal.mjs|cut -d' ' -f1)" = f69ff34f484ffcaa38c5820d01246b995ca44c6728219619caaf0b5617077a3e
+          test "$(shasum -a 256 ci/fo14-title-worker-seal-reviewed-code.patch|cut -d' ' -f1)" = 9298fba63d586fd3212a0ddcf559a901b5247c9c9df7f6b5d61886d5b92cecc6
+          test "$(shasum -a 256 ci/private-fo14-title-worker-seal.mjs|cut -d' ' -f1)" = 999e6c7e1903f072f1272a0b4d8d9ac626329c9a8206a4cb99b6f6d24bdd259d
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness
           git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
@@ -52,6 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --ignore-scripts
+          FO14_FIXED_SOURCE=../fixtures/foamtec-14.pdf node --test test/native-fo14-title-omission.test.mjs
           npx playwright install chromium
       - name: Actual one bound initial source session message and typed failure boundary
         working-directory: harness
