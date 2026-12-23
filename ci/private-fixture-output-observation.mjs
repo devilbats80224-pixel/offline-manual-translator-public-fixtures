@@ -52,6 +52,14 @@ function exactNativeMatches(items,source){
 }
 export function exactNativeSpan(items,source){const a=exactNativeMatches(items,source);return a.length===1?a[0]:null;
 }
+// PDF.js 6 removed convertToViewportRectangle; use the retained point
+// API on all four physical corners, including rotated page viewports.
+export function viewportPixelBox(viewport,x,y,w,h){
+ reject(typeof viewport?.convertToViewportPoint==='function'&&[x,y,w,h].every(Number.isFinite));
+ const points=[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].map(([a,b])=>viewport.convertToViewportPoint(a,b));
+ reject(points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));
+ return [Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))];
+}
 export function parsePpm(bytes){
  const m=bytes.subarray(0,100).toString('ascii').match(/^P6\s+(\d+)\s+(\d+)\s+255\n/u);
  reject(m);const width=Number(m[1]),height=Number(m[2]);

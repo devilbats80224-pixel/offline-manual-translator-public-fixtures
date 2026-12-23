@@ -6,7 +6,7 @@ import path from 'node:path';
 import {chromium} from '@playwright/test';
 import {getDocument,VerbosityLevel} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha,validateRegistry} from './public-51-batch-gate.mjs';
-import {observePrivatePage,parsePpm,ocrLines,visibleResiduals} from './private-fixture-output-observation.mjs';
+import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox} from './private-fixture-output-observation.mjs';
 import {validateHeldSelection} from './private-fixture-selection.mjs';
 import {installPublisherInferenceWitness} from './publisher-inference-witness.mjs';
 const need=x=>{if(!x)throw Error('served output guard');};
@@ -49,7 +49,7 @@ async function inspect(input){
    const page=await pdf.getPage(p);
    try{
     const t=await page.getTextContent(),viewport=page.getViewport({scale:2});need(t.items.length<=20000);
-    pages.push({geometry:JSON.stringify([page.view,page.rotate]),rasterSize:[viewport.width,viewport.height],items:t.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height,box=viewport.convertToViewportRectangle([x,y,x+w,y+h]);return {text:i.str,x,y,w,h,pixelBox:[Math.min(box[0],box[2]),Math.min(box[1],box[3]),Math.max(box[0],box[2]),Math.max(box[1],box[3])],upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};})});
+    pages.push({geometry:JSON.stringify([page.view,page.rotate]),rasterSize:[viewport.width,viewport.height],items:t.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height,pixelBox=viewportPixelBox(viewport,x,y,w,h);return {text:i.str,x,y,w,h,pixelBox,upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};})});
    }finally{page.cleanup();}
   }
   return pages;
@@ -80,7 +80,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port+'/';
  browser=await chromium.launch();
  for(const row of selected.filter((_,i)=>i%8===shard)){
-  let context,stage='exact-private-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null;
+  let context,stage='exact-private-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null;
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes);need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
@@ -108,7 +108,7 @@ try{
     }
    }catch{} // Missing report remains unknown, never visual acceptance.
    stage='observed';
-  }catch{}finally{await context?.close().catch(()=>{});}
+  }catch(error){failureReason=error?.name==='TimeoutError'?'bounded-stage-timeout':error instanceof TypeError?'stage-type-error':error instanceof RangeError?'stage-range-error':'stage-refused';}finally{await context?.close().catch(()=>{});}
   const pages=[];
   if(sourcePages.length===row.pages)for(let i=0;i<sourcePages.length;i++){
    const p=sourcePages[i];let visual={status:'not-observed',rows:[]},visualSourceLines=[];
@@ -128,11 +128,11 @@ try{
   }
   const successful=stage==='observed'&&outward===0&&pages.length===row.pages&&pages.every(p=>p.bodyPaired);
   const modelRequests=observation?.inference?.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0)??null;
-  const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
+  const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
    memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward};
   receipts.push(receipt);
   const summary={};for(const p of pages)for(const [k,v] of Object.entries(p.counts))summary[k]=(summary[k]??0)+v;
-  console.log(JSON.stringify({id:row.id,stage,successful,pagesObserved:pages.length,expectedPages:row.pages,outward,memoryHits:receipt.memoryHits,procedureHits:receipt.procedureHits,modelRequests,visibleResiduals:pages.reduce((n,p)=>n+p.visible.rows.length,0),...summary}));
+  console.log(JSON.stringify({id:row.id,stage,failureReason,successful,pagesObserved:pages.length,expectedPages:row.pages,outward,memoryHits:receipt.memoryHits,procedureHits:receipt.procedureHits,modelRequests,visibleResiduals:pages.reduce((n,p)=>n+p.visible.rows.length,0),...summary}));
 
  }
 }finally{await browser?.close();if(server.listening)await new Promise(r=>server.close(r));}

@@ -37,9 +37,10 @@ jobs:
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
           test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
-          cp ci/private-fixture-output-observation.mjs ci/private-fixture-output-observation.test.mjs ci/private-fixture-selection.mjs ci/private-fixture-selection.test.mjs harness/test/
+          cp ci/private-fixture-output-observation.mjs ci/private-fixture-output-observation.test.mjs ci/private-fixture-selection.mjs ci/private-fixture-selection.test.mjs ci/private-fixture-pdf-viewport.test.mjs harness/test/
           cd harness
-          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-selection.test.mjs
+          npm ci --ignore-scripts
+          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-selection.test.mjs test/private-fixture-pdf-viewport.test.mjs
       - name: Verify exact current served public release metadata
         if: github.event_name != 'pull_request'
         run: |

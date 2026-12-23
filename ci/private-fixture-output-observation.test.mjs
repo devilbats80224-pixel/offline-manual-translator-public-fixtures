@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {sha,literalReason,exactNativeSpan,observePrivatePage,visibleResiduals,ocrLines} from './private-fixture-output-observation.mjs';
+import {sha,literalReason,exactNativeSpan,observePrivatePage,visibleResiduals,ocrLines,viewportPixelBox} from './private-fixture-output-observation.mjs';
 const it=(text,x=0,y=100)=>({text,x,y,w:20,h:10,upright:true}),sourceSha='a'.repeat(64);
 test('bound unchanged prose is definite; explicitly approved printed literal excluded; duplicate source not owner',async()=>{
  const r=await observePrivatePage({page:1,sourceSha,native:[it('Clean valve'),it('HT5790S',0,80),it('Pump',0,70),it('Pump',0,50)],body:{source:['Clean valve','HT5790S','Pump'],target:['Clean valve','HT5790S','Pump']}});
@@ -34,4 +34,11 @@ test('mixed English retained is separate from full unchanged, duplicate recogniz
  const v={text:'Pump',box:[1,1,30,12],confidence:95};
  const b=await observePrivatePage({page:3,sourceSha,native:[it('Pump')],body:{source:['Pump'],target:['Pump']},ocr:{source:['Pump'],target:['Pump']},visualSourceLines:[v]});
  assert.equal(b.counts.definiteTextUntranslated,1);assert.equal(b.counts.duplicateRecognizedSource,1);
+});
+
+test('current point-only PDF.js viewport supports all physical corners, removed rectangle API stays absent',()=>{
+ const v={convertToViewportPoint:(x,y)=>[2*x,100-2*y]};
+ assert.throws(()=>v.convertToViewportRectangle([10,20,15,24]),TypeError);
+ assert.deepEqual(viewportPixelBox(v,10,20,5,4),[20,52,30,60]);
+ assert.deepEqual(viewportPixelBox({convertToViewportPoint:(x,y)=>[2*y,2*x]},10,20,5,4),[40,20,48,30]);
 });
