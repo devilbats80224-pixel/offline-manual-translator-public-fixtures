@@ -1,0 +1,373 @@
+diff --git a/src/native-fo14-title-omission.mjs b/src/native-fo14-title-omission.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee7cec70f7fc4b03ecbbe61fa7870b1fd52b9071
+--- /dev/null
++++ b/src/native-fo14-title-omission.mjs
+@@ -0,0 +1,230 @@
++// Fixed source-specific native title omission. This does not grant generic
++// large-file or typed resource admission; all original indirect objects,
++// ordered decoded source streams and selected/protected lexical shows seal it.
++import {PDFArray,PDFDict,PDFDocument,PDFName,PDFNull,PDFRawStream,PDFRef,PDFNumber,PDFBool,PDFString,PDFHexString,decodePDFRawStream} from 'pdf-lib';
++import {fo14TitleSourcePins as pins} from './native-fo14-title-source-pins.mjs';
++import {captureNativeTextRunsForProof} from './pdf-native-scoped-omission.mjs';
++import {quotedShowOps,tokenize} from './pdf-native-row-span-pilot.mjs';
++const N=PDFName.of,utf8=s=>new TextEncoder().encode(s),raw=b=>Array.from(b,c=>String.fromCharCode(c)).join(''),bytes=s=>Uint8Array.from(s,c=>c.charCodeAt(0));
++const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
++const jsonSha=v=>sha(utf8(JSON.stringify(v))),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
++const maxRaw=14747471, maxDecodedPage=65536;
++async function shape(o,{excludeContents=false,excludeResources=false,depth=0}={}){
++ if(depth>32)throw Error('shape-depth');
++ const next=v=>shape(v,{depth:depth+1});
++ if(o===PDFNull)return ['null'];
++ if(o instanceof PDFRef)return ['ref',String(o)];
++ if(o instanceof PDFRawStream){const b=o.getContents();if(b.length>maxRaw)throw Error('stream-bound');return ['raw-stream',b.length,await sha(b),await next(o.dict)];}
++ if(o instanceof PDFDict){const keys=o.keys().filter(k=>(!excludeContents||k.toString()!=='/Contents')&&(!excludeResources||k.toString()!=='/Resources')).sort((a,b)=>a.toString()<b.toString()?-1:a.toString()>b.toString()?1:0);if(keys.length>8192)throw Error('dict-bound');return ['dict',await Promise.all(keys.map(async k=>[k.toString(),await next(o.get(k))]))];}
++ if(o instanceof PDFArray){if(o.size()>65536)throw Error('array-bound');const out=[];for(const v of o.asArray())out.push(await next(v));return ['array',out];}
++ if([PDFName,PDFNumber,PDFBool,PDFString,PDFHexString].some(C=>o instanceof C))return [o.constructor.name,o.toString()];
++ throw Error('unsupported-original-object');
++}
++const shapeSha=async(o,options)=>jsonSha(await shape(o,options));
++function concat(parts){const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){out.set(p,offset);offset+=p.length;}return out;}
++async function objectTable(doc,{extraObjects=128,extraBytes=1024*1024}={}){
++ const list=doc.context.enumerateIndirectObjects();if(list.length>pins.objectCount+extraObjects)throw Error('object-bound');
++ const out=[];let rawBytes=0;for(const [ref,o] of list){if(o instanceof PDFRawStream)rawBytes+=o.getContents().length;if(rawBytes>maxRaw+extraBytes)throw Error('original-stream-size');out.push({ref:String(ref),type:o.constructor.name,sha:await shapeSha(o)});}
++ return {out,rawBytes};
++}
++async function pageSource(doc,descriptor){
++ const page=doc.getPage(descriptor.page-1),node=page.node,contents=node.get(N('Contents')),array=contents instanceof PDFRef?doc.context.lookup(contents):contents;
++ if(String(page.ref)!==descriptor.pageRef||!same(contents instanceof PDFRef?String(contents):null,descriptor.contentArrayRef)||!(array instanceof PDFArray)||await shapeSha(node,{excludeContents:true})!==descriptor.pageDictExceptContentsSHA||
++    await shapeSha(node.Resources())!==descriptor.resourceRootSHA)return null;
++ const refs=array.asArray();if(refs.length!==descriptor.streamRefs.length||refs.some((r,i)=>String(r)!==descriptor.streamRefs[i].ref))return null;
++ let at=0;const streams=[];for(const [i,ref] of refs.entries()){const s=doc.context.lookup(ref),meta=descriptor.streamRefs[i];if(!(s instanceof PDFRawStream))return null;const b=decodePDFRawStream(s).decode();if(at!==meta.offset||b.length!==meta.length||await sha(b)!==meta.sha)return null;streams.push(b);at+=b.length;if(at>maxDecodedPage)return null;}
++ const data=concat(streams);if(await sha(data)!==descriptor.decodedPageSHA)return null;
++ const text=raw(data),tokens=tokenize(text),slots=tokens&&quotedShowOps(tokens);if(!slots||slots.length!==descriptor.rawAndRenderedShowCount||tokens.some(x=>["'",'"','Tr'].includes(x.word)))return null;
++ for(const t of descriptor.titleAndProtectedSubtitle){
++  const q=slots[t.rawShowOrdinal];if(!q||q.to-q.from!==t.length||await sha(data.subarray(q.from,q.to))!==t.rawSHA)return null;
++  const owned=descriptor.streamRefs.flatMap((s,i)=>{const l=Math.max(q.from,s.offset),r=Math.min(q.to,s.offset+s.length);return r>l?[{streamIndex:i,streamRef:s.ref,offset:l-s.offset,length:r-l}]:[];});
++  if(!same(owned,t.owners.map(({sha,...o})=>o)))return null;
++  for(const o of t.owners)if(await sha(streams[o.streamIndex].subarray(o.offset,o.offset+o.length))!==o.sha)return null;
++ }
++ return {page,refs,streams,data,slots};
++}
++// This independently rebinds the exact full original source; a modified
++// PDF, same title on another edition, or altered original resource fails.
++export async function readFo14TitleOriginalClosure(source){
++ if(!(source instanceof Uint8Array)||source.length!==pins.bytes||await sha(source)!==pins.edition)return null;
++ try{const doc=await PDFDocument.load(source,{updateMetadata:false,throwOnInvalidObject:true});
++  if(doc.getPageCount()!==8)return null;
++  const table=await objectTable(doc);if(table.out.length!==pins.objectCount||table.rawBytes!==pins.rawStreamBytes||await jsonSha(table.out)!==pins.objectRootSHA)return null;
++  for(const d of pins.sourcePages)if(!await pageSource(doc,d))return null;
++  return {doc,table:table.out};
++ }catch{return null;}
++}
++async function readAll(open,OPS,source,signal,omitted=false){
++ let task;try{task=open(source.slice());const doc=await task.promise;if(doc.numPages!==8)return null;const out=[];
++  for(const d of pins.sourcePages){if(signal?.aborted)return null;const p=await doc.getPage(d.page);try{const list=await p.getOperatorList();if(list.fnArray.length>6000||p.rotate!==0)return null;
++   const transcript=captureNativeTextRunsForProof(p,list,OPS,0);if(!transcript||(!omitted?transcript.out.length!==d.rawAndRenderedShowCount:transcript.out.length<d.rawAndRenderedShowCount-2||transcript.out.length>d.rawAndRenderedShowCount))return null;
++   const items=(await p.getTextContent()).items.filter(v=>v.str?.trim()).map(v=>[v.str,v.transform,v.width,v.height]);
++   const runGlyphHashes=[];for(const run of transcript.out)runGlyphHashes.push(await jsonSha(list.argsArray[run.i]));
++   const glyphHashes=d.titleAndProtectedSubtitle.map(t=>runGlyphHashes[t.rawShowOrdinal]);
++   if(!omitted){
++    if(items.length!==d.nativeItems.count)return null;
++    for(const [j,t] of d.nativeItems.titleAndSubtitle.entries()){
++     const v=items[t.index],r=transcript.out[d.titleAndProtectedSubtitle[j].rawShowOrdinal];
++     if(!v||!r||await jsonSha([v])!==t.sha)return null;
++     const [l,b,right,top]=r.bounds;if(v[1][4]<l-.3||v[1][4]+v[2]>right+.3||v[1][5]<b||v[1][5]>top)return null;
++    }
++   }
++   out.push({...transcript,items,view:p.view,rotation:p.rotate,glyphHashes,runGlyphHashes});
++  }finally{p.cleanup();}}
++  return out;
++ }catch{return null;}finally{await task?.destroy().catch(()=>{});}
++}
++async function applyEdits(original,edits){
++ const doc=await PDFDocument.load(original,{updateMetadata:false,throwOnInvalidObject:true});const created=[];
++ for(const [i,d] of pins.sourcePages.entries()){
++  const source=await pageSource(doc,d);if(!source)return null;const changed=new Map(),refs=source.refs.slice();
++  for(const e of edits[i]){
++   const owners=d.titleAndProtectedSubtitle[e.which].owners;if(!owners.length||e.which>1)return null;
++   for(const [j,o] of owners.entries()){
++    if(e.probe&&j>0)continue;
++    const rows=changed.get(o.streamIndex)??[];
++    rows.push(e.probe?{offset:o.offset,length:1,value:' 3 Tr 0 Tr '+String.fromCharCode(source.streams[o.streamIndex][o.offset])}:{offset:o.offset,length:o.length,value:j===0?e.value:''});
++    changed.set(o.streamIndex,rows);
++   }
++  }
++  for(const [at,rows] of changed){let input=raw(source.streams[at]),next=input.length;
++   for(const e of rows.sort((a,b)=>b.offset-a.offset)){if(e.offset+e.length>next)return null;input=input.slice(0,e.offset)+e.value+input.slice(e.offset+e.length);next=e.offset;}
++   const changedBytes=bytes(input),ref=doc.context.register(doc.context.flateStream(changedBytes));refs[at]=ref;created.push({ref:String(ref),page:d.page,index:at,decodedSHA:await sha(changedBytes)});
++  }
++  source.page.node.set(N('Contents'),doc.context.obj(refs));
++ }
++ const result=await doc.save({useObjectStreams:false});return {bytes:result,created};
++}
++async function verifyOriginalObjects(original,result){
++ const doc=await PDFDocument.load(result.bytes,{updateMetadata:false,throwOnInvalidObject:true});if(doc.getPageCount()!==8)return false;
++ const after=await objectTable(doc),before=new Map(original.table.map(v=>[v.ref,v])),pageRefs=new Map(pins.sourcePages.map(d=>[d.pageRef,d])),created=new Set(result.created.map(r=>r.ref));
++ if(created.size!==result.created.length||after.out.length!==before.size+created.size||new Set(result.created.map(r=>r.page+':'+r.index)).size!==created.size)return false;
++ for(const descriptor of pins.sourcePages){
++  const page=doc.getPage(descriptor.page-1),array=page.node.get(N('Contents'));if(!(array instanceof PDFArray)||array.size()!==descriptor.streamRefs.length)return false;
++  const edits=result.created.filter(r=>r.page===descriptor.page),allowed=new Set(descriptor.titleAndProtectedSubtitle.slice(0,2).flatMap(t=>t.owners.map(o=>o.streamIndex)));
++  if(!edits.length||edits.some(e=>!allowed.has(e.index)))return false;
++  for(const [i,ref] of array.asArray().entries()){
++   const edit=edits.find(e=>e.index===i);if(String(ref)!==(edit?.ref??descriptor.streamRefs[i].ref))return false;
++   if(edit){const stream=doc.context.lookup(ref);if(!(stream instanceof PDFRawStream)||await sha(decodePDFRawStream(stream).decode())!==edit.decodedSHA)return false;}
++  }
++ }
++ for(const obj of after.out){const old=before.get(obj.ref);if(old){const page=pageRefs.get(obj.ref);if(page){const current=doc.getPage(page.page-1);if(await shapeSha(current.node,{excludeContents:true})!==page.pageDictExceptContentsSHA||await shapeSha(current.node.Resources())!==page.resourceRootSHA)return false;}else if(!same(obj,old))return false;before.delete(obj.ref);}
++  else if(!created.delete(obj.ref)||obj.type!=='PDFRawStream')return false;
++ }
++ return !before.size&&!created.size;
++}
++// Omission only; never display or save these bytes without separately
++// independently proving exact foreground and final searchable/visual output.
++export async function prepareFo14TitleOmission({source,open,OPS,signal,onStage}={}){
++ const note=s=>{try{onStage?.(s);}catch{}};
++ if(signal?.aborted||typeof open!=='function'||!OPS)return null;
++ try{
++  note('full-original-closure');const original=await readFo14TitleOriginalClosure(source);if(!original)return null;
++  note('original-rendered-glyph-transcript');const before=await readAll(open,OPS,source,signal);if(!before)return null;
++  const edits=[];for(const [i,p] of before.entries()){
++   const d=pins.sourcePages[i],q=d.titleAndProtectedSubtitle,rows=[];
++   if(!same(p.glyphHashes,q.map(x=>x.renderGlyphSHA))||p.modes.length)return null;
++   for(const [j,t] of q.entries()){const r=p.out[t.rawShowOrdinal];if(!r.eligible||r.i!==t.operatorIndex||!Number.isFinite(r.units)||r.units<=0)return null;if(j<2)rows.push({which:j,value:'['+(-r.units).toFixed(9)+'] TJ'});}
++   edits.push(rows);
++  }
++  note('raw-slot-probe');const probe=await applyEdits(source,edits.map(r=>r.map(e=>({which:e.which,probe:true}))));
++  if(!probe||probe.created.length!==8||signal?.aborted)return null;
++  note('probe-original-object-closure');if(!await verifyOriginalObjects(original,probe))return null;
++  note('probe-rendered-transcript');const attested=await readAll(open,OPS,probe.bytes,signal);if(!attested)return null;
++  const fields=r=>{const {i,...rest}=r;return rest;};
++  for(const [i,p] of before.entries()){
++   const a=attested[i],selected=pins.sourcePages[i].titleAndProtectedSubtitle.slice(0,2).map(t=>t.rawShowOrdinal);
++   if(!same(a.items,p.items)||!same(a.view,p.view)||!same(a.glyphHashes,p.glyphHashes)||!same(a.out.map(fields),p.out.map(fields))||
++      !same(a.modes,selected.flatMap(j=>[[a.out[j].i-2,3],[a.out[j].i-1,0]])))return null;
++  }
++  note('numeric-title-omission');const omitted=await applyEdits(source,edits);
++  if(!omitted||omitted.created.length!==10||signal?.aborted)return null;
++  note('omission-original-object-closure');if(!await verifyOriginalObjects(original,omitted))return null;
++  note('omission-rendered-transcript');const after=await readAll(open,OPS,omitted.bytes,signal,true);if(!after)return null;
++  const scopes=[];
++  for(const [i,p] of before.entries()){
++   const a=after[i],d=pins.sourcePages[i],selected=d.titleAndProtectedSubtitle.slice(0,2).map(t=>t.rawShowOrdinal),protectedIndex=d.titleAndProtectedSubtitle[2].rawShowOrdinal;
++   const selectedItems=d.nativeItems.titleAndSubtitle.slice(0,2).map(t=>t.index),protectedItem=d.nativeItems.titleAndSubtitle[2];
++   // The pinned damaged font yields a real raw-vs-searchable Unicode
++   // difference, so bind both independent transcripts by exact physical
++   // occurrence rather than treating normalization as equivalence.
++   if(!same(a.view,p.view)||a.modes.length||!same(a.items,p.items.filter((_,j)=>!selectedItems.includes(j)))||
++      await jsonSha([a.items[protectedItem.index-2]])!==protectedItem.sha)return null;
++   const expected=p.out.flatMap((r,j)=>r.text&&!selected.includes(j)?[{run:fields(r),glyph:p.runGlyphHashes[j]}]:[]);
++   const actual=a.out.flatMap((r,j)=>r.text?[{run:fields(r),glyph:a.runGlyphHashes[j]}]:[]);
++   if(!same(actual,expected)||!actual.some(r=>r.glyph===d.titleAndProtectedSubtitle[2].renderGlyphSHA&&same(r.run,fields(p.out[protectedIndex]))))return null;
++   scopes.push({page:d.page,scopes:selected.map(j=>p.out[j].bounds.slice())});
++  }
++  if(signal?.aborted)return null;
++  note('native-title-omission-proved');
++  return {bytes:omitted.bytes,binding:{sourceSha:pins.edition,sha:await sha(omitted.bytes),pages:8,operators:16,changedStreams:omitted.created.length,scopes,originalObjects:pins.objectCount,originalObjectRoot:pins.objectRootSHA}};
++ }catch{return null;}
++}
++
++// Final source-specific closure gate. All 413 original indirect objects
++// remain byte-shape identical except the eight page dictionaries' exact
++// Contents/Resources slots. All old resource members survive. New objects
++// must be reachable only through the added text/image resources and owned
++// page streams, never an arbitrary unreferenced payload.
++export async function verifyFo14TitleFinalClosure({source,omission,final}={}){
++ try{
++  const original=await readFo14TitleOriginalClosure(source);if(!original||!(omission instanceof Uint8Array)||!(final instanceof Uint8Array)||final.length>17*1024*1024)return false;
++  const mid=await PDFDocument.load(omission,{updateMetadata:false,throwOnInvalidObject:true}),end=await PDFDocument.load(final,{updateMetadata:false,throwOnInvalidObject:true});
++  if(mid.getPageCount()!==8||end.getPageCount()!==8)return false;
++  const tables=await Promise.all([objectTable(mid),objectTable(end,{extraObjects:272,extraBytes:2*1024*1024})]),old=new Map(original.table.map(o=>[o.ref,o])),midTable=new Map(tables[0].out.map(o=>[o.ref,o])),endTable=new Map(tables[1].out.map(o=>[o.ref,o]));
++  const pageRefs=new Set(pins.sourcePages.map(x=>x.pageRef)),newRefs=new Set(tables[1].out.filter(x=>!old.has(x.ref)).map(x=>x.ref)),reached=new Set();
++  for(const [ref,o] of old)if(!pageRefs.has(ref)&&(!same(o,midTable.get(ref))||!same(o,endTable.get(ref))))return false;
++  for(const [ref,o] of midTable)if(!pageRefs.has(ref)&&!same(o,endTable.get(ref)))return false;
++  const walk=(o,depth=0)=>{
++   if(depth>32)return false;
++   if(o instanceof PDFRef){const r=String(o);if(!newRefs.has(r))return old.has(r);if(reached.has(r))return true;reached.add(r);return walk(end.context.lookup(o),depth+1);}
++   if(o instanceof PDFRawStream)return walk(o.dict,depth+1);
++   if(o instanceof PDFArray)return o.asArray().every(v=>walk(v,depth+1));
++   if(o instanceof PDFDict)return o.keys().every(k=>walk(o.get(k),depth+1));
++   return o===PDFNull||[PDFName,PDFNumber,PDFBool,PDFString,PDFHexString].some(C=>o instanceof C);
++  };
++  const dict=async (a,b)=>await shapeSha(a)===await shapeSha(b);
++  for(const d of pins.sourcePages){
++   const a=original.doc.getPage(d.page-1),m=mid.getPage(d.page-1),z=end.getPage(d.page-1);
++   if(String(z.ref)!==d.pageRef||await shapeSha(a.node,{excludeContents:true,excludeResources:true})!==await shapeSha(z.node,{excludeContents:true,excludeResources:true})||
++      await shapeSha(m.node,{excludeContents:true})!==d.pageDictExceptContentsSHA)return false;
++   const mr=m.node.get(N('Contents')),zr=z.node.get(N('Contents'));if(!(mr instanceof PDFArray)||!(zr instanceof PDFArray))return false;
++   const mrefs=mr.asArray(),zrefs=zr.asArray();if(mrefs.length!==d.streamRefs.length||zrefs.length!==mrefs.length+4||
++      !mrefs.every((r,i)=>String(r)===String(zrefs[i+1]))||!zrefs.every(r=>r instanceof PDFRef&&walk(r)))return false;
++   // PDF-lib wraps only the existing page stream sequence with exact q/Q.
++   // The two image draws share one appended content stream; the searchable
++   // carrier adds one more. No original content reference moves otherwise.
++   const added=[zrefs[0],...zrefs.slice(mrefs.length+1)];
++   if(new Set(added.map(String)).size!==4||added.some(r=>!newRefs.has(String(r))||midTable.has(String(r))))return false;
++   for(const [j,operator] of ['q','Q'].entries()){const stream=end.context.lookup(added[j]);if(!(stream instanceof PDFRawStream)||raw(decodePDFRawStream(stream).decode())!==operator+'\n')return false;}
++   const ar=a.node.Resources(),zrsc=z.node.Resources();if(!(ar instanceof PDFDict)||!(zrsc instanceof PDFDict))return false;
++   const allowed=new Set(['/Font','/ExtGState','/XObject']);
++   for(const k of ar.keys())if(!allowed.has(String(k))&&(!zrsc.has(k)||!await dict(ar.get(k),zrsc.get(k))))return false;
++   for(const k of zrsc.keys())if(!ar.has(k)&&!allowed.has(String(k)))return false;
++   for(const name of allowed){
++    const key=N(name.slice(1)),prior=ar.lookup(key),current=zrsc.lookup(key);
++    if(prior!==undefined&&!(prior instanceof PDFDict)||!(current instanceof PDFDict))return false;
++    for(const k of prior?.keys()??[])if(!current.has(k)||!await dict(prior.get(k),current.get(k)))return false;
++    const addedKeys=current.keys().filter(k=>!prior?.has(k));
++    if(addedKeys.length!==2)return false;
++    for(const k of addedKeys){const v=current.get(k);if(!(v instanceof PDFRef)||!newRefs.has(String(v))||midTable.has(String(v))||!walk(v))return false;
++     const o=end.context.lookup(v);if(name==='/Font'&&(!(o instanceof PDFDict)||String(o.get(N('Subtype')))!=='/Type3')||
++        name==='/ExtGState'&&(!(o instanceof PDFDict)||String(o.get(N('CA')))!=='0'||String(o.get(N('ca')))!=='0')||
++        name==='/XObject'&&(!(o instanceof PDFRawStream)||String(o.dict.get(N('Subtype')))!=='/Image'))return false;
++    }
++   }
++  }
++  return reached.size===newRefs.size&&[...newRefs].every(r=>reached.has(r));
++ }catch{return false;}
++}
++
++// PDF-lib's drawImage normalization inserts an empty Annots where the
++// exact original has none. Remove exactly that empty synthetic field,
++// never a real annotation or any original page property.
++export async function restoreFo14TitleAbsentAnnotations(source,final){
++ if(!(final instanceof Uint8Array)||final.length>17*1024*1024)return null;
++ try{const original=await readFo14TitleOriginalClosure(source);if(!original)return null;const doc=await PDFDocument.load(final,{updateMetadata:false,throwOnInvalidObject:true});if(doc.getPageCount()!==8)return null;
++  for(const [i,p] of doc.getPages().entries()){if(original.doc.getPage(i).node.has(N('Annots')))return null;const a=p.node.get(N('Annots'));if(!(a instanceof PDFArray)||a.size()!==0)return null;p.node.delete(N('Annots'));}
++  return await doc.save({useObjectStreams:false});
++ }catch{return null;}
++}
+diff --git a/src/native-fo14-title-replacement.mjs b/src/native-fo14-title-replacement.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c7c28f391a971ce2773172051b3b91ce681e7ba
+--- /dev/null
++++ b/src/native-fo14-title-replacement.mjs
+@@ -0,0 +1,73 @@
++// Direct source-specific title candidate. Ordinary Save integration remains
++// separate; this never promotes the general semantic V3 native route.
++import {fo14TitleSourcePins as pins} from './native-fo14-title-source-pins.mjs';
++import {prepareFo14TitleOmission,restoreFo14TitleAbsentAnnotations,verifyFo14TitleFinalClosure} from './native-fo14-title-omission.mjs';
++import {paintDisplayNativeCjkCandidate,appendDisplayScopedPageCarriers} from './pdf-native-chinese-carrier.mjs';
++const title=['真空腔室預防保養（PM）','程序應用說明'],ink='#2c2e35',font='"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif';
++const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
++const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),flat=s=>s.replace(/\s/gu,'');
++async function reopen(open,data,pageNumber,createCanvas,scale,signal){
++ let task,c;try{if(signal?.aborted)return null;task=open(data.slice());const doc=await task.promise,page=await doc.getPage(pageNumber);
++  if(doc.numPages!==8||page.rotate!==0)return null;
++  const items=(await page.getTextContent()).items.filter(v=>v.str?.trim()).map(v=>[v.str,v.transform,v.width,v.height]);
++  const v=page.getViewport({scale}),w=Math.ceil(v.width),h=Math.ceil(v.height);if(w*h>2_000_000)return null;
++  c=createCanvas(w,h);await page.render({canvas:c,viewport:v,background:'white'}).promise;
++  if(signal?.aborted)return null;return {items,view:page.view,rotation:page.rotate,w,h,v,pixels:c.getContext('2d').getImageData(0,0,w,h).data};
++ }catch{return null;}finally{if(c)c.width=c.height=1;await task?.destroy().catch(()=>{});}
++}
++function delta(a,b,scopes,foreground=false){
++ if(!a||!b||a.w!==b.w||a.h!==b.h||!same(a.view,b.view)||a.rotation!==b.rotation)return null;
++ const boxes=scopes.map(([l,bot,r,t])=>{const q=a.v.convertToViewportPoint(l,t),z=a.v.convertToViewportPoint(r,bot);return [Math.floor(q[0]),Math.floor(q[1]),Math.ceil(z[0]),Math.ceil(z[1])];}),counts=boxes.map(()=>0);
++ let exterior=0,foreignInk=0,overlap=0,changed=0;
++ for(let i=0;i<a.pixels.length;i+=4){
++  if(a.pixels[i]===b.pixels[i]&&a.pixels[i+1]===b.pixels[i+1]&&a.pixels[i+2]===b.pixels[i+2]&&a.pixels[i+3]===b.pixels[i+3])continue;
++  const x=i/4%a.w,y=Math.floor(i/4/a.w),owners=boxes.flatMap(([l,t,r,v],j)=>x>=l&&x<r&&y>=t&&y<v?[j]:[]);
++  if(!owners.length)exterior++;if(owners.length>1)overlap++;for(const j of owners)counts[j]++;
++  if(foreground&&(a.pixels[i+3]!==255||Math.min(a.pixels[i],a.pixels[i+1],a.pixels[i+2])<244))foreignInk++;changed++;
++ }
++ return {counts,exterior,foreignInk,overlap,changed};
++}
++function placement(box,text,createCanvas){
++ let c;try{c=createCanvas(32,32);const g=c.getContext('2d');const size=12;g.font=size+'px '+font;const width=g.measureText(text).width;
++  if(!Number.isFinite(width)||width<=0||width>box[2]-box[0]-2)return null;
++  return {x:(box[0]+box[2]-width)/2,y:box[1]+3.08,size};
++ }catch{return null;}finally{if(c)c.width=c.height=1;}
++}
++export async function prepareFo14TitleNative({source,reviewedTitle,open,OPS,createCanvas,signal,onStage}={}){
++ if(reviewedTitle!==title.join('')||typeof createCanvas!=='function'||signal?.aborted)return null;
++ const note=(stage,page)=>{try{onStage?.(stage,page);}catch{}};
++ try{
++  const omission=await prepareFo14TitleOmission({source,open,OPS,signal,onStage:note});if(!omission)return null;
++  let visible=omission.bytes;const visibleRows=[];
++  for(const {page,scopes} of omission.binding.scopes){
++   if(signal?.aborted)return null;note('title-foreground',page);
++   const rows=scopes.map((box,i)=>({box,localized:title[i],placement:placement(box,title[i],createCanvas),ink,traits:{bold:false,italic:false},createCanvas}));
++   if(rows.some(r=>!r.placement))return null;
++   const painted=await paintDisplayNativeCjkCandidate({omissionPdf:visible,omissionSha:await sha(visible),pageNumber:page,displayRotation:0,rows,signal,onStage:s=>note(s,page)});
++   if(!painted)return null;visible=painted.visiblePdf;visibleRows.push({page,rows:painted.rows});
++  }
++  let final=visible;
++  for(const {page,rows} of visibleRows){if(signal?.aborted)return null;note('title-searchable-carrier',page);
++   const output=await appendDisplayScopedPageCarriers({visiblePdf:final,visibleSha:await sha(final),pageNumber:page,displayRotation:0,rows,signal});if(!output)return null;final=output;
++  }
++  final=await restoreFo14TitleAbsentAnnotations(source,final);if(!final||signal?.aborted)return null;
++  note('final-original-resource-closure');if(!await verifyFo14TitleFinalClosure({source,omission:omission.bytes,final}))return null;
++  const changes=[];
++  for(const {page,scopes} of omission.binding.scopes){
++   const d=pins.sourcePages[page-1];const rows=[];
++   for(const scale of [1,1.5]){
++    if(signal?.aborted)return null;note('independent-title-raster',page);
++    const a=await reopen(open,source,page,createCanvas,scale,signal),b=await reopen(open,omission.bytes,page,createCanvas,scale,signal),v=await reopen(open,visible,page,createCanvas,scale,signal),f=await reopen(open,final,page,createCanvas,scale,signal);
++    if(!a||!b||!v||!f||!same(v.items,b.items)||!same(b.items,a.items.filter((_,j)=>!d.nativeItems.titleAndSubtitle.slice(0,2).some(t=>t.index===j))))return null;
++    let at=0;const additions=[];for(const item of f.items){if(at<b.items.length&&same(item,b.items[at]))at++;else additions.push(item);}
++    if(at!==b.items.length||additions.length!==2||!same(additions.map(x=>flat(x[0])),title.map(flat))||additions.some((t,i)=>t[1][4]<scopes[i][0]||t[1][4]+t[2]>scopes[i][2]+.01||t[1][5]<scopes[i][1]||t[1][5]>scopes[i][3]))return null;
++    const removed=delta(a,b,scopes),written=delta(b,v,scopes,true),finalDelta=delta(a,f,scopes),carrier=delta(v,f,scopes);
++    if(!removed||!written||!finalDelta||!carrier||[removed,written,finalDelta].some(x=>x.exterior||x.overlap||x.counts.some(n=>n<20))||written.foreignInk||carrier.changed)return null;
++    rows.push({scale,removed,written,finalDelta,carrierDelta:carrier.changed});
++   }
++   changes.push({page,rows});
++  }
++  if(signal?.aborted)return null;note('exact-title-native-direct-proof');
++  return {bytes:final,binding:{sourceSha:pins.edition,omissionSha:omission.binding.sha,finalSha:await sha(final),pages:8,operators:16,changedStreams:omission.binding.changedStreams,originalObjects:pins.objectCount,scopeCount:16,searchableSegments:16,changes,ordinarySaveVerified:false}};
++ }catch{return null;}
++}
+diff --git a/src/native-fo14-title-source-pins.mjs b/src/native-fo14-title-source-pins.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..dccc5cd73d36ab3e4b6bef4312a366af3a844517
+--- /dev/null
++++ b/src/native-fo14-title-source-pins.mjs
+@@ -0,0 +1,4 @@
++// Fixed original public edition, exact owner-reviewed object and stream custody.
++// No generic PDF size, resource type, or native omission authority changes.
++const freeze=value=>{if(value&&typeof value==='object'){for(const member of Object.values(value))freeze(member);Object.freeze(value);}return value;};
++export const fo14TitleSourcePins=freeze({"edition":"6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7","bytes":14780934,"objectCount":413,"objectRootSHA":"1efdb906d4584f0389acddbb9cfa8af7c0d1e053202dc759a781a4d4f454a069","rawStreamBytes":14747471,"sourcePages":[{"page":1,"pageRef":"351 0 R","contentArrayRef":null,"pageDictExceptContentsSHA":"06545ce07493f55df758a01444062b992c644e55a416dea0821e422ffdb1dc0b","resourceRootSHA":"4a6f1f93f19462ba520b2daf3ab62b7526ba96fd440989e90c2e5b39573c2871","streamRefs":[{"ref":"353 0 R","offset":0,"length":5674,"sha":"dccb8f6f51376c402c59a58e1ad84792d49beaaccc6e638f1099ff3a89dd8ab7"},{"ref":"354 0 R","offset":5674,"length":5688,"sha":"a9f077676f2a466877eff4f2479086fd74ec22911ca60637364f1c2564690191"},{"ref":"355 0 R","offset":11362,"length":5683,"sha":"86c26db53f101a00a8e3ef5c53d89532a9f8ee026839a409ed7b09f2acf806d0"},{"ref":"356 0 R","offset":17045,"length":5678,"sha":"1b2e42e6c21bc6b6923f1f3a57ee31d3942c0ff8c2f300b91fe5f12d1aed0efe"},{"ref":"357 0 R","offset":22723,"length":5683,"sha":"8fb5574776be755592f2bca0b367842813f40ee40c20882a59a4098f0bbc6279"},{"ref":"358 0 R","offset":28406,"length":5664,"sha":"8eb431fb6786cfe85ba98e2ab882766f52e7f49c90892d50695bec96fc3d2297"},{"ref":"359 0 R","offset":34070,"length":5685,"sha":"12a5f79666a7538c1aaba100af27131e6cd32319aef1e72a3147af858c8bdfa1"},{"ref":"366 0 R","offset":39755,"length":5522,"sha":"805bd663d2a1c0686fe20d68c853436fddd48b61384a58e895d186ff5b55f1a3"}],"decodedPageSHA":"9005fb4949e8d18143a9d11d27b90e5aac15b612fa27e0170c9bbdaf68deadc4","rawAndRenderedShowCount":19,"titleAndProtectedSubtitle":[{"operatorIndex":413,"rawShowOrdinal":16,"owners":[{"streamIndex":7,"streamRef":"366 0 R","offset":4899,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":415,"rawShowOrdinal":17,"owners":[{"streamIndex":7,"streamRef":"366 0 R","offset":5092,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":417,"rawShowOrdinal":18,"owners":[{"streamIndex":7,"streamRef":"366 0 R","offset":5336,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":19,"titleAndSubtitle":[{"index":16,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":17,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":18,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":2,"pageRef":"1 0 R","contentArrayRef":"277 0 R","pageDictExceptContentsSHA":"db6b51f4831d22e099d166c5dbd1788b78f189307eed51ea2bf134cecb442572","resourceRootSHA":"a1d4f0aaec17e810d56c91a3907d1629e03b557ffecdbc5937452bd0e405bdf7","streamRefs":[{"ref":"2 0 R","offset":0,"length":5960,"sha":"a5c88736722171fc8b945e1b5c377aa01f9ec493872d5fa92db1832a49bf74d5"},{"ref":"3 0 R","offset":5960,"length":5925,"sha":"84d4b4afd74195229c2e38b0d69eb0fc5bc8515c852b68d3319c617dfe3c7caf"},{"ref":"4 0 R","offset":11885,"length":5937,"sha":"84c2d7df610dea7b94f19ffa8a642e8857c9668ca05d54e8fadbedb3d0e9b033"},{"ref":"5 0 R","offset":17822,"length":5950,"sha":"530d189415045eebfbab64b304c3798dfe2e09e67d738037f6f9f6e8493eede0"},{"ref":"6 0 R","offset":23772,"length":5945,"sha":"4d4884269f1c3c09ecb3f26b14f41522c93a5ff16e7dd8c9d373dda5d7252801"},{"ref":"7 0 R","offset":29717,"length":5934,"sha":"f4a4292be4440d12a6a20f48928da86be3a2f15fa1241f3c05ef461f142e56e6"},{"ref":"8 0 R","offset":35651,"length":5927,"sha":"686baaa1d64001936c14ad65ec28f6e3ad47c34a37035c82d51e92790ffb35e2"},{"ref":"9 0 R","offset":41578,"length":5814,"sha":"a16c70e67d0fb777ba5c90a73bf158430b6aaa37730a20ddb7faa0f8d5afc0f4"}],"decodedPageSHA":"2462fabd783c16d9748e5722709c77eeb81519272c65a519ad9ab8cb11192809","rawAndRenderedShowCount":46,"titleAndProtectedSubtitle":[{"operatorIndex":331,"rawShowOrdinal":23,"owners":[{"streamIndex":7,"streamRef":"9 0 R","offset":2413,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":333,"rawShowOrdinal":24,"owners":[{"streamIndex":7,"streamRef":"9 0 R","offset":2606,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":335,"rawShowOrdinal":25,"owners":[{"streamIndex":7,"streamRef":"9 0 R","offset":2850,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":45,"titleAndSubtitle":[{"index":23,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":24,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":25,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":3,"pageRef":"34 0 R","contentArrayRef":"283 0 R","pageDictExceptContentsSHA":"3048348fca93db7b2d81269fbf287af4972dbd49a5c1a7562e86e676a6d59fdb","resourceRootSHA":"19a2b1550ae7eca44ac1cad0c050a810400dc5ea48857b4ded0b0ee490b12967","streamRefs":[{"ref":"35 0 R","offset":0,"length":5975,"sha":"0d34726adfb63c4bf1818a02aa26c4aa78d4c35015a3a93a251fc004934a888a"},{"ref":"36 0 R","offset":5975,"length":5978,"sha":"29337cd15372ab76882ff5ebd518b2675514912f3d81a1baae367b7d727428f7"},{"ref":"37 0 R","offset":11953,"length":5992,"sha":"e675bef35b337e33eaa731e9745c3dc91bfa86ac8689bc20d181d5ac5f35dc49"},{"ref":"38 0 R","offset":17945,"length":5990,"sha":"220bafb3333ca0cc2b8d165ac62b8e848a8595199844e60c503d7b3e30879fd7"},{"ref":"39 0 R","offset":23935,"length":5979,"sha":"e308471c4670e5952cb09d5aed8a4b1edba8e6bc3f95541c29d46c333cc48ea9"},{"ref":"40 0 R","offset":29914,"length":5986,"sha":"f1655e42f006c342ac669749b0d91986643e8134f12549b102eb3d87fae82683"},{"ref":"41 0 R","offset":35900,"length":6031,"sha":"4c693ba8029d836d7965d21c76803f58e00b4a5b61d9d0576df75dd45a52c992"},{"ref":"42 0 R","offset":41931,"length":5816,"sha":"8dd48b3fe848eaec0abd166b239c1f3478103c42167e764a782317cf0887877d"}],"decodedPageSHA":"9390bb7d5d7b1fcc90c93dd40d6d5c6d9f3e6e950379bb58b1b56fa1de7c84bc","rawAndRenderedShowCount":34,"titleAndProtectedSubtitle":[{"operatorIndex":281,"rawShowOrdinal":3,"owners":[{"streamIndex":6,"streamRef":"41 0 R","offset":5610,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":283,"rawShowOrdinal":4,"owners":[{"streamIndex":6,"streamRef":"41 0 R","offset":5803,"length":228,"sha":"fccbf411691cce0cda88b90a6a9e88966f80674cb1d2558835f197e34d19929d"},{"streamIndex":7,"streamRef":"42 0 R","offset":0,"length":2,"sha":"4985842a779748cfa0f2b32c6f9420960984295fef685d06378639a3ea2008ce"}],"length":230,"rawSHA":"70e01ffa04465ff2a6385d6f5b9a250066c65bdd24540e7ac9a540476ebfa0ed","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":285,"rawShowOrdinal":5,"owners":[{"streamIndex":7,"streamRef":"42 0 R","offset":17,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":33,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":4,"pageRef":"79 0 R","contentArrayRef":"289 0 R","pageDictExceptContentsSHA":"59d07abc740150bf74ceebf7f22a5d79bfa9b93de14f9aaff3a9c28bada60c55","resourceRootSHA":"d65eb87bb70093c688e54ffafee115920ba5330e057c36c7cce24423ff886d56","streamRefs":[{"ref":"80 0 R","offset":0,"length":6095,"sha":"8c910535a7a7c34068905e676df0ae6f4c03b09276a1de0b2f02b09561769ad9"},{"ref":"81 0 R","offset":6095,"length":6114,"sha":"4ac0ae41934cd481ea3cddc11b71e29fcc22b8863a3b1af426168d8601b72218"},{"ref":"82 0 R","offset":12209,"length":6126,"sha":"fa94215aba9e5f60f04c3f0dbeaa1adf909e1273b570c6403a51118b53156cca"},{"ref":"83 0 R","offset":18335,"length":6094,"sha":"5f942c20685f7856aa7a2ecf851b9ff74322307dcdd34def84870ea4ea981f15"},{"ref":"84 0 R","offset":24429,"length":6106,"sha":"a9e6971804b1e617d1708b14d8518e5ca1b544261cb3ab7299deb2b9eee86e37"},{"ref":"85 0 R","offset":30535,"length":6110,"sha":"f89f879d3d45de9c84413f98adb2929ed28650f4aa989cae3feb18eb19b2203f"},{"ref":"86 0 R","offset":36645,"length":6103,"sha":"feddc8c64e9b588c09296e7cbd53b35f3ea7489b45454656870c97c07f941603"},{"ref":"87 0 R","offset":42748,"length":6006,"sha":"ffb5679c8ef34d2ad00a6a043a6b9526195d54bbec94333f0f8cacc85596ac63"}],"decodedPageSHA":"ef049d40d2917604aa23ec28e9593a4a8633c48bf651a26fdccb693834533477","rawAndRenderedShowCount":26,"titleAndProtectedSubtitle":[{"operatorIndex":281,"rawShowOrdinal":3,"owners":[{"streamIndex":6,"streamRef":"86 0 R","offset":4865,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":283,"rawShowOrdinal":4,"owners":[{"streamIndex":6,"streamRef":"86 0 R","offset":5058,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":285,"rawShowOrdinal":5,"owners":[{"streamIndex":6,"streamRef":"86 0 R","offset":5302,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":26,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":5,"pageRef":"132 0 R","contentArrayRef":"296 0 R","pageDictExceptContentsSHA":"c8ac6465492b60490d9402686996d840e56ec688ca5b4c1735ab035b49fdbc50","resourceRootSHA":"e4e82853372f6018e50021b746922601db52e72440d1e837367d50c237630730","streamRefs":[{"ref":"133 0 R","offset":0,"length":5921,"sha":"854a1749d16a300042b6dba0083693f10a982c1bf6a86581b8edd099a7996b1a"},{"ref":"134 0 R","offset":5921,"length":5924,"sha":"aab61ac36ea035c00e742b005c3c9b437ee8379b901bbe2b1ff012419747fbe3"},{"ref":"135 0 R","offset":11845,"length":5934,"sha":"d682e0a4d042690af3829607b6fc46c7fbd51693a3206d51bbf05b15a72dccf2"},{"ref":"136 0 R","offset":17779,"length":5908,"sha":"b4954d5cda737ec9f6560a91f06a77e17ede6a64a312bbded571eca49ecade76"},{"ref":"137 0 R","offset":23687,"length":5931,"sha":"2b335e2c2c7f9e809e5e2e93be91606ce7cfbabfe58833b9e07fd17c3cbcd75f"},{"ref":"138 0 R","offset":29618,"length":5923,"sha":"1063a0e0d8362c88e4f35ae398fdbe12687058298bf4a55656ad3b2368afc0a6"},{"ref":"139 0 R","offset":35541,"length":5925,"sha":"4543a1ced4e7d035e296f025e95381b0c26312c337513901b252cea694643b6b"},{"ref":"140 0 R","offset":41466,"length":5713,"sha":"fc2aae9ab1726ae3ce458e3d0a03ce69615eceacc5943bbe1b97c3297323d408"}],"decodedPageSHA":"8879abc065af982f0b8eaabc2427936d376c8c73c035ce0e72caa6e3265be4c1","rawAndRenderedShowCount":27,"titleAndProtectedSubtitle":[{"operatorIndex":281,"rawShowOrdinal":3,"owners":[{"streamIndex":7,"streamRef":"140 0 R","offset":45,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":283,"rawShowOrdinal":4,"owners":[{"streamIndex":7,"streamRef":"140 0 R","offset":238,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":285,"rawShowOrdinal":5,"owners":[{"streamIndex":7,"streamRef":"140 0 R","offset":482,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":26,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":6,"pageRef":"163 0 R","contentArrayRef":"303 0 R","pageDictExceptContentsSHA":"774af9a064fe83890c541923325e9f358876ef51a62c2339ced655ea4b1401ef","resourceRootSHA":"4194792be6eda295eb8761cd773595db6d96745e437ffc5573c050ce37824e56","streamRefs":[{"ref":"164 0 R","offset":0,"length":5921,"sha":"854a1749d16a300042b6dba0083693f10a982c1bf6a86581b8edd099a7996b1a"},{"ref":"165 0 R","offset":5921,"length":5889,"sha":"3a73070b30ae3ce2846e07eae408e3a81bec0bf6d39808638b8325088083f474"},{"ref":"166 0 R","offset":11810,"length":5925,"sha":"9a9e27bb7c3a9182ac0190e081687277c3dc4f7d3a9e856ada8522fa9c2becf5"},{"ref":"167 0 R","offset":17735,"length":5912,"sha":"5b2eb8031080dc436f21f90230602241a9845a61dbab90df5244b20cf1a1d817"},{"ref":"168 0 R","offset":23647,"length":5904,"sha":"03219bd3935da298263896566eafdafc311d2c87d7f201b65d4bd98c39af657f"},{"ref":"169 0 R","offset":29551,"length":5888,"sha":"5109cc9a20cae290432a9c478ac9eecce874979e69434e43d13c5c58141c6c80"},{"ref":"170 0 R","offset":35439,"length":5921,"sha":"6b8868038df455769faef99689ff6dc22338605d6a14fec031521acbdb224e8d"},{"ref":"171 0 R","offset":41360,"length":5735,"sha":"41271e363c2782a49c9bb9e5c5f539ee61d4a30b70d8bc8c1a6c2d37db6227b6"}],"decodedPageSHA":"e64b4a9ae25c7b637fa22df5248633cf500c1c898f4c982dc46d9a55f6ba734f","rawAndRenderedShowCount":24,"titleAndProtectedSubtitle":[{"operatorIndex":293,"rawShowOrdinal":3,"owners":[{"streamIndex":7,"streamRef":"171 0 R","offset":289,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":295,"rawShowOrdinal":4,"owners":[{"streamIndex":7,"streamRef":"171 0 R","offset":482,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":297,"rawShowOrdinal":5,"owners":[{"streamIndex":7,"streamRef":"171 0 R","offset":726,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":24,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":7,"pageRef":"192 0 R","contentArrayRef":"309 0 R","pageDictExceptContentsSHA":"346590fc495420b5995e25c0ceb7bbcf705135fc7b72ae5ee55d5ee8c1003ce2","resourceRootSHA":"25d2e02a6eaf1f30d6bef0e6b13085faa7140a8b84271af3244b2c83bf6a2c4d","streamRefs":[{"ref":"193 0 R","offset":0,"length":6013,"sha":"dcc0119dad1b5cf34bfec45ac8483d3969222f1dd32c0ee80c05bfb88ebf74ad"},{"ref":"194 0 R","offset":6013,"length":6004,"sha":"a11c8ff1b4bf1b12b56a2649290c75a31775632e607164d7c7a6100759c8f943"},{"ref":"195 0 R","offset":12017,"length":6019,"sha":"3d84394472780de58eebd18f58f0d348db9a1dc0dbf238241f4ebcadda707b53"},{"ref":"196 0 R","offset":18036,"length":5991,"sha":"a426fb009207b3bcd824f13fa86ecd4bd264301af15cb817980c777f98dd9bdd"},{"ref":"197 0 R","offset":24027,"length":6019,"sha":"6c0960a3d6fd2e2bf0a5132ec8ac5e9af981decb2174677e3446dc4a4ee0c06a"},{"ref":"198 0 R","offset":30046,"length":5992,"sha":"7b1995fed6a50ec83ade2ade50618a19809bccd015dfe861b5f727e9ab7fad9c"},{"ref":"199 0 R","offset":36038,"length":6025,"sha":"a1d83cc59ecdafadfbd7f678560caf61c77ce05c002fd6279a8113276e3e049a"},{"ref":"200 0 R","offset":42063,"length":5860,"sha":"e9673622a683a9925d1142dc6a8021c6cd87a265ed4081114696456ca37c2451"}],"decodedPageSHA":"709e97be36f8eb4f34b75e069e6955cff4a98b004f7ee98872c0859f4c649d18","rawAndRenderedShowCount":31,"titleAndProtectedSubtitle":[{"operatorIndex":291,"rawShowOrdinal":3,"owners":[{"streamIndex":6,"streamRef":"199 0 R","offset":5604,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":293,"rawShowOrdinal":4,"owners":[{"streamIndex":6,"streamRef":"199 0 R","offset":5797,"length":228,"sha":"fccbf411691cce0cda88b90a6a9e88966f80674cb1d2558835f197e34d19929d"},{"streamIndex":7,"streamRef":"200 0 R","offset":0,"length":2,"sha":"4985842a779748cfa0f2b32c6f9420960984295fef685d06378639a3ea2008ce"}],"length":230,"rawSHA":"70e01ffa04465ff2a6385d6f5b9a250066c65bdd24540e7ac9a540476ebfa0ed","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":295,"rawShowOrdinal":5,"owners":[{"streamIndex":7,"streamRef":"200 0 R","offset":17,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":31,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}},{"page":8,"pageRef":"507 0 R","contentArrayRef":null,"pageDictExceptContentsSHA":"3c97b532916fe4abe677d898fab3176df1b08758f2431c92b265c8814a5ffbab","resourceRootSHA":"40d9d6f71dfcc8ce60713d4523f38fcdad924da4ead9dce1757324c52e0a82cf","streamRefs":[{"ref":"569 0 R","offset":0,"length":6215,"sha":"ba532cdcec1b276dcc100bba26ea5cdac8c25038f118b164eaaffb84224c81ff"},{"ref":"570 0 R","offset":6215,"length":6213,"sha":"98f56f9369c9b9863d8843c0e9d17dd922f3ffa692263d0e99ce3a7051ea6b1a"},{"ref":"571 0 R","offset":12428,"length":6189,"sha":"39830f37ae74f85ec22139ee66a28d8c13df7b293858940a1a5c0642bfdeb07e"},{"ref":"572 0 R","offset":18617,"length":6197,"sha":"8b1f1ba94a53fd279de298208d102f7947f261d0b82c77c8738a42c364baf949"},{"ref":"573 0 R","offset":24814,"length":6194,"sha":"37db965ac41a13d8156f15812864b6dedcbf574d9646843ef1d8cd71cfe999fa"},{"ref":"574 0 R","offset":31008,"length":6203,"sha":"3fff65832aea4da553276728d3a67d2e4e2639b9a9d1002bd291ad3a80cc1ce0"},{"ref":"575 0 R","offset":37211,"length":6217,"sha":"3872c5ee6daf8c4c439d92fe267afb22ee8b53fc934aebcf7c79ec9ba19e786d"},{"ref":"576 0 R","offset":43428,"length":5992,"sha":"9ee7cae7643588bd5676cd961440a8d84fd9dee83f659c29deba0a06406d33ad"}],"decodedPageSHA":"81744436091fe70c16dfa657eaa69e8385aee7f844a9c384bf402ae3ef803246","rawAndRenderedShowCount":41,"titleAndProtectedSubtitle":[{"operatorIndex":281,"rawShowOrdinal":3,"owners":[{"streamIndex":6,"streamRef":"575 0 R","offset":4299,"length":177,"sha":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913"}],"length":177,"rawSHA":"de50274f4af8ed9f749a70a1f1fce4f8029b36b69246dbd3aaefce97d628f913","renderGlyphSHA":"7b6ad65d5a9aae0162d7044a9a56ad70bc0176fab791ff694957caff4eeb9021","protected":false},{"operatorIndex":283,"rawShowOrdinal":4,"owners":[{"streamIndex":6,"streamRef":"575 0 R","offset":4492,"length":229,"sha":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871"}],"length":229,"rawSHA":"25af62e47a3fb2e86027c5c1e223311c4f982b96487f3086f5069d50e842c871","renderGlyphSHA":"f8a0d74f10f034be74ba33e1bc49833c59848f617e2378b76934fca0fd137239","protected":false},{"operatorIndex":285,"rawShowOrdinal":5,"owners":[{"streamIndex":6,"streamRef":"575 0 R","offset":4736,"length":175,"sha":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f"}],"length":175,"rawSHA":"67eff0b1d153066aa9d19cb783813944c8a5c309e9fcb386fcf60e2438390e3f","renderGlyphSHA":"b59b2dc3548fe87bfd46fd50cb7572704878554493889e6d0d5b9f79908b403d","protected":true}],"nativeItems":{"count":41,"titleAndSubtitle":[{"index":3,"sha":"c799688338387bb6f5d6ba785537ae4f76963d16b5d0fd41e710824645a5101a"},{"index":4,"sha":"82021950c58e3e819f2e103372ec9ea4e8b51a6ea5414f7c34807ad3ab5a5771"},{"index":5,"sha":"dece457903b90fe0a993b6c86bc23bdb5bde2d29ff47052492b28521980228b9"}]}}]});
+diff --git a/src/pdf-native-scoped-omission.mjs b/src/pdf-native-scoped-omission.mjs
+index f57b2269011c4d765f9700dab5d6fb90759b73b1..1f99a1977e421b7c12c60c928854b82f563efb93 100644
+--- a/src/pdf-native-scoped-omission.mjs
++++ b/src/pdf-native-scoped-omission.mjs
+@@ -31,7 +31,7 @@ export function nativeOmissionUsesIdentityMatrix(font,fontId,exactSingleHelvetic
+  return font?.vertical===false&&font.isType3Font===false&&(same(Array.from(font.fontMatrix??[]),[.001,0,0,.001,0,0])||
+   exactSingleHelvetica===true&&font.fontMatrix===undefined&&typeof fontId==='string'&&(font.loadedName===fontId&&font.systemFontInfo==null||pinnedSystemHelvetica(font,fontId)));
+ }
+-function capture(page,list,OPS,displayRotation,allowHelveticaDefault=false){
++export function captureNativeTextRunsForProof(page,list,OPS,displayRotation,allowHelveticaDefault=false){
+  const out=[],modes=[],stack=[];
+  const display=displayRotation===undefined?null:page.getViewport({scale:1});
+  const fontIds=allowHelveticaDefault&&new Set(list.fnArray.flatMap((op,i)=>op===OPS.setFont?[list.argsArray[i]?.[0]]:[]));
+@@ -109,7 +109,7 @@ async function read(open,OPS,buffer,pageNumber,displayRotation,allowHelveticaDef
+   if((displayRotation===undefined?Boolean(page.rotate):page.rotate!==displayRotation)||doc.numPages>24)return null;
+   const list=await page.getOperatorList();
+   if(list.fnArray.length>6000)return null;
+-  const transcript=capture(page,list,OPS,displayRotation,allowHelveticaDefault);if(!transcript)return null;
++  const transcript=captureNativeTextRunsForProof(page,list,OPS,displayRotation,allowHelveticaDefault);if(!transcript)return null;
+   const items=(await page.getTextContent()).items.filter(v=>typeof v.str==='string').map(v=>[v.str,v.transform,v.width,v.height]);
+   return {...transcript,items,view:page.view,rotation:page.rotate,pages:doc.numPages};
+  }finally{if(task)await task.destroy().catch(()=>{});}
+diff --git a/test/native-fo14-title-omission.test.mjs b/test/native-fo14-title-omission.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..898520926374f007b41bd218db77de699013dd0f
+--- /dev/null
++++ b/test/native-fo14-title-omission.test.mjs
+@@ -0,0 +1,20 @@
++import test from 'node:test';import assert from 'node:assert/strict';
++import {readFile} from 'node:fs/promises';
++import {fo14TitleSourcePins as pins} from '../src/native-fo14-title-source-pins.mjs';
++import {readFo14TitleOriginalClosure,prepareFo14TitleOmission,verifyFo14TitleFinalClosure,restoreFo14TitleAbsentAnnotations} from '../src/native-fo14-title-omission.mjs';
++import {prepareFo14TitleNative} from '../src/native-fo14-title-replacement.mjs';
++import {prepareDisplayBoundPageOmission} from '../src/pdf-native-scoped-omission.mjs';
++test('source-specific title closure not generic large PDF admission',async()=>{
++ assert(Object.isFrozen(pins)&&Object.isFrozen(pins.sourcePages)&&Object.isFrozen(pins.sourcePages[0].titleAndProtectedSubtitle[0].owners));
++ const fake=new Uint8Array(100);assert.equal(await prepareFo14TitleNative({source:fake,reviewedTitle:'foreign',createCanvas:()=>{throw Error('must not paint');}}),null);assert.equal(await readFo14TitleOriginalClosure(fake),null);
++ assert.equal(await prepareFo14TitleOmission({source:fake,open:()=>{throw Error('must not open');},OPS:{}}),null);
++ assert.equal(await verifyFo14TitleFinalClosure({source:fake,omission:fake,final:fake}),false);
++ assert.equal(await restoreFo14TitleAbsentAnnotations(fake,fake),null);
++ const stop=new AbortController();stop.abort();assert.equal(await prepareFo14TitleOmission({source:fake,open:()=>{throw Error('must not open');},OPS:{},signal:stop.signal}),null);
++});
++test('fixed original exact 413 original objects and all eight source-page closures, old generic cap unchanged',{skip:!process.env.FO14_FIXED_SOURCE},async()=>{
++ const source=new Uint8Array(await readFile(process.env.FO14_FIXED_SOURCE));assert.equal(source.length,pins.bytes);
++ assert.equal(await prepareDisplayBoundPageOmission({source,sourceSha:pins.edition,pageNumber:1,displayRotation:0,targets:[{scope:[222,739,441,755],original:'exact title'}],open:()=>{throw Error('existing size gate must refuse');},OPS:{}}),null);
++ const exact=await readFo14TitleOriginalClosure(source);assert(exact);assert.equal(exact.table.length,413);assert.equal(exact.doc.getPageCount(),8);
++ const edited=source.slice();edited[edited.length-17]^=1;assert.equal(await readFo14TitleOriginalClosure(edited),null);
++});
