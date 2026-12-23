@@ -1,0 +1,77 @@
+name: Private fixed-fixture held131-wording exact source semantic runtime candidate
+on:
+  push:
+    branches: [review/private-foamtec-held131-a0eacb5]
+  pull_request:
+    paths:
+      - '.github/workflows/private-held131-wording.yml'
+      - 'ci/private-held131-wording-run.mjs'
+      - 'ci/private-held131-wording.test.mjs'
+      - 'ci/held131-prior-prose-proof.json'
+      - 'ci/held131-prior-figure-proof.json'
+      - 'ci/held131-target-amendments.json'
+      - 'ci/held131-reviewed-wording.patch'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source-review:
+    name: Actual held131-wording exact source and existing V3 semantic route proof (no model)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Require owner-private dataset and exact anonymous public candidate source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum ci/owner-reviewed-corpus-bank-346.json|cut -d' ' -f1)" = 3f8f40f9fe189f36db129968ce8ec92f27577e6bebeab8b30091a3992bc693cf
+          test "$(sha256sum ci/owner-reviewed-corpus-bank-346-custody.json|cut -d' ' -f1)" = 147cf9e2cdeb91ec70cbc7172621f3ed9c9a9e5e2b112ed43b039e99c806575b
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test "$(sha256sum ci/owner-reviewed-foamtec-prose387.json|cut -d' ' -f1)" = 1c0b8ae17728e6e9e007c5749f461fc4a8913cf35d3cc806ef431fb80799e1f1
+          test "$(sha256sum ci/held131-reviewed-wording.patch|cut -d' ' -f1)" = ee4fc6d35a2e06050c6685a336f359abd9b6919bd0e3049576a270e6ab94dcb7
+          git -C harness apply --check ../ci/held131-reviewed-wording.patch
+          git -C harness apply ../ci/held131-reviewed-wording.patch
+          test "$(sha256sum harness/src/core.mjs|cut -d' ' -f1)" = b03c9cebd222f4f2db5446a70091148d3c99ee9879e5f82cde6798e0cc1454d9
+          test "$(sha256sum harness/src/foamtec-reviewed-corpus-wording.mjs|cut -d' ' -f1)" = e042a01d32963d17da9fcbd653f930281d1e4893424cc83e21ce47f37a32490b
+          test "$(sha256sum harness/test/foamtec-held131-wording.test.mjs|cut -d' ' -f1)" = 04bcd339f7043b098f95b8ed0ba821c31c69bc208205cf160ff13c13209e2454
+          cp ci/private-held131-wording-run.mjs ci/private-held131-wording.test.mjs ci/private-contextual-proof-identity.mjs harness/test/
+      - name: Existing locked source parser packages only
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Exact bank custody and existing contextual runtime regression
+        working-directory: harness
+        run: node --test test/foamtec-held131-wording.test.mjs test/source-conflict-reading.test.mjs test/approved-domain-relations.test.mjs test/private-held131-wording.test.mjs test/private-contextual-reviewed-batch.test.mjs test/private-reviewed-source-association.test.mjs test/sop-contextual-session.test.mjs
+      - name: Checked private fixed source bytes, no model or paint, exact candidate route proof
+        if: github.event_name != 'pull_request'
+        id: proof
+        working-directory: harness
+        run: node test/private-held131-wording-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: private-held131-wording-v3-${{ github.sha }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Source/transport status (no source snippets)
+        if: always()
+        run: echo 'Held131 exact reviewed source positions only; current candidate source and existing V3 semantic fresh/saved/SOP routes, repeats and unsupported/atomic failures stay held. No model, device import, visual acceptance, or production deployment; prior390, accepted430, other seven holds not rerun.' >> "$GITHUB_STEP_SUMMARY"
