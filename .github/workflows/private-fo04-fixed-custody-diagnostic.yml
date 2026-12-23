@@ -6,8 +6,8 @@ permissions:
   contents: read
 env:
   PRIVATE_REPO: ${{ github.event.repository.private }}
-  HARNESS_COMMIT: 6f7597512e88dd9752273b6a02343906bde6cdd9
-  HARNESS_TREE: a20818060a224943ff25f8f824c0723e9aa2450f
+  HARNESS_COMMIT: 7d865f87becb573c0f87afb809660fb419a98e10
+  HARNESS_TREE: ff3d7df38ca9486a6e9d2a99d334914a4d5b0316
 jobs:
   direct-native-custody:
     runs-on: ubuntu-24.04
