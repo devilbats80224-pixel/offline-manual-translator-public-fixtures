@@ -240,10 +240,10 @@ index 0000000000000000000000000000000000000000..23491399e5e49005ad151840d4a7c125
 +export function fo22CompoundMayFollowOrdinaryNative({legacyOrScoped,display,legacyEligible,scopedEligible}={}){return !legacyOrScoped&&!display&&!legacyEligible&&!scopedEligible;}
 diff --git a/src/native-fo22-compound-replacement.mjs b/src/native-fo22-compound-replacement.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..754ff23e0a99c49bb9cc974ce5f983b8ecbf213b
+index 0000000000000000000000000000000000000000..968a7216fa8a427be7d3813d1ffe7a1cb4f5b6fe
 --- /dev/null
 +++ b/src/native-fo22-compound-replacement.mjs
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,125 @@
 +import {exactFo22CompoundWire,fo22CompoundEdition,fo22CompoundPageSha} from './native-fo22-compound-binding.mjs';
 +import {extractNativePdfPageText} from './native-page-text.mjs';
 +import {contextualPageDigest,verifyContextualSlot} from './private-contextual-reviewed-batch.mjs';
@@ -288,7 +288,7 @@ index 0000000000000000000000000000000000000000..754ff23e0a99c49bb9cc974ce5f983b8
 +// actual pinned old glyph shows, never use the filter as paint authority.
 +const glyphGroups=[[391,398,403],[407],[411],[415],[418,422,427],[431],[440]];
 +const glyphSHAs=['2b7d41f4d14ccaee076c808c10c2ed89e99d83a39fa32d28361b869efef5d427','cf9eee8a251df9febcaf353871a6d7104be088397db5f486f2afc7de8e88a983','547f6100092a7d0e584e7e6a7a99835d56927e796fc960034a7eb784911c5305','82b593c9244e6545d6ccb5601f79a470fd88f2fde1cbab12dccd56baf89a4b6b','ed322572e1165b7591aefb83eff4022f90f6710ba8defc2e89a917ae77cabe63','d815e0cf577de2ebb0a6a9cc04b3ffaaab6588ccf74cff2710d8b7d5f1a3dca0','6b44928db2d084eab7a2e34ecb82037fb1afc38ecf31c6c37f4f0010f1e5be08','27be44ea2c0e69d53451e39a0776c295938792b05e3ca6823b5684062a06f657','c0c744cf574f1ddb0c4f3df3331a675830a5bb367af98c90e1d14c7a75d8cdc6','976b0ff8df655b2fa6601839cf08bb2b76faf94515ab11a7b6f1a879494a63dd','0da6ae3e3b200e8f8183dffbc5e937703aa8069f097785d7985e9de4b962207d'];
-+async function inspectRejectedEdges(source,open,OPS,createCanvas,original,clean,d,diagnostic){
++async function inspectRejectedEdges(source,open,OPS,createCanvas,original,clean,d,diagnostic,signal,allOriginal,allClean){
 + const result={phase:'edge',scale:original.scale,step:'ownership',edges:d.edges,selectedHashMatch:false,filteredEqualClean:false,selectedCount:0};
 + let task,c;
 + try{
@@ -296,21 +296,51 @@ index 0000000000000000000000000000000000000000..754ff23e0a99c49bb9cc974ce5f983b8
 +  task=open(source.slice());const p=await(await task.promise).getPage(7),list=await p.getOperatorList(),ids=glyphGroups.flat(),args=new Map();
 +  for(const [j,i] of ids.entries()){const text=JSON.stringify(list.argsArray[i]);if(list.fnArray[i]!==OPS.showText||await sha(new TextEncoder().encode(text))!==glyphSHAs[j])return;args.set(i,text);}
 +  result.selectedHashMatch=true;
-+  const vp=p.getViewport({scale:original.scale});
-+  async function filtered(wanted){const want=new Set(wanted),seen=new Set();let valid=true;c=createCanvas(original.w,original.h);
++  const vp=p.getViewport({scale:original.scale}),allSource=list.fnArray.flatMap((op,i)=>op===OPS.showText?[{index:i,args:JSON.stringify(list.argsArray[i])}]:[]),ordinals=new Map(allSource.map((v,i)=>[v.index,i]));
++  async function filtered(wanted){const want=new Set(wanted.map(i=>ordinals.get(i))),seen=new Set();let valid=true,callbacks=0,actualShows=0,mismatch=0,missingList=0;c=createCanvas(original.w,original.h);
 +   try{await p.render({canvas:c,viewport:vp,background:'white',operationsFilter:(i,l)=>{
-+     if(!want.has(i))return true;
-+     if(l?.fnArray?.[i]!==OPS.showText||JSON.stringify(l.argsArray[i])!==args.get(i)){valid=false;return true;}
-+     seen.add(i);return false;
++     callbacks++;
++     if(!l?.fnArray||!l?.argsArray){missingList++;valid=false;return true;}
++     if(l.fnArray[i]!==OPS.showText)return true;
++     const ordinal=actualShows++,expected=allSource[ordinal];if(!expected||JSON.stringify(l.argsArray[i])!==expected.args){mismatch++;valid=false;return true;}
++     if(!want.has(ordinal))return true;seen.add(ordinal);return false;
 +    }}).promise;
-+    return valid&&seen.size===want.size?{pixels:c.getContext('2d').getImageData(0,0,original.w,original.h).data,count:seen.size}:null;
++    return {valid:valid&&seen.size===want.size&&actualShows===allSource.length,pixels:c.getContext('2d').getImageData(0,0,original.w,original.h).data,count:seen.size,callbacks,actualShows,mismatch,missingList,expectedShows:allSource.length};
 +   }finally{c.width=c.height=1;c=null;}
 +  }
-+  const all=await filtered(ids);if(!all)return;result.selectedCount=all.count;
-+  let other=0;for(let i=0;i<all.pixels.length;i+=4)if([0,1,2,3].some(k=>all.pixels[i+k]!==clean.data[i+k]))other++;
-+  result.filteredVsClean=other;result.filteredEqualClean=other===0;
-+  for(const row of new Set(d.edges.map(e=>e.nearest[0]))){const group=await filtered(glyphGroups[row]);if(!group)continue;
-+   for(const edge of result.edges.filter(e=>e.nearest[0]===row)){const at=(edge.y*original.w+edge.x)*4;edge.filtered=Array.from(group.pixels.subarray(at,at+4));edge.rowMatchesClean=same(edge.filtered,edge.after);edge.rowSelectedCount=group.count;}
++  const all=await filtered(ids);result.callbackCount=all.callbacks;result.actualShows=all.actualShows;result.expectedShows=all.expectedShows;result.argMismatch=all.mismatch;result.missingList=all.missingList;result.selectedCount=all.count;
++  if(all.valid){
++   let other=0;for(let i=0;i<all.pixels.length;i+=4)if([0,1,2,3].some(k=>all.pixels[i+k]!==clean.data[i+k]))other++;
++   result.filteredVsClean=other;result.filteredEqualClean=other===0;
++   for(const row of new Set(d.edges.map(e=>e.nearest[0]))){const group=await filtered(glyphGroups[row]);if(!group.valid)continue;
++    for(const edge of result.edges.filter(e=>e.nearest[0]===row)){const at=(edge.y*original.w+edge.x)*4;edge.filtered=Array.from(group.pixels.subarray(at,at+4));edge.rowMatchesClean=same(edge.filtered,edge.after);edge.rowSelectedCount=group.count;}
++   }
++  }
++  // The actual renderer may not supply a usable operationsFilter list.
++  // Independently compile and reopen only the exact first source row
++  // (three source operators), never relax any final raster acceptance.
++  if(!result.filteredEqualClean||result.edges.some(e=>e.rowMatchesClean!==true)){
++   if(d.edges.every(e=>e.nearest[0]===0)){
++    const row=await prepareDisplayBoundPageOmission({source,sourceSha:fo22CompoundEdition,pageNumber:7,displayRotation:0,targets:[{original:sourceRows[0][0],scope:scopes[0]}],open,OPS});
++    if(row?.binding.operators===3&&row.binding.changedStreams===1){
++     const r=await read(row.bytes,open,createCanvas,signal,'row-only',diagnostic),render=r?.renders.find(v=>v.scale===original.scale);
++     if(render){
++      const edgeBase=e=>({x:e.x,y:e.y,nearest:e.nearest,distance:e.distance,before:e.before,after:e.after});
++      result.rowOnlyScales=[];
++      for(const [i,a] of allOriginal.entries()){
++       const b=allClean[i],c=r.renders[i],delta=difference(a,c),full=difference(a,b);
++       let mismatch=0,missing=0;const [l,t,right,bottom]=a.scope[0],edgeKeys=new Set(full.edges.map(e=>e.x+':'+e.y));
++       for(let at=0;at<a.data.length;at+=4){
++        const rowChanged=[0,1,2,3].some(k=>a.data[at+k]!==c.data[at+k]),fullChanged=[0,1,2,3].some(k=>a.data[at+k]!==b.data[at+k]),x=at/4%a.w,y=Math.floor(at/4/a.w);
++        if(rowChanged&&[0,1,2,3].some(k=>c.data[at+k]!==b.data[at+k]))mismatch++;
++        if(fullChanged&&(x>=l&&x<right&&y>=t&&y<bottom||edgeKeys.has(x+':'+y))&&!rowChanged)missing++;
++       }
++       result.rowOnlyScales.push({scale:a.scale,operators:3,changedStreams:1,counts:delta.counts,exterior:delta.exterior,changed:delta.changed,mismatch,missing,edgeExact:same(delta.edges.map(edgeBase),full.edges.map(edgeBase)),nativeSourceProof:true});
++      }
++      for(const e of result.edges){const i=(e.y*original.w+e.x)*4;e.rowOnly=Array.from(render.data.subarray(i,i+4));e.rowOnlyMatchesClean=same(e.rowOnly,e.after);}
++     }
++    }
++   }
 +  }
 + }catch(e){result.error=rasterError(e);}finally{if(c)c.width=c.height=1;await task?.destroy().catch(()=>{});diagnostic(result);}
 +}
@@ -328,7 +358,7 @@ index 0000000000000000000000000000000000000000..754ff23e0a99c49bb9cc974ce5f983b8
 +  const clean=await read(omitted.bytes,open,createCanvas,signal,'clean',diagnostic);if(!clean){note('compound-clean-raster-held');return null;}
 +  if(original.pages!==clean.pages||!same(original.view,clean.view)||original.rotation!==clean.rotation||original.renders.some((r,i)=>r.w!==clean.renders[i]?.w||r.h!==clean.renders[i]?.h)){note('compound-raster-shape-held');return null;}
 +  const removal=original.renders.map((r,i)=>difference(r,clean.renders[i]));for(const [i,d] of removal.entries())diagnostic({phase:'removal',scale:[1,1.5][i],step:'delta',counts:d.counts,exterior:d.exterior,changed:d.changed});if(removal.some(d=>!d.changed||d.exterior||d.counts.slice(0,6).some(n=>n<20))){
-+   for(const [i,d] of removal.entries())if(d.exterior>0&&d.exterior<=8)await inspectRejectedEdges(source,open,OPS,createCanvas,original.renders[i],clean.renders[i],d,diagnostic);
++   for(const [i,d] of removal.entries())if(d.exterior>0&&d.exterior<=8)await inspectRejectedEdges(source,open,OPS,createCanvas,original.renders[i],clean.renders[i],d,diagnostic,signal,original.renders,clean.renders);
 +   note('compound-removal-delta-held');return null;}
 +  note('visible-paint');const paintRows=localized.map((text,i)=>({localized:text,box:scopes[i],placement:{x:scopes[i][0]+.85,y:placementY[i],size:10.02},ink:'#000000',traits:{bold:false,italic:false},createCanvas}));const visible=await paintDisplayNativeCjkCandidate({omissionPdf:omitted.bytes,omissionSha:omitted.binding.sha,pageNumber:7,displayRotation:0,rows:paintRows,signal,onStage:note});if(!visible)return null;
 +  note('search-layer');const output=await appendDisplayScopedPageCarriers({visiblePdf:visible.visiblePdf,visibleSha:await sha(visible.visiblePdf),pageNumber:7,displayRotation:0,rows:visible.rows,signal});if(!output)return null;
