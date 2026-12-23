@@ -1,0 +1,372 @@
+diff --git a/src/app.mjs b/src/app.mjs
+index 209a61f..9fa2393 100644
+--- a/src/app.mjs
++++ b/src/app.mjs
+@@ -1,3 +1,4 @@
++import {fo10RecoveryHeld} from './publisher-fo10-recovery-context.mjs';
+ import {pendingCustomPairs,confirmSelectedCustomPairs,readCustomApprovals} from './domain-candidate-admission.mjs';
+ import {lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
+ import {renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+@@ -86,10 +87,11 @@ async function readPrintedConflict(source,catalog,terms,translate,context){
+  return resolveSourceConflictDraft(source,terms,conflictLookupKeys(catalog,terms),translate,context);
+ }
+ 
+-async function refreshConflictImageSection(section,localLines,catalog,terms,translate){
++async function refreshConflictImageSection(section,localLines,catalog,terms,translate,context={}){
+  const changed=new Set(),result=[],unresolved=new Set();
+  for(const [i,value] of section.result.entries()){
+   const source=section.lines[i];
++  if(fo10RecoveryHeld(source,context)){result.push(source);changed.add(i);unresolved.add(i);continue;}
+   if(typeof source==='string'&&sourceConflictFor(source,catalog,terms)){
+    const draft=await readPrintedConflict(source,catalog,terms,translate,{nativePageLines:localLines,maintenanceContext:maintenanceContext(localLines??[])});
+    result.push(draft.text);if(draft.text!==value||draft.untranslated)changed.add(i);if(draft.untranslated)unresolved.add(i);
+@@ -1684,6 +1686,16 @@ async function addOne(file,receipt=[],glossary='',imageSections=[],imageGlossary
+       }
+      }catch{}
+     }
++    // Edition-specific stale receipt: the old first-page mixed column
++    // must not reopen as the prior incorrect recovery-time translation.
++    // Reuse other pages only when every original source unit still agrees.
++    if(receipt[0]?.lines?.some(source=>fo10RecoveryHeld(source,{documentDigest:j.doc.fileDigest,sourcePage:1}))&&
++       !j.doc.sections[0]?.units.some(u=>fo10RecoveryHeld(u.text,{documentDigest:j.doc.fileDigest,sourcePage:1}))){
++      const body=receipt.map((r,i)=>i>0&&r?.label===j.doc.sections[i]?.label&&r.lines.length===j.doc.sections[i].units.length&&r.lines.every((v,k)=>v===j.doc.sections[i].units[k].text)?r:null);
++      const count=body.filter(Boolean).length;
++      if(count)j.pageReuse={body,images:imageSections.map((r,i)=>body[i]?r:null),repairs:repairs.filter(r=>body[r.page-1]),count,stamp:activeGlossary(j),catalog:catalogStamp(j.docConsumables)};
++      receipt=[];imageSections=[];repairs=[];provePublicResult=null;j.publicResultRevision=undefined;j.resumed=false;
++    }
+     for(let i=0;i<receipt.length;i++){
+       const s=j.doc.sections[i],r=receipt[i];
+       if(!s||r.label!==s.label||s.units.length!==r.lines.length||s.units.some((u,k)=>u.text!==r.lines[k]))throw Error('快照與重新匯入的原文無法逐段對上。');
+@@ -1697,6 +1709,10 @@ async function addOne(file,receipt=[],glossary='',imageSections=[],imageGlossary
+      const restoredContext=maintenanceRenderingContext(j.doc,i,chamberScopeFor(j),restoredMaintenance,j.cassetteFeedContext,j.automaticScope);
+      const builtin=await lookupReviewedPdfPage(j.doc.fileDigest,sourcePage.p,sourcePage.units);
+      for(const [k,u] of sourcePage.units.entries()){
++      if(fo10RecoveryHeld(u.text,restoredContext)){
++       receipt[i].result[k]=u.text;(receipt[i].unresolved??=receipt[i].lines.map(()=>false))[k]=true;receipt[i].review=true;
++       provePublicResult=null;j.publicResultRevision=undefined;j.incomplete=(j.incomplete??0)+1;keepOriginal();continue;
++      }
+       const feed=readCassetteFeedLimit(u.text,j.cassetteFeedContext);
+       const relation=feed?.verifiedProcedure?feed.text:readApprovedDomainRelation(u.text,restoredContext.nativePageLines,restoredContext);
+       const foreignHome=renderUnscopedRobotAxisHomeDraft(u.text,restoredContext);
+@@ -1747,7 +1763,7 @@ async function addOne(file,receipt=[],glossary='',imageSections=[],imageGlossary
+     j.sections=receipt;
+     if(imageSections.length&&(!j.doc.scanIllustrations||imageSections.length>j.doc.sections.length||imageSections.some((x,i)=>!x.label.startsWith('PDF 第 '+(i+1)+' 頁 · 圖片辨識待校（'))))throw Error('圖片辨識快照頁碼和原檔不一致。');
+     j.imageSections=[];
+-    for(const [i,x] of imageSections.entries())j.imageSections.push({...await refreshConflictImageSection(x,j.doc.sections[i]?.units.map(u=>u.text),j.docConsumables,restoreTerms??termsFor(j,imageGlossary||activeGlossary(j)),y=>translateOnDemand(y)),review:true});
++    for(const [i,x] of imageSections.entries())j.imageSections.push({...await refreshConflictImageSection(x,j.doc.sections[i]?.units.map(u=>u.text),j.docConsumables,restoreTerms??termsFor(j,imageGlossary||activeGlossary(j)),y=>translateOnDemand(y),{documentDigest:j.doc.fileDigest,sourcePage:i+1}),review:true});
+     j.imageGlossary=imageGlossary;
+     if(repairs.length&&!j.doc.regionCanvas)throw Error('框選補譯只支援 PDF。');
+     j.repairs=repairNotes(repairs.length?repairs:j.pageReuse?.repairs??[],j.doc.sections.length);
+@@ -2186,6 +2202,7 @@ async function translateJobs(selection=jobs,{focusPage=0}={}){
+            overridden:u=>Boolean(catalogConflict(u.text,catalog)??scopedLexicalConflict(u.text,terms[lexicalResolutionKey]))||
+             findScopedCorrection(correctionSnapshot,scope,u.text)!==null||findScopedCorrection(correctionSnapshot,exactScope,u.text)!==null}):null;
+         async function resolveDraft(u,lane,skipPrivate=false){
++          if(fo10RecoveryHeld(u.text,renderContext))return {u,a:{text:u.text,review:true,caution:false,untranslated:true,issue:'source-layout-recovery-row-unresolved'},remembered:null,builtinText:null,autoHit:null};
+           const conflict=sourceConflictFor(u.text,catalog,terms);
+           const feed=readCassetteFeedLimit(u.text,j.cassetteFeedContext);
+           if(!conflict&&feed?.verifiedProcedure)return {u,a:feed,remembered:null,builtinText:null,autoHit:null};
+@@ -2289,6 +2306,7 @@ async function translateJobs(selection=jobs,{focusPage=0}={}){
+          const partialLines=s.units.map(u=>u.text),partialContext=maintenanceRenderingContext(j.doc,i,chamberScopeFor(j),documentMaintenance,j.cassetteFeedContext,j.automaticScope);
+          const revisedResults=[...cached.result],revisedUnresolved=[...(cached.unresolved??s.units.map(()=>false))];let foreignHomeReview=false;
+          for(const [k,u] of s.units.entries()){
++          if(fo10RecoveryHeld(u.text,partialContext)){revisedResults[k]=u.text;revisedUnresolved[k]=true;foreignHomeReview=true;j.incomplete=(j.incomplete??0)+1;keptOriginal++;continue;}
+           const feed=readCassetteFeedLimit(u.text,j.cassetteFeedContext);
+           const relation=feed?.verifiedProcedure?feed.text:readApprovedDomainRelation(u.text,partialLines,partialContext);
+           const foreignHome=renderUnscopedRobotAxisHomeDraft(u.text,partialContext);
+@@ -2486,7 +2504,7 @@ async function translateImages(j,prefetch=null,{focusPage=0}={}){
+         if(data.savedSection){
+          $('progress').dataset.reusedImages=String(Number($('progress').dataset.reusedImages??0)+1);
+          const saved=data.savedSection,localLines=j.doc.sections[index-1]?.units.map(u=>u.text);
+-         store(await refreshConflictImageSection(saved,localLines,j.docConsumables,terms,y=>translateOnDemand(y,halt.signal)));
++         store(await refreshConflictImageSection(saved,localLines,j.docConsumables,terms,y=>translateOnDemand(y,halt.signal),{documentDigest:j.doc.fileDigest,sourcePage:index}));
+          return;
+         }
+         const lines=[],result=[],hints=[],labelBoxes=[];let untranslated=0,unplaced=0,deferred=0;
+@@ -2502,7 +2520,7 @@ async function translateImages(j,prefetch=null,{focusPage=0}={}){
+           const conflict=catalogConflict(x.text,j.docConsumables)??scopedLexicalConflict(x.text,terms[lexicalResolutionKey]);
+           const lexicalLabel=exactVerifiedEquipmentLabel(x.text,terms,localLines);
+           const domainReading=readApprovedDomainRelation(x.text,localLines);
+-          const tr=x.kind==='reference'?{text:x.text}:conflict?await readPrintedConflict(x.text,j.docConsumables,terms,y=>translateOnDemand(y,halt.signal),{nativePageLines:localLines,maintenanceContext:maintenanceContext(localLines)}):domainReading!==null?{text:domainReading,verifiedProcedure:true}:approvedEquipment?{text:approvedEquipment}:
++          const tr=x.kind==='reference'?{text:x.text}:fo10RecoveryHeld(x.text,{documentDigest:j.doc.fileDigest,sourcePage:index})?{text:x.text,review:true,untranslated:true,issue:'source-layout-recovery-row-unresolved'}:conflict?await readPrintedConflict(x.text,j.docConsumables,terms,y=>translateOnDemand(y,halt.signal),{nativePageLines:localLines,maintenanceContext:maintenanceContext(localLines)}):domainReading!==null?{text:domainReading,verifiedProcedure:true}:approvedEquipment?{text:approvedEquipment}:
+             remembered?{text:remembered}:cursorReading?{text:cursorReading}:lexicalLabel?{text:lexicalLabel}:await renderText(x.text,terms,y=>translateOnDemand(y,halt.signal),{nativePageLines:localLines});
+           if(!tr.sourceConflict&&$('learning-collect').checked){
+             hints.push(...pendingTermHints(memoryScopeFor(j),x.text,terms));
+diff --git a/src/approved-domain-relations.mjs b/src/approved-domain-relations.mjs
+index b9d7368..9d951c7 100644
+--- a/src/approved-domain-relations.mjs
++++ b/src/approved-domain-relations.mjs
+@@ -22,7 +22,7 @@ import {readPublisherFinalWipeRelation} from './publisher-final-wipe-relations.m
+ import {readPublisherPrepRelation} from './publisher-prep-relations.mjs';
+ import {readPublisherPmSummaryRelation} from './publisher-pm-summary-relations.mjs';
+ import {readFo04CaptionContext} from './publisher-fo04-caption-context.mjs';
+-import {readFo10RecoveryContext} from './publisher-fo10-recovery-context.mjs';
++import {readFo10RecoveryContext,fo10RecoveryHeld} from './publisher-fo10-recovery-context.mjs';
+ import {readApprovedMaterialCaptionRelation} from './approved-material-caption-relations.mjs';
+ import {readApprovedNativeCaptionRelation} from './approved-native-caption-relations.mjs';
+ import {readRepeatedMaintenanceRelation} from './repeated-maintenance-relations.mjs';
+@@ -312,6 +312,7 @@ export function canonicalMiraWipeReading(source,candidate){
+  }).join('');
+ }
+ export function refreshApprovedDomainReading(source,candidate,lines,context={}){
++ if(fo10RecoveryHeld(source,context))return source;
+  const fixed=readApprovedDomainRelation(source,lines,context);
+  return fixed===null?(renderUnscopedRobotAxisHomeDraft(source,{...context,nativePageLines:lines})?.text??canonicalMiraWipeReading(source,candidate)):fixed;
+ }
+diff --git a/src/core.mjs b/src/core.mjs
+index 1481c08..abd8e40 100644
+--- a/src/core.mjs
++++ b/src/core.mjs
+@@ -1,3 +1,4 @@
++import {fo10RecoveryHeld} from './publisher-fo10-recovery-context.mjs';
+ import {domainCandidateIndex,isBoundDomainCandidate,markDomainCandidateIndex,approvedDomainIndexPairs,approvedMechanicalTerm,withReviewedMechanicalTerms,hasReviewedMechanicalAtom} from './domain-candidate-admission.mjs';
+ import {approvedDomainTerm,withApprovedDomainTerms,readApprovedDomainRelation,canonicalMiraWipeReading,hasMiraWipeSubtypeSource,completeMiraWipeSubtypeDraft} from './approved-domain-relations.mjs';
+ import {readRpsMaintenanceBody} from './rps-maintenance-body.mjs';
+@@ -418,6 +419,7 @@ export async function renderText(source,terms,call,options={}){
+  return text===result.text?result:{...result,text};
+ }
+ async function renderTextInternal(source,terms,call,{maintenanceContext:fromPage=false,documentMaintenanceContext=false,allowSentenceRetry=true,allowInstructionRetry=true,chamberScope=null,cassetteFeedContext=null,verifiedFailedAnchorRetry=null,contextualRetry=null,documentScope=null,nativePageLines=null,nativeDocumentLines=null,documentDigest=null,sourcePage=null,nativeAdjacentPageLines=null}={}) {
++  if(fo10RecoveryHeld(source,{documentDigest,sourcePage}))return {text:source,caution:false,review:true,untranslated:true,verifiedProcedure:false,issue:'source-layout-recovery-row-unresolved'};
+   const reviewedDomain=readApprovedDomainRelation(source,nativePageLines,{documentDigest,sourcePage,nativeAdjacentPageLines,documentScope});
+   if(reviewedDomain!==null)return {text:reviewedDomain,caution:preserveInstruction(source),review:false,verifiedProcedure:true};
+   const foreignHome=renderUnscopedRobotAxisHomeDraft(source,{documentScope,nativePageLines});if(foreignHome)return foreignHome;
+diff --git a/src/layout.mjs b/src/layout.mjs
+index a37953b..8c25c8c 100644
+--- a/src/layout.mjs
++++ b/src/layout.mjs
+@@ -249,6 +249,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+   const pd=await task.promise;
+   const missing=[],sections=[],illustratedPages=[],publicFigurePages=[],sourcePages=[],imageGeometry=new Map();
+   const nativePrebinding=createNormalNativePrebinding(digest);
++  const documentDigest=await digest;
+   const recognizePublic=identify&&canIdentifyReviewedPdf(pd.numPages);
+   try {
+     if(pd.numPages>400)throw Error('PDF 超過 400 頁，請先分冊。');
+@@ -257,7 +258,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+       const view=pg.getViewport({scale:1});
+       const raw=await pg.getTextContent();
+       if(recognizePublic)sourcePages.push(normalizeSourcePage({view:pg.view,rotate:pg.rotate,items:raw.items}));
+-      const extracted=await extractNativePdfPageText({pg,raw,view,p,OPS:pdfjs.OPS}),section=extracted.section;
++      const extracted=await extractNativePdfPageText({pg,raw,view,p,OPS:pdfjs.OPS,documentDigest}),section=extracted.section;
+       for(const unit of section.units){const put=unit.put.bind(unit);unit.put=v=>{clearReviewedContextualNative(unit);put(v);};}
+       let operatorList=extracted.operatorList;
+       if(!raw.items.some(x=>x.str?.trim()))missing.push(p);
+diff --git a/src/native-contextual-worker-proof.mjs b/src/native-contextual-worker-proof.mjs
+index 7271ce6..4312ac8 100644
+--- a/src/native-contextual-worker-proof.mjs
++++ b/src/native-contextual-worker-proof.mjs
+@@ -76,7 +76,7 @@ export async function verifyNativeContextualWorkerTargets({source,sourceSha,orig
+  if(signal?.aborted||!(source instanceof Uint8Array)||source.length>8*1024*1024||typeof open!=='function'||!OPS||!Number.isSafeInteger(pageNumber)||pageNumber<1||pageNumber>24||!Array.isArray(rows)||!rows.length||rows.length>192)return null;
+  const origin=original??source;if(!(origin instanceof Uint8Array)||origin.length>8*1024*1024||await sha(origin)!==edition||await sha(source)!==sourceSha||signal?.aborted)return null;
+  let a,b;
+- const read=async(doc,p)=>{const pg=await doc.getPage(p);try{if(pg.rotate!==0)return null;const raw=await pg.getTextContent();if(raw.items.length>1500)return null;return (await extractNativePdfPageText({pg,raw,view:pg.getViewport({scale:1}),p,OPS}))?.section??null;}finally{pg.cleanup();}};
++ const read=async(doc,p)=>{const pg=await doc.getPage(p);try{if(pg.rotate!==0)return null;const raw=await pg.getTextContent();if(raw.items.length>1500)return null;return (await extractNativePdfPageText({pg,raw,view:pg.getViewport({scale:1}),p,OPS,documentDigest:edition}))?.section??null;}finally{pg.cleanup();}};
+  try{
+   a=open(origin.slice());const old=await a.promise;if(old.numPages>24||pageNumber>old.numPages)return null;
+   const page=await read(old,pageNumber);if(!page)return null;const pageSha=await contextualPageDigest(page);if(!pageSha)return null;
+diff --git a/src/native-page-text.mjs b/src/native-page-text.mjs
+index 6d99213..6a6f440 100644
+--- a/src/native-page-text.mjs
++++ b/src/native-page-text.mjs
+@@ -1,8 +1,9 @@
++import {fo10Edition,recoverFo10MaintenanceTable} from './publisher-fo10-table-source.mjs';
+ import {mayHaveNativeInterleavedBomRows,nativeRepeatedBomGlyphs,recoverNativeInterleavedBomRows} from './pdf-interleaved-bom.mjs';
+ import {mayHaveInterleavedSupplyReads,recoverInterleavedSupplyReads} from './pdf-interleaved-supply-rows.mjs';
+ import {isPdfSuperscriptOrdinal,isPdfRaisedTrademark,isPdfRaisedUnitExponent,pdfRaisedUnitExponentText,isPdfWrappedReference,isPdfFigureTail,isPdfCaptionContinuation,isPdfStackedMaintenanceLabel,isPdfStackedDiamondGritLabel,isPdfMaintenanceTimeRow,isPdfContentsRow,hasPdfColumnBreak,sharesPdfAlignment,isPdfJustifiedWordGap,canJoinPdfSupplyRows,joinPdfDiWaterPlacement,isPdfNumberedContinuation,isPdfRestrictionContinuation,isPdfTechnicalPhraseContinuation,isPdfEliminationContinuation,blocksPdfCrossColumnElimination,isPdfUnfinishedClauseContinuation,recognizesPdfDowntimeContinuation,isPdfCenteredDowntimeObjectiveContinuation,startsPdfIndependentRow} from './pdf-grouping.mjs';
+ const latin=t=>/[A-Za-z]/u.test(t);
+-export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
++export async function extractNativePdfPageText({pg,raw,view,p,OPS,documentDigest}={}){
+  if(!pg||!raw?.items||!view||!Number.isSafeInteger(p))return null;
+  const rotatedPage=(pg.rotate??0)!==0;
+  const unsupportedRun=k=>rotatedPage||Math.abs(k.transform[1])>0.2||k.transform[0]<0;
+@@ -44,11 +45,21 @@ export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
+           provedRows=[...graded,...supplies];
+         }catch{/* Original native stream remains the fallback when operator proof cannot be read. */}
+       }
+-      const provedStarts=new Map(provedRows.map(r=>[r.indices[0],r]));
++      if(documentDigest===fo10Edition&&p===1&&!rotatedPage){
++        try{
++          operatorList??=await pg.getOperatorList();
++          const table=recoverFo10MaintenanceTable(raw.items,operatorList,OPS,{documentDigest,page:p,rotation:pg.rotate??0});
++          const occupied=new Set(table.flatMap(r=>r.indices));
++          if(table.length===4&&!provedRows.some(r=>r.indices.some(i=>occupied.has(i))))provedRows=[...provedRows,...table];
++        }catch{/* Hold unproved table fragments; do not approximate a source row. */}
++      }
++      const provedStarts=new Map();
++      for(const r of provedRows){const at=r.anchor??r.indices[0];if(!provedStarts.has(at))provedStarts.set(at,[]);provedStarts.get(at).push(r);}
++
+       const provedIndices=new Set(provedRows.flatMap(r=>r.indices));
+       const runs=raw.items.flatMap((k,i)=>{
+         const proved=provedStarts.get(i);
+-        if(proved)return [{proved}];
++        if(proved)return proved.map(proved=>({proved}));
+         return !provedIndices.has(i)&&typeof k.str==='string'&&(k.str.trim()||k.hasEOL)?[k]:[];
+       });
+       for(const [runIndex,k] of runs.entries()){
+@@ -61,7 +72,7 @@ export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
+           // untouched until each overlap and its nearby graphics can be
+           // independently cleared at the actual output coordinates.
+           units.push({text:r.text,orig:r.text,x:r.x,y:r.y,w:right-r.x,h:height,
+-           noOverlay:true,...(r.kind==='source-only-supply'?{recoveredSupply:true}:{recoveredBom:true}),proof:{sourceItemIndices:r.indices,duplicateOperators:r.duplicates.map(x=>x.operatorIndices),duplicateGlyphs:r.duplicates.map(({char,x,y,width})=>({char,x,y,width}))},styleRuns:[],tr:null,put(s){this.tr=s;}});
++           noOverlay:true,...(r.kind==='source-only-fo10-table'?{recoveredComparisonTable:true}:r.kind==='source-only-supply'?{recoveredSupply:true}:{recoveredBom:true}),proof:{sourceItemIndices:r.indices,duplicateOperators:r.duplicates.map(x=>x.operatorIndices),duplicateGlyphs:r.duplicates.map(({char,x,y,width})=>({char,x,y,width}))},styleRuns:[],tr:null,put(s){this.tr=s;}});
+           continue;
+         }
+         if(typeof k.str!=='string')continue;
+diff --git a/src/publisher-fo10-recovery-context.mjs b/src/publisher-fo10-recovery-context.mjs
+index 364ad22..54cf41e 100644
+--- a/src/publisher-fo10-recovery-context.mjs
++++ b/src/publisher-fo10-recovery-context.mjs
+@@ -1,15 +1,29 @@
+-// Exact independently hosted native reading of the public AMAT implant
+-// decel column comparison. Only the target role is resolved; the truncated
+-// neighboring fragment and combined DI-water comparison remain unadmitted.
+-const edition='e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf';
+-const whole=['Residue:','ents:','2+ hours Recovery','45 minute DI water','Recovery'];
+-const raw=['Residue:','ents:','2+ hours','Recovery','45 minute','DI water','Recovery'];
++// Source table proof belongs to the actual edition/page and all four
++// physically recovered rows. The previous mixed-column fragment mislabeled
++// the cleaning duration as recovery; it must never be reused or inferred.
++import {fo10Edition} from './publisher-fo10-table-source.mjs';
++const sourceRows=[
++ 'Old Procedure: 2+ hours using Scotch-Brite™*, DI water, 100+ wipes',
++ 'Recovery time: 4 to 6 Hours',
++ 'New Procedure: 45 minutes using Foamtec International’s products with DI water',
++ 'Recovery time: 1 to 2 Hours',
++];
++const targets=[
++ '舊程序：耗時 2+ hours，使用 Scotch-Brite™* 清潔用品、去離子水及 100+ 片擦拭布。',
++ '復機時間：4 至 6 Hours。',
++ '新程序：耗時 45 minutes，使用 Foamtec International 產品及去離子水。',
++ '復機時間：1 至 2 Hours。',
++];
+ const norm=s=>s.trim().replace(/\s+/gu,' ');
++const scope=c=>c?.documentDigest===fo10Edition&&c?.sourcePage===1;
++export function fo10RecoveryHeld(source,context={}){
++ return scope(context)&&typeof source==='string'&&/^(?:2\+ hours(?: Recovery)?|45 minute(?: DI water)?|Recovery)$/iu.test(norm(source));
++}
+ export function readFo10RecoveryContext(source,lines,context={}){
+- if(typeof source!=='string'||norm(source)!=='2+ hours Recovery'||context.documentDigest!==edition||context.sourcePage!==1||!Array.isArray(lines)||lines.some(x=>typeof x!=='string'))return null;
+- const rows=lines.map(norm).filter(Boolean),matches=[];
+- const occurrences=rows.filter(x=>x===norm(source)).length+rows.filter((x,i)=>x==='2+ hours'&&rows[i+1]==='Recovery').length;
+- if(occurrences!==1)return null;
+- for(const group of [whole,raw])for(let i=0;i<=rows.length-group.length;i++)if(group.every((s,j)=>rows[i+j]===s))matches.push(i);
+- return matches.length===1?'復機需 2 小時以上':null;
++ if(typeof source!=='string'||!scope(context)||!Array.isArray(lines)||lines.some(x=>typeof x!=='string'))return null;
++ const s=norm(source),index=sourceRows.indexOf(s);
++ if(index<0)return null;
++ const rows=lines.map(norm),start=rows.indexOf(sourceRows[0]);
++ // Require all four exact contiguous recovered source rows, each once.
++ return start>=0&&sourceRows.every((r,i)=>rows[start+i]===r&&rows.filter(x=>x===r).length===1)?targets[index]:null;
+ }
+diff --git a/test/publisher-fo10-recovery-context.test.mjs b/test/publisher-fo10-recovery-context.test.mjs
+index 8ad9d2d..b1b67de 100644
+--- a/test/publisher-fo10-recovery-context.test.mjs
++++ b/test/publisher-fo10-recovery-context.test.mjs
+@@ -1,6 +1,50 @@
+-import test from 'node:test';import assert from 'node:assert/strict';import {readApprovedDomainRelation} from '../src/approved-domain-relations.mjs';import{renderText,verifySavedProcedure}from '../src/core.mjs';
+-const source='2+ hours Recovery',target='復機需 2 小時以上',doc='e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf';
+-const rows=['Residue:','ents:',source,'45 minute DI water','Recovery'],raw=['Residue:','ents:','2+ hours','Recovery','45 minute','DI water','Recovery'];
+-const no=()=>assert.fail('source-bound reviewed recovery target invoked model');
+-test('exact independently bound source context preserves plus as 以上, target only, fresh and saved',async()=>{for(const nativePageLines of [rows,raw]){const ctx={documentDigest:doc,sourcePage:1,nativePageLines};assert.equal(readApprovedDomainRelation(source,nativePageLines,ctx),target);const r=await renderText(source,new Map(),no,ctx);assert.equal(r.text,target);assert.equal(r.verifiedProcedure,true);assert.equal(await verifySavedProcedure(source,target,new Map(),ctx),true);assert.equal(await verifySavedProcedure(source,'復機需 2 小時',new Map(),ctx),false);}});
+-test('unknown fragments, foreign edition, missing or duplicate group and changed plus do not gain target relation',()=>{const ctx={documentDigest:doc,sourcePage:1};for(const [s,lines,c] of [[source,rows.slice(1),ctx],[source,[...rows,...rows],ctx],[source,[...rows,source],ctx],[source,[...raw,source],ctx],[source,[...rows,'2+ hours','Recovery'],ctx],[source,rows,{...ctx,documentDigest:'f'.repeat(64)}],[source,rows,{...ctx,sourcePage:2}],['2 hours Recovery',rows,ctx],['ents:',rows,ctx],['45 minute DI water',rows,ctx]])assert.notEqual(readApprovedDomainRelation(s,lines,c),target);});
++import test from 'node:test';import assert from 'node:assert/strict';
++import {readApprovedDomainRelation,refreshApprovedDomainReading} from '../src/approved-domain-relations.mjs';
++import {renderText,verifySavedProcedure} from '../src/core.mjs';
++import {extractNativePdfPageText} from '../src/native-page-text.mjs';
++import {recoverFo10MaintenanceTable,fo10Edition} from '../src/publisher-fo10-table-source.mjs';
++import {fo10RecoveryHeld} from '../src/publisher-fo10-recovery-context.mjs';
++const raw={items:[{"index":9,"str":"Old","transform":[11.9773,0,0,12,99.0603,335.28],"width":20.373421700000005,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":true},{"index":10,"str":"Ne","transform":[11.9773,0,0,12,99.0603,291.84],"width":16.3542162,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":true},{"index":55,"str":"d Procedu","transform":[11.9773,0,0,12,111.9,335.28],"width":60.30802919999999,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":true},{"index":56,"str":"ew Proced","transform":[11.9773,0,0,12,108.3,291.8401],"width":62.8296540800001,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":true},{"index":82,"str":"re:","transform":[11.9773,0,0,12,172.14,335.28],"width":16.71551988,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":true},{"index":83,"str":"ure:","transform":[11.9773,0,0,12,171.05766409999998,291.84],"width":24.39009580000003,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":false},{"index":115,"str":"2+ hours","transform":[11.9773,0,0,12,233.9992531,335.28],"width":48.66257217000004,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false},{"index":117,"str":"Recovery","transform":[11.9773,0,0,12,233.9992531,320.82],"width":55.73967169999994,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":false},{"index":119,"str":"45 minute","transform":[11.9773,0,0,12,234,291.8401],"width":53.40005980000006,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":true},{"index":120,"str":"DI water","transform":[11.9773,0,0,12,234,277.3801],"width":46.26232125000005,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false},{"index":122,"str":"Recovery","transform":[11.9773,0,0,12,234,262.86010000000005],"width":55.73892479999989,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":false},{"index":164,"str":"using Scot","transform":[11.977295999999999,0,0,12,286.38,335.28],"width":54.630873752000056,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false},{"index":166,"str":"y time: 4 t","transform":[11.9773,0,0,12,282.84,320.82],"width":61.682556800000064,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":false},{"index":168,"str":"es using Foa","transform":[11.9773,0,0,12,281.1,291.8401],"width":66.34808250000006,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false},{"index":170,"str":"y time: 1 t","transform":[11.9773,0,0,12,282.84,262.86],"width":61.682556800000064,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":true},{"index":193,"str":"ch","transform":[11.977295999999999,0,0,12,341.627,335.316],"width":12.204864623999999,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false},{"index":194,"str":"-","transform":[11.977295999999999,0,0,12,353.831864624,335.316],"width":4.3477584479999996,"height":12,"dir":"ltr","fontName":"g_d0_f9","hasEOL":false},{"index":195,"str":"Brite","transform":[11.977295999999999,0,0,12,358.18960415199996,335.316],"width":24.45625305809595,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false},{"index":196,"str":"™","transform":[7.96478214,0,0,7.98,382.666,340.83599999999996],"width":6.85767742254,"height":7.98,"dir":"ltr","fontName":"g_d0_f10","hasEOL":false},{"index":197,"str":"*","transform":[7.96478214,0,0,7.98,389.52367742254,340.83599999999996],"width":5.07356622318,"height":7.98,"dir":"ltr","fontName":"g_d0_f11","hasEOL":false},{"index":198,"str":", D","transform":[11.977295999999999,0,0,12,394.594,335.316],"width":15.495606688,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false},{"index":200,"str":"to 6 Hours","transform":[11.9773,0,0,12,339.54,320.82],"width":62.68830949999992,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":false},{"index":202,"str":"amtec Inter","transform":[11.9773,0,0,12,341.16,291.8401],"width":61.791828000000066,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false},{"index":204,"str":"to 2 Hours","transform":[11.9773,0,0,12,339.54,262.86],"width":62.68830949999992,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":false},{"index":226,"str":"I water, 10","transform":[11.9773,0,0,12,410.4521,335.28],"width":58.49713320000006,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false},{"index":228,"str":"s","transform":[11.9773,0,0,12,396.06,320.82],"width":6.1683095,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":false},{"index":230,"str":"rnational’s p","transform":[11.9773,0,0,12,398.64,291.8401],"width":64.52344690000015,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false},{"index":232,"str":"s","transform":[11.9773,0,0,12,396.06,262.86],"width":6.1683095,"height":12,"dir":"ltr","fontName":"g_d0_f3","hasEOL":false},{"index":242,"str":"00+ wipes","transform":[11.9773,0,0,12,462.4133,335.284],"width":55.59503341000013,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":true},{"index":243,"str":"products w","transform":[11.9773,0,0,12,456.54,291.8401],"width":58.38715660000003,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false},{"index":251,"str":"with","transform":[11.9773,0,0,12,506.04,291.8401],"width":22.293378269999902,"height":12,"dir":"ltr","fontName":"g_d0_f2","hasEOL":false}]};
++const events=[{"operation":"setFont","args":["g_d0_f2",1]},{"operation":"setFillRGBColor","args":["#0070c0"]},{"i":14875,"operation":"beginText","args":null},{"i":14876,"operation":"setFillRGBColor","args":["#0070c0"]},{"i":14877,"operation":"setCharSpacing","args":[-0.0004]},{"i":14878,"operation":"setWordSpacing","args":[0.001]},{"i":14879,"operation":"setTextMatrix","args":[[11.977299690246582,0,0,12,410.45208740234375,335.2799987792969]]},{"i":14880,"operation":"showText","args":[["I",373],[" ",313],["w",742],["a",525],["t",334],["e",526],["r",360],[",",303],-3.2,[" ",313],["1",546]]},{"i":14881,"operation":"setCharSpacing","args":[0]},{"i":14882,"operation":"setWordSpacing","args":[0]},{"i":14883,"operation":"moveText","args":[4.338,0]},{"i":14884,"operation":"showText","args":[["0",546]]},{"i":14885,"operation":"endText","args":null},{"i":14886,"operation":"save","args":null},{"i":15104,"operation":"setWordSpacing","args":[0]},{"i":15105,"operation":"setTextMatrix","args":[[11.977299690246582,0,0,12,462,378.7200012207031]]},{"i":15106,"operation":"showText","args":[[" ",313]]},{"i":15107,"operation":"setFillRGBColor","args":["#0070c0"]},{"i":15108,"operation":"setTextMatrix","args":[[11.977299690246582,0,0,12,462.4132995605469,335.28399658203125]]},{"i":15109,"operation":"showText","args":[["0",546]]},{"i":15110,"operation":"setCharSpacing","args":[0.0016]},{"i":15111,"operation":"setWordSpacing","args":[0.0015]},{"i":15112,"operation":"showText","args":[["0",546],["+",728],[" ",313],["w",742],["i",229],["p",553],["e",526],["s",446],7.1,[" ",313]]},{"i":15113,"operation":"endText","args":null},{"i":15114,"operation":"save","args":null}];
++const OPS=Object.fromEntries([...new Set(events.map(x=>x.operation))].map((x,i)=>[x,i+1]));
++const operators={fnArray:events.map(x=>OPS[x.operation]),argsArray:events.map(x=>x.operation==='showText'?[x.args.map(z=>typeof z==='number'?z:{unicode:z[0],width:z[1]})]:x.args)};
++const sources=["Old Procedure: 2+ hours using Scotch-Brite™*, DI water, 100+ wipes", "Recovery time: 4 to 6 Hours", "New Procedure: 45 minutes using Foamtec International’s products with DI water", "Recovery time: 1 to 2 Hours"],targets=["舊程序：耗時 2+ hours，使用 Scotch-Brite™* 清潔用品、去離子水及 100+ 片擦拭布。", "復機時間：4 至 6 Hours。", "新程序：耗時 45 minutes，使用 Foamtec International 產品及去離子水。", "復機時間：1 至 2 Hours。"];
++const ctx={documentDigest:fo10Edition,sourcePage:1};
++const actual=async (r=raw,op=operators,d=fo10Edition)=>extractNativePdfPageText({pg:{rotate:0,getOperatorList:async()=>op},raw:r,view:{rotation:0},p:1,OPS,documentDigest:d});
++const digits=s=>(s.match(/\d+/g)??[]).join('|');
++const no=()=>assert.fail('held mixed table or complete proved row invoked model');
++const stale='2+ hours Recovery',old='復機需 2 小時以上';
++test('actual original native row geometry recovers four complete source rows, 100+ duplicate-zero exact and separate cleaning/recovery',async()=>{
++ const v=await actual(),all=v.section.units.map(u=>u.text);
++ assert.deepEqual(all,sources);
++ assert.equal(v.section.units.every(u=>u.boxes[0].noOverlay&&u.boxes[0].recoveredComparisonTable),true);
++ for(let i=0;i<sources.length;i++){
++  const c={...ctx,nativePageLines:all},a=await renderText(sources[i],new Map(),no,c);
++  assert.equal(a.text,targets[i]);assert.equal(digits(a.text),digits(sources[i]));
++  assert.equal(a.verifiedProcedure,true);assert.equal(await verifySavedProcedure(sources[i],targets[i],new Map(),c),true);
++ }
++});
++test('original quantity evidence and full group required; source change, missing or duplicate fragments, foreign edition hold',async()=>{
++ const opts={documentDigest:fo10Edition,page:1,rotation:0};
++ assert.equal(recoverFo10MaintenanceTable(raw.items,operators,OPS,opts).length,4);
++ assert.equal(recoverFo10MaintenanceTable(raw.items.slice(1),operators,OPS,opts).length,0);
++ assert.equal(recoverFo10MaintenanceTable([...raw.items,raw.items[0]],operators,OPS,opts).length,0);
++ assert.equal(recoverFo10MaintenanceTable(raw.items,operators,OPS,{...opts,documentDigest:'f'.repeat(64)}).length,0);
++ const changed=structuredClone(operators);const j=events.findIndex(x=>x.i===14883);changed.argsArray[j][0]=4.8;
++ assert.equal(recoverFo10MaintenanceTable(raw.items,changed,OPS,opts).length,0);
++ const moved=structuredClone(raw.items);moved[0].transform[5]+=2;
++ assert.equal(recoverFo10MaintenanceTable(moved,operators,OPS,opts).length,0);
++ assert.equal(readApprovedDomainRelation(sources[0],sources.slice(1),ctx),null);
++ assert.equal(readApprovedDomainRelation(sources[0],[...sources,...sources],ctx),null);
++});
++test('the erroneous historical recovery fragment is invalidated for fresh, cached and saved routes; no model on mixed source',async()=>{
++ const c={...ctx,nativePageLines:['Residue:','ents:',stale,'45 minute DI water','Recovery']};
++ assert.equal(fo10RecoveryHeld(stale,c),true);
++ assert.equal(readApprovedDomainRelation(stale,c.nativePageLines,c),null);
++ assert.equal(refreshApprovedDomainReading(stale,old,c.nativePageLines,c),stale);
++ const got=await renderText(stale,new Map(),no,c);
++ assert.equal(got.untranslated,true);assert.equal(got.verifiedProcedure,false);
++ assert.equal(await verifySavedProcedure(stale,old,new Map(),c),false);
++ assert.equal(fo10RecoveryHeld(stale,{...c,sourcePage:2}),false);
++ assert.equal(fo10RecoveryHeld(stale,{...c,documentDigest:'f'.repeat(64)}),false);
++});
+diff --git a/src/publisher-fo10-table-source.mjs b/src/publisher-fo10-table-source.mjs
+new file mode 100644
+index 0000000..6439de1
+--- /dev/null
++++ b/src/publisher-fo10-table-source.mjs
+@@ -0,0 +1,46 @@
++// Exact original source geometry, not a generic column sorter. Only the
++// publisher edition below and all four proof-bound table rows are admitted.
++// Independent visible OCR established the reading; native text boxes contain
++// a repeated zero on the old cleaning row, confirmed by its own operators.
++export const fo10Edition='e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf';
++const expected=[{"text":"Old Procedure: 2+ hours using Scotch-Brite™*, DI water, 100+ wipes","items":[["Old",99.0603,335.28,20.3734,12],["d Procedu",111.9,335.28,60.308,12],["re:",172.14,335.28,16.7155,12],["2+ hours",233.9993,335.28,48.6626,12],["using Scot",286.38,335.28,54.6309,12],["ch",341.627,335.316,12.2049,12],["-",353.8319,335.316,4.3478,12],["Brite",358.1896,335.316,24.4563,12],["™",382.666,340.836,6.8577,7.98],["*",389.5237,340.836,5.0736,7.98],[", D",394.594,335.316,15.4956,12],["I water, 10",410.4521,335.28,58.4971,12],["00+ wipes",462.4133,335.284,55.595,12]]},{"text":"Recovery time: 4 to 6 Hours","items":[["Recovery",233.9993,320.82,55.7397,12],["y time: 4 t",282.84,320.82,61.6826,12],["to 6 Hours",339.54,320.82,62.6883,12],["s",396.06,320.82,6.1683,12]]},{"text":"New Procedure: 45 minutes using Foamtec International’s products with DI water","items":[["Ne",99.0603,291.84,16.3542,12],["ew Proced",108.3,291.8401,62.8297,12],["ure:",171.0577,291.84,24.3901,12],["45 minute",234,291.8401,53.4001,12],["es using Foa",281.1,291.8401,66.3481,12],["amtec Inter",341.16,291.8401,61.7918,12],["rnational’s p",398.64,291.8401,64.5234,12],["products w",456.54,291.8401,58.3872,12],["with",506.04,291.8401,22.2934,12],["DI water",234,277.3801,46.2623,12]]},{"text":"Recovery time: 1 to 2 Hours","items":[["Recovery",234,262.8601,55.7389,12],["y time: 1 t",282.84,262.86,61.6826,12],["to 2 Hours",339.54,262.86,62.6883,12],["s",396.06,262.86,6.1683,12]]}];
++const close=(a,b,tol=.08)=>Number.isFinite(a)&&Math.abs(a-b)<=tol;
++const matrix=(a,x,y)=>a&&a.length===6&&close(a[0],11.9773)&&close(a[1],0)&&close(a[2],0)&&close(a[3],12)&&close(a[4],x)&&close(a[5],y);
++const text=args=>Array.isArray(args?.[0])?args[0].filter(z=>typeof z!=='number').map(z=>z.unicode??'').join(''):'';
++const zero=args=>Array.isArray(args?.[0])&&args[0].length===1&&args[0][0]?.unicode==='0'&&args[0][0]?.width===546;
++function duplicateZero(operators,OPS){
++ if(!operators||!OPS)return false;
++ const {fnArray:f,argsArray:a}=operators;let font=null,color=null,first=[],second=[];
++ for(let i=0;i<f.length;i++){
++  if(f[i]===OPS.setFont)font=a[i];
++  if(f[i]===OPS.setFillRGBColor)color=a[i]?.[0];
++  if(f[i]!==OPS.setTextMatrix||color!=='#0070c0'||!font)continue;
++  const m=a[i]?.[0];
++  // The first zero is emitted by moveText in the current matrix. The
++  // second is the overlapping first digit of the following text fragment.
++  if(matrix(m,410.4521,335.28)&&f[i+1]===OPS.showText&&text(a[i+1])==='I water, 1'&&
++    f[i+2]===OPS.setCharSpacing&&a[i+2]?.[0]===0&&f[i+3]===OPS.setWordSpacing&&a[i+3]?.[0]===0&&
++    f[i+4]===OPS.moveText&&close(a[i+4]?.[0],4.338,.001)&&a[i+4]?.[1]===0&&f[i+5]===OPS.showText&&zero(a[i+5]))
++   first.push({font:JSON.stringify(font),x:m[4]+m[0]*a[i+4][0],y:m[5],i:i+5});
++  if(matrix(m,462.4133,335.284)&&f[i+1]===OPS.showText&&zero(a[i+1])&&
++    f[i+2]===OPS.setCharSpacing&&f[i+3]===OPS.setWordSpacing&&f[i+4]===OPS.showText&&text(a[i+4]).trim()==='0+ wipes')
++   second.push({font:JSON.stringify(font),x:m[4],y:m[5],i:i+1});
++ }
++ return first.length===1&&second.length===1&&first[0].i!==second[0].i&&first[0].font===second[0].font&&close(first[0].x,second[0].x,.015)&&close(first[0].y,second[0].y,.015);
++}
++export function recoverFo10MaintenanceTable(items,operators,OPS,{documentDigest,page,rotation}={}){
++ if(documentDigest!==fo10Edition||page!==1||rotation!==0||!Array.isArray(items)||!duplicateZero(operators,OPS))return [];
++ const occupied=new Set(),rows=[];
++ for(const group of expected){
++  const indices=[];
++  for(const [str,x,y,w,h] of group.items){
++   const hits=items.flatMap((r,i)=>r?.str===str&&r.dir!=='rtl'&&r.transform?.length===6&&close(r.transform[4],x)&&close(r.transform[5],y)&&close(r.width,w)&&close(r.height,h)?[i]:[]);
++   if(hits.length!==1||occupied.has(hits[0]))return [];
++   occupied.add(hits[0]);indices.push(hits[0]);
++  }
++  const rr=indices.map(i=>items[i]),left=Math.min(...rr.map(r=>r.transform[4])),bottom=Math.min(...rr.map(r=>r.transform[5]));
++  rows.push({kind:'source-only-fo10-table',text:group.text,indices,duplicates:[],x:left,y:bottom});
++ }
++ const anchor=Math.min(...occupied);
++ return rows.map(row=>({...row,anchor}));
++}
