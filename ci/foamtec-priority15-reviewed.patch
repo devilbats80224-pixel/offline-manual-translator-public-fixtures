@@ -1,0 +1,512 @@
+diff --git a/src/approved-domain-relations.mjs b/src/approved-domain-relations.mjs
+index b9d7368..1d6f31e 100644
+--- a/src/approved-domain-relations.mjs
++++ b/src/approved-domain-relations.mjs
+@@ -1,3 +1,4 @@
++import {readFoamtecPrioritySourceRelation} from './publisher-foamtec-priority-source-relations.mjs';
+ import {renderRobotAxisHomeClearance,renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+ import {readInterleavedSupplyRole} from './pdf-interleaved-supply-rows.mjs';
+ import {readPublisherCoaterCleaning} from './publisher-coater-cleaning-relations.mjs';
+@@ -118,6 +119,7 @@ export function withApprovedDomainTerms(source,terms,lines){
+ }
+ export function readApprovedDomainRelation(source,lines,context={}){
+  if(typeof source!=='string')return null;
++ const priority=readFoamtecPrioritySourceRelation(source,lines,context);if(priority!==null)return priority;
+  const fo04Caption=readFo04CaptionContext(source,lines,context);if(fo04Caption!==null)return fo04Caption;
+  const fo10Recovery=readFo10RecoveryContext(source,lines,context);if(fo10Recovery!==null)return fo10Recovery;
+  const home=renderRobotAxisHomeClearance(source);
+diff --git a/src/chamber-context.mjs b/src/chamber-context.mjs
+index 8189600..002c5ab 100644
+--- a/src/chamber-context.mjs
++++ b/src/chamber-context.mjs
+@@ -63,7 +63,7 @@ const degasMaintenance=[
+ 
+  [/^figure below shows how much more deposition the foamtec international mirawipe®? can remove from a critical surface compared to the standard fab wiper, making the mirawipe®? final wipe procedure the most critical step of the pm procedure$/iu,'下圖比較：比起現場一般擦拭布，Foamtec MiraWIPE® 能從關鍵表面擦掉更多沉積物。因此，用 MiraWIPE® 做最後一道擦拭，是這次保養最重要的步驟。'],
+  [/^during final wipe procedure of pm, use ht1511fc miraswabs®? saturated with ipa and wipe deposition out of all the hard to reach areas, concentrating on the grooves on the top of the heater assembly$/iu,'保養的最後一道擦拭：用浸透異丙醇（IPA）的 HT1511FC MiraSWABS® 清潔棒，擦掉難以觸及處的沉積物，重點是加熱器總成上方的溝槽。'],
+- [/^place an ipa saturated mirawipe®? underneath the heater, then remove the ht4536dw-1 scrubbelt®? from the ftpen-1 scrubwright™? pen and using the pen as a tool on top of the mirawipe®?, wipe underneath the degas heater the best you can$/iu,'把浸透異丙醇（IPA）的 MiraWIPE® 放到加熱器下方。從 FTPEN-1 ScrubWRIGHT™ 清潔筆拆下 HT4536DW-1 研磨帶，再用筆身帶動擦拭布，盡量擦拭除氣加熱器下方。'],
++ [/^place an ipa saturated mirawipe®? underneath the heater, then remove the ht4536dw-1 scrubbelt®? from the ftpen-1 scrubwright™? pen and using the pen as a tool on top of the mirawipe®?, wipe underneath the degas heater the best you can$/iu,'把浸透 IPA 的 MiraWIPE® 高纖無塵布放到加熱器下方。將 HT4536DW-1 ScrubBELT® 清潔研磨帶從 FTPEN-1 腔室細部清潔工具（ScrubWRIGHT™ Pen 研磨筆）拆下，再用筆身在 MiraWIPE® 高纖無塵布上方帶動布料，盡量擦拭除氣加熱器下方。'],
+ 
+  [/^replace (?:the )?degas chamber cool ring by following amat[’']s recommended cool ring replacement procedure$/iu,'依照 AMAT 建議的冷卻環更換程序，更換除氣腔室的冷卻環。'],
+ 
+@@ -88,7 +88,7 @@ function degasMaintenanceWording(source){
+  // Match the repeated holder and cloth explicitly; no brand, liquid or
+  // alternate belt may be imported from a nearby instruction.
+  const underHeater=source.match(/^place an IPA[ -]saturated (MiraWIPE[®™]?) underneath (?:the )?heater, then remove (?:the )?(HT4536DW-1) (ScrubBELT[®™]?) from (?:the )?(FTPEN-1) and using (?:the )?\4 as a tool on top of (?:the )?\1, wipe underneath (?:the )?(Degas Heater) the best you can$/iu);
+- if(underHeater)return '將浸透異丙醇（IPA）的 '+underHeater[1]+' 高纖無塵布放在加熱器下方，從 '+underHeater[4]+' 拆下 '+underHeater[2]+' 研磨帶（'+underHeater[3]+'），再用 '+underHeater[4]+' 壓在布上帶動擦拭，盡量擦拭除氣加熱器下方。';
++ if(underHeater)return '將浸透異丙醇（IPA）的 '+underHeater[1]+' 高纖無塵布放在加熱器下方，將 '+underHeater[2]+' 清潔研磨帶（'+underHeater[3]+'）從 '+underHeater[4]+' 拆下，再用 '+underHeater[4]+' 筆身壓在 '+underHeater[1]+' 高纖無塵布上帶動擦拭，盡量擦拭除氣加熱器下方。';
+  for(const [pattern,translation] of degasMaintenance)if(pattern.test(source))return translation;
+  return null;
+ }
+diff --git a/src/cleaning-context.mjs b/src/cleaning-context.mjs
+index 8ed8781..0f11dba 100644
+--- a/src/cleaning-context.mjs
++++ b/src/cleaning-context.mjs
+@@ -190,9 +190,9 @@ export function renderCleaningProcedure(input){
+ 
+  // The two printed 360-grit belt SKUs are distinct; never normalize the W.
+  const attachBelt=input.match(/^put (HT4536DW?-1) (360 grit Diamond ScrubBELT[®™]?) onto (?:the )?(FTPEN-1) (ScrubWRIGHT[®™]? Pen),? and (?:proceed to )?scrub the edges and tight corners throughout (?:the )?(Degas Chamber)$/iu);
+- if(attachBelt)return '把 '+attachBelt[1]+' 360 號鑽石研磨帶（'+attachBelt[2]+'）套在 '+attachBelt[3]+' 清潔筆（'+attachBelt[4]+'）上，再刷洗除氣腔室（'+attachBelt[5]+'）各處的邊緣和狹窄角落。';
++ if(attachBelt)return '把 '+attachBelt[1]+' '+attachBelt[2].match(/^360 grit/iu)[0]+' 鑽石研磨帶（'+attachBelt[2].replace(/^360 grit /iu,'')+'）套在 '+attachBelt[3]+' 腔室細部清潔工具（'+attachBelt[4]+' 研磨筆）上，再刷洗除氣腔室（'+attachBelt[5]+'）各處的邊緣和狹窄角落。';
+  const pen=input.match(/^put (HT4536DW-1) (360 grit Diamond ScrubBELT[®™]?) onto (?:the )?(FTPEN-1) (ScrubWRIGHT[®™]? Pen) and,? using the same technique as (Diamond ScrubPAD[®™]?),? scrub the edges and tight corners throughout (?:the )?(Degas Chamber)$/iu);
+- if(pen)return '把 '+pen[1]+' 360 號鑽石研磨帶（'+pen[2]+'）套在 '+pen[3]+' 筆身（'+pen[4]+'）上。照前面用鑽石研磨墊（'+pen[5]+'）的方式，握住筆身，用研磨帶那一端刷洗除氣腔室（'+pen[6]+'）各處的邊緣和狹窄角落。';
++ if(pen)return '把 '+pen[1]+' '+pen[2].match(/^360 grit/iu)[0]+' 鑽石研磨帶（'+pen[2].replace(/^360 grit /iu,'')+'）套在 '+pen[3]+' 腔室細部清潔工具筆身（'+pen[4]+' 研磨筆）上，照前面用鑽石研磨墊（'+pen[5]+'）的方式，用研磨帶那一端刷洗除氣腔室（'+pen[6]+'）各處的邊緣和狹窄角落。';
+  const pads=input.match(/^carefully place \(?(\d{1,2})\)? to \(?(\d{1,2})\)? standard fab wipers underneath (?:the )?(Degas Heater Assembly) to capture any excess moisture$/iu);
+  if(pads&&+pads[1]>0&&+pads[1]<=+pads[2]){
+   const count=pads[1]===pads[2]?pads[1]:pads[1]+'～'+pads[2];
+diff --git a/src/publisher-foamtec-priority-source-relations.mjs b/src/publisher-foamtec-priority-source-relations.mjs
+new file mode 100644
+index 0000000..07ea9b9
+--- /dev/null
++++ b/src/publisher-foamtec-priority-source-relations.mjs
+@@ -0,0 +1,194 @@
++// Exact independently reviewed source relationships from bounded public
++// manuals. These fix missing readings and previously incorrect numeric
++// order; no inference, source-role guessing, or broader glossary override.
++const rows=[
++ {
++  "edition": "165a2166ea9a43845734524ad03aeea8474becbdb2cded4d0d540d30cae1e48b",
++  "page": 5,
++  "source": "FS206 ScrubCLEAN® Sponge",
++  "target": "FS206 ScrubCLEAN® 清潔海綿",
++  "localSequence": [
++   "www.foamtecintlwcc.com",
++   "LEXAN PANEL CLEAN:",
++   "FS206 ScrubCLEAN® Sponge",
++   "CMP Lexan Panel Coated With Slurry",
++   "ScrubCLEAN® Gently Removing CMP Slurry"
++  ]
++ },
++ {
++  "edition": "40328dda117a2b4d8c16b962d95bfd19b81482e5a6d7b556da4692ab63972589",
++  "page": 1,
++  "source": "• (1) HT4513PDC3-1 1350 Grit Diamond ScrubDISK®, 3.5” Disc, backed with loop",
++  "target": "• (1) HT4513PDC3-1 1350 Grit 鑽石研磨盤（Diamond ScrubDISK®），3.5” 圓盤，背面附黏扣環面",
++  "localSequence": [
++   "• (1) HT4754 UltraSOLV® Sponge",
++   "• (1) HT174980D-5 800 Grit Diamond Grit ScrubTIP®",
++   "• (1) HT4513PDC3-1 1350 Grit Diamond ScrubDISK®, 3.5” Disc, backed with loop",
++   "• (1) HT5790S-25 MiraWIPE® 9”X 9” with sealed edge",
++   "• (1) FT901 ErgoSCRUB® Soft Handle w/Loop"
++  ]
++ },
++ {
++  "edition": "bff1e8332c9d8b8d0adb7d3edeb743a56c362498d70a094d9d7c8c846f9b6b67",
++  "page": 10,
++  "source": "Put HT4536DW-1 360 Grit Diamond ScrubBELT® onto the FTPEN-1 ScrubWRIGHT™ Pen and, using the same technique as diamond ScrubPAD, scrub the edges and tight corners throughout the Degas Chamber (See Fig 37, 38 & 39)",
++  "target": "將 HT4536DW-1 360 Grit 鑽石研磨帶（Diamond ScrubBELT®）裝在 FTPEN-1 腔室細部清潔工具（ScrubWRIGHT™ Pen 研磨筆）上，使用與 Diamond ScrubPAD 鑽石研磨墊相同的方法，刷洗除氣腔室（Degas Chamber）各處的邊緣及狹窄角落（見圖 37、38、39）。",
++  "localSequence": [
++   "Moisten second HT4536D 360 Grit Diamond ScrubPAD with DI water and scrub off the process buildup missed during the initial scrub of Degas Chamber (See Fig 35 & 36)",
++   "Step 22:",
++   "Put HT4536DW-1 360 Grit Diamond ScrubBELT® onto the FTPEN-1 ScrubWRIGHT™ Pen and, using the same technique as diamond ScrubPAD, scrub the edges and tight corners throughout the Degas Chamber (See Fig 37, 38 & 39)",
++   "Fig 35 & 36: Second 360 Grit Diamond ScrubPAD scrubbing buildup missed on initial scrub of Degas Chamber",
++   "Fig 37, 38 & 39: ScrubWRIGHT™ Pen scrubbing edges and tight areas throughout Degas Chamber"
++  ]
++ },
++ {
++  "edition": "bff1e8332c9d8b8d0adb7d3edeb743a56c362498d70a094d9d7c8c846f9b6b67",
++  "page": 16,
++  "source": "Place an IPA saturated MiraWIPE® underneath the heater, then remove the HT4536DW-1 ScrubBELT® from the FTPEN-1 ScrubWRIGHT™ Pen and using the pen as a tool on top of the MiraWIPE®, wipe underneath the Degas Heater the best you can (See Fig 67 & 68)",
++  "target": "將以 IPA 浸透的 MiraWIPE® 高纖無塵布放在加熱器下方，再將 HT4536DW-1 ScrubBELT® 清潔研磨帶從 FTPEN-1 腔室細部清潔工具（ScrubWRIGHT™ Pen 研磨筆）拆下。使用筆身在 MiraWIPE® 高纖無塵布上方帶動布料，盡可能擦拭除氣加熱器下方（見圖 67、68）。",
++  "localSequence": [
++   "After vacuuming Degas Chamber, perform a complete wipe of the chamber using additional IPA saturated MiraWIPES® (See Fig 64, 65 & 66)",
++   "Step 34:",
++   "Place an IPA saturated MiraWIPE® underneath the heater, then remove the HT4536DW-1 ScrubBELT® from the FTPEN-1 ScrubWRIGHT™ Pen and using the pen as a tool on top of the MiraWIPE®, wipe underneath the Degas Heater the best you can (See Fig 67 & 68)",
++   "Fig 64, 65 & 66: IPA saturated MiraWIPES® wiping down Degas Chamber",
++   "Fig 67 & 68: FTPEN-1 guiding a saturated MiraWIPE® beneath Degas Heater"
++  ]
++ },
++ {
++  "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++  "page": 1,
++  "source": "Page 1 of 8",
++  "target": "第 1 頁，共 8 頁",
++  "localSequence": [
++   "Page 1 of 8",
++   "1.0 Objec�ve",
++   "The purpose of this App Note is to outline a detailed PM procedure for the AMAT PVD TxZ chamber tools, focusing on vacuum chamber cleaning to enhance tool up�me, 1st pass recovery rates, and post PM par�cle performance. This procedure"
++  ]
++ },
++ {
++  "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++  "page": 2,
++  "source": "Page 2 of 8",
++  "target": "第 2 頁，共 8 頁",
++  "localSequence": [
++   "Page 2 of 8",
++   "This Document is for Reference Only",
++   "www.foamtecintlwcc.com"
++  ]
++ },
++ {
++  "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++  "page": 3,
++  "source": "Page 3 of 8",
++  "target": "第 3 頁，共 8 頁",
++  "localSequence": [
++   "Page 3 of 8",
++   "This Document is for Reference Only",
++   "www.foamtecintlwcc.com"
++  ]
++ },
++ {
++  "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++  "page": 4,
++  "source": "Page 4 of 8",
++  "target": "第 4 頁，共 8 頁",
++  "localSequence": [
++   "Page 4 of 8",
++   "This Document is for Reference Only",
++   "www.foamtecintlwcc.com"
++  ]
++ },
++ {
++  "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++  "page": 5,
++  "source": "Page 5 of 8",
++  "target": "第 5 頁，共 8 頁",
++  "localSequence": [
++   "Page 5 of 8",
++   "This Document is for Reference Only",
++   "www.foamtecintlwcc.com"
++  ]
++ },
++ {
++  "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++  "page": 6,
++  "source": "Page 6 of 8",
++  "target": "第 6 頁，共 8 頁",
++  "localSequence": [
++   "Page 6 of 8",
++   "This Document is for Reference Only",
++   "www.foamtecintlwcc.com"
++  ]
++ },
++ {
++  "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++  "page": 7,
++  "source": "Page 7 of 8",
++  "target": "第 7 頁，共 8 頁",
++  "localSequence": [
++   "Page 7 of 8",
++   "This Document is for Reference Only",
++   "www.foamtecintlwcc.com"
++  ]
++ },
++ {
++  "edition": "1bf30f9d194cda0d8a5fc50c148cb735560b0ff50e4353f53737cfd8c7002b82",
++  "page": 3,
++  "source": "After completely scrubbing entire front side of the graphite electrode with the 140 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 280 Grit Diamond ScrubPAD",
++  "target": "使用 140 Grit 鑽石研磨墊（Diamond ScrubPAD）完成石墨電極整個正面刷洗後，依上述相同技術重複步驟 3 – 7，改用 280 Grit 鑽石研磨墊（Diamond ScrubPAD）。",
++  "localSequence": [
++   "Continue to scrub the entire front side of the graphite electrode with the 140 Grit Diamond ScrubPAD",
++   "Step 8:",
++   "After completely scrubbing entire front side of the graphite electrode with the 140 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 280 Grit Diamond ScrubPAD",
++   "Step 9:",
++   "After scrubbing entire front side of the graphite electrode with the 280 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 360 Grit Diamond ScrubPAD"
++  ]
++ },
++ {
++  "edition": "1bf30f9d194cda0d8a5fc50c148cb735560b0ff50e4353f53737cfd8c7002b82",
++  "page": 3,
++  "source": "After scrubbing entire front side of the graphite electrode with the 280 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 360 Grit Diamond ScrubPAD",
++  "target": "使用 280 Grit 鑽石研磨墊（Diamond ScrubPAD）刷洗石墨電極整個正面後，依上述相同技術重複步驟 3 – 7，改用 360 Grit 鑽石研磨墊（Diamond ScrubPAD）。",
++  "localSequence": [
++   "After completely scrubbing entire front side of the graphite electrode with the 140 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 280 Grit Diamond ScrubPAD",
++   "Step 9:",
++   "After scrubbing entire front side of the graphite electrode with the 280 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 360 Grit Diamond ScrubPAD"
++  ]
++ },
++ {
++  "edition": "59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a",
++  "page": 3,
++  "source": "Take FT831 handle and attach one of the rounded heads with hook to the end of the handle and attach a set of UltraSOLV® Foam Wipes to the head (See Fig 6 & 7)",
++  "target": "取 FT831 握柄，將其中一個帶黏扣鉤面的圓頭裝在握柄末端，再將一組 UltraSOLV® 無塵泡棉擦拭片裝在圓頭上（見圖 6、7）。",
++  "localSequence": [
++   "In order to protect turbo pump during the VAT valve PM, take the PT4369 FirmWIPE® Disk and properly place over pump (See Fig 4 & 5)",
++   "Step 8:",
++   "Take FT831 handle and attach one of the rounded heads with hook to the end of the handle and attach a set of UltraSOLV® Foam Wipes to the head (See Fig 6 & 7)",
++   "Step 9:",
++   "In a small bucket of DI water moisten the foam wipes attached to the handle head and ring-out excess water (See Fig 8). Then proceed to perform a pre- wipe on the inner portions of the VAT valve (See Fig 9)"
++  ]
++ },
++ {
++  "edition": "59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a",
++  "page": 13,
++  "source": "Continue to wipe out VAT valve by wrapping a clean HT5790S MiraWIPE® around circular head at the end of the FT831 handle. Then moisten w/IPA and reach into VAT valve to continue wiping all internal structures of VAT valve",
++  "target": "繼續擦拭 VAT 閥，將乾淨的 HT5790S MiraWIPE® 高纖無塵布包覆在 FT831 握柄末端的圓頭上。接著使用 IPA 沾濕布料，伸入 VAT 閥內，繼續擦拭所有內部結構。",
++  "localSequence": [
++   "LAM 9600 Metal Etch VAT Valve PM 102210.Docx",
++   "Step 37:",
++   "Continue to wipe out VAT valve by wrapping a clean HT5790S MiraWIPE® around circular head at the end of the FT831 handle. Then moisten w/IPA and reach into VAT valve to continue wiping all internal structures of VAT valve",
++   "Step 38:",
++   "Dampen HT5790S MiraWIPE® and effectively wipe down all sealing surfaces within the VAT valve"
++  ]
++ }
++];
++const norm=s=>s.trim().replace(/\s+/gu,' ');
++export function readFoamtecPrioritySourceRelation(source,lines,context={}){
++ if(typeof source!=='string'||!Array.isArray(lines)||lines.some(v=>typeof v!=='string'))return null;
++ const text=norm(source),native=lines.map(norm);
++ const match=rows.filter(r=>r.edition===context.documentDigest&&r.page===context.sourcePage&&norm(r.source)===text);
++ if(match.length!==1||native.filter(v=>v===text).length!==1)return null;
++ const row=match[0],seq=row.localSequence.map(norm);
++ const starts=native.flatMap((_,i)=>seq.every((v,j)=>native[i+j]===v)?[i]:[]);
++ return starts.length===1?row.target:null;
++}
+diff --git a/src/supply-labels.mjs b/src/supply-labels.mjs
+index 90cd7cc..8a7b110 100644
+--- a/src/supply-labels.mjs
++++ b/src/supply-labels.mjs
+@@ -1071,7 +1071,7 @@ export function renderCleaningGrammar(input){
+  const repeat=t.match(/^after (?:completely )?scrubbing (?:the )?entire front side of (?:the )?(.+?) with (?:the )?(\d{1,4}) grit diamond scrubpad[®™]?, using the same technique described above, repeat steps (\d{1,3})\s*[-–—]\s*(\d{1,3}) using (?:the )?(\d{1,4}) grit diamond scrubpad[®™]?$/iu);
+  if(repeat&&Number(repeat[3])<=Number(repeat[4])){
+   const what=partNames[normalized(repeat[1])];
+-  if(what)return '用 '+repeat[2]+' 號鑽石研磨墊刷完整個'+what+'正面後，換 '+repeat[5]+' 號鑽石研磨墊，照相同方式重做步驟 '+repeat[3]+'～'+repeat[4]+'。';
++  if(what)return '用 '+repeat[2]+' Grit 鑽石研磨墊刷完整個'+what+'正面後，照相同方式重做步驟 '+repeat[3]+'～'+repeat[4]+'，改用 '+repeat[5]+' Grit 鑽石研磨墊。';
+  }
+  const wiper=t.match(/^pulling (?:the )?(.+?) across (?:the )?(.+)$/iu);
+  if(wiper&&/wipers?$/iu.test(wiper[1])){
+diff --git a/test/foamtec-priority15-source-route.test.mjs b/test/foamtec-priority15-source-route.test.mjs
+new file mode 100644
+index 0000000..faf7c9d
+--- /dev/null
++++ b/test/foamtec-priority15-source-route.test.mjs
+@@ -0,0 +1,238 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {renderText,parseGlossary,verifySavedProcedure} from '../src/core.mjs';
++import {defaultTerms} from '../src/glossary.mjs';
++import {translationIssues} from '../src/translation-quality.mjs';
++const rows=[
++  {
++    "index": 0,
++    "edition": "165a2166ea9a43845734524ad03aeea8474becbdb2cded4d0d540d30cae1e48b",
++    "page": 5,
++    "source": "FS206 ScrubCLEAN® Sponge",
++    "target": "FS206 ScrubCLEAN® 清潔海綿",
++    "nearby": [
++      "www.foamtecintlwcc.com",
++      "LEXAN PANEL CLEAN:",
++      "FS206 ScrubCLEAN® Sponge",
++      "CMP Lexan Panel Coated With Slurry",
++      "ScrubCLEAN® Gently Removing CMP Slurry"
++    ]
++  },
++  {
++    "index": 1,
++    "edition": "40328dda117a2b4d8c16b962d95bfd19b81482e5a6d7b556da4692ab63972589",
++    "page": 1,
++    "source": "• (1) HT4513PDC3-1 1350 Grit Diamond ScrubDISK®, 3.5” Disc, backed with loop",
++    "target": "• (1) HT4513PDC3-1 1350 Grit 鑽石研磨盤（Diamond ScrubDISK®），3.5” 圓盤，背面附黏扣環面",
++    "nearby": [
++      "• (1) HT4754 UltraSOLV® Sponge",
++      "• (1) HT174980D-5 800 Grit Diamond Grit ScrubTIP®",
++      "• (1) HT4513PDC3-1 1350 Grit Diamond ScrubDISK®, 3.5” Disc, backed with loop",
++      "• (1) HT5790S-25 MiraWIPE® 9”X 9” with sealed edge",
++      "• (1) FT901 ErgoSCRUB® Soft Handle w/Loop"
++    ]
++  },
++  {
++    "index": 7,
++    "edition": "bff1e8332c9d8b8d0adb7d3edeb743a56c362498d70a094d9d7c8c846f9b6b67",
++    "page": 10,
++    "source": "Put HT4536DW-1 360 Grit Diamond ScrubBELT® onto the FTPEN-1 ScrubWRIGHT™ Pen and, using the same technique as diamond ScrubPAD, scrub the edges and tight corners throughout the Degas Chamber (See Fig 37, 38 & 39)",
++    "target": "將 HT4536DW-1 360 Grit 鑽石研磨帶（Diamond ScrubBELT®）裝在 FTPEN-1 腔室細部清潔工具（ScrubWRIGHT™ Pen 研磨筆）上，使用與 Diamond ScrubPAD 鑽石研磨墊相同的方法，刷洗除氣腔室（Degas Chamber）各處的邊緣及狹窄角落（見圖 37、38、39）。",
++    "nearby": [
++      "Moisten second HT4536D 360 Grit Diamond ScrubPAD with DI water and scrub off the process buildup missed during the initial scrub of Degas Chamber (See Fig 35 & 36)",
++      "Step 22:",
++      "Put HT4536DW-1 360 Grit Diamond ScrubBELT® onto the FTPEN-1 ScrubWRIGHT™ Pen and, using the same technique as diamond ScrubPAD, scrub the edges and tight corners throughout the Degas Chamber (See Fig 37, 38 & 39)",
++      "Fig 35 & 36: Second 360 Grit Diamond ScrubPAD scrubbing buildup missed on initial scrub of Degas Chamber",
++      "Fig 37, 38 & 39: ScrubWRIGHT™ Pen scrubbing edges and tight areas throughout Degas Chamber"
++    ]
++  },
++  {
++    "index": 10,
++    "edition": "bff1e8332c9d8b8d0adb7d3edeb743a56c362498d70a094d9d7c8c846f9b6b67",
++    "page": 16,
++    "source": "Place an IPA saturated MiraWIPE® underneath the heater, then remove the HT4536DW-1 ScrubBELT® from the FTPEN-1 ScrubWRIGHT™ Pen and using the pen as a tool on top of the MiraWIPE®, wipe underneath the Degas Heater the best you can (See Fig 67 & 68)",
++    "target": "將以 IPA 浸透的 MiraWIPE® 高纖無塵布放在加熱器下方，再將 HT4536DW-1 ScrubBELT® 清潔研磨帶從 FTPEN-1 腔室細部清潔工具（ScrubWRIGHT™ Pen 研磨筆）拆下。使用筆身在 MiraWIPE® 高纖無塵布上方帶動布料，盡可能擦拭除氣加熱器下方（見圖 67、68）。",
++    "nearby": [
++      "After vacuuming Degas Chamber, perform a complete wipe of the chamber using additional IPA saturated MiraWIPES® (See Fig 64, 65 & 66)",
++      "Step 34:",
++      "Place an IPA saturated MiraWIPE® underneath the heater, then remove the HT4536DW-1 ScrubBELT® from the FTPEN-1 ScrubWRIGHT™ Pen and using the pen as a tool on top of the MiraWIPE®, wipe underneath the Degas Heater the best you can (See Fig 67 & 68)",
++      "Fig 64, 65 & 66: IPA saturated MiraWIPES® wiping down Degas Chamber",
++      "Fig 67 & 68: FTPEN-1 guiding a saturated MiraWIPE® beneath Degas Heater"
++    ]
++  },
++  {
++    "index": 17,
++    "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++    "page": 1,
++    "source": "Page 1 of 8",
++    "target": "第 1 頁，共 8 頁",
++    "nearby": [
++      "Page 1 of 8",
++      "1.0 Objec�ve",
++      "The purpose of this App Note is to outline a detailed PM procedure for the AMAT PVD TxZ chamber tools, focusing on vacuum chamber cleaning to enhance tool up�me, 1st pass recovery rates, and post PM par�cle performance. This procedure"
++    ]
++  },
++  {
++    "index": 18,
++    "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++    "page": 2,
++    "source": "Page 2 of 8",
++    "target": "第 2 頁，共 8 頁",
++    "nearby": [
++      "Page 2 of 8",
++      "This Document is for Reference Only",
++      "www.foamtecintlwcc.com"
++    ]
++  },
++  {
++    "index": 19,
++    "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++    "page": 3,
++    "source": "Page 3 of 8",
++    "target": "第 3 頁，共 8 頁",
++    "nearby": [
++      "Page 3 of 8",
++      "This Document is for Reference Only",
++      "www.foamtecintlwcc.com"
++    ]
++  },
++  {
++    "index": 20,
++    "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++    "page": 4,
++    "source": "Page 4 of 8",
++    "target": "第 4 頁，共 8 頁",
++    "nearby": [
++      "Page 4 of 8",
++      "This Document is for Reference Only",
++      "www.foamtecintlwcc.com"
++    ]
++  },
++  {
++    "index": 21,
++    "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++    "page": 5,
++    "source": "Page 5 of 8",
++    "target": "第 5 頁，共 8 頁",
++    "nearby": [
++      "Page 5 of 8",
++      "This Document is for Reference Only",
++      "www.foamtecintlwcc.com"
++    ]
++  },
++  {
++    "index": 22,
++    "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++    "page": 6,
++    "source": "Page 6 of 8",
++    "target": "第 6 頁，共 8 頁",
++    "nearby": [
++      "Page 6 of 8",
++      "This Document is for Reference Only",
++      "www.foamtecintlwcc.com"
++    ]
++  },
++  {
++    "index": 23,
++    "edition": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
++    "page": 7,
++    "source": "Page 7 of 8",
++    "target": "第 7 頁，共 8 頁",
++    "nearby": [
++      "Page 7 of 8",
++      "This Document is for Reference Only",
++      "www.foamtecintlwcc.com"
++    ]
++  },
++  {
++    "index": 26,
++    "edition": "1bf30f9d194cda0d8a5fc50c148cb735560b0ff50e4353f53737cfd8c7002b82",
++    "page": 3,
++    "source": "After completely scrubbing entire front side of the graphite electrode with the 140 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 280 Grit Diamond ScrubPAD",
++    "target": "使用 140 Grit 鑽石研磨墊（Diamond ScrubPAD）完成石墨電極整個正面刷洗後，依上述相同技術重複步驟 3 – 7，改用 280 Grit 鑽石研磨墊（Diamond ScrubPAD）。",
++    "nearby": [
++      "Continue to scrub the entire front side of the graphite electrode with the 140 Grit Diamond ScrubPAD",
++      "Step 8:",
++      "After completely scrubbing entire front side of the graphite electrode with the 140 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 280 Grit Diamond ScrubPAD",
++      "Step 9:",
++      "After scrubbing entire front side of the graphite electrode with the 280 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 360 Grit Diamond ScrubPAD"
++    ]
++  },
++  {
++    "index": 27,
++    "edition": "1bf30f9d194cda0d8a5fc50c148cb735560b0ff50e4353f53737cfd8c7002b82",
++    "page": 3,
++    "source": "After scrubbing entire front side of the graphite electrode with the 280 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 360 Grit Diamond ScrubPAD",
++    "target": "使用 280 Grit 鑽石研磨墊（Diamond ScrubPAD）刷洗石墨電極整個正面後，依上述相同技術重複步驟 3 – 7，改用 360 Grit 鑽石研磨墊（Diamond ScrubPAD）。",
++    "nearby": [
++      "After completely scrubbing entire front side of the graphite electrode with the 140 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 280 Grit Diamond ScrubPAD",
++      "Step 9:",
++      "After scrubbing entire front side of the graphite electrode with the 280 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 360 Grit Diamond ScrubPAD"
++    ]
++  },
++  {
++    "index": 30,
++    "edition": "59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a",
++    "page": 3,
++    "source": "Take FT831 handle and attach one of the rounded heads with hook to the end of the handle and attach a set of UltraSOLV® Foam Wipes to the head (See Fig 6 & 7)",
++    "target": "取 FT831 握柄，將其中一個帶黏扣鉤面的圓頭裝在握柄末端，再將一組 UltraSOLV® 無塵泡棉擦拭片裝在圓頭上（見圖 6、7）。",
++    "nearby": [
++      "In order to protect turbo pump during the VAT valve PM, take the PT4369 FirmWIPE® Disk and properly place over pump (See Fig 4 & 5)",
++      "Step 8:",
++      "Take FT831 handle and attach one of the rounded heads with hook to the end of the handle and attach a set of UltraSOLV® Foam Wipes to the head (See Fig 6 & 7)",
++      "Step 9:",
++      "In a small bucket of DI water moisten the foam wipes attached to the handle head and ring-out excess water (See Fig 8). Then proceed to perform a pre- wipe on the inner portions of the VAT valve (See Fig 9)"
++    ]
++  },
++  {
++    "index": 31,
++    "edition": "59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a",
++    "page": 13,
++    "source": "Continue to wipe out VAT valve by wrapping a clean HT5790S MiraWIPE® around circular head at the end of the FT831 handle. Then moisten w/IPA and reach into VAT valve to continue wiping all internal structures of VAT valve",
++    "target": "繼續擦拭 VAT 閥，將乾淨的 HT5790S MiraWIPE® 高纖無塵布包覆在 FT831 握柄末端的圓頭上。接著使用 IPA 沾濕布料，伸入 VAT 閥內，繼續擦拭所有內部結構。",
++    "nearby": [
++      "LAM 9600 Metal Etch VAT Valve PM 102210.Docx",
++      "Step 37:",
++      "Continue to wipe out VAT valve by wrapping a clean HT5790S MiraWIPE® around circular head at the end of the FT831 handle. Then moisten w/IPA and reach into VAT valve to continue wiping all internal structures of VAT valve",
++      "Step 38:",
++      "Dampen HT5790S MiraWIPE® and effectively wipe down all sealing surfaces within the VAT valve"
++    ]
++  }
++];
++const digits=x=>(x.match(/\d+/g)??[]).join('|');
++for(const r of rows)test('actual reviewed source '+r.index+' has complete deterministic exact target and printed digits',async()=>{
++ const terms=parseGlossary(defaultTerms('fab'));let callbacks=0;
++ const ctx={documentDigest:r.edition,sourcePage:r.page,nativePageLines:r.nearby,maintenanceContext:true,documentMaintenanceContext:true,chamberScope:'degas'};
++ const got=await renderText(r.source,terms,()=>{callbacks++;throw Error('no model');},ctx);
++ assert.equal(callbacks,0);
++ assert.equal(got.text,r.target);
++ assert.equal(digits(got.text),digits(r.source));
++ assert.equal(got.review===true,false);
++ assert.equal(got.untranslated===true,false);
++ assert.deepEqual(translationIssues(r.source,got.text,true),[]);
++ assert.equal(await verifySavedProcedure(r.source,r.target,terms,ctx),true);
++});
++import {readFoamtecPrioritySourceRelation} from '../src/publisher-foamtec-priority-source-relations.mjs';
++test('no exact-source route from missing neighbour, duplicate source, changed page or foreign edition',()=>{
++ for(const r of rows){
++  assert.equal(readFoamtecPrioritySourceRelation(r.source,r.nearby.slice(1),{documentDigest:r.edition,sourcePage:r.page}),null);
++  assert.equal(readFoamtecPrioritySourceRelation(r.source,[...r.nearby,r.source],{documentDigest:r.edition,sourcePage:r.page}),null);
++  assert.equal(readFoamtecPrioritySourceRelation(r.source,r.nearby,{documentDigest:r.edition,sourcePage:r.page+1}),null);
++  assert.equal(readFoamtecPrioritySourceRelation(r.source,r.nearby,{documentDigest:'f'.repeat(64),sourcePage:r.page}),null);
++ }
++});
++test('reusable numeric grammar also preserves exact source digit order outside historical edition',async()=>{
++ for(const r of rows.filter(z=>[7,10,26,27].includes(z.index))){
++  const terms=parseGlossary(defaultTerms('fab'));
++  const a=await renderText(r.source,terms,()=>assert.fail('existing source grammar invoked model'),{maintenanceContext:true,documentMaintenanceContext:true,chamberScope:'fab:amat-endura-degas'});
++  assert.equal(digits(a.text),digits(r.source));
++  assert.deepEqual(translationIssues(r.source,a.text,true),[]);
++ }
++});
++test('generic repeated holder retains both explicitly printed SKU occurrences',async()=>{
++ const source='Place an IPA saturated MiraWIPE® underneath the heater, then remove the HT4536DW-1 ScrubBELT® from the FTPEN-1 and using the FTPEN-1 as a tool on top of the MiraWIPE®, wipe underneath the Degas Heater the best you can';
++ const a=await renderText(source,parseGlossary(defaultTerms('fab')),()=>assert.fail('existing approved source grammar invoked model'),{chamberScope:'fab:amat-endura-degas',maintenanceContext:true,documentMaintenanceContext:true});
++ assert.equal(digits(a.text),digits(source));
++ assert.equal((a.text.match(/FTPEN-1/g)??[]).length,2);
++ assert.deepEqual(translationIssues(source,a.text,true),[]);
++});
