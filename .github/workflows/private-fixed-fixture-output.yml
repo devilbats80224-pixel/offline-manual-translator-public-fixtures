@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 env:
   PUBLIC_COMMIT: 295bef8e93abc17e9498b6206aac7d3edb0d6b1f
   PUBLIC_BATCH_PACKAGE_SHA: ca7b3e8eb3e8f8c93e2852203e6ade2d00e1033c35b411529e1e936cdbe04173
@@ -17,6 +18,8 @@ jobs:
     name: Verify exact held-only selection and independent output observers
     runs-on: ubuntu-24.04
     timeout-minutes: 6
+    outputs:
+      retry_proof_sha: ${{ steps.retry.outputs.retry_proof_sha }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -41,6 +44,11 @@ jobs:
           cd harness
           npm ci --ignore-scripts
           node --test test/private-fixture-output-observation.test.mjs test/private-fixture-selection.test.mjs test/private-fixture-pdf-viewport.test.mjs
+      - name: Verify same private repository prior 14 complete and one incomplete TEL receipt
+        id: retry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B ci/private-output-retry-scope.py
       - name: Verify exact current served public release metadata
         if: github.event_name != 'pull_request'
         run: |
@@ -55,9 +63,9 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 1
       matrix:
-        shard: [0,1,2,3,4,5,6,7]
+        shard: [0]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -104,6 +112,7 @@ jobs:
         working-directory: harness
         env:
           PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
+          PRIVATE_RETRY_PROOF_SHA: ${{ needs.test-observation.outputs.retry_proof_sha }}
         run: node test/private-fixture-output-run.mjs
       - uses: actions/upload-artifact@v4
         if: always() && steps.proof.outputs.receipt_ready == 'true'
@@ -135,6 +144,7 @@ jobs:
       - name: Exact private receipt scope, snippets only for flagged rows, counts-only aggregate
         env:
           PRIVATE_REPO: ${{ github.event.repository.private }}
+          PRIVATE_RETRY_PROOF_SHA: ${{ needs.test-observation.outputs.retry_proof_sha }}
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures

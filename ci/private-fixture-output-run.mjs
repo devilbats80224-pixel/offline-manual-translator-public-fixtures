@@ -9,6 +9,7 @@ import {sha,validateRegistry} from './public-51-batch-gate.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox} from './private-fixture-output-observation.mjs';
 import {validateHeldSelection} from './private-fixture-selection.mjs';
 import {installPublisherInferenceWitness} from './publisher-inference-witness.mjs';
+import {publisherDomWitness} from './publisher-stage-witness.mjs';
 const need=x=>{if(!x)throw Error('served output guard');};
 const hex=x=>/^[a-f0-9]{64}$/u.test(x??'');
 const registryBytes=await readFile(new URL('./public-51-source-pins.json',import.meta.url));need(sha(registryBytes)==='b9560266fb93ded5d13f1c5c4d8deedf44a7e56a77ddcae2169ea5ff6a3d6a80');
@@ -20,8 +21,14 @@ const byId=new Map(manifest.rows.map(x=>[x.id,x]));need(byId.size===51&&rows.eve
 const selection=JSON.parse(await readFile(path.join(fixtureRoot,'ci','output-selection.json'),'utf8'));
 need(selection.schema===1&&selection.packageSha===process.env.PUBLIC_BATCH_PACKAGE_SHA&&Array.isArray(selection.ids)&&selection.ids.length>0&&selection.ids.length<=51&&new Set(selection.ids).size===selection.ids.length&&selection.ids.every(id=>byId.has(id)));
 const prior=JSON.parse(await readFile(path.join(fixtureRoot,'ci','prior-served-output-proof.json'),'utf8'));
-const scope=validateHeldSelection(rows,selection,prior,process.env.PUBLIC_BATCH_PACKAGE_SHA),selected=scope.selected;
-need(scope.previousObserved===36&&scope.previousObservedPages===274&&selected.length===15&&selected.reduce((n,r)=>n+r.pages,0)===110);
+const scope=validateHeldSelection(rows,selection,prior,process.env.PUBLIC_BATCH_PACKAGE_SHA);
+need(scope.previousObserved===36&&scope.previousObservedPages===274&&scope.selected.length===15&&scope.selected.reduce((n,r)=>n+r.pages,0)===110);
+const retry=JSON.parse(await readFile(path.join(fixtureRoot,'ci','private-output-retry-pins.json'),'utf8'));
+need(retry.pendingId==='tel-lithius-pm'&&retry.run==='51406780446'&&retry.head==='bab2d80c26274f66a42ce6d5b820df95a5df4e7c'&&retry.packageSha===process.env.PUBLIC_BATCH_PACKAGE_SHA&&retry.manifestSha===sha(manifestBytes)&&retry.priorOrdinaryOutputs===14&&retry.priorVisualPages===93&&new Set(retry.completedIds).size===14&&scope.selected.every(x=>x.id===retry.pendingId||retry.completedIds.includes(x.id)));
+const selected=scope.selected.filter(x=>x.id===retry.pendingId);need(selected.length===1&&selected[0].pages===17&&shard===0);
+const retryProof={priorRun:retry.run,priorHead:retry.head,packageSha:retry.packageSha,sourceSha:selected[0].sha256,selectedId:'tel-lithius-pm',selectedPages:17,retainedPreviousPrivateOrdinaryOutputs:14,retainedPreviousPrivateVisualPages:93,priorBodyPages:17,priorOcrPages:11,priorModelRequests:69};
+const canonical=Object.fromEntries(Object.entries(retryProof).sort(([a],[b])=>a<b?-1:a>b?1:0)),retryProofSha=sha(JSON.stringify(canonical));
+need(retryProofSha===process.env.PRIVATE_RETRY_PROOF_SHA);
 const root=await realpath(path.join(fixtureRoot,'fixtures'));
 async function readFixture(row){
  const expected=byId.get(row.id),p=path.join(root,row.id+'.pdf'),st=await lstat(p);
@@ -80,7 +87,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port+'/';
  browser=await chromium.launch();
  for(const row of selected.filter((_,i)=>i%8===shard)){
-  let context,stage='exact-private-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null;
+  let context,stage='exact-private-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[];
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes);need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
@@ -94,8 +101,24 @@ try{
    // One ordinary fresh installation per source. The shipped exact
    // reviewed corpus/partial result path remains active; no seed injection
    // or explicit repeated inference for accepted source rows.
-   try{await page.waitForFunction(()=>document.getElementById('save')?.disabled===false,null,{timeout:180000});}
-   finally{observation=await page.evaluate(domWitness);({body,ocr}=observation);}
+   try{
+    // External observation only: product worker/native Save/OCR timeouts
+    // unchanged. Keep the single actual browser alive across snapshots.
+    const began=Date.now(),deadline=began+300000;
+    for(;;){
+     const remaining=deadline-Date.now();
+     if(remaining<=0){const e=new Error('bounded reading readiness');e.name='TimeoutError';throw e;}
+     let ready=false;
+     try{await page.waitForFunction(()=>document.getElementById('save')?.disabled===false,null,{timeout:Math.min(15000,remaining)});ready=true;}
+     catch(e){if(e?.name!=='TimeoutError')throw e;}
+     const shown=await page.evaluate(publisherDomWitness,{pageNumber:1,targets:[]});
+     const inference=await page.evaluate(()=>globalThis.__publisherInferenceWitness?.()??[]);
+     const sample={elapsedMs:Date.now()-began,textPages:shown.textPages,textEmitted:shown.textEmitted,imagePages:shown.imagePages,imageScanned:shown.imageScanned,imageTranslated:shown.imageTranslated,imageProducer:shown.imageProducer,inference,saveReady:ready,error:shown.error};
+     progressSnapshots.push(sample);console.log(JSON.stringify({id:row.id,stage:'reading-progress',...sample}));
+     if(ready)break;
+     if(shown.error)throw Error('actual application reported error');
+    }
+   }finally{observation=await page.evaluate(domWitness);({body,ocr}=observation);}
    stage='ordinary-save';const [download]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.locator('#save').click({timeout:10000})]);
    let out;try{out=await readFile(await download.path());need(out.length>0&&out.length<=96*1024*1024);}finally{await download.delete();}
    stage='independent-reopen';outputBytes=out;outputSha=sha(out);outPages=await inspect(out);need(outPages.length===row.pages&&outward===0);
@@ -129,14 +152,14 @@ try{
   const successful=stage==='observed'&&outward===0&&pages.length===row.pages&&pages.every(p=>p.bodyPaired);
   const modelRequests=observation?.inference?.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0)??null;
   const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
-   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward};
+   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots};
   receipts.push(receipt);
   const summary={};for(const p of pages)for(const [k,v] of Object.entries(p.counts))summary[k]=(summary[k]??0)+v;
   console.log(JSON.stringify({id:row.id,stage,failureReason,successful,pagesObserved:pages.length,expectedPages:row.pages,outward,memoryHits:receipt.memoryHits,procedureHits:receipt.procedureHits,modelRequests,visibleResiduals:pages.reduce((n,p)=>n+p.visible.rows.length,0),...summary}));
 
  }
 }finally{await browser?.close();if(server.listening)await new Promise(r=>server.close(r));}
-const content=JSON.stringify({schema:2,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),receipts}),output=path.join(directory,'receipt.json');
+const content=JSON.stringify({schema:3,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),retryProofSha,previousPrivateRun:retry.run,receipts}),output=path.join(directory,'receipt.json');
 await writeFile(output,content,{flag:'wx',mode:0o600});const check=await readFile(output);need(sha(check)===sha(content));
 await writeFile(path.join(directory,'receipt.sha256'),sha(check)+'\n',{flag:'wx',mode:0o600});
 await appendFile(process.env.GITHUB_OUTPUT,`receipt_ready=true\nreceipt_path=${directory}\n`);
