@@ -21,7 +21,7 @@ index bb8eab5d56958b92fea0c157798fb53bc74f1eb4..cd70c79209cd3cbdb53c2acb235981f3
   'scan-step-height-recovery','contextual-data-retry','wafer-cassette-transfer-role','visual-inspection-wipe-order','wipe-action-roles','verified-equipment-lexical-labels','alignment-mark-location-role','scoped-lexical-resolution','consumable-role-equivalence',
   'cleaning-context','contextual-terms','document-consumables','document-profile',
 diff --git a/src/app.mjs b/src/app.mjs
-index 209a61fefbdef41628863f93a6bdebd98e4343a9..4eec6842c65ae96ecaf9acab0576fe6f7dc87842 100644
+index 209a61fefbdef41628863f93a6bdebd98e4343a9..b25edfca2667e960e6d97b93827421dfa1cb6dc2 100644
 --- a/src/app.mjs
 +++ b/src/app.mjs
 @@ -1,9 +1,10 @@
@@ -48,19 +48,19 @@ index 209a61fefbdef41628863f93a6bdebd98e4343a9..4eec6842c65ae96ecaf9acab0576fe6f
      const lowCore=!!nativePdfWorker?.lowCoreOnly&&lowCoreCaptionPages(j.doc.fileDigest).length>0&&!lowCoreSaveOwner&&idle();
      if(lowCore){lowCoreSaveOwner=j;setButtons();}
 -    const exportOptions={signal:running===j?halt?.signal:undefined,nativeExplicitSave:true,
-+    let compoundReceipt=null;
++    let compoundReceipt=null,compoundAuthorization=j.doc.fileDigest===fo22CompoundEdition?'current-owner-body-ineligible':null;
 +    if(j.doc.fileDigest===fo22CompoundEdition&&finished(j)&&!running&&exactPrivateSlotsFor(j)){
 +      const doc=j.doc,body=j.sections,entries=privateEntriesFor(j),glossary=activeGlossary(j),catalog=catalogStamp(j.docConsumables),profile=scopeFor(j),chamber=chamberScopeFor(j),scope=fileCorrectionScope(profile,doc.fileDigest),memoryScope=memoryScopeFor(j),reviewedStamp=catalogStamp(j.reviewedTerms),automaticScope=j.automaticScope,feedContext=j.cassetteFeedContext,terms=termsFor(j,glossary);
 +      const revision=()=>current===j&&nativeSelectionEpoch===saveEpoch&&j.doc===doc&&j.sections===body&&j.repairs===saveRepairs&&corrections===snapshot&&privateEntriesFor(j)===entries&&activeGlossary(j)===glossary&&catalogStamp(j.docConsumables)===catalog&&scopeFor(j)===profile&&chamberScopeFor(j)===chamber&&memoryScopeFor(j)===memoryScope&&catalogStamp(j.reviewedTerms)===reviewedStamp&&j.automaticScope===automaticScope&&j.cassetteFeedContext===feedContext&&finished(j)&&!running&&exactPrivateSlotsFor(j);
-+      try{compoundReceipt=await authorizeFo22CompoundSave({doc,body,entries,scope,terms,options:maintenanceRenderingContext(doc,6,chamber,documentMaintenanceFor(doc),feedContext,automaticScope),isCurrent:revision,
-+        overridden:u=>Boolean(catalogConflict(u.text,j.docConsumables)??scopedLexicalConflict(u.text,terms[lexicalResolutionKey]))||findScopedCorrection(snapshot,memoryScope,u.text)!==null||findScopedCorrection(snapshot,scope,u.text)!==null});}catch{/* optional native proof fails closed */}
++      try{compoundReceipt=await authorizeFo22CompoundSave({doc,body,entries,scope,terms,options:maintenanceRenderingContext(doc,6,chamber,documentMaintenanceFor(doc),feedContext,automaticScope),isCurrent:revision,onStage:stage=>{compoundAuthorization=stage;},
++        overridden:u=>Boolean(catalogConflict(u.text,j.docConsumables)??scopedLexicalConflict(u.text,terms[lexicalResolutionKey]))||findScopedCorrection(snapshot,memoryScope,u.text)!==null||findScopedCorrection(snapshot,scope,u.text)!==null});}catch{compoundAuthorization='authorization-exception';}
 +    }
-+    const exportOptions={signal:running===j?halt?.signal:undefined,nativeExplicitSave:true,compoundReceipt,
++    const exportOptions={signal:running===j?halt?.signal:undefined,nativeExplicitSave:true,compoundReceipt,compoundAuthorization,
        ...(lowCore?{nativeLowCoreIdle:()=>lowCoreSaveOwner===j&&idle()}:{})};
      const result={key,repairs:j.repairs,corrections:snapshot,promise:j.doc.export(notes,j.repairs,null,null,exportOptions)};
      j.compareExport=result;
 diff --git a/src/layout.mjs b/src/layout.mjs
-index a37953b44a76d7b84f86c129d975610a64fcfdcc..7fed404186760fd87cab0f480f9493ad23ae75b7 100644
+index a37953b44a76d7b84f86c129d975610a64fcfdcc..97f6dd92030464f1d6bb73db2b0f40725f27ffeb 100644
 --- a/src/layout.mjs
 +++ b/src/layout.mjs
 @@ -1,5 +1,6 @@
@@ -119,11 +119,11 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..7fed404186760fd87cab0f480f9493ad
        }
        if(!active()||low&&proved.length!==scheduled.length||proved.some(p=>p.rows.some(r=>r.unit.tr!==r.translation))){if(trace)trace.stage='source-drift-or-aborted';return null;}
        if(trace){trace.stage=proved.length?'worker-verified':'no-worker-proof';trace.provedPages=proved.length;trace.unresolved=unresolved.length;}
-@@ -701,12 +715,21 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -701,12 +715,23 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
      const allowHost=direct&&typeof hostRenderer==='function'&&typeof nativeHostPreview?.review==='function'&&
        typeof artworkControl.allocateTarget==='function'&&typeof artworkControl.shouldStop==='function'&&directCanvases[1]===null;
      const explicitSave=!direct&&previewPage===null&&artworkControl.nativeExplicitSave===true;
-+    const scopedDiagnostic=explicitSave?{stage:'layout-admission',approved:0,matched:0}:null;
++    const scopedDiagnostic=explicitSave?{stage:'layout-admission',approved:0,matched:0,...(artworkControl.compoundAuthorization?{compoundAuthorization:artworkControl.compoundAuthorization,compoundLowCore:lowOnly,compoundProducer:typeof nativeReplacementProducer==='function'}:{})}:null;
      const legacy=lowOnly?null:await checkedNativeReview(previewPage,direct,allowHost,explicitSave);
 +    if(legacy&&scopedDiagnostic)scopedDiagnostic.stage='legacy-selected';
      const scopedPreview=direct&&artworkControl.nativeScopedPreview===true&&!artwork.stopped();
@@ -134,16 +134,18 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..7fed404186760fd87cab0f480f9493ad
 +    let pending=(lowSave||!lowOnly&&(!direct&&(explicitSave||previewPage!==null)||contextualPreview))?await checkedDisplaySave(nativeSignal,scopedDiagnostic,scopedPending,previewPage,lowSave?lowIdle:null)??scopedPending:scopedPending;
 +    // Exact compound never replaces any existing verified native work or
 +    // suppresses legacy/scoped eligibility. Generic display already ran.
-+    if(!lowOnly&&explicitSave&&artworkControl.compoundReceipt&&fo22CompoundMayFollowOrdinaryNative({legacyOrScoped:scopedPending,display:pending?.display,legacyEligible:pickNormalNativeCandidate(sections),scopedEligible:planScopedSavePages(sections,undefined,{allPages:true}).length})){
++    const compoundPriority=artworkControl.compoundReceipt?{legacyOrScoped:Boolean(scopedPending),display:Boolean(pending?.display),legacyEligible:Boolean(pickNormalNativeCandidate(sections)),scopedEligible:planScopedSavePages(sections,undefined,{allPages:true}).length}:null;
++    if(compoundPriority&&scopedDiagnostic)scopedDiagnostic.compoundPriority=compoundPriority;
++    if(!lowOnly&&explicitSave&&artworkControl.compoundReceipt&&fo22CompoundMayFollowOrdinaryNative(compoundPriority)){
 +      const compound=await checkedFo22CompoundSave(nativeSignal,scopedDiagnostic,artworkControl.compoundReceipt);
 +      if(compound)pending={...compound,displayUnresolved:pending?.displayUnresolved??[]};
 +      else if(scopedDiagnostic)scopedDiagnostic.compoundStage??='compound-proof-held';
 +    }
-+    else if(artworkControl.compoundReceipt&&scopedDiagnostic)scopedDiagnostic.compoundStage='ordinary-native-priority';
++    else if(artworkControl.compoundReceipt&&scopedDiagnostic)scopedDiagnostic.compoundStage=lowOnly?'low-core-profile':'ordinary-native-priority';
      const rejected=Symbol('native review fallback');
      let adoptedHostCanvas,retryTarget;
      function discardAdopted(){
-@@ -736,7 +759,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -736,7 +761,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
          const page=out?.getPage(s.p-1),v=s.view.viewBox;
          const notes=ocrNotes[s.p-1],mark=notes?.imageAnchor,labelBoxes=notes?.labelBoxes??[];
          const manual=repairs.filter(r=>r.page===s.p);
@@ -152,7 +154,7 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..7fed404186760fd87cab0f480f9493ad
          if(!direct&&!hasWork)continue;
          const originalPage=await sourceDoc.getPage(s.p);
          if(hasWork&&originalPage.rotate)rotatedWork=true;
-@@ -2395,11 +2418,13 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -2395,11 +2420,13 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
          }finally{originalPage.cleanup();}
        }
        if(reflowTarget&&scopedDiagnostic.retryPhase!=='fit-selected')return rejected;
@@ -166,11 +168,12 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..7fed404186760fd87cab0f480f9493ad
        if(reflowTarget)scopedDiagnostic.retryPhase='reproof';
        if((scopedNeedsReproof||reflowTarget)&&!await verifyScopedSaveAfterPaint({original:documentBuffer,candidate:payload,output,pageNumber:review.page,
          scopes:review.rows.map(r=>r.scope),open:data=>pdfjs.getDocument({...pipePDF(),data}),signal:artworkControl.signal,
-@@ -2419,6 +2444,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -2419,6 +2446,8 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
        if(scopedDiagnostic?.displayTrace)layout.push({kind:'native-display-boundary',state:'diagnostic',...scopedDiagnostic.displayTrace});
        if(scopedDiagnostic)layout.push({kind:'native-scoped-boundary',state:'diagnostic',
          stage:review?.scoped?'verified':scopedDiagnostic.stage,approved:scopedDiagnostic.approved,matched:scopedDiagnostic.matched,
 +        ...(scopedDiagnostic.compoundStage?{compoundStage:scopedDiagnostic.compoundStage}:{}),
++        ...(scopedDiagnostic.compoundAuthorization?{compoundAuthorization:scopedDiagnostic.compoundAuthorization,compoundLowCore:scopedDiagnostic.compoundLowCore,compoundProducer:scopedDiagnostic.compoundProducer,compoundPriority:scopedDiagnostic.compoundPriority}:{}),
          planPages:scopedDiagnostic.planPages,geometryRejected:scopedDiagnostic.geometryRejected,approvedGeometryRejected:scopedDiagnostic.approvedGeometryRejected,
          ...(scopedDiagnostic.hostNeighbor&&scopedDiagnostic.stage==='host-neighbor-pixels'?{hostNeighbor:scopedDiagnostic.hostNeighbor}:{}),
          ...(reflowTarget&&review?.scoped?{neighborRetry:'proved'}:scopedDiagnostic.neighborRetried?{neighborRetry:'rejected'}:{}),
@@ -299,10 +302,10 @@ index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..8110f1e6827dc6627140403dbbf7c855
     try{
      const page=await (await task.promise).getPage(intent.pageNumber);
 diff --git a/src/private-reviewed-source-association.mjs b/src/private-reviewed-source-association.mjs
-index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..e5e80a40c2cfbc6bcae2dc5e4413e2661cd9b754 100644
+index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..c50390fbdf8e1fbb7dd19cb6942146e3e6ae9178 100644
 --- a/src/private-reviewed-source-association.mjs
 +++ b/src/private-reviewed-source-association.mjs
-@@ -1,10 +1,46 @@
+@@ -1,10 +1,49 @@
  import {contextualSlotBinding,contextualPageDigest,verifyContextualSlot,isContextualAssociation} from './private-contextual-reviewed-batch.mjs';
  import {renderText} from './core.mjs';
 +import {exactFo22CompoundMember,fo22CompoundEdition} from './native-fo22-compound-binding.mjs';
@@ -315,33 +318,36 @@ index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..e5e80a40c2cfbc6bcae2dc5e4413e266
 +// Revalidate the currently committed reading body against the current approved
 +// source entries at Save. Cached/restored bodies alone cannot mint paint authority.
 +const compoundSaveReceipts=new WeakMap();
-+export async function authorizeFo22CompoundSave({doc,body,entries,scope,terms,options,overridden,isCurrent}={}){
-+ if(doc?.fileDigest!==fo22CompoundEdition||typeof isCurrent!=='function'||!isCurrent())return null;
++export async function authorizeFo22CompoundSave({doc,body,entries,scope,terms,options,overridden,isCurrent,onStage}={}){
++ const fail=stage=>{try{onStage?.(stage);}catch{}return null;};
++ if(doc?.fileDigest!==fo22CompoundEdition||typeof isCurrent!=='function'||!isCurrent())return fail('current-revision');
 + const section=doc.sections?.[6],reading=body?.[6];
 + if(!section||section.p!==7||!reading||reading.label!==section.label||reading.lines?.length!==section.units.length||
-+    reading.result?.length!==section.units.length||reading.lines.some((x,i)=>x!==section.units[i].text))return null;
++    reading.result?.length!==section.units.length||reading.lines.some((x,i)=>x!==section.units[i].text))return fail('committed-body-shape');
 + const indices=[13,14];
 + // The normal app omits unresolved when every row is resolved. An
 + // explicit field must be an exact complete Boolean vector, not a sparse
 + // or truthy substitute, and both members must be resolved.
 + if(!Array.isArray(reading.semanticOnly)||reading.semanticOnly.length!==section.units.length||!section.units.every((_,i)=>typeof reading.semanticOnly[i]==='boolean')||
-+    Object.hasOwn(reading,'unresolved')&&(!Array.isArray(reading.unresolved)||reading.unresolved.length!==section.units.length||!section.units.every((_,i)=>typeof reading.unresolved[i]==='boolean')||indices.some(i=>reading.unresolved[i]!==false)))return null;
++    Object.hasOwn(reading,'unresolved')&&(!Array.isArray(reading.unresolved)||reading.unresolved.length!==section.units.length||!section.units.every((_,i)=>typeof reading.unresolved[i]==='boolean')||indices.some(i=>reading.unresolved[i]!==false)))return fail('committed-body-flags');
 + const snapshot=JSON.stringify([reading.lines,reading.result,reading.semanticOnly,Object.hasOwn(reading,'unresolved'),reading.unresolved]);
 + const eligible=entries?.filter(e=>indices.some(i=>exactFo22CompoundMember(e,i)))??[];
 + const sourceSnapshot=()=>JSON.stringify([doc.fileDigest,section.p,section.view?.rotation,section.units.map(u=>[u.text,u.orig,u.boxes.map(b=>[b.x,b.y,b.w,b.h,b.noOverlay===true])]),eligible]);
 + const sourceState=sourceSnapshot(),unitRefs=section.units.slice();
-+ if(eligible.length!==2)return null;
++ if(eligible.length!==2)return fail('owner-member-count');
 + const resolved=await resolveReviewedSourcePage({doc,section,entries:eligible,scope,terms,options,overridden});
++ if(resolved.size!==2)return fail('current-source-owner-resolution');
 + const members=indices.map(rowIndex=>{
 +  const u=section.units[rowIndex],m=reviewedFo22Members.get(u);
 +  return m?.section===section&&m.entry.source===u.orig&&m.entry.translation===reading.result[rowIndex]&&
 +    resolved.get(u)===m.entry.translation&&reading.semanticOnly[rowIndex]===true&&
 +    u.tr===null&&exactFo22CompoundMember(m.entry,rowIndex)?{rowIndex,original:u.orig,localized:m.entry.translation,current:m.entry.translation,entry:structuredClone(m.entry)}:null;
 + });
-+ if(members.some(m=>!m)||!isCurrent()||sourceSnapshot()!==sourceState||snapshot!==JSON.stringify([reading.lines,reading.result,reading.semanticOnly,Object.hasOwn(reading,'unresolved'),reading.unresolved]))return null;
++ if(members.some(m=>!m))return fail('committed-draft-member');
++ if(!isCurrent()||sourceSnapshot()!==sourceState||snapshot!==JSON.stringify([reading.lines,reading.result,reading.semanticOnly,Object.hasOwn(reading,'unresolved'),reading.unresolved]))return fail('late-revision-drift');
 + const receipt=Object.freeze({});
 + compoundSaveReceipts.set(receipt,{section,members,valid:()=>isCurrent()&&doc.sections[6]===section&&section.units.length===unitRefs.length&&unitRefs.every((u,i)=>section.units[i]===u)&&sourceSnapshot()===sourceState&&body[6]===reading&&snapshot===JSON.stringify([reading.lines,reading.result,reading.semanticOnly,Object.hasOwn(reading,'unresolved'),reading.unresolved])&&indices.every((i,j)=>section.units[i]?.orig===members[j].original&&section.units[i].tr===null)});
-+ return receipt;
++ try{onStage?.('authorized');}catch{}return receipt;
 +}
 +export function readFo22CompoundSave(receipt,section){
 + const r=compoundSaveReceipts.get(receipt);
@@ -350,7 +356,7 @@ index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..e5e80a40c2cfbc6bcae2dc5e4413e266
  export function reviewedSemanticOnlyBinding(unit){const b=reviewedSemanticOnly.get(unit);return b?structuredClone(b):null;}
  export function markReviewedContextualNative(unit,translation){
   activeNativeContextual.delete(unit);const match=matchedContextual.get(unit);
-@@ -50,7 +86,7 @@ async function canonicalReading(row,source,terms,options){
+@@ -50,7 +89,7 @@ async function canonicalReading(row,source,terms,options){
  // No model, source download, implicit admission or weaker text-only route.
  export async function resolveReviewedSourcePage({entries,doc,section,scope,terms,options,overridden=()=>false}={}){
   const out=new Map();
@@ -359,7 +365,7 @@ index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..e5e80a40c2cfbc6bcae2dc5e4413e266
   if(!Array.isArray(entries)||entries.length>500||!tag.test(doc?.fileDigest??'')||!Array.isArray(doc.sections)||
    ![0,90,180,270].includes(section?.view?.rotation)||!Number.isSafeInteger(section?.p)||doc.sections[section.p-1]!==section||
    !section.units?.length||!globalThis.crypto?.subtle)return out;
-@@ -90,6 +126,6 @@ export async function resolveReviewedSourcePage({entries,doc,section,scope,terms
+@@ -90,6 +129,6 @@ export async function resolveReviewedSourcePage({entries,doc,section,scope,terms
     else {reviewedSemanticOnly.set(u,{sourceReviewSha:bind.sourceReviewSha,unitSha:bind.unitSha,targetSha:bind.targetSha,group:null});out.set(u,entry.translation);}
    }else if(await canonicalReading(bind,u.text,terms,options)===entry.translation)out.set(u,entry.translation);
   }
@@ -369,7 +375,7 @@ index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..e5e80a40c2cfbc6bcae2dc5e4413e266
  }
 diff --git a/test/native-fo22-compound-binding.test.mjs b/test/native-fo22-compound-binding.test.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..4de339a1df475b7e2b5a19f333ff68f53ec9ab0c
+index 0000000000000000000000000000000000000000..9b1c6c7d350c9ad3bb13e6f30a74b9f18156b2eb
 --- /dev/null
 +++ b/test/native-fo22-compound-binding.test.mjs
 @@ -0,0 +1,62 @@
@@ -419,17 +425,17 @@ index 0000000000000000000000000000000000000000..4de339a1df475b7e2b5a19f333ff68f5
 +  }
 +  for(const mode of ['fresh','cache','restore']){
 +   const {doc,body}=make();if(mode!=='cache')delete body[6].unresolved;const committed=mode==='fresh'?body:JSON.parse(JSON.stringify(body));let current=true;
-+   const args={doc,body:committed,entries,scope,terms:{},options:{nativePageLines:section.units.map(u=>u.text),sourcePage:7,documentDigest:fo22CompoundEdition},isCurrent:()=>current};
++   const stages=[];const args={doc,body:committed,entries,scope,terms:{},onStage:s=>stages.push(s),options:{nativePageLines:section.units.map(u=>u.text),sourcePage:7,documentDigest:fo22CompoundEdition},isCurrent:()=>current};
 +   const r=await authorizeFo22CompoundSave(args);
-+   assert(r,mode);assert.deepEqual(readFo22CompoundSave(r,section).map(m=>m.localized),target);assert(section.units.slice(13,15).every(u=>u.tr===null));
++   assert(r,mode);assert.deepEqual(stages,['authorized']);assert.deepEqual(readFo22CompoundSave(r,section).map(m=>m.localized),target);assert(section.units.slice(13,15).every(u=>u.tr===null));
 +   assert.equal(readFo22CompoundSave({},section),null);
 +   const old=committed[6].result[13];committed[6].result[13]='其他';assert.equal(readFo22CompoundSave(r,section),null);committed[6].result[13]=old;
 +   current=false;assert.equal(readFo22CompoundSave(r,section),null);
 +  }
-+  const {doc,body}=make(),args={doc,body,entries,scope,terms:{},options:{nativePageLines:section.units.map(u=>u.text),sourcePage:7,documentDigest:fo22CompoundEdition},isCurrent:()=>true};
-+  assert.equal(await authorizeFo22CompoundSave({...args,entries:entries.slice(0,1)}),null);
-+  assert.equal(await authorizeFo22CompoundSave({...args,overridden:u=>u===section.units[14]}),null);
-+  body[6].unresolved[13]=true;assert.equal(await authorizeFo22CompoundSave(args),null);
++  const stages=[];const {doc,body}=make(),args={doc,body,entries,scope,terms:{},onStage:s=>stages.push(s),options:{nativePageLines:section.units.map(u=>u.text),sourcePage:7,documentDigest:fo22CompoundEdition},isCurrent:()=>true};
++  assert.equal(await authorizeFo22CompoundSave({...args,entries:entries.slice(0,1)}),null);assert.equal(stages.at(-1),'owner-member-count');
++  assert.equal(await authorizeFo22CompoundSave({...args,overridden:u=>u===section.units[14]}),null);assert.equal(stages.at(-1),'current-source-owner-resolution');
++  body[6].unresolved[13]=true;assert.equal(await authorizeFo22CompoundSave(args),null);assert.equal(stages.at(-1),'committed-body-flags');
 +  body[6].unresolved[13]=false;
 +  for(const malformed of [null,undefined,{},[],Array(section.units.length).fill(0),Array(section.units.length),[false]]){body[6].unresolved=malformed;assert.equal(await authorizeFo22CompoundSave(args),null);}
 +  delete body[6].unresolved;const r=await authorizeFo22CompoundSave(args);assert(r);section.units[13].boxes[0].x+=1;assert.equal(readFo22CompoundSave(r,section),null);

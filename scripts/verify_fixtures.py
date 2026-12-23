@@ -68,9 +68,9 @@ for name,pin in {
     'ci/owner-contextual-approval-import-390.json':'ba090421bbd94dbc41ebf4f668a011d8ee257801f61cbc0005d6d221d58b233f',
     'ci/owner-contextual-approval-import-390-custody.json':'c4e0a7d3ef757f35968886c7ebe1d18989ebec30189059301c04bd489a624832',
     'ci/private-fo04-save-readiness-browser.mjs':'f22d38a617c07540b008f417c3b7cb61ed6ba0132523cf8fdd20675c3cfc1f44',
-    'ci/fo22-ordinary-save-reviewed-code.patch':'f2472c9307f59e977399d1497354b1e0d1f08a724cab4389b2f8744b3742e233',
+    'ci/fo22-ordinary-save-reviewed-code.patch':'3f502ea9553311ec30de3c2d6452c44d5f374a0ca2378de36bcb84917591e4bc',
     'ci/owner-reviewed-fo22-compound-pack-2.json':'2236183aabb5e53b0afafd73802be45fb421f86d07198152360bda0c17f29b26',
-    'ci/private-fo22-compound-ordinary-save-browser.mjs':'c7d28ed36a50093be7910bdca15be442917c5adfec36dc319edae8a09bd15339',
+    'ci/private-fo22-compound-ordinary-save-browser.mjs':'82ceb88e75ead879fc00af57bb9d473b491c17a946c0f3bba40c28bda6e26f66',
 }.items():
     file=ROOT/name
     need(file.resolve()==file and file.is_file() and not file.is_symlink(),'regular owner reviewed transport '+name)

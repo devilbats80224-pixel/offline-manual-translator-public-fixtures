@@ -24,9 +24,10 @@ async function native(data){
  const task=open(data);try{const pdf=await task.promise,p=await pdf.getPage(7),items=(await p.getTextContent()).items.filter(x=>x.str?.trim()).map(x=>[x.str,x.transform,x.width,x.height]);return {count:pdf.numPages,rotation:p.rotate,view:p.view,items};}finally{await task.destroy();}
 }
 function witness(){
- let armed=false,bad=false,requests=[],replies=[];
+ let armed=false,bad=false,ordinaryRequests=0,ordinaryReplies=0,requests=[],replies=[];
  const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),nonce=x=>typeof x==='string'&&/^[a-f0-9]{32}$/u.test(x),post=Worker.prototype.postMessage;
  Worker.prototype.postMessage=function(m,...args){
+  if(armed&&(m?.kind==='scoped-review'||m?.kind==='review')&&!m.scopedPage?.rows?.some(r=>r.kind==='fo22-compound'))ordinaryRequests++;
   if(armed&&m?.kind==='scoped-review'&&m.scopedPage?.rows?.some(r=>r.kind==='fo22-compound')){
    const r=m.scopedPage, x=r.rows[0];
    if(requests.length||!sha(m.version)||!sha(m.sourceSha)||!nonce(m.nonce)||r.pageNumber!==7||r.displayRotation!==0||r.rows.length!==1||x.members?.length!==2||x.members[0].rowIndex!==13||x.members[1].rowIndex!==14)bad=true;
@@ -39,6 +40,7 @@ function witness(){
   if(typeof listener!=='function')return descriptor.set.call(this,listener);
   return descriptor.set.call(this,event=>{
    const d=event.data,q=requests[0];
+   if(armed&&['scoped-reviewed','reviewed'].includes(d?.kind)&&(!q||d.nonce!==q.nonce))ordinaryReplies++;
    if(armed&&q&&d?.kind==='scoped-reviewed'&&d.nonce===q.nonce){
     if(replies.length||d.version!==q.version||d.sourceSha!==q.sourceSha||d.pageNumber!==7||d.displayRotation!==0||!sha(d.finalSha)||!(d.bytes instanceof Uint8Array)||d.bytes.length<14||d.bytes.length>2*1024*1024||d.scopes?.length!==1||
       d.proofs?.length!==2||!d.proofs.every((v,i)=>v.scale===[1,1.5][i]&&['removed','written','finalDelta'].every(k=>v[k]?.length===1&&Number.isSafeInteger(v[k][0])&&v[k][0]>=20)))bad=true;
@@ -47,7 +49,7 @@ function witness(){
    return listener.call(this,event);
   });
  }});
- Object.defineProperty(window,'__compoundWitness',{value:Object.freeze({arm(){if(armed||requests.length||replies.length)bad=true;armed=true;},take(){armed=false;const out={bad,requests:requests.slice(),replies:replies.map(({bytes,...r})=>{let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return {...r,base64:btoa(s)};})};requests=[];replies=[];bad=false;return out;}})});
+ Object.defineProperty(window,'__compoundWitness',{value:Object.freeze({arm(){if(armed||requests.length||replies.length)bad=true;armed=true;},take(){armed=false;const out={bad,ordinaryRequests,ordinaryReplies,requests:requests.slice(),replies:replies.map(({bytes,...r})=>{let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return {...r,base64:btoa(s)};})};requests=[];replies=[];bad=false;ordinaryRequests=ordinaryReplies=0;return out;}})});
 }
 async function raster(data,scale){const task=open(data);try{const doc=await task.promise,p=await doc.getPage(7),v=p.getViewport({scale}),w=Math.ceil(v.width),h=Math.ceil(v.height);need(w*h<=2_000_000,'raster bound');const c=createCanvas(w,h);try{await p.render({canvas:c,viewport:v,background:'white'}).promise;return {w,h,v,pixels:c.getContext('2d').getImageData(0,0,w,h).data};}finally{c.width=c.height=1;}}finally{await task.destroy();}}
 function changed(a,b,foreground=false){need(a.w===b.w&&a.h===b.h,'raster geometry');const boxes=scopes.map(([l,bot,r,t])=>{const q=a.v.convertToViewportPoint(l,t),z=a.v.convertToViewportPoint(r,bot);return [Math.floor(q[0]),Math.floor(q[1]),Math.ceil(z[0]),Math.ceil(z[1])];}),counts=boxes.map(()=>0);let exterior=0,foreignInk=0;
@@ -79,7 +81,13 @@ try{
  const ready=async()=>{for(const t of target)await p.locator('#results pre[data-side="translation"]').filter({hasText:t}).waitFor({timeout:300000});await p.waitForFunction(()=>document.getElementById('save')?.disabled===false,null,{timeout:300000});};
  const save=async(mode)=>{
   stage=mode+' ordinary Save';await p.evaluate(()=>window.__compoundWitness.arm());const [download]=await Promise.all([p.waitForEvent('download',{timeout:60000}),p.locator('#save').click()]);let output;try{output=await readFile(await download.path());}finally{await download.delete();}
-  const w=await p.evaluate(()=>window.__compoundWitness.take());need(!w.bad&&w.requests.length===1&&w.replies.length===1,'actual compound request/reply');const r=w.replies[0],q=w.requests[0],worker=Buffer.from(r.base64,'base64'),version=await p.locator('script[data-native-pdf-worker]').getAttribute('data-native-pdf-worker');
+  const w=await p.evaluate(()=>window.__compoundWitness.take());
+  const caps=await p.evaluate(()=>({cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory??null,fine:matchMedia('(pointer:fine)').matches,secure:isSecureContext,worker:typeof Worker==='function',offscreen:typeof OffscreenCanvas==='function',heapUsed:performance.memory?.usedJSHeapSize??null,heapLimit:performance.memory?.jsHeapSizeLimit??null}));
+  let report=null;try{const control=await openAdvanced(p,'layout-report'),[file]=await Promise.all([p.waitForEvent('download',{timeout:5000}),control.click({timeout:5000})]);try{const raw=await readFile(await file.path());need(raw.length<2*1024*1024,'bounded layout report');const rows=JSON.parse(raw),d=rows.find(x=>x.kind==='native-scoped-boundary'),t=rows.find(x=>x.kind==='native-display-boundary'),code=x=>typeof x==='string'&&/^[a-z-]{1,80}$/u.test(x)?x:null;
+    report={authorization:code(d?.compoundAuthorization),stage:code(d?.compoundStage),producer:d?.compoundProducer===true,lowCore:d?.compoundLowCore===true,priority:d?.compoundPriority?{legacyOrScoped:d.compoundPriority.legacyOrScoped===true,display:d.compoundPriority.display===true,legacyEligible:d.compoundPriority.legacyEligible===true,scopedEligible:Number.isSafeInteger(d.compoundPriority.scopedEligible)?d.compoundPriority.scopedEligible:null}:null,display:code(t?.stage),fallback:t?.fallback===true,host:code(t?.host?.stage)};
+   }finally{await file.delete();}}catch{/* exact bounded route diagnostic remains unavailable */}
+  console.log(JSON.stringify({stage:'ordinary compound dispatch diagnostic',mode,caps,requests:w.requests.length,replies:w.replies.length,ordinaryRequests:w.ordinaryRequests,ordinaryReplies:w.ordinaryReplies,malformed:w.bad,report}));
+  need(!w.bad&&w.requests.length===1&&w.replies.length===1,'actual compound request/reply');const r=w.replies[0],q=w.requests[0],worker=Buffer.from(r.base64,'base64'),version=await p.locator('script[data-native-pdf-worker]').getAttribute('data-native-pdf-worker');
   need(q.version===version&&r.nonce===q.nonce&&q.sourceSha===fo22CompoundEdition&&r.sourceSha===fo22CompoundEdition&&hash(worker)===r.finalSha&&same(r.scopes,[scope]),'actual compound worker identity');
   const [a,b]=await Promise.all([native(worker),native(output)]);need(a.count===original.count&&a.rotation===original.rotation&&same(a.view,original.view)&&same(a,b),'native final reopen exact actual worker transcript');
   const unchanged=inputNative.filter(x=>!own(x)),actualUnchanged=a.items.filter(x=>!own(x)),inside=a.items.filter(own);
