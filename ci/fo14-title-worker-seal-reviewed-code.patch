@@ -187,11 +187,11 @@ index 209a61fefbdef41628863f93a6bdebd98e4343a9..49c993b005ca0ee6c47b07fb6592ade2
           const matched=new Set(near.match);
           const body=near.value.body.map((r,i)=>matched.has(i)?readReceipt([{...r,lines:j.doc.sections[i].units.map(u=>u.text)}])[0]:null);
 diff --git a/src/layout.mjs b/src/layout.mjs
-index a37953b44a76d7b84f86c129d975610a64fcfdcc..b6bd5bb01e99ee3475a59169ee474cd3324343e9 100644
+index a37953b44a76d7b84f86c129d975610a64fcfdcc..baf462cbc0eb0e53c8de690391be9d07e7eb9972 100644
 --- a/src/layout.mjs
 +++ b/src/layout.mjs
 @@ -1,3 +1,5 @@
-+import {fo14TitleEdition,readFo14TitleSerialAuthorization} from './native-fo14-title-serial-gate.mjs';
++import {fo14TitleEdition,readFo14TitleSerialAuthorization,snapshotFo14TitleProtectedScopes,fo14TitleProtectedStampOverlap} from './native-fo14-title-serial-gate.mjs';
 +import {verifyFo14TitleSerialHost} from './native-fo14-title-replacement.mjs';
  import {fo04PublicEdition,fo04CaptionEditionCandidate,lowCoreCaptionScope,lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
  import {readReviewedContextualNative,clearReviewedContextualNative} from './private-reviewed-source-association.mjs';
@@ -242,52 +242,74 @@ index a37953b44a76d7b84f86c129d975610a64fcfdcc..b6bd5bb01e99ee3475a59169ee474cd3
          const originalPage=await sourceDoc.getPage(s.p);
          if(hasWork&&originalPage.rotate)rotatedWork=true;
          try {
-@@ -864,7 +887,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -864,7 +887,9 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
          const opList=await originalPage.getOperatorList();
          const geometry=imageGeometry.get(s.p);
          const photoRegions=geometry?.raster??rasterBounds(opList,pdfjs.OPS),vectorMarks=pdfVectorMarks(opList,pdfjs.OPS);
 -        const committedCaptions=displayRows.map(r=>r.scope);
-+        const committedCaptions=[...displayRows.map(r=>r.scope),...(review?.titleSerial?(review.displayPages.find(p=>p.page===s.p)?.mixedScopes??[]):[])];
++        const titleProtectedScopes=review?.titleSerial?snapshotFo14TitleProtectedScopes(displayRows,review.displayPages.find(p=>p.page===s.p)?.mixedScopes):null;
++        if(review?.titleSerial&&!titleProtectedScopes){if(scopedDiagnostic)scopedDiagnostic.titleSerialFinal={stage:'protected-scope-held',page:s.p};return rejected;}
++        const committedCaptions=titleProtectedScopes?titleProtectedScopes.map(box=>box.slice()):displayRows.map(r=>r.scope);
          let whiteProof,embeddedProof,textFreeProof,renderedFontNames,annotationBoxes;
          const artworkCandidate=geometry?.potentialWordmark?await pageRasterWordmark(originalPage,opList,photoRegions,geometry.text.map(previewTextBox),artwork).catch(()=>null):null;
          const nativeRaster=artworkCandidate?.approved?artworkCandidate:null;
-@@ -2372,6 +2395,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -2372,6 +2397,7 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
          if(direct&&displayRows.length){if(!scopedDirect?.check())return rejected;
           for(const [i,r] of displayRows.entries())nativeRegion.placements.push({rowId:s.units.indexOf(r.unit),source:r.unit.orig,translation:r.translation,boxes:[scopedDirect.ranges[i+scoped.length]]});
          }
-+        if(review?.titleSerial&&committedCaptions.some(scope=>stampedRegions.some(box=>overlapsNativeReview(box,scope))))return rejected;
++        if(review?.titleSerial&&fo14TitleProtectedStampOverlap(titleProtectedScopes,stampedRegions,overlapsNativeReview)){if(scopedDiagnostic)scopedDiagnostic.titleSerialFinal={stage:'protected-stamp-overlap',page:s.p};return rejected;}
          for(const r of displayRows){
            if(stampedRegions.some(box=>overlapsNativeReview(box,r.scope))){if(scopedDiagnostic?.displayTrace)scopedDiagnostic.displayTrace.host={page:s.p,stage:'generic-stamp-overlap'};return rejected;}
            layout.push({page:s.p,state:'adjusted',kind:['display','contextual'].includes(r.kind)?'native-searchable-display-review':'native-searchable-scoped-review',source:r.unit.orig,translation:r.translation,anchor:{x:r.scope[0],y:r.scope[1]}});
-@@ -2395,11 +2419,13 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -2395,11 +2421,14 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
          }finally{originalPage.cleanup();}
        }
        if(reflowTarget&&scopedDiagnostic.retryPhase!=='fit-selected')return rejected;
-+      if(review?.titleSerial&&(!artworkControl.fo14TitleActive?.()||!readFo14TitleSerialAuthorization(artworkControl.fo14TitleReceipt,artworkControl.fo14TitleDoc)))return rejected;
++      if(review?.titleSerial&&(!artworkControl.fo14TitleActive?.()||!readFo14TitleSerialAuthorization(artworkControl.fo14TitleReceipt,artworkControl.fo14TitleDoc))){if(scopedDiagnostic)scopedDiagnostic.titleSerialFinal={stage:'owner-revision-held',page:0};return rejected;}
++      if(review?.titleSerial&&scopedDiagnostic)scopedDiagnostic.titleSerialFinal={stage:'composition-save',page:0};
        const output=direct?null:await out.save();
        if(rotatedWork&&artwork.stopped())return null;
        if(!direct&&review?.display)for(const p of [...review.displayPages,...(review.review?[{page:review.page,rows:[{scope:review.box}]}]:[])]){
-         if(!await verifyDisplayNativeAfterPaint({candidate:payload,output,pageNumber:p.page,scopes:[...p.rows.map(r=>r.scope),...(p.mixedScopes??[])],open:data=>pdfjs.getDocument({...pipePDF(),data}),signal:artworkControl.signal,createCanvas:(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;},onStage:stage=>{if(scopedDiagnostic?.displayTrace)scopedDiagnostic.displayTrace.host={page:p.page,stage};}}))return rejected;
+-        if(!await verifyDisplayNativeAfterPaint({candidate:payload,output,pageNumber:p.page,scopes:[...p.rows.map(r=>r.scope),...(p.mixedScopes??[])],open:data=>pdfjs.getDocument({...pipePDF(),data}),signal:artworkControl.signal,createCanvas:(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;},onStage:stage=>{if(scopedDiagnostic?.displayTrace)scopedDiagnostic.displayTrace.host={page:p.page,stage};}}))return rejected;
++        if(!await verifyDisplayNativeAfterPaint({candidate:payload,output,pageNumber:p.page,scopes:[...p.rows.map(r=>r.scope),...(p.mixedScopes??[])],open:data=>pdfjs.getDocument({...pipePDF(),data}),signal:artworkControl.signal,createCanvas:(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;},onStage:stage=>{if(scopedDiagnostic?.displayTrace)scopedDiagnostic.displayTrace.host={page:p.page,stage};if(review?.titleSerial&&scopedDiagnostic)scopedDiagnostic.titleSerialFinal={stage,page:p.page};}})){if(review?.titleSerial&&scopedDiagnostic)scopedDiagnostic.titleSerialFallback=true;return rejected;}
        }
-+      if(review?.titleSerial&&(!artworkControl.fo14TitleActive?.()||!readFo14TitleSerialAuthorization(artworkControl.fo14TitleReceipt,artworkControl.fo14TitleDoc)))return rejected;
++      if(review?.titleSerial&&(!artworkControl.fo14TitleActive?.()||!readFo14TitleSerialAuthorization(artworkControl.fo14TitleReceipt,artworkControl.fo14TitleDoc))){if(scopedDiagnostic)scopedDiagnostic.titleSerialFinal={stage:'owner-revision-held',page:0};return rejected;}
        if(reflowTarget)scopedDiagnostic.retryPhase='reproof';
        if((scopedNeedsReproof||reflowTarget)&&!await verifyScopedSaveAfterPaint({original:documentBuffer,candidate:payload,output,pageNumber:review.page,
          scopes:review.rows.map(r=>r.scope),open:data=>pdfjs.getDocument({...pipePDF(),data}),signal:artworkControl.signal,
-@@ -2422,6 +2448,8 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+@@ -2416,12 +2445,16 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+        if(scopedDiagnostic)scopedDiagnostic.stage='host-neighbor-pixels';
+        return rejected;
+       }
++      if(review?.titleSerial&&scopedDiagnostic)scopedDiagnostic.titleSerialFinal={stage:'verified',page:0};
+       if(scopedDiagnostic?.displayTrace)layout.push({kind:'native-display-boundary',state:'diagnostic',...scopedDiagnostic.displayTrace});
+       if(scopedDiagnostic)layout.push({kind:'native-scoped-boundary',state:'diagnostic',
+         stage:review?.scoped?'verified':scopedDiagnostic.stage,approved:scopedDiagnostic.approved,matched:scopedDiagnostic.matched,
          planPages:scopedDiagnostic.planPages,geometryRejected:scopedDiagnostic.geometryRejected,approvedGeometryRejected:scopedDiagnostic.approvedGeometryRejected,
          ...(scopedDiagnostic.hostNeighbor&&scopedDiagnostic.stage==='host-neighbor-pixels'?{hostNeighbor:scopedDiagnostic.hostNeighbor}:{}),
          ...(reflowTarget&&review?.scoped?{neighborRetry:'proved'}:scopedDiagnostic.neighborRetried?{neighborRetry:'rejected'}:{}),
 +        ...(scopedDiagnostic.titleSerialStage?{titleSerialStage:scopedDiagnostic.titleSerialStage}:{}),
++        ...(scopedDiagnostic.titleSerialFinal?{titleSerialFinal:scopedDiagnostic.titleSerialFinal,titleSerialFallback:scopedDiagnostic.titleSerialFallback===true}:{}),
 +        ...(scopedDiagnostic.titleSerialWorkerStop?{titleSerialWorkerStop:scopedDiagnostic.titleSerialWorkerStop,titleSerialProgress:scopedDiagnostic.titleSerialProgress}:{}),
          ...(scopedDiagnostic.retryPhase?{neighborRetryPhase:scopedDiagnostic.retryPhase,retryTile:scopedDiagnostic.retryTile}:{})});
        return {blob:direct?null:new Blob([output],{type:'application/pdf'}),overflow,layout,nativeRegion,laidOutPages:previewPage===null?sections.length:1,direct};
      }
+@@ -2440,7 +2473,8 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+          const again=await attempt(pending,owned);
+          if(again&&again!==rejected)return again;
+        }
+-      }catch{if(scopedDiagnostic?.displayTrace)scopedDiagnostic.displayTrace.host??={stage:'host-composition-exception'};}
++      }catch{if(scopedDiagnostic?.displayTrace)scopedDiagnostic.displayTrace.host??={stage:'host-composition-exception'};if(pending.titleSerial&&scopedDiagnostic)scopedDiagnostic.titleSerialFinal??={stage:'composition-exception',page:0};}
++      if(pending.titleSerial&&scopedDiagnostic){scopedDiagnostic.titleSerialFinal??={stage:'composition-held',page:0};scopedDiagnostic.titleSerialFallback=true;}
+       if(scopedDiagnostic?.displayTrace)scopedDiagnostic.displayTrace.fallback=true;
+       discardAdopted();
+     }
 diff --git a/src/native-fo14-title-omission.mjs b/src/native-fo14-title-omission.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e300887cb61b2caba67bef81c0b5fd809a756b3f
+index 0000000000000000000000000000000000000000..a5d313efcf0d89e12e3cabdab10794707c924f26
 --- /dev/null
 +++ b/src/native-fo14-title-omission.mjs
-@@ -0,0 +1,410 @@
+@@ -0,0 +1,436 @@
 +import {absentAnnotationCustody} from './pdf-native-annotation-custody.mjs';
 +// Fixed source-specific native title omission. This does not grant generic
 +// large-file or typed resource admission; all original indirect objects,
@@ -441,7 +463,21 @@ index 0000000000000000000000000000000000000000..e300887cb61b2caba67bef81c0b5fd80
 + }
 + const result=await doc.save({useObjectStreams:false});return {bytes:result,created};
 +}
-+async function verifyOriginalObjects(original,result,descriptors=pins.sourcePages,{reuseExactPrior=false}={}){
++// Single-use closure identity fence, not an admission API. Only the
++// successful internal exact omission verification supplies the live parsed
++// object/table witness; callers cannot inject one into verifyPaintClosure.
++export function bindFo14VerifiedOmissionReuse({bytes,sha:expected,prior,page,proof}={}){
++ if(!(bytes instanceof Uint8Array)||bytes.length>17*1024*1024||!/^[a-f0-9]{64}$/u.test(expected??'')||!prior||!Number.isSafeInteger(page)||page<1||page>8||!proof)return null;
++ let retained=proof;
++ return async ({bytes:current,prior:currentPrior,page:currentPage}={})=>{
++  const taken=retained;retained=null; // consume on any attempt, including failure
++  if(!taken||current!==bytes||currentPrior!==prior||currentPage!==page||await sha(current)!==expected)return null;
++  return taken;
++ };
++}
++async function verifyOriginalObjects(original,result,descriptors=pins.sourcePages,{reuseExactPrior=false,captureSerialOmission=false}={}){
++ if(captureSerialOmission&&(!reuseExactPrior||descriptors.length!==1))return false;
++ const beforeDigest=captureSerialOmission?await sha(result.bytes):null;
 + const doc=await PDFDocument.load(result.bytes,{updateMetadata:false,throwOnInvalidObject:true});if(doc.getPageCount()!==8)return false;
 + const after=await (reuseExactPrior&&descriptors.length===1?objectTableFromVerifiedPrior(doc,original,{extraObjects:272,extraBytes:2*1024*1024}):objectTable(doc,{extraObjects:272,extraBytes:2*1024*1024})),before=new Map(original.table.map(v=>[v.ref,v])),pageRefs=new Map(descriptors.map(d=>[d.pageRef,d])),created=new Set(result.created.map(r=>r.ref));
 + if(created.size!==result.created.length||after.out.length!==before.size+created.size||new Set(result.created.map(r=>r.page+':'+r.index)).size!==created.size)return false;
@@ -457,7 +493,14 @@ index 0000000000000000000000000000000000000000..e300887cb61b2caba67bef81c0b5fd80
 + for(const obj of after.out){const old=before.get(obj.ref);if(old){const page=pageRefs.get(obj.ref);if(page){const current=doc.getPage(page.page-1);if(await shapeSha(current.node,{excludeContents:true})!==page.pageDictExceptContentsSHA||await shapeSha(current.node.Resources())!==page.resourceRootSHA)return false;}else if(!same(obj,old))return false;before.delete(obj.ref);}
 +  else if(!created.delete(obj.ref)||obj.type!=='PDFRawStream')return false;
 + }
-+ return !before.size&&!created.size;
++ if(before.size||created.size)return false;
++ if(!captureSerialOmission)return true;
++ if(await sha(result.bytes)!==beforeDigest)return false;
++ // No later mutator receives this parsed document or its table. The
++ // separately loaded final still gets its full independent typed proof.
++ for(const row of after.out)Object.freeze(row);
++ Object.freeze(after.out);Object.freeze(after);
++ return bindFo14VerifiedOmissionReuse({bytes:result.bytes,sha:beforeDigest,prior:original,page:descriptors[0].page,proof:Object.freeze({doc,table:after})});
 +}
 +// Omission only; never display or save these bytes without separately
 +// independently proving exact foreground and final searchable/visual output.
@@ -512,13 +555,16 @@ index 0000000000000000000000000000000000000000..e300887cb61b2caba67bef81c0b5fd80
 +// Contents/Resources slots. All old resource members survive. New objects
 +// must be reachable only through the added text/image resources and owned
 +// page streams, never an arbitrary unreferenced payload.
-+async function verifyPaintClosure(original,omission,final,descriptors,{serialWitness=false}={}){
++async function verifyPaintClosure(original,omission,final,descriptors,{serialWitness=false,takeVerifiedOmission}={}){
 + try{
 +  if(!original||!(omission instanceof Uint8Array)||!(final instanceof Uint8Array)||final.length>17*1024*1024)return false;
-+  const mid=await PDFDocument.load(omission,{updateMetadata:false,throwOnInvalidObject:true}),end=await PDFDocument.load(final,{updateMetadata:false,throwOnInvalidObject:true});
++  if(takeVerifiedOmission!==undefined&&(!serialWitness||descriptors.length!==1))return false;
++  const retained=takeVerifiedOmission===undefined?null:await takeVerifiedOmission({bytes:omission,prior:original,page:descriptors[0].page});
++  if(takeVerifiedOmission!==undefined&&!retained)return false;
++  const mid=retained?.doc??await PDFDocument.load(omission,{updateMetadata:false,throwOnInvalidObject:true}),end=await PDFDocument.load(final,{updateMetadata:false,throwOnInvalidObject:true});
 +  if(mid.getPageCount()!==8||end.getPageCount()!==8)return false;
 +  const tableFor=doc=>serialWitness&&descriptors.length===1?objectTableFromVerifiedPrior(doc,original,{extraObjects:272,extraBytes:2*1024*1024}):objectTable(doc,{extraObjects:272,extraBytes:2*1024*1024});
-+  const tables=[await tableFor(mid),await tableFor(end)],old=new Map(original.table.map(o=>[o.ref,o])),midTable=new Map(tables[0].out.map(o=>[o.ref,o])),endTable=new Map(tables[1].out.map(o=>[o.ref,o]));
++  const tables=[retained?.table??await tableFor(mid),await tableFor(end)],old=new Map(original.table.map(o=>[o.ref,o])),midTable=new Map(tables[0].out.map(o=>[o.ref,o])),endTable=new Map(tables[1].out.map(o=>[o.ref,o]));
 +  const pageRefs=new Set(descriptors.map(x=>x.pageRef)),newRefs=new Set(tables[1].out.filter(x=>!old.has(x.ref)).map(x=>x.ref)),reached=new Set();
 +  for(const [ref,o] of old)if(!pageRefs.has(ref)&&(!same(o,midTable.get(ref))||!same(o,endTable.get(ref))))return false;
 +  for(const [ref,o] of midTable)if(!pageRefs.has(ref)&&!same(o,endTable.get(ref)))return false;
@@ -611,7 +657,9 @@ index 0000000000000000000000000000000000000000..e300887cb61b2caba67bef81c0b5fd80
 +  if(!attested||!same(attested.items,before.items)||!same(attested.view,before.view)||!same(attested.glyphHashes,before.glyphHashes)||!same(attested.out.map(fields),before.out.map(fields))||
 +     !same(attested.modes,selected.flatMap(j=>[[attested.out[j].i-2,3],[attested.out[j].i-1,0]])))return null;
 +  note('page-native-omission');const omitted=await applyEdits(current,[edits],[d]),owners=new Set(d.titleAndProtectedSubtitle.slice(0,2).flatMap(t=>t.owners.map(o=>o.streamIndex)));
-+  if(!omitted||omitted.created.length!==owners.size||signal?.aborted||!await verifyOriginalObjects(previous,omitted,[d],{reuseExactPrior:true}))return null;
++  if(!omitted||omitted.created.length!==owners.size||signal?.aborted)return null;
++  const takeVerifiedOmission=await verifyOriginalObjects(previous,omitted,[d],{reuseExactPrior:true,captureSerialOmission:true});
++  if(typeof takeVerifiedOmission!=='function')return null;
 +  const after=(await readAll(open,OPS,omitted.bytes,signal,true,[d]))?.[0];if(!after)return null;
 +  const selectedItems=d.nativeItems.titleAndSubtitle.slice(0,2).map(t=>t.index),protectedItem=d.nativeItems.titleAndSubtitle[2];
 +  if(!same(after.view,before.view)||after.modes.length||!same(after.items,before.items.filter((_,j)=>!selectedItems.includes(j)))||await jsonSha([after.items[protectedItem.index-2]])!==protectedItem.sha)return null;
@@ -623,7 +671,7 @@ index 0000000000000000000000000000000000000000..e300887cb61b2caba67bef81c0b5fd80
 +  const annotationCustody=absentAnnotationCustody(doc.getPage(page-1),{sourceSha,omissionSha,pageNumber:page});
 +  if(!annotationCustody)return null;
 +  return {bytes:omitted.bytes,scopes,page,sourceSha,omissionSha,annotationCustody,
-+    async verifyFinal(final){return checkedFo14FinalWitness(final,immutable=>verifyPaintClosure(previous,omitted.bytes,immutable,[d],{serialWitness:true}));}};
++    async verifyFinal(final){return checkedFo14FinalWitness(final,immutable=>verifyPaintClosure(previous,omitted.bytes,immutable,[d],{serialWitness:true,takeVerifiedOmission}));}};
 + }catch{return null;}
 +}
 +export async function restoreFo14SerialPageAbsentAnnotations(current,final,page){
@@ -894,10 +942,10 @@ index 0000000000000000000000000000000000000000..2a50054295b3341d50d23cbf3e8c08a5
 +export const fo14TitleSemanticPins=freeze([{"index":12,"page":1,"pageSha":"cb909464c90ae19ad545d777399710bbd8c7b7c2deee34e61a684b063c98a761","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"57f6506c7cc9985b57663c6b6dfc44b483c5507951f2b64ed523ff4329845e41","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["4d745a714164f1b46bfa8dccd3c471f32952b3eb781b9fc1d9119f4bf8dd3939","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":9,"page":2,"pageSha":"e91600bf03d1960811dd1a4307df538a1db91840b8cdf14949ee980a1870a211","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"212436d1e5b1c5704fd439d1ea07065031dbfb1c403d41b55bd59db580c7f629","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["842027dba3002d05ee1f2bac521a5fefe5eb377fb4ae4a92ce5b09bdc76f3be7","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":3,"pageSha":"c2dd485a8661624487507b5efb30fdbe87effa4493d9a440da250404f01b6109","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"6203fe8601c9a40902578f5fded099bf9dac1937f92f5553e7df80f5e749f3da","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":4,"pageSha":"f6908b33f7a950419a73913199a5b521514610572d159c6e4256a7d4adb612fc","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"31fac20ae34c97c6fd04c1ea24077d66839ed65012a9fd80c3a9b50e5a79898a","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":5,"pageSha":"392b35528d612e36ec0a4990b52436e7b09a580e77213eb1437b993843a6d5e8","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"a5167dc7030041d5c4628d24d29af166c583247953269f253713332271e78116","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":6,"pageSha":"1d627d6bf61967bf477838336a3ecb58e9c7365cce230dd7a3f1bbe6d5698442","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"37dee7fa5c2b7aa3f4ad93f8559a525460d44391816cfbe6ef2bf92ab341693e","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":7,"pageSha":"94c85693a1c866717324bd8c954e9fc51d378cfcf1f1c3a1e3611df6e0f642b2","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"442f0023f6e36106b2002cba1715ac86934a86708c6d8f2f272d1adac886b498","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]},{"index":3,"page":8,"pageSha":"8420db3b921349105031d54d310f73c7f801ba26fa59b65e5e40e24620887a18","unitSha":"477187262df18d5efafbe19c75418891500b3c44770ca2d89b8670a78ebc77d9","targetSha":"041d7007f54e056e949d3883402fd855869c097d2eb7025a96214c105e592682","reviewSha":"32c98cd091d2428e7396e7afbecb342bd601a88673460d50c04347783d704553","sourceReviewSha":"4d77c80308da717a35945977b689369eeec28353b9ea891955a21ae9271ea2c5","boxes":[[222360,742402,218572,14000],[210698,725602,241896,14000]],"neighbors":["685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74","cf81e7274b0f0d083d9b6984b73f77f63b5caac4c4bf102b1e4dd215d45df6a7"]}]);
 diff --git a/src/native-fo14-title-serial-gate.mjs b/src/native-fo14-title-serial-gate.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..8b35040f1d1241973662d05f6400c4cbe386a6cf
+index 0000000000000000000000000000000000000000..48230ca8594dbf44784c732eee4b0a63f924f213
 --- /dev/null
 +++ b/src/native-fo14-title-serial-gate.mjs
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,138 @@
 +// Exact repeated title only. The public ordinary and low-core generic
 +// source/worker caps are not changed by this source-specific lane.
 +import {contextualSlotBinding} from './private-contextual-reviewed-batch.mjs';
@@ -1022,6 +1070,19 @@ index 0000000000000000000000000000000000000000..8b35040f1d1241973662d05f6400c4cb
 +   return Object.freeze({kind:'fo14-title-page-proved',nonce:operationNonce,version,page,phase,priorSha:proof.sourceSha,finalSha:prior,proofSha:proof.proofSha,phaseSha});
 +  }catch{return close();}finally{busy=false;}
 + }});
++}
++
++// The two independently proved title scopes are immutable. Later generic
++// captions may register their own boxes for placement; they do not become
++// title authority, and must not reject themselves as title overlap.
++export function snapshotFo14TitleProtectedScopes(rows,mixed){
++ const valid=b=>Array.isArray(b)&&b.length===4&&b.every(Number.isFinite)&&b[0]<b[2]&&b[1]<b[3];
++ if(!Array.isArray(rows)||rows.length!==1||!Array.isArray(mixed)||mixed.length!==1||!valid(rows[0]?.scope)||!valid(mixed[0]))return null;
++ return Object.freeze([Object.freeze(rows[0].scope.slice()),Object.freeze(mixed[0].slice())]);
++}
++export function fo14TitleProtectedStampOverlap(scopes,stamps,overlap){
++ if(!Array.isArray(scopes)||scopes.length!==2||!Array.isArray(stamps)||typeof overlap!=='function')return true;
++ return scopes.some(scope=>stamps.some(box=>overlap(box,scope)));
 +}
 diff --git a/src/native-fo14-title-serial-protocol.mjs b/src/native-fo14-title-serial-protocol.mjs
 new file mode 100644
@@ -1543,10 +1604,10 @@ index 0000000000000000000000000000000000000000..95dba6cf2f768141a6192f3af7ae88a3
 +});
 diff --git a/test/native-fo14-title-omission.test.mjs b/test/native-fo14-title-omission.test.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..4dfb35a2dacf12668ada306909182375b63f9a52
+index 0000000000000000000000000000000000000000..98949109e36c42cc9be67d4029b143c2242af398
 --- /dev/null
 +++ b/test/native-fo14-title-omission.test.mjs
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,105 @@
 +import test from 'node:test';import assert from 'node:assert/strict';
 +import {readFile} from 'node:fs/promises';
 +import {fo14TitleSourcePins as pins} from '../src/native-fo14-title-source-pins.mjs';
@@ -1640,12 +1701,24 @@ index 0000000000000000000000000000000000000000..4dfb35a2dacf12668ada306909182375
 + const altered=source.slice();altered[altered.length-17]^=1;
 + assert.equal(await prepareFo14TitlePageOmission({current:altered,page:1,previousTable:prior.table,open,OPS:{}}),null);assert.equal(calls,0);
 +});
++
++test('exact verified omission custody reuses only its immutable own byte artifact, prior and page once',async()=>{
++ const {bindFo14VerifiedOmissionReuse:bind}=await import('../src/native-fo14-title-omission.mjs'),{createHash}=await import('node:crypto');
++ assert.equal(typeof bind,'function');
++ const digest=b=>createHash('sha256').update(b).digest('hex'),bytes=new Uint8Array([1,2,3]),prior=Object.freeze({table:[]}),proof=Object.freeze({doc:{},table:{out:[]}}),args={bytes,sha:digest(bytes),prior,page:2,proof},current={bytes,prior,page:2};
++ let take=bind(args);assert.equal(await take(current),proof);assert.equal(await take(current),null);
++ for(const bad of [{...current,bytes:bytes.slice()},{...current,prior:{...prior}},{...current,page:1}]){take=bind(args);assert.equal(await take(bad),null);assert.equal(await take(current),null);}
++ take=bind(args);bytes[0]^=1;assert.equal(await take(current),null);bytes[0]^=1;assert.equal(await take(current),null);
++ take=bind({...args,sha:'0'.repeat(64)});assert.equal(await take(current),null);
++ take=bind(args);const concurrent=await Promise.all([take(current),take(current)]);assert.deepEqual(concurrent,[proof,null]);
++ assert.equal(bind({...args,page:9}),null);assert.equal(bind({...args,sha:'foreign'}),null);
++});
 diff --git a/test/native-fo14-title-serial-gate.test.mjs b/test/native-fo14-title-serial-gate.test.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..da159ccb4a446c95be7199ca475e143d2d380eb0
+index 0000000000000000000000000000000000000000..d75c96a71adaf34ab87de1f3855891502cc599ea
 --- /dev/null
 +++ b/test/native-fo14-title-serial-gate.test.mjs
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,123 @@
 +import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
 +import {createFo14TitlePhasedSession,createFo14TitleOrderedSession,fo14TitleEdition,fo14TitleHighCoreCapacity,exactFo14TitleEntries} from '../src/native-fo14-title-serial-gate.mjs';
 +const nonce='a'.repeat(32),version='b'.repeat(64),sha=b=>createHash('sha256').update(b).digest('hex');
@@ -1755,6 +1828,19 @@ index 0000000000000000000000000000000000000000..da159ccb4a446c95be7199ca475e143d
 + let now=0;const slow=phased({clock:()=>now,produce:async()=>{now=9001;return {artifactSha:sha('omit')};}});assert.equal(await slow.advance(1,'omit',fo14TitleEdition),null);
 + const overall=phased();overall.tick(81001);assert.equal(await overall.advance(1,'omit',fo14TitleEdition),null);
 + let release;const busy=phased({produce:()=>new Promise(r=>{release=r;})}),work=busy.advance(1,'omit',fo14TitleEdition);assert.equal(await busy.advance(1,'omit',fo14TitleEdition),null);release({artifactSha:sha('omit')});assert.equal(await work,null);
++});
++test('title final veto uses immutable two Worker scopes, not later generic caption own stamped box',async()=>{
++ const {snapshotFo14TitleProtectedScopes,fo14TitleProtectedStampOverlap}=await import('../src/native-fo14-title-serial-gate.mjs'),{overlapsNativeReview:overlap}=await import('../src/pdf-native-final-review.mjs');
++ const rows=[{scope:[10,10,30,30]}],mixed=[[10,40,30,50]],snapshot=snapshotFo14TitleProtectedScopes(rows,mixed);assert(snapshot);
++ const ordinary=[...snapshot.map(x=>x.slice())],generic=[100,100,120,120];ordinary.push(generic);
++ // Actual old final check erroneously compares the generic caption to itself.
++ assert.equal(ordinary.some(scope=>[generic].some(box=>overlap(box,scope))),true);
++ assert.equal(fo14TitleProtectedStampOverlap(snapshot,[generic],overlap),false);
++ rows[0].scope[0]=999;mixed[0][0]=999;assert(Object.isFrozen(snapshot)&&snapshot.every(Object.isFrozen));
++ assert.equal(fo14TitleProtectedStampOverlap(snapshot,[[20,20,25,25]],overlap),true);
++ assert.equal(fo14TitleProtectedStampOverlap(snapshot,[[20,42,25,45]],overlap),true);
++ assert.equal(snapshotFo14TitleProtectedScopes(rows,[]),null);
++ assert.equal(fo14TitleProtectedStampOverlap(null,[generic],overlap),true);
 +});
 diff --git a/test/native-fo14-title-serial-protocol.test.mjs b/test/native-fo14-title-serial-protocol.test.mjs
 new file mode 100644
