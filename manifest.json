@@ -1,0 +1,364 @@
+{
+  "schema": 1,
+  "scope": "Fixed 51 owner-approved public publisher manuals only",
+  "manifestSHA": "c541d06f9f639a0164397b11d2cb610c4b4939c925ad427cfaa6b44715c65168",
+  "rows": [
+    {
+      "id": "foamtec-01",
+      "sha256": "4431086f75505db82509604209c2d959cff6cc6fc897aa3b67170e91cb85fc61",
+      "bytes": 2892117,
+      "pages": 8,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-dps-200mm-chamber.pdf"
+    },
+    {
+      "id": "foamtec-02",
+      "sha256": "0aa5585ccffa3e70552d4dbcc369b586236a35f64cf7c2db72a8575f43b1ff5a",
+      "bytes": 753208,
+      "pages": 4,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-hdp-chamber-scrub-pm.pdf"
+    },
+    {
+      "id": "foamtec-03",
+      "sha256": "7aa52f4996f7c78b6d61d3768cba3408fa5bb1f2b7af23d18c473ad967b6c451",
+      "bytes": 1082374,
+      "pages": 9,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-hdp-dome-scrub.pdf"
+    },
+    {
+      "id": "foamtec-04",
+      "sha256": "d321224692b53902043c190366a761ac219177a4acf0c178db9c4462c36efc9c",
+      "bytes": 901876,
+      "pages": 11,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-centura-5200-etch-chamber-slides.pdf"
+    },
+    {
+      "id": "foamtec-05",
+      "sha256": "165a2166ea9a43845734524ad03aeea8474becbdb2cded4d0d540d30cae1e48b",
+      "bytes": 755296,
+      "pages": 5,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-cmp-tungsten-oxide-cleaning.pdf"
+    },
+    {
+      "id": "foamtec-06",
+      "sha256": "40328dda117a2b4d8c16b962d95bfd19b81482e5a6d7b556da4692ab63972589",
+      "bytes": 2406058,
+      "pages": 6,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-endura-lid.pdf"
+    },
+    {
+      "id": "foamtec-07",
+      "sha256": "47ebfb3224f0748255fbe6187fd5daa26be55b5535c892d8fcaee0adb8b9abef",
+      "bytes": 5231010,
+      "pages": 17,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-endura-heater.pdf"
+    },
+    {
+      "id": "foamtec-08",
+      "sha256": "bff1e8332c9d8b8d0adb7d3edeb743a56c362498d70a094d9d7c8c846f9b6b67",
+      "bytes": 3945880,
+      "pages": 18,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-degas-3rd-gen.pdf"
+    },
+    {
+      "id": "foamtec-09",
+      "sha256": "2c5cfee880bb2c691e77d03e55d062bce1391722c6c12be2965cd72047dc94d8",
+      "bytes": 331038,
+      "pages": 3,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-etch.pdf"
+    },
+    {
+      "id": "foamtec-10",
+      "sha256": "e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf",
+      "bytes": 2793081,
+      "pages": 7,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-high-current-implant-decel-column.pdf"
+    },
+    {
+      "id": "foamtec-11",
+      "sha256": "055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39",
+      "bytes": 260725,
+      "pages": 1,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-p5000.pdf"
+    },
+    {
+      "id": "foamtec-12",
+      "sha256": "1d868d583cf795292b20658601aab07d0e36960c072ca77d3ed3755e3b4338f4",
+      "bytes": 591557,
+      "pages": 7,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-producer-heater-pm.pdf"
+    },
+    {
+      "id": "foamtec-13",
+      "sha256": "fb13fa4bc3db01823fa9c11b8425efb7b217bf77f2fb5c4f4c368acbede93899",
+      "bytes": 862581,
+      "pages": 6,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2024/02/amat-producer-se-rps-particle-reduction.pdf"
+    },
+    {
+      "id": "foamtec-14",
+      "sha256": "6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7",
+      "bytes": 14780934,
+      "pages": 8,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2026/06/amat-pvd-txz-app-note-by-foamtec-rev-1.pdf"
+    },
+    {
+      "id": "foamtec-15",
+      "sha256": "80a9dbd7c3b4c7e74c3508572c1fb9231078e355896fdf477b501792a64c307e",
+      "bytes": 97786,
+      "pages": 4,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2026/06/amat-pvd-txz-sop-by-foamtec-international.pdf"
+    },
+    {
+      "id": "foamtec-16",
+      "sha256": "9cc7212b1dedfa326e8af25b61a2944b3e675587e27ac4bf5da8cdf9694a41ac",
+      "bytes": 5440848,
+      "pages": 7,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/implant-quantum-x.pdf"
+    },
+    {
+      "id": "foamtec-17",
+      "sha256": "da6e0490784f56777ec6ae6275dee72acaa074d0554eeaffaf82fa67a25bb680",
+      "bytes": 570992,
+      "pages": 4,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-txz-pm.pdf"
+    },
+    {
+      "id": "foamtec-18",
+      "sha256": "5964baa3d9536310530967c455013af7833e6d3edd608b4b9112623cdd044931",
+      "bytes": 1381821,
+      "pages": 5,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-5500-txz-super-clean-pm.pdf"
+    },
+    {
+      "id": "foamtec-19",
+      "sha256": "8fa2fec27191a146a9feb853a75358577f2d98c53d8b8761e81326b3e7785869",
+      "bytes": 536335,
+      "pages": 7,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-wxp-buffer.pdf"
+    },
+    {
+      "id": "foamtec-20",
+      "sha256": "d91b449cd105527989b10349ce1ebc5486de0777a5581ad6c44d63d6eb163286",
+      "bytes": 2072797,
+      "pages": 7,
+      "sourceUrl": "https://foamtecintlwcc.com/wp-content/uploads/2023/02/implant-quantum-x.pdf"
+    },
+    {
+      "id": "foamtec-21",
+      "sha256": "009de74c2d94476e98ae357461c258600b53cdc404b2430caf2502e713240f73",
+      "bytes": 1099967,
+      "pages": 8,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2022/10/amat-xgen-300-chamber-wet-scrub-pm.pdf"
+    },
+    {
+      "id": "foamtec-22",
+      "sha256": "f0d40bf22a3232151c25116b5c7320b775e0e84d4df0f60b9272a90547036c04",
+      "bytes": 1322116,
+      "pages": 7,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-490-auto-etch.pdf"
+    },
+    {
+      "id": "foamtec-23",
+      "sha256": "e39aad0ef6b51cc4a807fc5705a3cc2367cd511fea639813693fff9104ed5ee3",
+      "bytes": 1433086,
+      "pages": 9,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-2300-flex-oxide-etch.pdf"
+    },
+    {
+      "id": "foamtec-24",
+      "sha256": "1bf30f9d194cda0d8a5fc50c148cb735560b0ff50e4353f53737cfd8c7002b82",
+      "bytes": 589876,
+      "pages": 5,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-2300-electrode.pdf"
+    },
+    {
+      "id": "foamtec-25",
+      "sha256": "b77de5a6d48c50b209f2e2e325d121d181bf1f6c906e74eb5fbce2162891e7a3",
+      "bytes": 532293,
+      "pages": 8,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-2300-hotplate.pdf"
+    },
+    {
+      "id": "foamtec-26",
+      "sha256": "dc6fb99874c296f7c1da9aec8709c98fc355fa925f63466d8fbe76a14b5aac7b",
+      "bytes": 487760,
+      "pages": 7,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-2300-metal-etch-procedure-heavy-dep-pm.pdf"
+    },
+    {
+      "id": "foamtec-27",
+      "sha256": "9c0cd91bef50a834fa9d6a4d501840527ef10d81ce1041571d9ec88535e9c784",
+      "bytes": 1183794,
+      "pages": 7,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-2300-metal-etch-procedure-light-dep-pm.pdf"
+    },
+    {
+      "id": "foamtec-28",
+      "sha256": "f7d1ad71431854d5ccae3501aee8fc7e71d8f58215b6f4d09b598d64af067677",
+      "bytes": 668764,
+      "pages": 5,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-4520-oxide-etch.pdf"
+    },
+    {
+      "id": "foamtec-29",
+      "sha256": "91eb5db343ef5edb6a86c3f819850d2d954cc346af6355730a68e53f92c68cb4",
+      "bytes": 2143457,
+      "pages": 10,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-9400-poly-etch-wet-scrub-pm.pdf"
+    },
+    {
+      "id": "foamtec-30",
+      "sha256": "c044b568e506cb860df010c9dc283fcc44587e9f0a73510e56ed851748ec69fe",
+      "bytes": 364822,
+      "pages": 6,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-9600-metal-etch.pdf"
+    },
+    {
+      "id": "foamtec-31",
+      "sha256": "d2285e0fd8031c9102a7ea459e99b65864cef64b176aa470b36d1b3aad61e5e3",
+      "bytes": 268291,
+      "pages": 4,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-9600-metal-etch-super-clean-pm.pdf"
+    },
+    {
+      "id": "foamtec-32",
+      "sha256": "3b4c5d049ec50a503afe9a433796409d278b45cea4843f46334073a5c8fe1db4",
+      "bytes": 681800,
+      "pages": 6,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-9600-metal-etch-super-clean-pm-2.pdf"
+    },
+    {
+      "id": "foamtec-33",
+      "sha256": "59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a",
+      "bytes": 776523,
+      "pages": 13,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-9600-vat-valve.pdf"
+    },
+    {
+      "id": "foamtec-34",
+      "sha256": "cdbbb2b056c4b96c6743f881d3f8bfde0c1ede949a8d6f70f1948b507b293178",
+      "bytes": 1315898,
+      "pages": 10,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/lam-9600-metal-etch-wet-strip-pm.pdf"
+    },
+    {
+      "id": "foamtec-35",
+      "sha256": "fc1db5e63dbbd88707c247779d1a218aec441c8764069e7e9646553e3f3d0e1f",
+      "bytes": 342075,
+      "pages": 4,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/metal-etch-chamber-pm.pdf"
+    },
+    {
+      "id": "mit-lam-rainbow",
+      "sha256": "27a4f231981ad978c7444bee3bb00f7639e58ea40c6e3ae715046323bec72b1b",
+      "bytes": 15767,
+      "pages": 2,
+      "sourceUrl": "https://web.mit.edu/scholvin/www/mq753/Documents/SOP.rainbow.pdf"
+    },
+    {
+      "id": "rit-asml",
+      "sha256": "311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9",
+      "bytes": 198023,
+      "pages": 11,
+      "sourceUrl": "https://nano-fab.git-pages.rit.edu/lab-user-information/Manuals/ASML_PAS_5500_Operations_Manual.pdf"
+    },
+    {
+      "id": "yale-kla-p7",
+      "sha256": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "bytes": 1001357,
+      "pages": 8,
+      "sourceUrl": "https://research.yale.edu/documents/kla-p-7-sop"
+    },
+    {
+      "id": "uic-kla-p7",
+      "sha256": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "bytes": 434020,
+      "pages": 7,
+      "sourceUrl": "https://ncf.uic.edu/wp-content/uploads/sites/819/2022/04/KLA-Tencor-P7-Stylus-Profiler-Manual.pdf"
+    },
+    {
+      "id": "amat-p5000-arizona-pecvd",
+      "sha256": "817bba0448a2bbb7a20093f96de575a743fc02c0f862f9fad0420417475dbbbc",
+      "bytes": 1125909,
+      "pages": 4,
+      "sourceUrl": "https://wp.optics.arizona.edu/osccleanroom/wp-content/uploads/sites/66/2025/09/SOP.pdf"
+    },
+    {
+      "id": "amat-p5000-rit-teos",
+      "sha256": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "bytes": 447256,
+      "pages": 8,
+      "sourceUrl": "https://nano-fab.git-pages.rit.edu/lab-user-information/Manuals/P5000_Chamber_A_TEOS.pdf"
+    },
+    {
+      "id": "kla-tencor-utah",
+      "sha256": "f534328bd2d1f3bbb1f85bcb0f025110e3f38e5dc238742ef100488ecfe1a793",
+      "bytes": 639591,
+      "pages": 7,
+      "sourceUrl": "https://www.nanofab.utah.edu/wp-content/uploads/2022/12/Tencor-SOP-in-PDF-Format.pdf"
+    },
+    {
+      "id": "tel-lithius-pm",
+      "sha256": "1e08aa896827a0c5a06e2613b4bb6e219e44bd714dcf86987429a4cc84d64122",
+      "bytes": 2512311,
+      "pages": 17,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/tel-lithius-cleantrack-pm-eliminate-ipa.pdf"
+    },
+    {
+      "id": "tel-oxs-appnote",
+      "sha256": "74e5101041acbe79c79ffbb571f20b04756fec4f42e5b6223520d47c49321e03",
+      "bytes": 14783623,
+      "pages": 7,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2026/06/tel-oxs-app-note-by-foamtec-international.pdf"
+    },
+    {
+      "id": "tel-oxs-sop",
+      "sha256": "d206f100d3cb7a3fb0a4dcc83fff9445fd30f68af1dc46c418e5686e5506d3fb",
+      "bytes": 80736,
+      "pages": 3,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2026/06/tel-oxs-sop-by-foamtec-international.pdf"
+    },
+    {
+      "id": "tel-unity-drm",
+      "sha256": "5f4259f3ac252a76195ab765034c46370c07c71a645c0828a7129cd0d799f630",
+      "bytes": 218407,
+      "pages": 4,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/tel-unity-drm-chamber.pdf"
+    },
+    {
+      "id": "tel-rie-pc",
+      "sha256": "288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3",
+      "bytes": 2120157,
+      "pages": 9,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/09/tel-rie-chamber-clean.pdf"
+    },
+    {
+      "id": "amat-wxp-wxz-correct",
+      "sha256": "c3282c495a90aff9f9ef0e6d472a6d5ef61a4e5c272e3e3e30b8fd5284609fb3",
+      "bytes": 352157,
+      "pages": 7,
+      "sourceUrl": "https://www.foamtecintlwcc.com/wp-content/uploads/2023/02/amat-wxp-wxz-chamber-pm.pdf"
+    },
+    {
+      "id": "asml-cornell-stepper-training",
+      "sha256": "00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042",
+      "bytes": 452396,
+      "pages": 14,
+      "sourceUrl": "https://www.cnfusers.cornell.edu/sites/default/files/Equipment-Resources/Stepper%20Training%20Manual20.pdf"
+    },
+    {
+      "id": "kla-arizona-p15",
+      "sha256": "762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3",
+      "bytes": 689892,
+      "pages": 8,
+      "sourceUrl": "https://mfc.arizona.edu/sites/default/files/2025-09/Tencor-Profilometer-SOP-MFC.pdf"
+    },
+    {
+      "id": "asml-cornell-job-programming",
+      "sha256": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "bytes": 1043030,
+      "pages": 15,
+      "sourceUrl": "https://www.cnfusers.cornell.edu/sites/default/files/Equipment-Resources/ASML%20Job%20Cheat%20Sheet2020.pdf"
+    }
+  ]
+}
