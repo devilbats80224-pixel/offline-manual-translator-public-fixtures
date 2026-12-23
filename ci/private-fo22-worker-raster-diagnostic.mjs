@@ -1,0 +1,56 @@
+// Exact actual Browser Worker diagnostic only; no app/body inference.
+import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';import {createServer} from 'node:http';import {once} from 'node:events';
+import {chromium} from '@playwright/test';
+import {admitContextualReviewPack} from '../src/private-contextual-reviewed-batch.mjs';
+import {boundedScopedSaveWorkerRequest} from '../src/pdf-native-worker-boundary.mjs';
+const sha=b=>createHash('sha256').update(b).digest('hex'),need=(v,s)=>{if(!v)throw Error(s);};
+let server,browser,stage='exact-private-identity';
+try{
+ need(process.env.GITHUB_REPOSITORY==='devilbats80224-pixel/offline-manual-translator-public-fixtures'&&process.env.PRIVATE_REPO==='true'&&process.env.PRIVATE_REPO_ID==='1509056338','private-owner');
+ const source=await readFile('../fixtures/foamtec-22.pdf'),pack=await readFile('../ci/owner-reviewed-fo22-compound-pack-2.json');
+ const sourceSha='f0d40bf22a3232151c25116b5c7320b775e0e84d4df0f60b9272a90547036c04';need(sha(source)===sourceSha&&sha(pack)==='2236183aabb5e53b0afafd73802be45fb421f86d07198152360bda0c17f29b26','exact source and two reviewed entries');
+ const approved=await admitContextualReviewPack({raw:pack.toString('utf8'),existing:[],confirm:v=>v.count===2&&v.newCount===2});need(approved?.length===2,'exact approved fixture');
+ stage='exact product Worker build prelude';
+ // Execute the actual pinned build.mjs native Worker block, not a parallel
+ // hand-copied recipe. No translation engine/model/full HTML is built.
+ const buildSource=await readFile('build.mjs','utf8'),start=buildSource.indexOf('const nativeWorkerFiles='),end=buildSource.indexOf('const out=await build(',start);
+ need(start>=0&&end>start&&buildSource.slice(start,end).includes("entryPoints:['src/pdf-native-worker.mjs']"),'fixed native worker block');
+ const code=`import {build} from '${import.meta.resolve('esbuild')}';import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';const nativeWorkerBuild=true,nativeOpaqueReview=true;\n${buildSource.slice(start,end)}\nexport {nativeWorkerVersion,nativePdfWorker};`;
+ const {nativeWorkerVersion:version,nativePdfWorker}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+ const script=nativePdfWorker.outputFiles[0].text.replace(/<\/script/giu,'<\\/script');
+ need(script.length>100&&script.length<=8*1024*1024&&/^[a-f0-9]{64}$/u.test(version),'bounded exact worker bundle');
+ const members=approved.map((entry,i)=>({rowIndex:13+i,original:entry.source,localized:entry.translation,current:entry.translation,entry}));
+ const wire=boundedScopedSaveWorkerRequest({source:new Uint8Array(source),sourceSha,scopedPage:{pageNumber:7,view:[0,0,612,792],displayRotation:0,rows:[{kind:'fo22-compound',rowIndex:13,members}]}},version);need(wire,'exact worker wire');
+ stage='isolated real browser Worker';server=createServer((q,r)=>{if(q.url!=='/')return r.writeHead(404).end();r.setHeader('Content-Type','text/html');r.end('<!doctype html><title>Exact private Worker scope</title>');});server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port+'/';
+ browser=await chromium.launch();const context=await browser.newContext({serviceWorkers:'block'});let outbound=0;await context.route(/^https?:/u,r=>r.request().url()===url&&r.request().isNavigationRequest()?r.continue():(outbound++,r.abort()));await context.routeWebSocket('**/*',async s=>{outbound++;await s.close();});
+ const page=await context.newPage();await page.goto(url);
+ const result=await page.evaluate(async({script,version,source64,wire})=>{
+  const b=atob(source64),source=Uint8Array.from(b,c=>c.charCodeAt(0)),nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+  const started=performance.now(),workerURL=URL.createObjectURL(new Blob([script],{type:'text/javascript'})),worker=new Worker(workerURL),channel=new MessageChannel();
+  const caps={cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory??null,heapUsed:performance.memory?.usedJSHeapSize??null,heapLimit:performance.memory?.jsHeapSizeLimit??null};
+  return await new Promise(resolve=>{
+   let done=false,timer;
+   const finish=value=>{if(done)return;done=true;clearTimeout(timer);channel.port1.close();worker.terminate();URL.revokeObjectURL(workerURL);resolve({caps,elapsedMs:Math.round(performance.now()-started),...value});};
+   const small=v=>Number.isSafeInteger(v)&&v>=0&&v<=2_000_000;
+   const diag=list=>Array.isArray(list)&&list.length<=16?list.flatMap(r=>{
+    if(!['original','clean','visible','final','removal'].includes(r?.phase)||![0,1,1.5].includes(r.scale)||!['open','native-items','viewport','canvas','render','readback','complete','delta'].includes(r.step))return [];
+    const q={phase:r.phase,scale:r.scale,step:r.step};if(small(r.ms))q.ms=r.ms;if(small(r.width)&&r.width<=4096)q.width=r.width;if(small(r.height)&&r.height<=4096)q.height=r.height;
+    if(['document-unavailable','canvas-factory','image-canvas','font-loader','typeerror','invalidstateerror','formaterror','unknownerrorexception','rangeerror','renderingcancelledexception','other'].includes(r.error))q.error=r.error;
+    if(r.counts?.length===7&&r.counts.every(small)&&small(r.exterior)&&small(r.changed)){q.counts=r.counts;q.exterior=r.exterior;q.changed=r.changed;}return [q];
+   }):[];
+   timer=setTimeout(()=>finish({kind:'timeout'}),9000);
+   worker.onerror=()=>finish({kind:'worker-error'});worker.onmessageerror=()=>finish({kind:'worker-messageerror'});channel.port1.onmessageerror=()=>finish({kind:'port-messageerror'});
+   channel.port1.onmessage=async({data:d})=>{
+    if(d?.version!==version||d.nonce!==nonce||d.sourceSha!==wire.sourceSha||d.pageNumber!==7)return finish({kind:'unbound-reply'});
+    if(d.kind==='scoped-no-op')return finish({kind:d.kind,stage:typeof d.stage==='string'&&/^[a-z-]{1,80}$/u.test(d.stage)?d.stage:'unknown-stage',diagnostic:diag(d.compoundDiagnostic)});
+    if(d.kind!=='scoped-reviewed'||!(d.bytes instanceof Uint8Array)||typeof d.finalSha!=='string')return finish({kind:'unexpected-reply'});
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',d.bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+    finish({kind:d.kind,finalSha:digest,hashMatches:digest===d.finalSha,scopeCount:d.scopes?.length,proofs:Array.isArray(d.proofs)&&d.proofs.length===2?d.proofs.map(v=>({scale:[1,1.5].includes(v.scale)?v.scale:null,removed:Array.isArray(v.removed)&&v.removed.every(small)?v.removed.slice(0,1):[],written:Array.isArray(v.written)&&v.written.every(small)?v.written.slice(0,1):[],finalDelta:Array.isArray(v.finalDelta)&&v.finalDelta.every(small)?v.finalDelta.slice(0,1):[]})):[]});
+   };
+   worker.postMessage({...wire,source,kind:'scoped-review',nonce,replyPort:channel.port2},[source.buffer,channel.port2]);
+  });
+ },{script,version,source64:source.toString('base64'),wire:{...wire,source:undefined}});
+ need(outbound===0,'offline worker');console.log(JSON.stringify({stage:'actual exact browser worker raster diagnostic',version,workerBundleSHA:sha(script),...result,outbound,ordinarySaveVerified:false,modelCalls:0}));
+ need(['scoped-no-op','scoped-reviewed'].includes(result.kind),'bound worker response');
+}catch(e){console.error(JSON.stringify({stage,actual:'held',reason:e?.message?.match(/^[a-zA-Z0-9 /_-]{1,100}$/u)?.[0]??'typed-stage-held'}));process.exitCode=1;}
+finally{await browser?.close();server?.closeAllConnections();server?.close();}
