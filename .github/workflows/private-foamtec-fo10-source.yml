@@ -91,4 +91,5 @@ jobs:
         run: node test/private-foamtec-fo10-browser.mjs
       - name: Status without raw PDF/target output
         if: always()
-        run: echo 'Foamtec-10 original comparison source-only verification: exact baseline old cleaning/recovery merge, correct four groups; noOverlay throughout. Direct browser source module only; no ordinary Save, production, model, paint or visual acceptance.' >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo 'Foamtec-10 original comparison source-only verification: exact baseline old cleaning/recovery merge, correct four groups; noOverlay throughout. Direct browser source module only; no ordinary Save, production, model, paint or visual acceptance.' >> "$GITHUB_STEP_SUMMARY"
