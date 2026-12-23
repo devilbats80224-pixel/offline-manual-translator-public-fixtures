@@ -1,0 +1,63 @@
+name: Private exact Fo14 ordered page session diagnostic
+on:
+  push:
+    branches: [review/private-fo14-title-serial-619568]
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+  PATCHED_TREE: de05f435606b104041399af410ad11dc5f9cb4ad
+jobs:
+  exact-serial-direct:
+    name: Exact Fo14 internal original custody ordered eight-page proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            fixtures/foamtec-14.pdf
+            ci/fo14-title-serial-reviewed-code.patch
+            ci/owner-reviewed-fo14-title-pack-8.json
+            ci/private-fo14-title-serial.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Verify exact owner private original, eight approved transport and source-only patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum fixtures/foamtec-14.pdf|cut -d' ' -f1)" = 6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7
+          test "$(sha256sum ci/fo14-title-serial-reviewed-code.patch|cut -d' ' -f1)" = d284a33b7b0a47280902d6871b81500d2f9414a1af01a506341997eb0bac0b86
+          test "$(sha256sum ci/owner-reviewed-fo14-title-pack-8.json|cut -d' ' -f1)" = 54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2
+          test "$(sha256sum ci/private-fo14-title-serial.mjs|cut -d' ' -f1)" = c48dca5a8c6795361028f3cd3a5ec5c751fc31ce325fa29b848670a8b78125ab
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness apply --index ../ci/fo14-title-serial-reviewed-code.patch
+          test "$(git -C harness write-tree)" = "$PATCHED_TREE"
+          cp ci/private-fo14-title-serial.mjs harness/test/
+      - name: Existing locked source-only regression and parser
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          FO14_FIXED_SOURCE=../fixtures/foamtec-14.pdf node --test test/native-fo14-title-serial-gate.test.mjs test/native-fo14-title-omission.test.mjs
+      - name: Actual bounded ordered first/split/last and whole eight-page session without partial output
+        working-directory: harness
+        run: node test/private-fo14-title-serial.mjs
+      - name: Distinct direct producer scope only
+        if: always()
+        run: echo 'Exact fixed original and 8 existing title slots; new ordered internal source session and all page proofs, no browser/ordinary Worker Save, low-core admission, model, raw PDF/output artifact, owner device or deployment.' >> "$GITHUB_STEP_SUMMARY"

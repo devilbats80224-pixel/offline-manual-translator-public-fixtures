@@ -1,0 +1,40 @@
+name: Private fixed Fo14 ordered serial proof custody
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/private-fo14-title-serial.yml'
+      - '.github/workflows/private-fo14-title-serial-custody.yml'
+      - 'ci/private-fo14-title-serial-custody.py'
+      - 'ci/fo14-title-serial-reviewed-code.patch'
+      - 'ci/private-fo14-title-serial.mjs'
+      - 'ci/owner-reviewed-fo14-title-pack-8.json'
+      - 'fixtures/foamtec-14.pdf'
+permissions:
+  contents: read
+  actions: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+jobs:
+  exact-serial-custody:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    name: Revalidate exact immutable Fo14 ordered serial proof and current input identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            fixtures/foamtec-14.pdf
+            ci/owner-reviewed-fo14-title-pack-8.json
+            ci/fo14-title-serial-reviewed-code.patch
+            ci/private-fo14-title-serial.mjs
+            ci/private-fo14-title-serial-custody.py
+          sparse-checkout-cone-mode: false
+      - name: Verify exact prior actual ordered serial proof, no repeated render
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B ci/private-fo14-title-serial-custody.py
