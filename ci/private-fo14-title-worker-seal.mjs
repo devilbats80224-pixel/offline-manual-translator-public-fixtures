@@ -16,7 +16,7 @@ function typedEvent(x){
 function checkpoint(x){
  const event=typedEvent(x);if(!checkpointPath||!event||events.length>=300)return Promise.resolve();
  events.push(event);
- const bytes=Buffer.from(JSON.stringify({schema:1,repo:1509056338,run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,sourceSha:fo14TitleEdition,patchedTree:'c9a8973c7d76057c7311544642c17817d44d9f2b',events})+'\n');
+ const bytes=Buffer.from(JSON.stringify({schema:1,repo:1509056338,run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,sourceSha:fo14TitleEdition,patchedTree:'4c9dedfcdc83baf4228a8c5c6592d84bd8dad42f',events})+'\n');
  if(bytes.length>32768)throw Error('typed checkpoint cap');
  checkpointQueue=checkpointQueue.then(async()=>{const tmp=checkpointPath+'.next';await writeFile(tmp,bytes,{flag:'wx',mode:0o600});await rename(tmp,checkpointPath);});
  return checkpointQueue;
