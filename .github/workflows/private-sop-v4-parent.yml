@@ -1,0 +1,136 @@
+name: Private actual SOP V4 parent and current original13 scope
+on:
+  push:
+    branches: [review/private-sop-v4-parent-acb1ebd]
+  pull_request:
+    paths:
+      - '.github/workflows/private-sop-v4-parent.yml'
+      - 'ci/sop-v4-parent-reviewed.patch'
+      - 'ci/stage-sop-v4-candidate.py'
+      - 'ci/private-sop-v4-parent-browser.mjs'
+      - 'ci/private-sop-v4-current-scope.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+  CANDIDATE_TREE: cc74b8fff593096e50d75b7e3e88a8063d7c8788
+jobs:
+  exact-parent:
+    name: Actual private SOP parent current semantic scopes and packaged same-origin receiver
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ci/sop-v4-parent-reviewed.patch
+            ci/stage-sop-v4-candidate.py
+            ci/private-sop-v4-parent-browser.mjs
+            ci/private-sop-v4-current-scope.mjs
+            ci/owner-contextual-approval-import-390.json
+            fixtures/foamtec-07.pdf
+            fixtures/foamtec-12.pdf
+            fixtures/foamtec-17.pdf
+            fixtures/foamtec-33.pdf
+          sparse-checkout-cone-mode: false
+      - name: Reuse exact immutable same-owner translator candidate patch and original prior pack
+        uses: actions/checkout@v5
+        with:
+          ref: 7e11f64775cd5c09a49e08e5c1d536da2bfcbd9a
+          persist-credentials: false
+          path: structural-proof
+          sparse-checkout: |
+            ci/structural13-v4-reviewed.patch
+            ci/structural13-prior63-transport.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact owner-private source-only candidate identities
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(git -C structural-proof rev-parse HEAD)" = 7e11f64775cd5c09a49e08e5c1d536da2bfcbd9a
+          test "$(git -C structural-proof rev-parse 'HEAD^{tree}')" = 25ee63c8f9a36a7a98ac6553719ceac64c0c9405
+          test "$(sha256sum structural-proof/ci/structural13-v4-reviewed.patch|cut -d' ' -f1)" = 0572a70c0aec07be5a309903ca24d0cedb2b4c4a99a484772f94383cf584925b
+          test "$(sha256sum structural-proof/ci/structural13-prior63-transport.json|cut -d' ' -f1)" = deadce591936cd5bcdfdcacb787feda0b04dafb5f95a50ba15582e9128f8dc12
+          test "$(sha256sum ci/sop-v4-parent-reviewed.patch|cut -d' ' -f1)" = 37761c39ce47b9d85a0e96b1b518ec1a9a2c1467fd0ee9fbd5113b2ce6726134
+          test "$(sha256sum ci/stage-sop-v4-candidate.py|cut -d' ' -f1)" = b9071b17224b88600e6196c82b8d1649422fb0d12e314125c91e5cfbbae36bc1
+          test "$(sha256sum ci/private-sop-v4-parent-browser.mjs|cut -d' ' -f1)" = f52ea49033adacd774e2b56a30a3fcea8e2d432e5ff917bc669f7078e668fc85
+          test "$(sha256sum ci/private-sop-v4-current-scope.mjs|cut -d' ' -f1)" = 4abc7b44cf44afce9c48bda3c8531dee24696d32d361cffca90bf8b0e644c1c3
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness apply --index --check ../structural-proof/ci/structural13-v4-reviewed.patch
+          git -C harness apply --index ../structural-proof/ci/structural13-v4-reviewed.patch
+          test "$(git -C harness write-tree)" = "$CANDIDATE_TREE"
+          git init sop-source
+          git -C sop-source -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/sop-browser.git 887628762ea0cb159f5ef12528ac32d6f1dd0f33
+          git -C sop-source checkout --detach FETCH_HEAD
+          test "$(git -C sop-source rev-parse 'HEAD^{tree}')" = ef738a7bb8ec06b3fe812deca36f371d04e836c1
+          cp ci/private-sop-v4-parent-browser.mjs harness/test/
+          node --check harness/test/private-sop-v4-parent-browser.mjs
+          node --check ci/private-sop-v4-current-scope.mjs
+      - name: Exact current native group artifact from existing same private run
+        uses: actions/download-artifact@v4
+        with:
+          name: private-structural13-v4-7e11f64775cd5c09a49e08e5c1d536da2bfcbd9a
+          path: current-native
+          run-id: 51463902310
+          github-token: ${{ github.token }}
+      - uses: actions/cache@v4
+        if: github.event_name != 'pull_request'
+        with:
+          path: harness/model-cache
+          key: v4-private-embedded-model-${{ hashFiles('harness/assets.sha256.json', 'harness/scripts/fetch-model.sh', 'harness/scripts/fetch-ocr.sh') }}
+      - name: Existing locked parser and exact review-candidate parent bundle
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          if test "$GITHUB_EVENT_NAME" != pull_request; then
+            bash scripts/fetch-model.sh
+            npm run build
+          else
+            mkdir -p dist
+          fi
+          node --input-type=module - <<'JS'
+          import {build,version} from 'esbuild';import {writeFile} from 'node:fs/promises';
+          if(version!=='0.28.2')throw Error('pinned package version');
+          const result=await build({entryPoints:['src/sop-dependency-group-parent.mjs'],bundle:true,write:false,minify:true,format:'esm',platform:'browser',target:'chrome138',legalComments:'inline'});
+          if(result.outputFiles.length!==1)throw Error('expected one V4 parent output');await writeFile('dist/sop-dependency-group-session-v4.mjs',result.outputFiles[0].contents,{flag:'wx'});
+          JS
+          test "$(sha256sum dist/sop-dependency-group-session-v4.mjs|cut -d' ' -f1)" = 635fe73397e4aa15c5ea103ac5ec62bd197d166d06c8e5592fe290e639ab4634
+      - name: Build exact private SOP parent candidate and recheck current thirteen scopes
+        run: |
+          set -euo pipefail
+          python3 -B ci/stage-sop-v4-candidate.py sop-source ci/sop-v4-parent-reviewed.patch harness/dist/sop-dependency-group-session-v4.mjs sop-private-output
+          SOP_V4_BUNDLE="$PWD/sop-private-output/sop-dependency-group-session-v4.mjs" SOP_V4_BUNDLE_MANIFEST="$PWD/sop-private-output/build.json" node --test sop-source/tests/sop-dependency-shared-bundle.test.mjs sop-source/tests/sop-dependency-parent.test.mjs
+          SOP_V4_PARENT_SOURCE="$PWD/sop-source" SOP_V4_PRIVATE_OUTPUT="$PWD/sop-private-output" SOP_V4_PRIOR63="$PWD/structural-proof/ci/structural13-prior63-transport.json" SOP_V4_CURRENT_DRAFTS="$PWD/current-native/structural13-current-group-drafts.json" node ci/private-sop-v4-current-scope.mjs
+      - name: Actual packaged parent UI and same-origin child (synthetic only)
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          SOP_V4_PRIVATE_OUTPUT: ${{ github.workspace }}/sop-private-output
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          node test/private-sop-v4-parent-browser.mjs
+      - name: Scope boundary
+        if: always()
+        run: echo 'Exact current 13 source group scopes plus two immutable existing prior dependencies (private fixture only). Actual synthetic SOP parent+compiled receiver, explicit V4 handshake, no ordinary fallback/source transfer to old capability; no production release, original visual acceptance, owner-device import, provider calls or raw artifact output.' >> "$GITHUB_STEP_SUMMARY"
