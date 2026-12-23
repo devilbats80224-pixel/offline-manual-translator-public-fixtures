@@ -1,0 +1,95 @@
+name: Private fixed original Foamtec-10 comparison source repair
+on:
+  push:
+    branches: [review/private-foamtec-fo10-source-acb1ebd]
+  pull_request:
+    paths:
+      - '.github/workflows/private-foamtec-fo10-source.yml'
+      - 'ci/foamtec-fo10-reviewed.patch'
+      - 'ci/private-foamtec-fo10-source-run.mjs'
+      - 'ci/private-foamtec-fo10-native.mjs'
+      - 'ci/private-foamtec-fo10-browser-entry.mjs'
+      - 'ci/private-foamtec-fo10-browser.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source:
+    name: Actual original comparison table red green source and browser no-paint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner-private fixture and reviewed source patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum fixtures/foamtec-10.pdf|cut -d' ' -f1)" = e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test "$(sha256sum ci/foamtec-fo10-reviewed.patch|cut -d' ' -f1)" = 2c5ed323ae172ef0e018811c15af5b0ae4a9b42a83b1572f980de90963aa6a7f
+          test "$(sha256sum ci/private-foamtec-fo10-source-run.mjs|cut -d' ' -f1)" = f4467e5583e6a6c24ee69f7e678fa2d7cf2e65985b895353f0394547f8b8a7fd
+          test "$(sha256sum ci/private-foamtec-fo10-native.mjs|cut -d' ' -f1)" = be539b24f0d43abd85549d6f4d3814af944dec6d51eb14c006b60cf4652c9b10
+          test "$(sha256sum ci/private-foamtec-fo10-browser-entry.mjs|cut -d' ' -f1)" = 701a8fe00bb515e5ac1d5c4ca732649aaf5fa5f5a13f52c2a190887d2baadb4b
+          test "$(sha256sum ci/private-foamtec-fo10-browser.mjs|cut -d' ' -f1)" = 28e905f5f5461b5f221d92943870715ddabe8172e3e00b9fac4eb7d68d4c65fc
+          cp ci/private-foamtec-fo10-*.mjs harness/test/
+      - name: Existing locked source dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Baseline actual original mixed recovery relation red
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          FO10_EXPECT_RED: '1'
+        run: node test/private-foamtec-fo10-native.mjs
+      - name: Apply exact independently peer-reviewed source patch
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/foamtec-fo10-reviewed.patch
+          git apply ../ci/foamtec-fo10-reviewed.patch
+          test "$(sha256sum src/app.mjs|cut -d' ' -f1)" = 2dc11393bd8f8177098edf6b9d27cf0ca99734245b939cda8f74fba1782396fe
+          test "$(sha256sum src/approved-domain-relations.mjs|cut -d' ' -f1)" = 06669f8b2f310fd8c3744b11ad0c32d1858cb4d7ecdbf498aa345554a3720f7f
+          test "$(sha256sum src/core.mjs|cut -d' ' -f1)" = 617c2d134bb25823939552529615becebb96717b1a9dbdf02f2a38d13edf2cd9
+          test "$(sha256sum src/layout.mjs|cut -d' ' -f1)" = 592326e4e4a666f5973ba6e0e10c35bd9c317c324dbe13840826a949f4fa37c5
+          test "$(sha256sum src/native-contextual-worker-proof.mjs|cut -d' ' -f1)" = 86d12c2260d4eedd719c2e3b63a9d63c14651285ec68c3fc2cb30275d48b9a7f
+          test "$(sha256sum src/native-page-text.mjs|cut -d' ' -f1)" = 8e765200bb17a043ff4288248e6cf415119e63021415b71714d7909ae21c8d26
+          test "$(sha256sum src/publisher-fo10-recovery-context.mjs|cut -d' ' -f1)" = 9942ee393a098182aa39ea415f3747bbe814d1799d4749c923ec22aed464a206
+          test "$(sha256sum src/publisher-fo10-table-source.mjs|cut -d' ' -f1)" = e5c976c54e4bc3f3e9eb99c2f45fc5c4f7780ce3879b20aac812ce1b45ad66eb
+          test "$(sha256sum test/publisher-fo10-recovery-context.test.mjs|cut -d' ' -f1)" = c2615c3f92f1fec16f3ded24236488636db334d6d99df1ebacf20e24802eab08
+      - name: Source groups, stale cached/fresh/saved invalidation and worker regression
+        working-directory: harness
+        run: node --test test/publisher-fo10-recovery-context.test.mjs test/native-contextual-worker-proof.test.mjs
+      - name: Actual current original source four groups and noOverlay
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: node test/private-foamtec-fo10-native.mjs
+      - name: Browser runtime for source-only actual original
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: npx playwright install --with-deps chromium
+      - name: Actual same original in direct browser source-module route
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: node test/private-foamtec-fo10-browser.mjs
+      - name: Status without raw PDF/target output
+        if: always()
+        run: |
+          echo 'Foamtec-10 original comparison source-only verification: exact baseline old cleaning/recovery merge, correct four groups; noOverlay throughout. Direct browser source module only; no ordinary Save, production, model, paint or visual acceptance.' >> "$GITHUB_STEP_SUMMARY"
