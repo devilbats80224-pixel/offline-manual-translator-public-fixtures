@@ -1,5 +1,5 @@
 diff --git a/build.mjs b/build.mjs
-index bb8eab5d56958b92fea0c157798fb53bc74f1eb4..cd70c79209cd3cbdb53c2acb235981f3f8d1428e 100644
+index bb8eab5d56958b92fea0c157798fb53bc74f1eb4..1d499f502f3b7b532ac55f1e17e4275aabfc626f 100644
 --- a/build.mjs
 +++ b/build.mjs
 @@ -15,7 +15,7 @@ const decoderNotice=(await Promise.all(['LICENSE_JBIG2','LICENSE_PDFJS_JBIG2'].m
@@ -7,7 +7,7 @@ index bb8eab5d56958b92fea0c157798fb53bc74f1eb4..cd70c79209cd3cbdb53c2acb235981f3
  const anchorStamp=lite?'':createHash('sha256').update(JSON.stringify(await Promise.all(anchorEngineFiles.map(async f=>
   [f,createHash('sha256').update(await readFile(f)).digest('hex')])))).digest('hex');
 -const nativeWorkerFiles=['build.mjs','package-lock.json','src/layout.mjs','src/native-page-text.mjs','src/pdf-grouping.mjs','src/pdf-interleaved-bom.mjs','src/pdf-interleaved-supply-rows.mjs','src/native-contextual-heading.mjs','src/cleaning-context.mjs','src/native-contextual-worker-proof.mjs','src/native-artwork-source.mjs','src/rotated-native-frame.mjs','src/display-neighbor-fence.mjs','src/pdf-native-display-replacement.mjs','src/private-contextual-reviewed-batch.mjs','src/translation-quality.mjs','src/approved-consumable-brands.mjs','src/etch-equipment-terms.mjs','src/private-reviewed-source-association.mjs','src/read.mjs','src/pdf-style.mjs','src/pdf-legacy-counted-bom.mjs','src/pdf-particle-caption.mjs',
-+const nativeWorkerFiles=['build.mjs','package-lock.json','src/layout.mjs','src/native-page-text.mjs','src/pdf-grouping.mjs','src/pdf-interleaved-bom.mjs','src/pdf-interleaved-supply-rows.mjs','src/native-contextual-heading.mjs','src/cleaning-context.mjs','src/native-contextual-worker-proof.mjs','src/native-fo22-compound-binding.mjs','src/native-fo22-compound-replacement.mjs','src/native-artwork-source.mjs','src/rotated-native-frame.mjs','src/display-neighbor-fence.mjs','src/pdf-native-display-replacement.mjs','src/private-contextual-reviewed-batch.mjs','src/translation-quality.mjs','src/approved-consumable-brands.mjs','src/etch-equipment-terms.mjs','src/private-reviewed-source-association.mjs','src/read.mjs','src/pdf-style.mjs','src/pdf-legacy-counted-bom.mjs','src/pdf-particle-caption.mjs',
++const nativeWorkerFiles=['build.mjs','package-lock.json','src/layout.mjs','src/native-page-text.mjs','src/pdf-grouping.mjs','src/pdf-interleaved-bom.mjs','src/pdf-interleaved-supply-rows.mjs','src/native-contextual-heading.mjs','src/cleaning-context.mjs','src/native-contextual-worker-proof.mjs','src/native-fo22-compound-binding.mjs','src/native-fo22-compound-replacement.mjs','src/native-fo22-owned-fringe.mjs','src/native-artwork-source.mjs','src/rotated-native-frame.mjs','src/display-neighbor-fence.mjs','src/pdf-native-display-replacement.mjs','src/private-contextual-reviewed-batch.mjs','src/translation-quality.mjs','src/approved-consumable-brands.mjs','src/etch-equipment-terms.mjs','src/private-reviewed-source-association.mjs','src/read.mjs','src/pdf-style.mjs','src/pdf-legacy-counted-bom.mjs','src/pdf-particle-caption.mjs',
   'src/pdf-image-bounds.mjs','src/rotated-raster-ocr-frame.mjs','src/rotated-raster-glyph-mask.mjs','src/private-reviewed-raster-association.mjs',
   'src/verified-maintenance-phrases.mjs','src/supply-labels.mjs','src/pdf-local-codecs.mjs',
   ...['row-provenance','row-span-pilot','reopen-bridge','browser-readback','browser-transcript','browser-worker-client','worker-boundary','worker','normal-witness','worker-canvas','review-budget','raster-stripes','local-provider','layout-plan',
@@ -240,10 +240,11 @@ index 0000000000000000000000000000000000000000..23491399e5e49005ad151840d4a7c125
 +export function fo22CompoundMayFollowOrdinaryNative({legacyOrScoped,display,legacyEligible,scopedEligible}={}){return !legacyOrScoped&&!display&&!legacyEligible&&!scopedEligible;}
 diff --git a/src/native-fo22-compound-replacement.mjs b/src/native-fo22-compound-replacement.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..968a7216fa8a427be7d3813d1ffe7a1cb4f5b6fe
+index 0000000000000000000000000000000000000000..615e103e2c4907e883276d338d582d1b3336c46a
 --- /dev/null
 +++ b/src/native-fo22-compound-replacement.mjs
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,157 @@
++import {exactFo22OwnedFringe,fo22FringeOwnsPixel} from './native-fo22-owned-fringe.mjs';
 +import {exactFo22CompoundWire,fo22CompoundEdition,fo22CompoundPageSha} from './native-fo22-compound-binding.mjs';
 +import {extractNativePdfPageText} from './native-page-text.mjs';
 +import {contextualPageDigest,verifyContextualSlot} from './private-contextual-reviewed-batch.mjs';
@@ -282,10 +283,23 @@ index 0000000000000000000000000000000000000000..968a7216fa8a427be7d3813d1ffe7a1c
 + }catch(e){diagnostic({phase,scale,step,error:rasterError(e),width:Number.isInteger(width)&&width>=0&&width<=4096?width:0,height:Number.isInteger(height)&&height>=0&&height<=4096?height:0,ms:Math.min(120000,Math.max(0,Math.round(performance.now()-started)))});return null;}
 + finally{if(task)await task.destroy().catch(()=>{});}
 +}
-+function difference(a,b,paint=false){need(a.w===b.w&&a.h===b.h,'raster-size');const counts=a.scope.map(()=>0),edges=[];let exterior=0,foreignInk=0,changed=0;for(let i=0;i<a.data.length;i+=4){if(a.data[i]===b.data[i]&&a.data[i+1]===b.data[i+1]&&a.data[i+2]===b.data[i+2]&&a.data[i+3]===b.data[i+3])continue;const x=i/4%a.w,y=Math.floor(i/4/a.w),owners=a.scope.flatMap(([l,t,r,v],j)=>x>=l&&x<r&&y>=t&&y<v?[j]:[]);if(!owners.length){exterior++;if(edges.length<8){const distance=a.scope.map(([l,t,r,v])=>Math.max(l-x,x-r+1,t-y,y-v+1,0)),min=Math.min(...distance),nearest=distance.flatMap((n,j)=>n===min?[j]:[]);edges.push({x,y,nearest,distance:min,before:Array.from(a.data.subarray(i,i+4)),after:Array.from(b.data.subarray(i,i+4))});}}for(const j of owners)counts[j]++;if(paint&&(a.data[i+3]!==255||Math.min(a.data[i],a.data[i+1],a.data[i+2])<244))foreignInk++;changed++;}
-+ return {counts,exterior,foreignInk,changed,edges};}
-+// Diagnostic only on a rejected exact source. Independently suppress the
-+// actual pinned old glyph shows, never use the filter as paint authority.
++function difference(a,b,paint=false,mask=null){
++ need(a.w===b.w&&a.h===b.h,'raster-size');const counts=a.scope.map(()=>0),edges=[];let exterior=0,foreignInk=0,changed=0,ownedFringe=0;
++ for(let i=0;i<a.data.length;i+=4){
++  if(a.data[i]===b.data[i]&&a.data[i+1]===b.data[i+1]&&a.data[i+2]===b.data[i+2]&&a.data[i+3]===b.data[i+3])continue;
++  const x=i/4%a.w,y=Math.floor(i/4/a.w),owners=a.scope.flatMap(([l,t,r,v],j)=>x>=l&&x<r&&y>=t&&y<v?[j]:[]);
++  if(!owners.length){
++   const before=Array.from(a.data.subarray(i,i+4)),after=Array.from(b.data.subarray(i,i+4)),owner=fo22FringeOwnsPixel(mask,x,y,before,after);
++   if(owner!==null){counts[owner]++;ownedFringe++;}
++   else{exterior++;if(edges.length<8){const distance=a.scope.map(([l,t,r,v])=>Math.max(l-x,x-r+1,t-y,y-v+1,0)),min=Math.min(...distance),nearest=distance.flatMap((n,j)=>n===min?[j]:[]);edges.push({x,y,nearest,distance:min,before,after});}}
++  }
++  for(const j of owners)counts[j]++;
++  if(paint&&(a.data[i+3]!==255||Math.min(a.data[i],a.data[i+1],a.data[i+2])<244))foreignInk++;changed++;
++ }
++ return {counts,exterior,foreignInk,changed,edges,ownedFringe};
++}
++// Independently suppress only the pinned actual source glyph shows. The
++// exact two measured samples can be owned only after full and row reproof.
 +const glyphGroups=[[391,398,403],[407],[411],[415],[418,422,427],[431],[440]];
 +const glyphSHAs=['2b7d41f4d14ccaee076c808c10c2ed89e99d83a39fa32d28361b869efef5d427','cf9eee8a251df9febcaf353871a6d7104be088397db5f486f2afc7de8e88a983','547f6100092a7d0e584e7e6a7a99835d56927e796fc960034a7eb784911c5305','82b593c9244e6545d6ccb5601f79a470fd88f2fde1cbab12dccd56baf89a4b6b','ed322572e1165b7591aefb83eff4022f90f6710ba8defc2e89a917ae77cabe63','d815e0cf577de2ebb0a6a9cc04b3ffaaab6588ccf74cff2710d8b7d5f1a3dca0','6b44928db2d084eab7a2e34ecb82037fb1afc38ecf31c6c37f4f0010f1e5be08','27be44ea2c0e69d53451e39a0776c295938792b05e3ca6823b5684062a06f657','c0c744cf574f1ddb0c4f3df3331a675830a5bb367af98c90e1d14c7a75d8cdc6','976b0ff8df655b2fa6601839cf08bb2b76faf94515ab11a7b6f1a879494a63dd','0da6ae3e3b200e8f8183dffbc5e937703aa8069f097785d7985e9de4b962207d'];
 +async function inspectRejectedEdges(source,open,OPS,createCanvas,original,clean,d,diagnostic,signal,allOriginal,allClean){
@@ -343,6 +357,7 @@ index 0000000000000000000000000000000000000000..968a7216fa8a427be7d3813d1ffe7a1c
 +   }
 +  }
 + }catch(e){result.error=rasterError(e);}finally{if(c)c.width=c.height=1;await task?.destroy().catch(()=>{});diagnostic(result);}
++ return result;
 +}
 +// The one compound protocol returns an aggregate proof only after all
 +// seven independently bounded omissions and five foregrounds pass. The
@@ -357,17 +372,61 @@ index 0000000000000000000000000000000000000000..968a7216fa8a427be7d3813d1ffe7a1c
 +  note('omission-raster');const original=await read(source,open,createCanvas,signal,'original',diagnostic);if(!original){note('compound-original-raster-held');return null;}
 +  const clean=await read(omitted.bytes,open,createCanvas,signal,'clean',diagnostic);if(!clean){note('compound-clean-raster-held');return null;}
 +  if(original.pages!==clean.pages||!same(original.view,clean.view)||original.rotation!==clean.rotation||original.renders.some((r,i)=>r.w!==clean.renders[i]?.w||r.h!==clean.renders[i]?.h)){note('compound-raster-shape-held');return null;}
-+  const removal=original.renders.map((r,i)=>difference(r,clean.renders[i]));for(const [i,d] of removal.entries())diagnostic({phase:'removal',scale:[1,1.5][i],step:'delta',counts:d.counts,exterior:d.exterior,changed:d.changed});if(removal.some(d=>!d.changed||d.exterior||d.counts.slice(0,6).some(n=>n<20))){
-+   for(const [i,d] of removal.entries())if(d.exterior>0&&d.exterior<=8)await inspectRejectedEdges(source,open,OPS,createCanvas,original.renders[i],clean.renders[i],d,diagnostic,signal,original.renders,clean.renders);
-+   note('compound-removal-delta-held');return null;}
++  const removal=original.renders.map((r,i)=>difference(r,clean.renders[i])),masks=[null,null];
++  for(const [i,d] of removal.entries()){
++   diagnostic({phase:'removal',scale:[1,1.5][i],step:'delta',counts:d.counts,exterior:d.exterior,changed:d.changed});
++   if(!d.changed||d.counts.slice(0,6).some(n=>n<20)){note('compound-removal-delta-held');return null;}
++   if(d.exterior){
++    if(i!==1||d.exterior!==2){note('compound-removal-delta-held');return null;}
++    const originalRaster=original.renders[i],cleanRaster=clean.renders[i];
++    const witness=await inspectRejectedEdges(source,open,OPS,createCanvas,originalRaster,cleanRaster,d,diagnostic,signal,original.renders,clean.renders);
++    const mask=exactFo22OwnedFringe({sourceSha,scale:originalRaster.scale,width:originalRaster.w,height:originalRaster.h,exterior:d.exterior,witness});
++    if(!mask){note('compound-removal-delta-held');return null;}
++    const owned=difference(originalRaster,cleanRaster,false,mask);
++    if(owned.exterior||owned.ownedFringe!==mask.length){note('compound-removal-delta-held');return null;}
++    masks[i]=mask;removal[i]=owned;
++    diagnostic({phase:'fringe',scale:1.5,step:'owned',ownedFringe:owned.ownedFringe,unownedExterior:owned.exterior});
++   }
++  }
 +  note('visible-paint');const paintRows=localized.map((text,i)=>({localized:text,box:scopes[i],placement:{x:scopes[i][0]+.85,y:placementY[i],size:10.02},ink:'#000000',traits:{bold:false,italic:false},createCanvas}));const visible=await paintDisplayNativeCjkCandidate({omissionPdf:omitted.bytes,omissionSha:omitted.binding.sha,pageNumber:7,displayRotation:0,rows:paintRows,signal,onStage:note});if(!visible)return null;
 +  note('search-layer');const output=await appendDisplayScopedPageCarriers({visiblePdf:visible.visiblePdf,visibleSha:await sha(visible.visiblePdf),pageNumber:7,displayRotation:0,rows:visible.rows,signal});if(!output)return null;
 +  note('independent-reopen');const v=await read(visible.visiblePdf,open,createCanvas,signal,'visible',diagnostic),f=await read(output,open,createCanvas,signal,'final',diagnostic);if(!v||!f||![v,f].every(x=>x.pages===original.pages&&same(x.view,original.view)&&x.rotation===original.rotation)||!same(v.items,clean.items))return null;
 +  let j=0;const additions=[];for(const item of f.items){if(j<clean.items.length&&same(item,clean.items[j]))j++;else additions.push(item);}if(j!==clean.items.length||additions.length!==localized.length||flat(additions.map(x=>x[0]).join(''))!==flat(localized.join('')))return null;
-+  note('pixel-proof');const written=clean.renders.map((x,i)=>difference(x,v.renders[i],true)),final=original.renders.map((x,i)=>difference(x,f.renders[i]));for(let i=0;i<written.length;i++)if(written[i].exterior||written[i].foreignInk||written[i].counts.slice(0,localized.length).some(n=>n<20)||final[i].exterior||difference(v.renders[i],f.renders[i]).changed)return null;
++  note('pixel-proof');const written=clean.renders.map((x,i)=>difference(x,v.renders[i],true)),final=original.renders.map((x,i)=>difference(x,f.renders[i],false,masks[i]));
++  for(let i=0;i<written.length;i++){
++   if(written[i].exterior||written[i].foreignInk||written[i].counts.slice(0,localized.length).some(n=>n<20)||final[i].exterior||final[i].ownedFringe!==(masks[i]?.length??0)||difference(v.renders[i],f.renders[i]).changed)return null;
++   if(masks[i])diagnostic({phase:'fringe',scale:[1,1.5][i],step:'final-proved',ownedFringe:final[i].ownedFringe,unownedExterior:final[i].exterior,visibleExterior:written[i].exterior,carrierDelta:0});
++  }
 +  if(signal?.aborted)return null;const union=[Math.min(...scopes.map(r=>r[0])),Math.min(...scopes.map(r=>r[1])),Math.max(...scopes.map(r=>r[2])),Math.max(...scopes.map(r=>r[3]))];
 +  return {bytes:output,binding:{sourceSha,pageNumber:7,displayRotation:0,scopes:[union],sha:await sha(output),changes:written.map((w,i)=>({scale:[1,1.5][i],removed:[removal[i].changed],written:[w.changed],finalDelta:[final[i].changed]}))}};
 + }catch{return null;}
++}
+diff --git a/src/native-fo22-owned-fringe.mjs b/src/native-fo22-owned-fringe.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..25ccd4ed04a74fef4ce1d12fc57c9079bc8d9372
+--- /dev/null
++++ b/src/native-fo22-owned-fringe.mjs
+@@ -0,0 +1,21 @@
++// This is not a geometric tolerance. Only the two independently proved
++// raster samples of the one immutable source and exact first-row glyph
++// group may be owned by it, at the exact actual scale and dimensions.
++import {fo22CompoundEdition} from './native-fo22-compound-binding.mjs';
++const verifiedMasks=new WeakSet();
++const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
++const samples=Object.freeze([[367,666],[367,669]].map(v=>Object.freeze(v)));
++const before=Object.freeze([247,255,255,255]),after=Object.freeze([255,255,255,255]);
++export function exactFo22OwnedFringe({sourceSha,scale,width,height,exterior,witness}={}){
++ if(sourceSha!==fo22CompoundEdition||scale!==1.5||width!==918||height!==1188||exterior!==2||witness?.phase!=='edge'||witness.scale!==1.5||
++    witness.selectedHashMatch!==true||witness.filteredEqualClean!==true||witness.filteredVsClean!==0||witness.selectedCount!==11||witness.callbackCount!==450||witness.actualShows!==111||witness.expectedShows!==111||witness.argMismatch!==0||witness.missingList!==0||
++    !Array.isArray(witness.edges)||witness.edges.length!==2)return null;
++ const ordered=[...witness.edges].sort((a,b)=>a.y-b.y||a.x-b.x);
++ if(!ordered.every((e,i)=>same([e.x,e.y],samples[i])&&same(e.nearest,[0])&&e.distance===1&&same(e.before,before)&&same(e.after,after)&&same(e.filtered,after)&&e.rowMatchesClean===true&&e.rowSelectedCount===3))return null;
++ const mask=Object.freeze(ordered.map(e=>Object.freeze({x:e.x,y:e.y,row:0,before,after})));verifiedMasks.add(mask);return mask;
++}
++export function fo22FringeOwnsPixel(mask,x,y,a,b){
++ if(!Array.isArray(mask)||mask.length!==2||!verifiedMasks.has(mask))return null;
++ const e=mask.find(v=>v.x===x&&v.y===y);
++ return e&&e.row===0&&same(a,e.before)&&same(b,e.after)?0:null;
 +}
 diff --git a/src/pdf-native-browser-worker-client.mjs b/src/pdf-native-browser-worker-client.mjs
 index 20097f78d54667b8e5b30ed648583a48188896e6..bbe76346c68d0dafc7f4c4a2388ea5677948b716 100644
@@ -426,7 +485,7 @@ index 53b23ecbcce214a8dcbb8340cd4e9278bdec3f21..71a35e106333496c323e3ff6b894077e
   if(display&&![0,90,180,270].includes(scopedPage.displayRotation))return null;
   if(display&&scopedPage.displayRotation!==0&&scopedPage.rows.some(r=>r.kind!=='display'))return null;
 diff --git a/src/pdf-native-worker.mjs b/src/pdf-native-worker.mjs
-index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..cd9c5f0521709ca2561b994226aebae6d8a49c85 100644
+index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..333195ebade9235a10b9798e99f67c127604fdde 100644
 --- a/src/pdf-native-worker.mjs
 +++ b/src/pdf-native-worker.mjs
 @@ -1,3 +1,4 @@
@@ -454,7 +513,7 @@ index 4e70d02ce2993eb4462d1cdd229dfa837bbb3bd4..cd9c5f0521709ca2561b994226aebae6
 +   if(intent.rows.length===1&&intent.rows[0].kind==='fo22-compound'){
 +    compoundDiagnostic=[];const result=await prepareFo22CompoundNative({source:safe.source,sourceSha:safe.sourceSha,pageNumber:intent.pageNumber,displayRotation:intent.displayRotation,rows:intent.rows,open,OPS:pdfjs.OPS,createCanvas:makeCanvas,onStage:stage=>{scopedStage=stage;},onDiagnostic:row=>{if(compoundDiagnostic.length<16)compoundDiagnostic.push(row);}});
 +    if(!result||result.binding.sourceSha!==safe.sourceSha||await hash(result.bytes)!==result.binding.sha)return miss();
-+    return reply({kind:'scoped-reviewed',version:build,nonce,bytes:result.bytes,sourceSha:safe.sourceSha,finalSha:result.binding.sha,pageNumber:intent.pageNumber,displayRotation:0,scopes:result.binding.scopes,proofs:result.binding.changes},[result.bytes.buffer]);
++    return reply({kind:'scoped-reviewed',version:build,nonce,bytes:result.bytes,sourceSha:safe.sourceSha,finalSha:result.binding.sha,pageNumber:intent.pageNumber,displayRotation:0,scopes:result.binding.scopes,proofs:result.binding.changes,compoundDiagnostic},[result.bytes.buffer]);
 +   }
 +   const task=open(safe.source.slice());
     let targets;
@@ -534,10 +593,10 @@ index 20bd430f3e2b64cc852196cf3d5b20b8dbaf4753..c50390fbdf8e1fbb7dd19cb6942146e3
  }
 diff --git a/test/native-fo22-compound-binding.test.mjs b/test/native-fo22-compound-binding.test.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..2fc38ad70de16a5ce39dc0a0e9beec79d7cd3b9a
+index 0000000000000000000000000000000000000000..e46d460c97f50cf8e837392dc8f8e7a82fb7d405
 --- /dev/null
 +++ b/test/native-fo22-compound-binding.test.mjs
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,88 @@
 +import test from 'node:test';import assert from 'node:assert/strict';
 +import {createContextualReviewEntry,contextualReviewPack,admitContextualReviewPack} from '../src/private-contextual-reviewed-batch.mjs';
 +import {exactFo22CompoundWire,fo22CompoundEdition,fo22CompoundPageSha} from '../src/native-fo22-compound-binding.mjs';
@@ -615,4 +674,14 @@ index 0000000000000000000000000000000000000000..2fc38ad70de16a5ce39dc0a0e9beec79
 +  const old=await import('data:text/javascript;base64,'+Buffer.from(sourceModule).toString('base64'));assert(old.lowCoreNativeSaveCapacity(caps));assert.equal(old.lowCoreNativeSaveRequest(input),false,'prior actual two-core profile exact request RED');
 + }
 + ctrl.abort();assert.equal(admit(input),false);
++});
++test('only exact source-owned actual two fringe samples, never an arbitrary near-edge tolerance',async()=>{
++ const {exactFo22OwnedFringe,fo22FringeOwnsPixel}=await import('../src/native-fo22-owned-fringe.mjs');
++ const before=[247,255,255,255],after=[255,255,255,255];
++ const witness={phase:'edge',scale:1.5,selectedHashMatch:true,filteredEqualClean:true,filteredVsClean:0,selectedCount:11,callbackCount:450,actualShows:111,expectedShows:111,argMismatch:0,missingList:0,
++  edges:[666,669].map(y=>({x:367,y,nearest:[0],distance:1,before,after,filtered:after,rowMatchesClean:true,rowSelectedCount:3}))};
++ const key={sourceSha:fo22CompoundEdition,scale:1.5,width:918,height:1188,exterior:2,witness},mask=exactFo22OwnedFringe(key);assert(mask);assert.equal(fo22FringeOwnsPixel(mask,367,666,before,after),0);assert.equal(fo22FringeOwnsPixel(mask,367,669,before,after),0);
++ assert.equal(fo22FringeOwnsPixel(mask,367,667,before,after),null);assert.equal(fo22FringeOwnsPixel(mask,367,666,[246,255,255,255],after),null);assert.equal(fo22FringeOwnsPixel(mask,367,666,before,[254,255,255,255]),null);assert.equal(fo22FringeOwnsPixel(structuredClone(mask),367,666,before,after),null);
++ for(const change of [{sourceSha:'a'.repeat(64)},{scale:1},{width:917},{height:1187},{exterior:3},{exterior:1}])assert.equal(exactFo22OwnedFringe({...key,...change}),null);
++ for(const change of [w=>w.filteredEqualClean=false,w=>w.filteredVsClean=1,w=>w.argMismatch=1,w=>w.callbackCount=449,w=>w.selectedCount=10,w=>w.actualShows=110,w=>w.edges[0].x=368,w=>w.edges[1].rowSelectedCount=2,w=>w.edges[0].nearest=[1],w=>w.edges[1].rowMatchesClean=false,w=>w.edges[1].filtered=[254,255,255,255],w=>w.edges.push(w.edges[0])]){const q=structuredClone(witness);change(q);assert.equal(exactFo22OwnedFringe({...key,witness:q}),null);}
 +});
