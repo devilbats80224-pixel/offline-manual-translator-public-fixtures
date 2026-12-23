@@ -1,0 +1,58 @@
+name: Private Fo22 exact compound native source and foreground stage
+on:
+  push:
+    branches: [review/private-fo22-native-compound-632a]
+  pull_request:
+    paths:
+      - '.github/workflows/private-fo22-compound-native-stage.yml'
+      - 'ci/private-fo22-compound-native-stage.mjs'
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-compound-stage:
+    name: Exact one fixed Fo22 page source removal, target foreground and native readback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            fixtures/foamtec-22.pdf
+            ci/owner-reviewed-residual-next25.json
+            ci/private-fo22-compound-native-stage.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner-private fixed source and public candidate primitives
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$(sha256sum fixtures/foamtec-22.pdf|cut -d' ' -f1)" = f0d40bf22a3232151c25116b5c7320b775e0e84d4df0f60b9272a90547036c04
+          test "$(sha256sum ci/owner-reviewed-residual-next25.json|cut -d' ' -f1)" = ef450f786a0480dc4fb0439959394d3b8f22b02094fda24b815c9f074ade567e
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          cp ci/private-fo22-compound-native-stage.mjs harness/test/
+      - name: Existing locked parser and native canvas, no model
+        working-directory: harness
+        run: |
+          npm ci --ignore-scripts
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+      - name: Actual numeric source omission, opaque original and transparent foreground proof
+        working-directory: harness
+        run: node test/private-fo22-compound-native-stage.mjs
+      - name: Distinct direct stage (not actual ordinary Save)
+        if: always()
+        run: echo 'Direct native source and foreground diagnostic on one exact fixed original only. No browser ordinary Save or packaged worker claim, no deployment, raw artifact, model or repeated corpus run.' >> "$GITHUB_STEP_SUMMARY"
