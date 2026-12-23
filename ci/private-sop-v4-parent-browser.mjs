@@ -63,11 +63,16 @@ try{
  async function waitObservation(predicate){const deadline=Date.now()+45000;while(Date.now()<deadline){const v=messages.find(predicate);if(v)return v;await new Promise(r=>setTimeout(r,100));}throw Error('Missing authenticated child observation');}
  stage='real-parent-owner-input';await approve();assert.equal(dialogs,3);
  const paper=page.locator('.pdf-paper[data-page="1"]'),canvas=paper.locator('canvas:not([hidden])'),before=await canvas.evaluate(el=>el.toDataURL());
- stage='actual-inline';await (await button('翻成中文')).click();
- const inline=page.frameLocator('iframe[title="離線 PDF 翻譯引擎"]');for(const [,target] of examples)await inline.locator('#results pre[data-side="translation"]').filter({hasText:target}).waitFor({timeout:45000});
- const ir=await waitObservation(x=>x.kind==='request'&&x.mode==='full');assert.equal(ir.version,4);assert.equal(ir.edition,edition);assert.equal(ir.count,1);
- const ip=await waitObservation(x=>x.kind==='reply'&&x.mode==='inline');assert.deepEqual([ip.expected,ip.verified],[2,0]);assert.equal(await canvas.evaluate(el=>el.toDataURL()),before);
- const receipt=await waitObservation(x=>x.kind==='prior');assert.deepEqual([receipt.priorCount,receipt.approvalSha,receipt.batchSha],[1,q.approvalSha,q.batchSha]);
+ stage='actual-inline-open';await (await button('翻成中文')).click();
+ const inline=page.frameLocator('iframe[title="離線 PDF 翻譯引擎"]');
+ // SOP's actual inline iframe is deliberately hidden. Verify its attached
+ // semantic text (not visual visibility), then the genuine receiver reply.
+ stage='actual-inline-exact-targets';let exactTargets=0;
+ try{for(const [,target] of examples){const item=inline.locator('#results pre[data-side="translation"]').filter({hasText:target});await item.waitFor({state:'attached',timeout:45000});assert.equal(await item.count(),1);assert((await item.textContent()).includes(target));exactTargets++;}}catch(e){diagnostic={exactTargets,requests:messages.filter(x=>x.kind==='request').length,replies:messages.filter(x=>x.kind==='reply').length};throw e;}
+ stage='actual-inline-authenticated-request';const ir=await waitObservation(x=>x.kind==='request'&&x.mode==='full');assert.equal(ir.version,4);assert.equal(ir.edition,edition);assert.equal(ir.count,1);
+ stage='actual-inline-native-proof';const ip=await waitObservation(x=>x.kind==='reply'&&x.mode==='inline');assert.deepEqual([ip.expected,ip.verified],[2,0]);
+ stage='actual-parent-visible-preview';const visible=page.locator('.pdf-viewer[data-translated-page="1"] .pdf-paper[data-page="1"] .pdf-page-translation-image');await visible.waitFor({state:'visible',timeout:45000});assert(await visible.evaluate(async img=>{await img.decode();return img.src.startsWith('blob:')&&img.naturalWidth>0&&img.naturalHeight>0;}));assert.equal(await canvas.evaluate(el=>el.toDataURL()),before);
+ stage='actual-inline-readonly-prior';const receipt=await waitObservation(x=>x.kind==='prior');assert.deepEqual([receipt.priorCount,receipt.approvalSha,receipt.batchSha],[1,q.approvalSha,q.batchSha]);
  stage='actual-focus-cold';await (await button('看原文')).click();await (await button('框選翻譯')).click();await wait('#reader-region[data-same-paper]');
  const rect=await paper.boundingBox();await page.mouse.move(rect.x+20,rect.y+30);await page.mouse.down();await page.mouse.move(rect.x+96,rect.y+82,{steps:4});await paper.locator('.sop-region-rubberband').waitFor();await page.mouse.up();
  const fr=await waitObservation(x=>x.kind==='request'&&x.mode==='page-focus');assert.equal(fr.version,4);assert.equal(fr.edition,edition);assert.equal(fr.page,1);const fp=await waitObservation(x=>x.kind==='reply'&&x.mode==='focus');assert.deepEqual([fp.expected,fp.verified],[2,0]);assert.equal(await canvas.evaluate(el=>el.toDataURL()),before);
