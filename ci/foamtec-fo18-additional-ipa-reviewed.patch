@@ -1,0 +1,136 @@
+diff --git a/src/approved-domain-relations.mjs b/src/approved-domain-relations.mjs
+index b9d7368..3616ede 100644
+--- a/src/approved-domain-relations.mjs
++++ b/src/approved-domain-relations.mjs
+@@ -1,3 +1,4 @@
++import {readFo18P5AdditionalIpaSource} from './publisher-fo18-p5-additional-ipa-source.mjs';
+ import {renderRobotAxisHomeClearance,renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+ import {readInterleavedSupplyRole} from './pdf-interleaved-supply-rows.mjs';
+ import {readPublisherCoaterCleaning} from './publisher-coater-cleaning-relations.mjs';
+@@ -118,6 +119,7 @@ export function withApprovedDomainTerms(source,terms,lines){
+ }
+ export function readApprovedDomainRelation(source,lines,context={}){
+  if(typeof source!=='string')return null;
++ const fo18=readFo18P5AdditionalIpaSource(source,lines,context);if(fo18!==null)return fo18;
+  const fo04Caption=readFo04CaptionContext(source,lines,context);if(fo04Caption!==null)return fo04Caption;
+  const fo10Recovery=readFo10RecoveryContext(source,lines,context);if(fo10Recovery!==null)return fo10Recovery;
+  const home=renderRobotAxisHomeClearance(source);
+diff --git a/src/layout.mjs b/src/layout.mjs
+index a37953b..13e0eca 100644
+--- a/src/layout.mjs
++++ b/src/layout.mjs
+@@ -1,3 +1,4 @@
++import {fo18P5SourceCandidate} from './publisher-fo18-p5-additional-ipa-source.mjs';
+ import {fo04PublicEdition,fo04CaptionEditionCandidate,lowCoreCaptionScope,lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
+ import {readReviewedContextualNative,clearReviewedContextualNative} from './private-reviewed-source-association.mjs';
+ import {extractNativePdfPageText} from './native-page-text.mjs';
+@@ -257,7 +258,8 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+       const view=pg.getViewport({scale:1});
+       const raw=await pg.getTextContent();
+       if(recognizePublic)sourcePages.push(normalizeSourcePage({view:pg.view,rotate:pg.rotate,items:raw.items}));
+-      const extracted=await extractNativePdfPageText({pg,raw,view,p,OPS:pdfjs.OPS}),section=extracted.section;
++      const documentDigest=fo18P5SourceCandidate(raw.items,p,pg.rotate??0)&&digest?await digest:null;
++      const extracted=await extractNativePdfPageText({pg,raw,view,p,OPS:pdfjs.OPS,documentDigest}),section=extracted.section;
+       for(const unit of section.units){const put=unit.put.bind(unit);unit.put=v=>{clearReviewedContextualNative(unit);put(v);};}
+       let operatorList=extracted.operatorList;
+       if(!raw.items.some(x=>x.str?.trim()))missing.push(p);
+diff --git a/src/native-page-text.mjs b/src/native-page-text.mjs
+index 6d99213..28abaa0 100644
+--- a/src/native-page-text.mjs
++++ b/src/native-page-text.mjs
+@@ -1,8 +1,9 @@
++import {recoverFo18P5AdditionalIpaSource} from './publisher-fo18-p5-additional-ipa-source.mjs';
+ import {mayHaveNativeInterleavedBomRows,nativeRepeatedBomGlyphs,recoverNativeInterleavedBomRows} from './pdf-interleaved-bom.mjs';
+ import {mayHaveInterleavedSupplyReads,recoverInterleavedSupplyReads} from './pdf-interleaved-supply-rows.mjs';
+ import {isPdfSuperscriptOrdinal,isPdfRaisedTrademark,isPdfRaisedUnitExponent,pdfRaisedUnitExponentText,isPdfWrappedReference,isPdfFigureTail,isPdfCaptionContinuation,isPdfStackedMaintenanceLabel,isPdfStackedDiamondGritLabel,isPdfMaintenanceTimeRow,isPdfContentsRow,hasPdfColumnBreak,sharesPdfAlignment,isPdfJustifiedWordGap,canJoinPdfSupplyRows,joinPdfDiWaterPlacement,isPdfNumberedContinuation,isPdfRestrictionContinuation,isPdfTechnicalPhraseContinuation,isPdfEliminationContinuation,blocksPdfCrossColumnElimination,isPdfUnfinishedClauseContinuation,recognizesPdfDowntimeContinuation,isPdfCenteredDowntimeObjectiveContinuation,startsPdfIndependentRow} from './pdf-grouping.mjs';
+ const latin=t=>/[A-Za-z]/u.test(t);
+-export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
++export async function extractNativePdfPageText({pg,raw,view,p,OPS,documentDigest}={}){
+  if(!pg||!raw?.items||!view||!Number.isSafeInteger(p))return null;
+  const rotatedPage=(pg.rotate??0)!==0;
+  const unsupportedRun=k=>rotatedPage||Math.abs(k.transform[1])>0.2||k.transform[0]<0;
+@@ -44,6 +45,8 @@ export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
+           provedRows=[...graded,...supplies];
+         }catch{/* Original native stream remains the fallback when operator proof cannot be read. */}
+       }
++      const exactFo18=recoverFo18P5AdditionalIpaSource(raw.items,{documentDigest,page:p,rotation:pg.rotate??0});
++      if(exactFo18.length&&!exactFo18.some(r=>provedRows.some(old=>old.indices.some(i=>r.indices.includes(i)))))provedRows=[...provedRows,...exactFo18];
+       const provedStarts=new Map(provedRows.map(r=>[r.indices[0],r]));
+       const provedIndices=new Set(provedRows.flatMap(r=>r.indices));
+       const runs=raw.items.flatMap((k,i)=>{
+@@ -61,7 +64,7 @@ export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
+           // untouched until each overlap and its nearby graphics can be
+           // independently cleared at the actual output coordinates.
+           units.push({text:r.text,orig:r.text,x:r.x,y:r.y,w:right-r.x,h:height,
+-           noOverlay:true,...(r.kind==='source-only-supply'?{recoveredSupply:true}:{recoveredBom:true}),proof:{sourceItemIndices:r.indices,duplicateOperators:r.duplicates.map(x=>x.operatorIndices),duplicateGlyphs:r.duplicates.map(({char,x,y,width})=>({char,x,y,width}))},styleRuns:[],tr:null,put(s){this.tr=s;}});
++           noOverlay:true,...(r.kind==='source-only-fo18-additional-ipa'?{recoveredAdditionalIpa:true}:r.kind==='source-only-supply'?{recoveredSupply:true}:{recoveredBom:true}),proof:{sourceItemIndices:r.indices,duplicateOperators:r.duplicates.map(x=>x.operatorIndices),duplicateGlyphs:r.duplicates.map(({char,x,y,width})=>({char,x,y,width}))},styleRuns:[],tr:null,put(s){this.tr=s;}});
+           continue;
+         }
+         if(typeof k.str!=='string')continue;
+diff --git a/src/publisher-fo18-p5-additional-ipa-source.mjs b/src/publisher-fo18-p5-additional-ipa-source.mjs
+new file mode 100644
+index 0000000..7f54c60
+--- /dev/null
++++ b/src/publisher-fo18-p5-additional-ipa-source.mjs
+@@ -0,0 +1,29 @@
++// Exact edition/p5 native source proof: printed additional and IPA were split
++// into overlapping runs by source operator order. The complete source reading
++// is safe only when all raw geometry and the preceding Step 11 match.
++export const fo18P5Edition='5964baa3d9536310530967c455013af7833e6d3edd608b4b9112623cdd044931';
++export const fo18P5Source='Ensure to wipe down all spare parts placed back into the TxZ® Chamber using additional IPA dampened HT5790S MiraWIPES®';
++export const fo18P5Target='務必使用另外以 IPA 沾濕的 HT5790S MiraWIPES® 高纖無塵布，擦拭所有放回 TxZ® Chamber 的備用零件。';
++const expected=[{"text":"Step 11:","m":[12,0,0,12,54,118.2001],"w":50.4336,"h":12,"eol":false},{"text":" ","m":[12,0,0,12,104.4336,118.2001],"w":1.7972,"h":0,"eol":false},{"text":"Ensure to wipe down all spare parts placed back into the TxZ","m":[12,0,0,12,126,118.2],"w":344.4541,"h":12,"eol":false},{"text":"®","m":[12,0,0,12,470.4061,118.2],"w":11.148,"h":12,"eol":false},{"text":" ","m":[12,0,0,12,481.5541,118.2],"w":5.701,"h":0,"eol":false},{"text":"Chamber","m":[12,0,0,12,487.2551,118.2],"w":47.268,"h":12,"eol":true},{"text":"using","m":[12,0,0,12,126,104.758],"w":27.93,"h":12,"eol":false},{"text":" ","m":[12,0,0,12,153.93,104.758],"w":28.132,"h":0,"eol":false},{"text":"addition","m":[12,0,0,12,182.062,104.758],"w":42.346,"h":12,"eol":false},{"text":" ","m":[12,0,0,12,224.408,104.758],"w":12.831,"h":0,"eol":false},{"text":"I","m":[12,0,0,12,237.239,104.758],"w":4.476,"h":12,"eol":false},{"text":"al","m":[12,0,0,12,224.445,104.758],"w":9.058,"h":12,"eol":false},{"text":" ","m":[12,0,0,12,233.503,104.758],"w":8.161,"h":0,"eol":false},{"text":"PA dampened HT5790S MiraWIPES","m":[12,0,0,12,241.664,104.758],"w":186.717,"h":12,"eol":false},{"text":"®","m":[7.98,0,0,7.98,428.383,110.278],"w":7.4134,"h":7.98,"eol":false}];
++const close=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<.08;
++const matches=(r,e)=>r?.str===e.text&&r.dir==='ltr'&&r.hasEOL===e.eol&&r.transform?.length===6&&r.transform.every((v,i)=>close(v,e.m[i]))&&close(r.width,e.w)&&close(r.height,e.h);
++function find(items){
++ if(!Array.isArray(items))return -1;
++ const starts=items.flatMap((r,i)=>r?.str==='Step 11:'&&expected.every((e,j)=>matches(items[i+j],e))?[i]:[]);
++ if(starts.length!==1)return -1;
++ const start=starts[0],body=expected.slice(2);
++ // A second matching glyph from the same physical body cluster invalidates
++ // the whole proof rather than picking an arbitrary duplicate.
++ if(body.some(e=>items.filter(r=>matches(r,e)).length!==1))return -1;
++ return start;
++}
++export function fo18P5SourceCandidate(items,page,rotation){return page===5&&rotation===0&&find(items)>=0;}
++export function recoverFo18P5AdditionalIpaSource(items,{documentDigest,page,rotation}={}){
++ if(documentDigest!==fo18P5Edition||page!==5||rotation!==0)return [];
++ const i=find(items);if(i<0)return [];
++ return [{kind:'source-only-fo18-additional-ipa',text:fo18P5Source,x:126,y:104.758,indices:Array.from({length:13},(_,j)=>i+j+2),duplicates:[]}];
++}
++export function readFo18P5AdditionalIpaSource(source,lines,{documentDigest,sourcePage}={}){
++ if(documentDigest!==fo18P5Edition||sourcePage!==5||source!==fo18P5Source||!Array.isArray(lines))return null;
++ const i=lines.indexOf(source);return i===14&&lines.lastIndexOf(source)===i&&lines[i-1]==='Step 11:'&&lines[i+1]==='*TxZ® is a registered trademark of Applied Materials, Inc.'?fo18P5Target:null;
++}
+diff --git a/test/fo18-additional-ipa-source.test.mjs b/test/fo18-additional-ipa-source.test.mjs
+new file mode 100644
+index 0000000..c6b06c4
+--- /dev/null
++++ b/test/fo18-additional-ipa-source.test.mjs
+@@ -0,0 +1,26 @@
++import test from 'node:test';import assert from 'node:assert/strict';
++import {extractNativePdfPageText} from '../src/native-page-text.mjs';
++import {readApprovedDomainRelation} from '../src/approved-domain-relations.mjs';
++import {renderText,verifySavedProcedure} from '../src/core.mjs';
++import {fo18P5Edition,fo18P5Source,fo18P5Target,fo18P5SourceCandidate,recoverFo18P5AdditionalIpaSource,readFo18P5AdditionalIpaSource} from '../src/publisher-fo18-p5-additional-ipa-source.mjs';
++const items=[{"str":"Step 11:","transform":[12,0,0,12,54,118.2001],"width":50.43360000000003,"height":12,"fontName":"g_d2_f3","dir":"ltr","hasEOL":false},{"str":" ","transform":[12,0,0,12,104.43360000000004,118.2001],"width":1.7971999999999966,"height":0,"fontName":"g_d2_f3","dir":"ltr","hasEOL":false},{"str":"Ensure to wipe down all spare parts placed back into the TxZ","transform":[12,0,0,12,126,118.2],"width":344.4540960000001,"height":12,"fontName":"g_d2_f7","dir":"ltr","hasEOL":false},{"str":"®","transform":[12,0,0,12,470.40609600000016,118.2],"width":11.148,"height":12,"fontName":"g_d2_f11","dir":"ltr","hasEOL":false},{"str":" ","transform":[12,0,0,12,481.5540960000002,118.2],"width":5.701000000000022,"height":0,"fontName":"g_d2_f11","dir":"ltr","hasEOL":false},{"str":"Chamber","transform":[12,0,0,12,487.2550960000002,118.2],"width":47.26799999999999,"height":12,"fontName":"g_d2_f7","dir":"ltr","hasEOL":true},{"str":"using","transform":[12,0,0,12,126,104.75800000000001],"width":27.92999999999999,"height":12,"fontName":"g_d2_f7","dir":"ltr","hasEOL":false},{"str":" ","transform":[12,0,0,12,153.92999999999998,104.75800000000001],"width":28.132000000000033,"height":0,"fontName":"g_d2_f7","dir":"ltr","hasEOL":false},{"str":"addition","transform":[12,0,0,12,182.062,104.75800000000001],"width":42.34599999999993,"height":12,"fontName":"g_d2_f7","dir":"ltr","hasEOL":false},{"str":" ","transform":[12,0,0,12,224.40799999999993,104.75800000000001],"width":12.831000000000074,"height":0,"fontName":"g_d2_f7","dir":"ltr","hasEOL":false},{"str":"I","transform":[12,0,0,12,237.239,104.75800000000001],"width":4.476,"height":12,"fontName":"g_d2_f7","dir":"ltr","hasEOL":false},{"str":"al","transform":[12,0,0,12,224.445,104.75800000000001],"width":9.057999999999991,"height":12,"fontName":"g_d2_f7","dir":"ltr","hasEOL":false},{"str":" ","transform":[12,0,0,12,233.503,104.75800000000001],"width":8.16100000000003,"height":0,"fontName":"g_d2_f7","dir":"ltr","hasEOL":false},{"str":"PA dampened HT5790S MiraWIPES","transform":[12,0,0,12,241.66400000000002,104.75800000000001],"width":186.71699999999973,"height":12,"fontName":"g_d2_f7","dir":"ltr","hasEOL":false},{"str":"®","transform":[7.98,0,0,7.98,428.38300000000004,110.278],"width":7.413420000000001,"height":7.98,"fontName":"g_d2_f7","dir":"ltr","hasEOL":false}];
++const ctx={documentDigest:fo18P5Edition,page:5,rotation:0},opts={documentDigest:fo18P5Edition,sourcePage:5};const anchored=lines=>[...Array.from({length:13},(_,i)=>'preceding exact fixture row '+i),...lines,'*TxZ® is a registered trademark of Applied Materials, Inc.'];const no=()=>assert.fail('exact complete source or held scope invoked model');
++test('exact adjacent original Step 11 and two fractured source lines recover whole source only',async()=>{
++ assert.equal(fo18P5SourceCandidate(items,5,0),true);
++ const v=await extractNativePdfPageText({pg:{rotate:0},raw:{items},view:{rotation:0},p:5,documentDigest:fo18P5Edition});const rows=v.section.units,lines=rows.map(u=>u.text);
++ assert.deepEqual(lines,['Step 11:',fo18P5Source]);assert.equal(rows[1].boxes.length,1);assert.equal(rows[1].boxes[0].noOverlay,true);assert.equal(rows[1].boxes[0].recoveredAdditionalIpa,true);
++ assert.equal((await renderText(fo18P5Source,new Map(),no,{...opts,nativePageLines:anchored(lines)})).text,fo18P5Target);
++ assert.equal(await verifySavedProcedure(fo18P5Source,fo18P5Target,new Map(),{...opts,nativePageLines:anchored(lines)}),true);
++});
++test('missing additional or IPA fragment, altered raw geometry, duplicate glyph, foreign edition or page cannot recover',()=>{
++ assert.equal(recoverFo18P5AdditionalIpaSource(items,ctx).length,1);
++ for(const s of ['Step 11:','al','I','PA dampened HT5790S MiraWIPES'])assert.equal(recoverFo18P5AdditionalIpaSource(items.filter(x=>x.str!==s),ctx).length,0);
++ const moved=structuredClone(items);moved.find(x=>x.str==='al').transform[4]+=1;
++ assert.equal(recoverFo18P5AdditionalIpaSource(moved,ctx).length,0);
++ assert.equal(recoverFo18P5AdditionalIpaSource([...items,items.find(x=>x.str==='al')],ctx).length,0);
++ assert.equal(recoverFo18P5AdditionalIpaSource(items,{...ctx,documentDigest:'f'.repeat(64)}).length,0);assert.equal(recoverFo18P5AdditionalIpaSource(items,{...ctx,page:4}).length,0);assert.equal(recoverFo18P5AdditionalIpaSource(items,{...ctx,rotation:90}).length,0);
++ assert.equal(fo18P5SourceCandidate(items,4,0),false);assert.equal(fo18P5SourceCandidate(items,5,90),false);
++ assert.equal(readFo18P5AdditionalIpaSource(fo18P5Source,[fo18P5Source],opts),null);assert.equal(readFo18P5AdditionalIpaSource(fo18P5Source,['Step 11:',fo18P5Source,fo18P5Source],opts),null);assert.equal(readFo18P5AdditionalIpaSource(fo18P5Source,['Step 11:',fo18P5Source],{...opts,documentDigest:'f'.repeat(64)}),null);
++ const full=anchored(['Step 11:',fo18P5Source]);assert.equal(readFo18P5AdditionalIpaSource(fo18P5Source,full,opts),fo18P5Target);assert.equal(readFo18P5AdditionalIpaSource(fo18P5Source,['shifted',...full],opts),null);assert.equal(readFo18P5AdditionalIpaSource(fo18P5Source,[...full.slice(0,-1),'Wrong footer'],opts),null);
++ assert.notEqual(readApprovedDomainRelation(fo18P5Source,[fo18P5Source],opts),fo18P5Target);
++});

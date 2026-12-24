@@ -1,0 +1,75 @@
+name: Private actual original VAT equipment-domain scoped candidate ingress
+on:
+  push:
+    branches: [review/private-foamtec-vat-source-08e5fc1, review/private-integrated-evidence-5d4629b]
+  pull_request:
+    paths:
+      - '.github/workflows/private-foamtec-vat-source.yml'
+      - 'ci/foamtec-vat-ingress-reviewed.patch'
+      - 'ci/private-foamtec-vat-ingress.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source:
+    name: Actual original equipment context ingress red and green
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner-private fixture and reviewed source patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum fixtures/foamtec-33.pdf|cut -d' ' -f1)" = 59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test "$(sha256sum ci/foamtec-vat-ingress-reviewed.patch|cut -d' ' -f1)" = b9bbe718328f165fd1f32bebb8f2066df2693576d967ca4214ce500a9cd0e2fd
+          test "$(sha256sum ci/private-foamtec-vat-ingress.mjs|cut -d' ' -f1)" = f6b3359cfb21f37a2eda9ba0272303a2a024b6810efe22f3f8c4a019d45b63bb
+          cp ci/private-foamtec-vat-ingress.mjs harness/test/
+      - name: Existing locked source parser dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Baseline actual original equipment source wrong injected candidate ingress
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          VAT_EXPECT_RED: '1'
+        run: node test/private-foamtec-vat-ingress.mjs
+      - name: Apply exact independently peer-reviewed source patch
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/foamtec-vat-ingress-reviewed.patch
+          git apply ../ci/foamtec-vat-ingress-reviewed.patch
+          test "$(sha256sum src/app.mjs|cut -d' ' -f1)" = 20dfe6d1bf36ccb779f7ca7e7fc4686f7ef3a7b9f9d284525f5618f4b454d657
+          test "$(sha256sum src/domain-candidate-admission.mjs|cut -d' ' -f1)" = fcd8d13c1471673b1273efa5aa12d7b1e95f3bdeed23c561c9f692c486625718
+          test "$(sha256sum src/scoped-lexical-resolution.mjs|cut -d' ' -f1)" = 95015651abc075b9c00e6bfba24c4451b9ff9d8faee7ed4dee51fb43860611f3
+          test "$(sha256sum test/vat-equipment-candidate-ingress.test.mjs|cut -d' ' -f1)" = 57de9c18da0b58ad10b2b35d0f229dcc8f6651d6cf61082c33bad71bc4f7c846
+      - name: Scoped ingress, prior approved etch, brand and glossary regression
+        working-directory: harness
+        run: node --test test/vat-equipment-candidate-ingress.test.mjs test/publisher-vat-maintenance-relations.test.mjs test/domain-candidate-source.test.mjs test/scoped-lexical-resolution.test.mjs
+      - name: Actual original equipment context and scope-isolated ingress
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: node test/private-foamtec-vat-ingress.mjs
+      - name: Status without raw source output
+        if: always()
+        run: echo 'Actual fixed equipment source + injected ephemeral alias checks. No claim of contamination in persisted user data; no writes, model, device import, visual or deployment.' >> "$GITHUB_STEP_SUMMARY"

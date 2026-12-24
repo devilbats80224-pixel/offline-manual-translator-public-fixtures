@@ -1,0 +1,131 @@
+--- /dev/null
++++ b/src/verified-yale-analysis-bitmap-labels.mjs
+@@ -0,0 +1,41 @@
++import {namedUprightRasterPlacements} from './pdf-image-bounds.mjs';
++const DOC='74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c';
++const ROWS=[{"index":19,"raw":"3. Press","derived":"3. Press STATS","label":"STATS","prev":"step height will update on the left side of the screen.","next":"to view any parameters checked in the recipe dialogue.","box":[107.97803999999996,532.3942199999998,41.26283999999998,10.98],"anchor":[151.8080902,532.073801,181.83236920000002,548.4555664],"pixels":"9527afa9a62509ac7352e9a7dcb6f150a10fbb9e4704c12d72ba1be613332605"},{"index":21,"raw":"a. Press","derived":"a. Press CALC","label":"CALC","prev":"to view any parameters checked in the recipe dialogue.","next":"to update STATS after the cursors have been moved.","box":[143.98145999999997,513.3109799999997,41.26393799999997,10.98],"anchor":[187.8080597,513.0249889,215.8743252,528.3383789000001],"pixels":"c16752b14229743a170e7f697fbe857b2e663fd3c12f9eaa96d18e9974313a26"}];
++
++const close=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>Number.isFinite(v)&&Math.abs(v-b[i])<.001);
++const box=u=>u?.boxes?.length===1?[u.boxes[0].x,u.boxes[0].y,u.boxes[0].w,u.boxes[0].h]:null;
++const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
++async function rgbOf(o){
++ if(o?.width!==33||o?.height!==18)return null;
++ const n=33*18;let raw=o.data;
++ if(!raw&&o.bitmap&&typeof OffscreenCanvas==='function'){
++   const canvas=new OffscreenCanvas(33,18);try{const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return null;ctx.drawImage(o.bitmap,0,0);raw=ctx.getImageData(0,0,33,18).data;}finally{canvas.width=canvas.height=0;}
++ }
++ if(raw?.length===n*3)return new Uint8Array(raw);
++ if(raw?.length!==n*4)return null;
++ const rgb=new Uint8Array(n*3);for(let i=0;i<n;i++){if(raw[i*4+3]!==255)return null;rgb.set(raw.subarray(i*4,i*4+3),i*3);}return rgb;
++}
++// The original bitmap occupies the gap between two native text rows. The
++// raw text and boxes remain immutable; derived searchable source is marked
++// source-only until native replacement has independently proved paint.
++export async function captureYaleAnalysisBitmapLabels({section,pg,OPS,documentDigest,operatorList}={}){
++ if(documentDigest!==DOC||section?.p!==7||pg?.rotate!==0||!Array.isArray(section.units)||!OPS||!pg.objs)return operatorList;
++ const selected=ROWS.filter(r=>{
++   const u=section.units[r.index];return u?.text===r.raw&&u.orig===r.raw&&close(box(u),r.box)&&section.units[r.index-1]?.text===r.prev&&section.units[r.index+1]?.text===r.next&&section.units.filter(v=>v.text===r.raw).length===1;
++ });
++ if(!selected.length)return operatorList;
++ try{
++   operatorList??=await pg.getOperatorList();
++   const placements=namedUprightRasterPlacements(operatorList,OPS);
++   for(const r of selected){
++     const hits=placements.filter(x=>x.width===33&&x.height===18&&close(x.anchor,r.anchor));
++     if(hits.length!==1)continue;const hit=hits[0];
++     let timer;const o=await new Promise(resolve=>{timer=setTimeout(()=>resolve(null),250);try{const value=pg.objs.get(hit.name,resolve);if(value)resolve(value);}catch{resolve(null);}}).finally(()=>clearTimeout(timer));
++     const rgb=await rgbOf(o);if(!rgb||await digest(rgb)!==r.pixels)continue;
++     const u=section.units[r.index];if(u.text!==r.raw||!close(box(u),r.box)||section.units[r.index+1]?.text!==r.next||section.units[r.index-1]?.text!==r.prev)continue;
++     u.text=r.derived;u.sourceCaptureRawText=r.raw;u.sourceCaptureBitmap=Object.freeze({label:r.label,anchor:hit.anchor.slice(),pixelSha:r.pixels,width:33,height:18,operatorIndex:hit.operatorIndex});
++     u.noOverlay=true;for(const b of u.boxes)b.noOverlay=true;
++   }
++ }catch{/* Unproven image bytes/geometry never admit a label. */}
++ return operatorList;
++}
+--- a/src/native-page-text.mjs
++++ b/src/native-page-text.mjs
+@@ -1,8 +1,9 @@
++import {captureYaleAnalysisBitmapLabels} from './verified-yale-analysis-bitmap-labels.mjs';
+ import {mayHaveNativeInterleavedBomRows,nativeRepeatedBomGlyphs,recoverNativeInterleavedBomRows} from './pdf-interleaved-bom.mjs';
+ import {mayHaveInterleavedSupplyReads,recoverInterleavedSupplyReads} from './pdf-interleaved-supply-rows.mjs';
+ import {isPdfSuperscriptOrdinal,isPdfRaisedTrademark,isPdfRaisedUnitExponent,pdfRaisedUnitExponentText,isPdfWrappedReference,isPdfFigureTail,isPdfCaptionContinuation,isPdfStackedMaintenanceLabel,isPdfStackedDiamondGritLabel,isPdfMaintenanceTimeRow,isPdfContentsRow,hasPdfColumnBreak,sharesPdfAlignment,isPdfJustifiedWordGap,canJoinPdfSupplyRows,joinPdfDiWaterPlacement,isPdfNumberedContinuation,isPdfRestrictionContinuation,isPdfTechnicalPhraseContinuation,isPdfEliminationContinuation,blocksPdfCrossColumnElimination,isPdfUnfinishedClauseContinuation,recognizesPdfDowntimeContinuation,isPdfCenteredDowntimeObjectiveContinuation,startsPdfIndependentRow} from './pdf-grouping.mjs';
+ const latin=t=>/[A-Za-z]/u.test(t);
+-export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
++export async function extractNativePdfPageText({pg,raw,view,p,OPS,documentDigest=null}={}){
+  if(!pg||!raw?.items||!view||!Number.isSafeInteger(p))return null;
+  const rotatedPage=(pg.rotate??0)!==0;
+  const unsupportedRun=k=>rotatedPage||Math.abs(k.transform[1])>0.2||k.transform[0]<0;
+@@ -91,5 +92,6 @@
+         else if(latin(line.text))paragraph.push({text:line.text,orig:line.text,boxes:[line],tr:null,put(v){this.tr=v;}});
+       }
+       const section={label:'PDF 第 '+p+' 頁',p,view,units:paragraph};
++      operatorList=await captureYaleAnalysisBitmapLabels({section,pg,OPS,documentDigest,operatorList});
+       return {section,operatorList};
+ }
+--- a/src/layout.mjs
++++ b/src/layout.mjs
+@@ -248,6 +248,7 @@
+   const task=pdfjs.getDocument({...pipePDF(),data:new Uint8Array(buffer)});
+   const pd=await task.promise;
+   const missing=[],sections=[],illustratedPages=[],publicFigurePages=[],sourcePages=[],imageGeometry=new Map();
++  let capturedBitmapSourceDigest=null;
+   const nativePrebinding=createNormalNativePrebinding(digest);
+   const recognizePublic=identify&&canIdentifyReviewedPdf(pd.numPages);
+   try {
+@@ -257,7 +258,10 @@
+       const view=pg.getViewport({scale:1});
+       const raw=await pg.getTextContent();
+       if(recognizePublic)sourcePages.push(normalizeSourcePage({view:pg.view,rotate:pg.rotate,items:raw.items}));
+-      const extracted=await extractNativePdfPageText({pg,raw,view,p,OPS:pdfjs.OPS}),section=extracted.section;
++      const bitmapLabelCandidate=p===7&&raw.items.map(x=>x.str??'').join(' ').replace(/\s+/gu,' ').includes('KLA P-7 Contact Profiler SOP');
++      const bitmapLabelDigest=bitmapLabelCandidate&&globalThis.crypto?.subtle?await (digest??crypto.subtle.digest('SHA-256',documentBuffer).then(v=>Array.from(new Uint8Array(v),x=>x.toString(16).padStart(2,'0')).join('')).catch(()=>null)):null;
++      const extracted=await extractNativePdfPageText({pg,raw,view,p,OPS:pdfjs.OPS,documentDigest:bitmapLabelDigest}),section=extracted.section;
++      if(section.units.some(u=>u.sourceCaptureBitmap))capturedBitmapSourceDigest=bitmapLabelDigest;
+       for(const unit of section.units){const put=unit.put.bind(unit);unit.put=v=>{clearReviewedContextualNative(unit);put(v);};}
+       let operatorList=extracted.operatorList;
+       if(!raw.items.some(x=>x.str?.trim()))missing.push(p);
+@@ -684,7 +688,7 @@
+   const prepareBodyNativeSave=()=>warmOffers.body();
+   const prepareReadyNativeSave=()=>warmOffers.ready();
+   const publicManual=recognizePublic?await identifyReviewedPdf(sourcePages):null;
+-  return {sections,publicManual,publicFigurePages,rasterAt:p=>imageGeometry.get(p)?.raster,prepareReviewedRotatedRasterSlot,scanIllustrations,openIllustrationSession,renderComparison,closeComparison,cancelNativeWorkerReview,prepareBodyNativeSave,prepareReadyNativeSave,regionCanvas,snapshotPageContent,hasEnglish,illustratedPages,scannedPages:missing,notes:(missing.length?'有 '+missing.length+' 頁沒有文字層，會辨識可讀的圖中文字並另列繁中對照。 ':'')+'保留原 PDF 頁面、圖片與圖號，在原文字位置覆蓋中文。圖字只在確認能安全原位回填時覆蓋中文；未能驗證的位置、非水平文字或無法在合理字級放入的行會保留原圖，另列待校清單。',async export(ocrNotes=[],repairs=[],previewPage=null,directCanvases=null,artworkControl={}){
++  return {sections,...(capturedBitmapSourceDigest?{fileDigest:capturedBitmapSourceDigest}:{}),publicManual,publicFigurePages,rasterAt:p=>imageGeometry.get(p)?.raster,prepareReviewedRotatedRasterSlot,scanIllustrations,openIllustrationSession,renderComparison,closeComparison,cancelNativeWorkerReview,prepareBodyNativeSave,prepareReadyNativeSave,regionCanvas,snapshotPageContent,hasEnglish,illustratedPages,scannedPages:missing,notes:(missing.length?'有 '+missing.length+' 頁沒有文字層，會辨識可讀的圖中文字並另列繁中對照。 ':'')+'保留原 PDF 頁面、圖片與圖號，在原文字位置覆蓋中文。圖字只在確認能安全原位回填時覆蓋中文；未能驗證的位置、非水平文字或無法在合理字級放入的行會保留原圖，另列待校清單。',async export(ocrNotes=[],repairs=[],previewPage=null,directCanvases=null,artworkControl={}){
+     const lowOnly=nativeReplacementProducer?.lowCoreOnly===true;
+     const lowIdle=artworkControl.nativeLowCoreIdle;
+     const lowSave=lowOnly&&previewPage===null&&directCanvases===null&&artworkControl.nativeExplicitSave===true&&typeof lowIdle==='function'&&lowIdle()===true;
+--- a/src/native-contextual-worker-proof.mjs
++++ b/src/native-contextual-worker-proof.mjs
+@@ -76,7 +76,7 @@
+  if(signal?.aborted||!(source instanceof Uint8Array)||source.length>8*1024*1024||typeof open!=='function'||!OPS||!Number.isSafeInteger(pageNumber)||pageNumber<1||pageNumber>24||!Array.isArray(rows)||!rows.length||rows.length>192)return null;
+  const origin=original??source;if(!(origin instanceof Uint8Array)||origin.length>8*1024*1024||await sha(origin)!==edition||await sha(source)!==sourceSha||signal?.aborted)return null;
+  let a,b;
+- const read=async(doc,p)=>{const pg=await doc.getPage(p);try{if(pg.rotate!==0)return null;const raw=await pg.getTextContent();if(raw.items.length>1500)return null;return (await extractNativePdfPageText({pg,raw,view:pg.getViewport({scale:1}),p,OPS}))?.section??null;}finally{pg.cleanup();}};
++ const read=async(doc,p)=>{const pg=await doc.getPage(p);try{if(pg.rotate!==0)return null;const raw=await pg.getTextContent();if(raw.items.length>1500)return null;return (await extractNativePdfPageText({pg,raw,view:pg.getViewport({scale:1}),p,OPS,documentDigest:edition}))?.section??null;}finally{pg.cleanup();}};
+  try{
+   a=open(origin.slice());const old=await a.promise;if(old.numPages>24||pageNumber>old.numPages)return null;
+   const page=await read(old,pageNumber);if(!page)return null;const pageSha=await contextualPageDigest(page);if(!pageSha)return null;
+--- /dev/null
++++ b/src/approved-derived-native-source-relations.mjs
+@@ -0,0 +1,7 @@
++const ROWS=[{"edition":"74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c","page":7,"index":19,"source":"3. Press STATS","target":"3. 按下統計（STATS）","prev":"step height will update on the left side of the screen.","next":"to view any parameters checked in the recipe dialogue."},{"edition":"74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c","page":7,"index":21,"source":"a. Press CALC","target":"a. 按下計算（CALC）","prev":"to view any parameters checked in the recipe dialogue.","next":"to update STATS after the cursors have been moved."}];
++export function readExactDerivedNativeSource(source,lines,context={}){
++ if(!Array.isArray(lines)||!lines.every(x=>typeof x==='string'))return null;
++ const r=ROWS.find(x=>x.edition===context.documentDigest&&x.page===context.sourcePage&&x.source===source);
++ if(!r||lines[r.index]!==source||lines[r.index-1]!==r.prev||lines[r.index+1]!==r.next||lines.filter(x=>x===source).length!==1)return null;
++ return r.target;
++}
+--- a/src/approved-domain-relations.mjs
++++ b/src/approved-domain-relations.mjs
+@@ -1,3 +1,4 @@
++import {readExactDerivedNativeSource} from './approved-derived-native-source-relations.mjs';
+ import {renderRobotAxisHomeClearance,renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+ import {readInterleavedSupplyRole} from './pdf-interleaved-supply-rows.mjs';
+ import {readPublisherCoaterCleaning} from './publisher-coater-cleaning-relations.mjs';
+@@ -118,6 +119,7 @@
+ }
+ export function readApprovedDomainRelation(source,lines,context={}){
+  if(typeof source!=='string')return null;
++ const derived=readExactDerivedNativeSource(source,lines,context);if(derived!==null)return derived;
+  const fo04Caption=readFo04CaptionContext(source,lines,context);if(fo04Caption!==null)return fo04Caption;
+  const fo10Recovery=readFo10RecoveryContext(source,lines,context);if(fo10Recovery!==null)return fo10Recovery;
+  const home=renderRobotAxisHomeClearance(source);

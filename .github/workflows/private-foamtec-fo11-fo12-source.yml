@@ -1,0 +1,78 @@
+name: Private exact original Foamtec-11 and Foamtec-12 source recovery
+on:
+  push:
+    branches: [review/private-foamtec-fo11-fo12-source-9cc3c81, review/private-integrated-evidence-5d4629b]
+  pull_request:
+    paths:
+      - '.github/workflows/private-foamtec-fo11-fo12-source.yml'
+      - 'ci/foamtec-fo11-fo12-source-reviewed.patch'
+      - 'ci/private-foamtec-fo11-fo12-source.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source:
+    name: Actual original raised degree and mixed fields source red green no paint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner-private sources and reviewed patch identity
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum fixtures/foamtec-11.pdf|cut -d' ' -f1)" = 055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39
+          test "$(sha256sum fixtures/foamtec-12.pdf|cut -d' ' -f1)" = 1d868d583cf795292b20658601aab07d0e36960c072ca77d3ed3755e3b4338f4
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test "$(sha256sum ci/foamtec-fo11-fo12-source-reviewed.patch|cut -d' ' -f1)" = 5ed69ef47a56e4a6c32bd1dc388fd0cd6c034839d416b0210117366700977787
+          test "$(sha256sum ci/private-foamtec-fo11-fo12-source.mjs|cut -d' ' -f1)" = 381c9a884c329b6ab813e25d7d55a742a900652405141fd72e94d1dc69f41ce6
+          cp ci/private-foamtec-fo11-fo12-source.mjs harness/test/
+      - name: Existing locked source parser dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Baseline original raised-degree and mixed fields red
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          FO11_FO12_EXPECT_RED: '1'
+        run: node test/private-foamtec-fo11-fo12-source.mjs
+      - name: Apply exact independently peer-reviewed source candidate
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/foamtec-fo11-fo12-source-reviewed.patch
+          git apply ../ci/foamtec-fo11-fo12-source-reviewed.patch
+          test "$(sha256sum src/layout.mjs|cut -d' ' -f1)" = 5c717e04900203b11f58cb3e90b58969798661521c811f20759528717434749f
+          test "$(sha256sum src/native-page-text.mjs|cut -d' ' -f1)" = 155469984d23f9cc728c9c723f5d3f0362d6908eec35e6fc0ef4dd3af250669e
+          test "$(sha256sum src/approved-domain-relations.mjs|cut -d' ' -f1)" = 9513100afbb7a0d46378e308059daf72fde0e215982711d0b4f38c5a5be5f9f6
+          test "$(sha256sum src/publisher-fo11-fo12-original-source.mjs|cut -d' ' -f1)" = cd74d618a5cceac8b0bab73ae702ac2eeb4b1223ec85acc3a8592c98907d539c
+          test "$(sha256sum test/fo11-fo12-original-source.test.mjs|cut -d' ' -f1)" = 0b29410b2fcdec605a8d662b4aefb792f16b0fc9bd7a4b6344e9361630bbc3e9
+      - name: Exact matrix scope, source group and worker fail-closed regression
+        working-directory: harness
+        run: node --test test/fo11-fo12-original-source.test.mjs test/approved-domain-relations.test.mjs test/approved-maintenance-body-reading.test.mjs
+      - name: Actual current originals five complete source groups
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: node test/private-foamtec-fo11-fo12-source.mjs
+      - name: Status without raw source output
+        if: always()
+        run: |
+          echo 'Exact two original p1 source families only; 65°C, two complete procedure sentences, independent three right-column field values, four saved semantic and one protected model label, noOverlay. Worker no-edition source page mismatch explicitly fails closed; no native worker parity, browser, visual or deployment.' >> "$GITHUB_STEP_SUMMARY"

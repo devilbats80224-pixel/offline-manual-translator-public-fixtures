@@ -1,0 +1,51 @@
+diff --git a/src/core.mjs b/src/core.mjs
+index 1481c08..d0aba49 100644
+--- a/src/core.mjs
++++ b/src/core.mjs
+@@ -1,3 +1,4 @@
++import {applyNonfoamStructuralWording} from './nonfoam-structural-wording.mjs';
+ import {domainCandidateIndex,isBoundDomainCandidate,markDomainCandidateIndex,approvedDomainIndexPairs,approvedMechanicalTerm,withReviewedMechanicalTerms,hasReviewedMechanicalAtom} from './domain-candidate-admission.mjs';
+ import {approvedDomainTerm,withApprovedDomainTerms,readApprovedDomainRelation,canonicalMiraWipeReading,hasMiraWipeSubtypeSource,completeMiraWipeSubtypeDraft} from './approved-domain-relations.mjs';
+ import {readRpsMaintenanceBody} from './rps-maintenance-body.mjs';
+@@ -415,7 +416,7 @@ export async function renderText(source,terms,call,options={}){
+  }
+  if(result.untranslated)return result;
+  const text=canonicalMiraWipeReading(source,result.text);
+- return text===result.text?result:{...result,text};
++ return applyNonfoamStructuralWording(source,text===result.text?result:{...result,text},options);
+ }
+ async function renderTextInternal(source,terms,call,{maintenanceContext:fromPage=false,documentMaintenanceContext=false,allowSentenceRetry=true,allowInstructionRetry=true,chamberScope=null,cassetteFeedContext=null,verifiedFailedAnchorRetry=null,contextualRetry=null,documentScope=null,nativePageLines=null,nativeDocumentLines=null,documentDigest=null,sourcePage=null,nativeAdjacentPageLines=null}={}) {
+   const reviewedDomain=readApprovedDomainRelation(source,nativePageLines,{documentDigest,sourcePage,nativeAdjacentPageLines,documentScope});
+diff --git a/src/nonfoam-structural-wording.mjs b/src/nonfoam-structural-wording.mjs
+new file mode 100644
+index 0000000..c4c70bc
+--- /dev/null
++++ b/src/nonfoam-structural-wording.mjs
+@@ -0,0 +1,18 @@
++// Source-bound wording amendments; the existing deterministic renderer must already verify the exact source.
++// No inference, override of a conflicting/reviewed result, or weakening of an existing source guard.
++import {translationIssues} from './translation-quality.mjs';
++import {admitsDomainSentence} from './domain-candidate-admission.mjs';
++const reviewed=[{"edition":"27a4f231981ad978c7444bee3bb00f7639e58ea40c6e3ae715046323bec72b1b","page":1,"source":"3. For 6-inch wafer processing: simply place the wafers in the cassette, no pre load wafer orientation is","oldCanonical":"3. 處理 6-inch 晶圓時，只需將晶圓放進晶圓盒，裝載前","target":"3. 進行 6-inch 晶圓處理時，只需將晶圓放進晶圓盒，裝載前","neighbors":["\"ALTERED\". This is to let you know that you have changed parameters.","required."],"groupSources":["3. For 6-inch wafer processing: simply place the wafers in the cassette, no pre load wafer orientation is","required."],"expectedNativeIndex":32},{"edition":"311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9","page":6,"source":"meander, E will allow you to do an energy meander and M will allow you to do a matrix.","oldCanonical":"掃描，E 可進行能量掃描，M 可進行矩陣測試。","target":"蛇行掃描（focus meander），E 可進行能量蛇行掃描（energy meander），M 可進行矩陣測試。","neighbors":["6.4.7 Under Batch Type select P for production. F will allow you to do a focus","6.4.8 Under Process Data you may adjust exposure energy, focus and tilt settings. The minimum energy is 40mJ/cm²."],"groupSources":["6.4.7 Under Batch Type select P for production. F will allow you to do a focus","meander, E will allow you to do an energy meander and M will allow you to do a matrix."],"expectedNativeIndex":22}];
++const bySource=new Map(reviewed.map(r=>[r.source,r]));
++export function applyNonfoamStructuralWording(source,result,options={}){
++ const r=bySource.get(source);if(!r||!result||result.verifiedProcedure!==true||result.review||result.untranslated||result.text!==r.oldCanonical||options.documentDigest!==r.edition||options.sourcePage!==r.page)return result;
++ const lines=options.nativePageLines;if(!Array.isArray(lines))return result;
++ const i=lines.indexOf(source);if(i!==r.expectedNativeIndex||lines.lastIndexOf(source)!==i)return result;
++ const prior=options.nativeAdjacentPageLines?.prev,next=options.nativeAdjacentPageLines?.next;
++ const before=lines[i-1]??(i===0&&prior?.page===r.page-1?prior.lines?.at(-1):null);
++ const after=lines[i+1]??(i===lines.length-1&&next?.page===r.page+1?next.lines?.[0]:null);
++ if(before!==r.neighbors[0]||after!==r.neighbors[1])return result;
++ if(r.groupSources){const at=lines.indexOf(r.groupSources[0]);if(at<0||r.groupSources.some((text,j)=>lines[at+j]!==text||lines.indexOf(text)!==lines.lastIndexOf(text)))return result;}
++ if(translationIssues(source,r.target,true).length||!admitsDomainSentence(source,r.target))return result;
++ return {...result,text:r.target};
++}
+diff --git a/test/nonfoam-structural-wording.test.mjs b/test/nonfoam-structural-wording.test.mjs
+new file mode 100644
+index 0000000..562488d
+--- /dev/null
++++ b/test/nonfoam-structural-wording.test.mjs
+@@ -0,0 +1,3 @@
++import test from 'node:test';import assert from 'node:assert/strict';import {applyNonfoamStructuralWording} from '../src/nonfoam-structural-wording.mjs';import {translationIssues} from '../src/translation-quality.mjs';import {admitsDomainSentence} from '../src/domain-candidate-admission.mjs';
++const rows=[{"edition":"27a4f231981ad978c7444bee3bb00f7639e58ea40c6e3ae715046323bec72b1b","page":1,"source":"3. For 6-inch wafer processing: simply place the wafers in the cassette, no pre load wafer orientation is","oldCanonical":"3. 處理 6-inch 晶圓時，只需將晶圓放進晶圓盒，裝載前","target":"3. 進行 6-inch 晶圓處理時，只需將晶圓放進晶圓盒，裝載前","neighbors":["\"ALTERED\". This is to let you know that you have changed parameters.","required."],"groupSources":["3. For 6-inch wafer processing: simply place the wafers in the cassette, no pre load wafer orientation is","required."],"expectedNativeIndex":32},{"edition":"311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9","page":6,"source":"meander, E will allow you to do an energy meander and M will allow you to do a matrix.","oldCanonical":"掃描，E 可進行能量掃描，M 可進行矩陣測試。","target":"蛇行掃描（focus meander），E 可進行能量蛇行掃描（energy meander），M 可進行矩陣測試。","neighbors":["6.4.7 Under Batch Type select P for production. F will allow you to do a focus","6.4.8 Under Process Data you may adjust exposure energy, focus and tilt settings. The minimum energy is 40mJ/cm²."],"groupSources":["6.4.7 Under Batch Type select P for production. F will allow you to do a focus","meander, E will allow you to do an energy meander and M will allow you to do a matrix."],"expectedNativeIndex":22}];
++for(const r of rows)test('exact original grouped source wording and negative altered member/edition/page/old',()=>{const local=r.groupSources[0]===r.source?[r.neighbors[0],...r.groupSources]:[...r.groupSources,r.neighbors[1]],lines=[...Array(r.expectedNativeIndex-1).fill('unrelated'),...local],ctx={documentDigest:r.edition,sourcePage:r.page,nativePageLines:lines};const old={text:r.oldCanonical,verifiedProcedure:true,review:false,untranslated:false};assert.equal(applyNonfoamStructuralWording(r.source,old,ctx).text,r.target);assert.deepEqual(translationIssues(r.source,r.target,true),[]);assert(admitsDomainSentence(r.source,r.target));for(const bad of [{...ctx,documentDigest:'f'.repeat(64)},{...ctx,sourcePage:r.page+1},{...ctx,nativePageLines:['shifted',...lines]},{...ctx,nativePageLines:[...lines,r.source]},{...ctx,nativePageLines:lines.map(x=>x===r.source?x:'changed') }])assert.equal(applyNonfoamStructuralWording(r.source,old,bad),old);for(const bad of [{...old,text:'other'},{...old,review:true},{...old,verifiedProcedure:false}])assert.equal(applyNonfoamStructuralWording(r.source,bad,ctx),bad);});

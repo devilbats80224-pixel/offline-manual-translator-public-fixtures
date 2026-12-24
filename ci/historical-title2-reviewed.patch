@@ -1,0 +1,31 @@
+--- a/src/core.mjs
++++ b/src/core.mjs
+@@ -1,3 +1,4 @@
++import {applyExactHistoricalTitleRoles} from './exact-historical-title-roles.mjs';
+ import {domainCandidateIndex,isBoundDomainCandidate,markDomainCandidateIndex,approvedDomainIndexPairs,approvedMechanicalTerm,withReviewedMechanicalTerms,hasReviewedMechanicalAtom} from './domain-candidate-admission.mjs';
+ import {approvedDomainTerm,withApprovedDomainTerms,readApprovedDomainRelation,canonicalMiraWipeReading,hasMiraWipeSubtypeSource,completeMiraWipeSubtypeDraft} from './approved-domain-relations.mjs';
+ import {readRpsMaintenanceBody} from './rps-maintenance-body.mjs';
+@@ -415,7 +416,7 @@
+  }
+  if(result.untranslated)return result;
+  const text=canonicalMiraWipeReading(source,result.text);
+- return text===result.text?result:{...result,text};
++ return applyExactHistoricalTitleRoles(source,text===result.text?result:{...result,text},options);
+ }
+ async function renderTextInternal(source,terms,call,{maintenanceContext:fromPage=false,documentMaintenanceContext=false,allowSentenceRetry=true,allowInstructionRetry=true,chamberScope=null,cassetteFeedContext=null,verifiedFailedAnchorRetry=null,contextualRetry=null,documentScope=null,nativePageLines=null,nativeDocumentLines=null,documentDigest=null,sourcePage=null,nativeAdjacentPageLines=null}={}) {
+   const reviewedDomain=readApprovedDomainRelation(source,nativePageLines,{documentDigest,sourcePage,nativeAdjacentPageLines,documentScope});
+--- /dev/null
++++ b/src/exact-historical-title-roles.mjs
+@@ -0,0 +1,12 @@
++// Exact source role only. No generic negation exception or English fallback.
++import {translationIssues} from './translation-quality.mjs';
++import {admitsDomainSentence} from './domain-candidate-admission.mjs';
++const ROWS=[{"edition":"288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3","page":1,"index":15,"source":"Never clean before Tool Recovery:","old":"復機前不進行清潔：","target":"過往復機前一律不進行清潔：","prev":"Old Procedure:","next":"Extended recovery time out","role":"historical-old-procedure"},{"edition":"5f4259f3ac252a76195ab765034c46370c07c71a645c0828a7129cd0d799f630","page":1,"index":4,"source":"TEL UNITY 2 DRM CHAMBER","old":"TEL UNITY 2 DRM 腔室","target":"TEL UNITY 2 DRM Chamber","prev":"VACUUM CHAMBER PM TECHNIQUE","next":"OBJECTIVE:","role":"exact-equipment-title"}];
++export function applyExactHistoricalTitleRoles(source,result,options={}){
++ const r=ROWS.find(x=>x.edition===options.documentDigest&&x.page===options.sourcePage&&x.source===source);
++ if(!r||!result||result.verifiedProcedure!==true||result.review||result.untranslated||result.text!==r.old)return result;
++ const lines=options.nativePageLines;if(!Array.isArray(lines)||lines[r.index]!==source||lines.filter(x=>x===source).length!==1||(lines[r.index-1]??null)!==r.prev||(lines[r.index+1]??null)!==r.next)return result;
++ if(r.role==='exact-equipment-title')return {text:r.target,caution:false,review:false,verifiedLiteral:true};
++ if(translationIssues(source,r.target,true).length||!admitsDomainSentence(source,r.target))return result;
++ return {...result,text:r.target};
++}

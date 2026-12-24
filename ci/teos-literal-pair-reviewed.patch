@@ -1,0 +1,52 @@
+diff --git a/src/core.mjs b/src/core.mjs
+index 1481c08..9c99d04 100644
+--- a/src/core.mjs
++++ b/src/core.mjs
+@@ -1,3 +1,4 @@
++import {applyTeosLiteralPairWording} from './teos-literal-pair-wording.mjs';
+ import {domainCandidateIndex,isBoundDomainCandidate,markDomainCandidateIndex,approvedDomainIndexPairs,approvedMechanicalTerm,withReviewedMechanicalTerms,hasReviewedMechanicalAtom} from './domain-candidate-admission.mjs';
+ import {approvedDomainTerm,withApprovedDomainTerms,readApprovedDomainRelation,canonicalMiraWipeReading,hasMiraWipeSubtypeSource,completeMiraWipeSubtypeDraft} from './approved-domain-relations.mjs';
+ import {readRpsMaintenanceBody} from './rps-maintenance-body.mjs';
+@@ -415,7 +416,7 @@ export async function renderText(source,terms,call,options={}){
+  }
+  if(result.untranslated)return result;
+  const text=canonicalMiraWipeReading(source,result.text);
+- return text===result.text?result:{...result,text};
++ return applyTeosLiteralPairWording(source,text===result.text?result:{...result,text},options);
+ }
+ async function renderTextInternal(source,terms,call,{maintenanceContext:fromPage=false,documentMaintenanceContext=false,allowSentenceRetry=true,allowInstructionRetry=true,chamberScope=null,cassetteFeedContext=null,verifiedFailedAnchorRetry=null,contextualRetry=null,documentScope=null,nativePageLines=null,nativeDocumentLines=null,documentDigest=null,sourcePage=null,nativeAdjacentPageLines=null}={}) {
+   const reviewedDomain=readApprovedDomainRelation(source,nativePageLines,{documentDigest,sourcePage,nativeAdjacentPageLines,documentScope});
+diff --git a/src/teos-literal-pair-wording.mjs b/src/teos-literal-pair-wording.mjs
+new file mode 100644
+index 0000000..475ba4d
+--- /dev/null
++++ b/src/teos-literal-pair-wording.mjs
+@@ -0,0 +1,18 @@
++// Source-bound wording amendments; the existing deterministic renderer must already verify the exact source.
++// No inference, override of a conflicting/reviewed result, or weakening of an existing source guard.
++import {translationIssues} from './translation-quality.mjs';
++import {admitsDomainSentence} from './domain-candidate-admission.mjs';
++const reviewed=[{"edition":"5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7","page":8,"source":"6.12.3 Go to System, Monitor Facilities and turn off Lamp/ Mag Contactor for Chamber","oldCanonical":"6.12.3 進入 系統（System） → 設施監視（Monitor Facilities），關閉下列腔室的燈管／Mag 接觸器（Lamp/ Mag Contactor）：","target":"6.12.3 進入系統（System）→ 設施監視（Monitor Facilities），關閉燈管／Mag 接觸器（Lamp/ Mag Contactor），適用：Chamber","neighbors":["top, go to Chamber A and Chamber Service, click on the temperature next to Lamps and select Set to Standby.","A."],"groupSources":["6.12.3 Go to System, Monitor Facilities and turn off Lamp/ Mag Contactor for Chamber","A."],"expectedNativeIndex":12}];
++const bySource=new Map(reviewed.map(r=>[r.source,r]));
++export function applyTeosLiteralPairWording(source,result,options={}){
++ const r=bySource.get(source);if(!r||!result||result.verifiedProcedure!==true||result.review||result.untranslated||result.text!==r.oldCanonical||options.documentDigest!==r.edition||options.sourcePage!==r.page)return result;
++ const lines=options.nativePageLines;if(!Array.isArray(lines))return result;
++ const i=lines.indexOf(source);if(i!==r.expectedNativeIndex||lines.lastIndexOf(source)!==i)return result;
++ const prior=options.nativeAdjacentPageLines?.prev,next=options.nativeAdjacentPageLines?.next;
++ const before=lines[i-1]??(i===0&&prior?.page===r.page-1?prior.lines?.at(-1):null);
++ const after=lines[i+1]??(i===lines.length-1&&next?.page===r.page+1?next.lines?.[0]:null);
++ if(before!==r.neighbors[0]||after!==r.neighbors[1])return result;
++ if(r.groupSources){const at=lines.indexOf(r.groupSources[0]);if(at<0||r.groupSources.some((text,j)=>lines[at+j]!==text||lines.indexOf(text)!==lines.lastIndexOf(text)))return result;}
++ if(translationIssues(source,r.target,true).length||!admitsDomainSentence(source,r.target))return result;
++ return {...result,text:r.target};
++}
+diff --git a/test/teos-literal-pair-wording.test.mjs b/test/teos-literal-pair-wording.test.mjs
+new file mode 100644
+index 0000000..7f24313
+--- /dev/null
++++ b/test/teos-literal-pair-wording.test.mjs
+@@ -0,0 +1,4 @@
++import test from 'node:test';import assert from 'node:assert/strict';import {applyTeosLiteralPairWording} from '../src/teos-literal-pair-wording.mjs';import {renderText,verifySavedProcedure} from '../src/core.mjs';import {translationIssues} from '../src/translation-quality.mjs';import {admitsDomainSentence} from '../src/domain-candidate-admission.mjs';
++const r={"edition":"5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7","page":8,"source":"6.12.3 Go to System, Monitor Facilities and turn off Lamp/ Mag Contactor for Chamber","oldCanonical":"6.12.3 進入 系統（System） → 設施監視（Monitor Facilities），關閉下列腔室的燈管／Mag 接觸器（Lamp/ Mag Contactor）：","target":"6.12.3 進入系統（System）→ 設施監視（Monitor Facilities），關閉燈管／Mag 接觸器（Lamp/ Mag Contactor），適用：Chamber","neighbors":["top, go to Chamber A and Chamber Service, click on the temperature next to Lamps and select Set to Standby.","A."],"groupSources":["6.12.3 Go to System, Monitor Facilities and turn off Lamp/ Mag Contactor for Chamber","A."],"expectedNativeIndex":12};
++const lines=[...Array(11).fill('unrelated'),r.neighbors[0],...r.groupSources],ctx={documentDigest:r.edition,sourcePage:r.page,nativePageLines:lines},old={text:r.oldCanonical,verifiedProcedure:true};
++test('exact original first wording only; literal A remains deterministic and group quality exact',async()=>{assert.equal(applyTeosLiteralPairWording(r.source,old,ctx).text,r.target);assert.equal((await renderText('A.',new Map(),()=>{throw Error('no-model')},ctx)).text,'A。');assert(await verifySavedProcedure('A.','A。',new Map(),ctx));assert.deepEqual(translationIssues(r.groupSources.join(' '),r.target+' A。',true),[]);assert(admitsDomainSentence(r.groupSources.join(' '),r.target+' A。'));for(const bad of [{...ctx,documentDigest:'f'.repeat(64)},{...ctx,sourcePage:9},{...ctx,nativePageLines:['shift',...lines]},{...ctx,nativePageLines:lines.slice(0,-1)},{...ctx,nativePageLines:[...lines,'A.']}])assert.equal(applyTeosLiteralPairWording(r.source,old,bad),old);assert.equal(applyTeosLiteralPairWording('A.',{text:'A。',verifiedProcedure:true},ctx).text,'A。');});
