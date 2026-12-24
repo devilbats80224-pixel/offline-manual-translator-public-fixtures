@@ -73,6 +73,7 @@ jobs:
           set -euo pipefail
           echo 'package_build_stage=start'
           npm run build
+          npm run build -- --lite
           (cd dist && sha256sum 維修手冊_離線翻譯.html 維修手冊_輕量翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
           node scripts/verify-dist.mjs
           actual_html="$(sha256sum dist/維修手冊_離線翻譯.html|cut -d' ' -f1)"
