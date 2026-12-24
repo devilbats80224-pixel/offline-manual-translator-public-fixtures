@@ -65,9 +65,14 @@ expected={'.gitattributes','.github/workflows/private-combined-390-package.yml',
 expected.update({'ci/owner-reviewed-foamtec-priority15.json', 'ci/owner-reviewed-foamtec-priority15-anchor.json', 'ci/private-foamtec-priority15.test.mjs', '.github/workflows/private-foamtec-priority15.yml', 'ci/private-foamtec-priority15-run.mjs', 'ci/foamtec-priority15-reviewed.patch'})
 expected.update({'ci/private-foamtec-fo10-source-run.mjs', '.github/workflows/private-foamtec-fo10-source.yml', 'ci/private-foamtec-fo10-browser.mjs', 'ci/foamtec-fo10-reviewed.patch', 'ci/private-foamtec-fo10-browser-entry.mjs', 'ci/private-foamtec-fo10-native.mjs'})
 expected.update({'.github/workflows/private-sop-v4-parent.yml', 'ci/sop-v4-parent-reviewed.patch', 'ci/private-sop-v4-current-scope.mjs', 'ci/private-sop-v4-parent-browser.mjs', 'ci/stage-sop-v4-candidate.py'})
+expected.update({'.github/workflows/private-foamtec-fo10-noncomparison-source.yml', 'ci/private-foamtec-fo10-noncomparison-source.mjs', 'ci/foamtec-fo10-noncomparison-reviewed.patch'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/private-foamtec-fo10-noncomparison-source.yml':'5cda0b42ec65a672d887867d8571a317dd7bb2281cffed743dbb367bd688b1cd',
+    'ci/foamtec-fo10-noncomparison-reviewed.patch':'cd4820074bdbd70ec7827aecaa9f9d88ae216d6840f8bd87c74ee0bd8cf9ae36',
+    'ci/private-foamtec-fo10-noncomparison-source.mjs':'2a1c955c66e38dd52b808337574d82d831a30ff894d0acdc18e6d597afd2e3ad',
+
     'ci/sop-v4-parent-reviewed.patch':'37761c39ce47b9d85a0e96b1b518ec1a9a2c1467fd0ee9fbd5113b2ce6726134',
     'ci/stage-sop-v4-candidate.py':'b9071b17224b88600e6196c82b8d1649422fb0d12e314125c91e5cfbbae36bc1',
     'ci/private-sop-v4-parent-browser.mjs':'2d11d2404482d7052b7cbd3c45e152f9a27dfe81b537037927ab78017e6b91d1',
