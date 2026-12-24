@@ -1,0 +1,474 @@
+diff --git a/src/layout.mjs b/src/layout.mjs
+--- a/src/layout.mjs
++++ b/src/layout.mjs
+@@ -1,3 +1,5 @@
++import {readReviewedImageOwnersInFreshWorker} from './reviewed-image-owner-worker-client.mjs';
++import {hasReviewedMissedImageGroup,recoverReviewedMissedImageSources,applyReviewedMissedImageRecovery,reviewedMissedImageGroupSatisfied,reviewedImageOwnerClaims} from './reviewed-missed-image-source.mjs';
+ import {fo04PublicEdition,fo04CaptionEditionCandidate,lowCoreCaptionScope,lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
+ import {readReviewedContextualNative,clearReviewedContextualNative} from './private-reviewed-source-association.mjs';
+ import {extractNativePdfPageText} from './native-page-text.mjs';
+@@ -245,6 +247,24 @@
+ 
+ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,nativeReplacementProducer,nativeHostPreview){
+   const documentBuffer=buffer.slice(0);
++  let reviewedOwners;const reviewedOwnerModes=new Map();
++  function reviewedImageOwnerProofSummary(page){return [...reviewedOwnerModes.values()].filter(x=>x.page===page).map(x=>({...x,anchor:x.anchor.slice()}));}
++  async function readReviewedOwner(page,placement,artwork,edition,pageNumber,rotation){
++    const claim=reviewedImageOwnerClaims(edition).find(x=>x.page===pageNumber&&x.rotation===rotation&&sameUprightRasterPlacement(x,placement));
++    if(!claim)return null;
++    const direct=await rasterWordmarkPixels(page,placement,artwork);
++    const key=pageNumber+':'+placement.operatorIndex;
++    if(direct?.digest===claim.rgbaSHA){reviewedOwnerModes.set(key,{...claim,mode:'direct-canonical',directDigest:direct.digest,canonicalDigest:direct.digest});return direct;}
++    if(artwork.stopped())return null;
++    // Browser JPEG ImageBitmap may have platform color conversion. The
++    // standard renderer is untouched; exact source proof uses a genuinely
++    // separate software-first decoder realm, once per original document.
++    reviewedOwners??=readReviewedImageOwnersInFreshWorker(new Uint8Array(documentBuffer),edition,{shouldStop:artwork.stopped});
++    const proof=(await reviewedOwners).find(x=>x.page===pageNumber&&x.rotation===rotation&&sameUprightRasterPlacement(x,placement)&&x.rgbaSHA===claim.rgbaSHA);
++    if(artwork.stopped()){reviewedOwners=undefined;return null;}
++    reviewedOwnerModes.set(key,{...claim,mode:proof?'fresh-software-worker':'held',directDigest:direct?.digest??null,canonicalDigest:proof?.rgbaSHA??null});if(!proof)return null;
++    return {width:proof.width,height:proof.height,digest:proof.rgbaSHA};
++  }
+   const task=pdfjs.getDocument({...pipePDF(),data:new Uint8Array(buffer)});
+   const pd=await task.promise;
+   const missing=[],sections=[],illustratedPages=[],publicFigurePages=[],sourcePages=[],imageGeometry=new Map();
+@@ -344,6 +364,21 @@
+     }finally{c.width=c.height=0;await task.destroy();}
+   }
+ 
++  // Reopen just one affected image owner to refresh an old saved reading.
++  // No OCR/model or output paint is needed; untouched pages remain as saved.
++  async function revalidateMissedImageSourcePage(pageNo){
++    const edition=await digest,rotation=sections[pageNo-1]?.view?.rotation??0;
++    if(!hasReviewedMissedImageGroup(edition,pageNo,rotation))return null;
++    const task=pdfjs.getDocument({...pipePDF(),data:new Uint8Array(documentBuffer.slice(0))});
++    const artwork=createOptionalPdfArtworkWait();
++    try{
++      const pg=await(await task.promise).getPage(pageNo),view=pg.getViewport({scale:1});
++      const rect=([l,b,r,t])=>{const [x,y]=view.convertToViewportPoint(l,t),[X,Y]=view.convertToViewportPoint(r,b);return {x:Math.min(x,X),y:Math.min(y,Y),w:Math.abs(X-x),h:Math.abs(Y-y)};};
++      const pos=r=>{const a=view.convertToPdfPoint(r.x,r.y+r.h),b=view.convertToPdfPoint(r.x+r.w,r.y);return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];};
++      try{return await recoverReviewedMissedImageSources({edition,page:pageNo,rotation:pg.rotate??0,placements:namedUprightRasterPlacements(await pg.getOperatorList(),pdfjs.OPS),labels:[],toPdfBox:pos,toViewRect:rect,readPixels:p=>readReviewedOwner(pg,p,artwork,edition,pageNo,pg.rotate??0)});}finally{pg.cleanup();}
++    }finally{await task.destroy();}
++  }
++
+   function openIllustrationSession(signal,isCurrent){
+     return createDocumentIllustrationSession(
+       ()=>pdfjs.getDocument({...pipePDF(),data:new Uint8Array(documentBuffer.slice(0))}),
+@@ -430,7 +465,7 @@
+             const a=view.convertToPdfPoint(r.x,r.y+r.h),b=view.convertToPdfPoint(r.x+r.w,r.y);
+             return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
+           };
+-          const labels=found.labels.filter(x=>{
++          let labels=found.labels.filter(x=>{
+             if(!nativeLogo||!x.rect||!/(?:foamtec|international|wilshire|cleaning\s+critical\s+surfaces)/iu.test(x.text))return true;
+             const a=rect(nativeLogo.anchor),cx=x.rect.x+x.rect.w/2,cy=x.rect.y+x.rect.h/2;
+             return cx<a.x||cx>a.x+a.w||cy<a.y||cy>a.y+a.h;
+@@ -439,8 +474,17 @@
+             const box=position(x.rect), eligible=originals.filter(([l,b,r,t])=>l<=box[0]+1&&b<=box[1]+1&&r>=box[2]-1&&t>=box[3]-1);
+             return eligible.length===1?{...x,box,figure:eligible[0]}:x;
+           });
++          const edition=await digest;
++          let reviewedSourceComplete,reviewedSourceFailure,reviewedSourceFailureDetail;
++          if(hasReviewedMissedImageGroup(edition,index,page.rotate??0)){
++            const placements=namedUprightRasterPlacements(await page.getOperatorList(),pdfjs.OPS);
++            const recovered=await recoverReviewedMissedImageSources({edition,page:index,rotation:page.rotate??0,placements,labels,toPdfBox:position,toViewRect:rect,readPixels:p=>readReviewedOwner(page,p,artwork,edition,index,page.rotate??0),onHeld:(reason,detail)=>{reviewedSourceFailure=reason;reviewedSourceFailureDetail=detail;}});
++            if(artwork.stopped())break;
++            labels=applyReviewedMissedImageRecovery(labels,recovered);
++            reviewedSourceComplete=reviewedMissedImageGroupSatisfied(edition,index,page.rotate??0,labels,recovered);
++          }
+           observe?.('ready',index);
+-          await consume(index,{...found,labels,wordmark,imageCount:imageRegions.length});
++          await consume(index,{...found,labels,wordmark,imageCount:imageRegions.length,...(reviewedSourceComplete===undefined?{}:{reviewedSourceComplete,...(reviewedSourceFailure?{reviewedSourceFailure,...(reviewedSourceFailureDetail?{reviewedSourceFailureDetail}:{})}:{})})});
+         }
+       }finally{canvas.width=canvas.height=0;page.cleanup();}
+     }
+@@ -684,7 +728,7 @@
+   const prepareBodyNativeSave=()=>warmOffers.body();
+   const prepareReadyNativeSave=()=>warmOffers.ready();
+   const publicManual=recognizePublic?await identifyReviewedPdf(sourcePages):null;
+-  return {sections,publicManual,publicFigurePages,rasterAt:p=>imageGeometry.get(p)?.raster,prepareReviewedRotatedRasterSlot,scanIllustrations,openIllustrationSession,renderComparison,closeComparison,cancelNativeWorkerReview,prepareBodyNativeSave,prepareReadyNativeSave,regionCanvas,snapshotPageContent,hasEnglish,illustratedPages,scannedPages:missing,notes:(missing.length?'有 '+missing.length+' 頁沒有文字層，會辨識可讀的圖中文字並另列繁中對照。 ':'')+'保留原 PDF 頁面、圖片與圖號，在原文字位置覆蓋中文。圖字只在確認能安全原位回填時覆蓋中文；未能驗證的位置、非水平文字或無法在合理字級放入的行會保留原圖，另列待校清單。',async export(ocrNotes=[],repairs=[],previewPage=null,directCanvases=null,artworkControl={}){
++  return {sections,publicManual,publicFigurePages,rasterAt:p=>imageGeometry.get(p)?.raster,prepareReviewedRotatedRasterSlot,revalidateMissedImageSourcePage,reviewedImageOwnerProofSummary,scanIllustrations,openIllustrationSession,renderComparison,closeComparison,cancelNativeWorkerReview,prepareBodyNativeSave,prepareReadyNativeSave,regionCanvas,snapshotPageContent,hasEnglish,illustratedPages,scannedPages:missing,notes:(missing.length?'有 '+missing.length+' 頁沒有文字層，會辨識可讀的圖中文字並另列繁中對照。 ':'')+'保留原 PDF 頁面、圖片與圖號，在原文字位置覆蓋中文。圖字只在確認能安全原位回填時覆蓋中文；未能驗證的位置、非水平文字或無法在合理字級放入的行會保留原圖，另列待校清單。',async export(ocrNotes=[],repairs=[],previewPage=null,directCanvases=null,artworkControl={}){
+     const lowOnly=nativeReplacementProducer?.lowCoreOnly===true;
+     const lowIdle=artworkControl.nativeLowCoreIdle;
+     const lowSave=lowOnly&&previewPage===null&&directCanvases===null&&artworkControl.nativeExplicitSave===true&&typeof lowIdle==='function'&&lowIdle()===true;
+diff --git a/src/workspace.mjs b/src/workspace.mjs
+--- a/src/workspace.mjs
++++ b/src/workspace.mjs
+@@ -10,7 +10,7 @@
+   return z;
+ }
+ export function workspaceName(s){return clean(s,255).replace(/[<>:"/\\|?*\x00-\x1f]/gu,'_');}
+-const sectionPattern=['label','lines','result','review','caution','imageAnchor','unresolved','semanticOnly','labelBoxes','imageReview'];
++const sectionPattern=['label','lines','result','review','caution','imageAnchor','unresolved','semanticOnly','labelBoxes','imageReview','imageSourceReadings'];
+ export function readReceipt(sections){
+   if(!Array.isArray(sections)||sections.length>6000)throw Error('工作快照的段落格式不符。');
+   return sections.map(q=>{
+@@ -22,7 +22,10 @@
+       new Set(q.labelBoxes.map(a=>a.i)).size!==q.labelBoxes.length))throw Error('快照的圖片文字位置不符。');
+     if(q.unresolved!==undefined&&(!Array.isArray(q.unresolved)||q.unresolved.length!==q.lines.length||!q.unresolved.every(x=>typeof x==='boolean')))throw Error('快照的未翻段落標記不符。');
+     if(q.semanticOnly!==undefined&&(!Array.isArray(q.semanticOnly)||q.semanticOnly.length!==q.lines.length||!q.semanticOnly.every(x=>typeof x==='boolean')))throw Error('快照的待原位核對標記不符。');
+-    return {label:clean(q.label,512),lines:q.lines.map(x=>clean(x)),result:q.result.map(x=>clean(x)),review:!!q.review,caution:!!q.caution,...(q.imageAnchor?{imageAnchor:q.imageAnchor}:{}),...(q.unresolved?{unresolved:q.unresolved}:{}),...(q.semanticOnly?{semanticOnly:q.semanticOnly.slice()}:{}),...(q.labelBoxes?{labelBoxes:q.labelBoxes}:{}),...(q.imageReview===undefined?{}:{imageReview:checkedImageReview(q.imageReview)})};
++    if(q.imageSourceReadings!==undefined&&(!Array.isArray(q.imageSourceReadings)||q.imageSourceReadings.length>q.lines.length||!q.imageSourceReadings.every(a=>
++      a&&Object.keys(a).length===3&&Number.isSafeInteger(a.i)&&a.i>=0&&a.i<q.lines.length&&typeof a.owner==='string'&&/^[0-9a-f]{64}$/u.test(a.owner)&&coord(a.box)&&q.semanticOnly?.[a.i]===true&&!q.labelBoxes?.some(b=>b.i===a.i))||
++      new Set(q.imageSourceReadings.map(a=>a.i)).size!==q.imageSourceReadings.length))throw Error('快照的原圖閱讀來源不符。');
++    return {label:clean(q.label,512),lines:q.lines.map(x=>clean(x)),result:q.result.map(x=>clean(x)),review:!!q.review,caution:!!q.caution,...(q.imageAnchor?{imageAnchor:q.imageAnchor}:{}),...(q.unresolved?{unresolved:q.unresolved}:{}),...(q.semanticOnly?{semanticOnly:q.semanticOnly.slice()}:{}),...(q.labelBoxes?{labelBoxes:q.labelBoxes}:{}),...(q.imageSourceReadings?{imageSourceReadings:q.imageSourceReadings.map(x=>({i:x.i,owner:x.owner,box:x.box.slice()}))}:{}),...(q.imageReview===undefined?{}:{imageReview:checkedImageReview(q.imageReview)})};
+   });
+ }
+ // Length-prefixed JSON followed by original-file bytes, no base64 memory overhead.
+diff --git a/src/reviewed-missed-image-source.mjs b/src/reviewed-missed-image-source.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/reviewed-missed-image-source.mjs
+@@ -0,0 +1,229 @@
++import {ASML_MERGED_SOURCE_GROUPS} from './reviewed-asml-merged-image-source.mjs';
++import {FOAMTEC_WIPER_SOURCE_GROUP} from './reviewed-foamtec-wiper-image-source.mjs';
++// Three owner-reviewed printed image source omissions, exact original bitmap owner.
++// A source reading is not a paint candidate or memory authority.
++const GROUPS=[...ASML_MERGED_SOURCE_GROUPS,FOAMTEC_WIPER_SOURCE_GROUP,{"edition":"1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51","page":4,"rotation":0,"operatorIndex":1228,"anchor":[271.5,487.22,376.46,553.1700000000001],"width":324,"height":203,"rgbaSHA":"0efa1c18f957113cbff94c358e0251c07b7a7576ba628c77bfebea973b348cc2","sourceContext":"ON / STAGE VAC / OFF physical switch label (state, not instruction)","rows":[{"source":"STAGE VAC","target":"載台真空（STAGE VAC）","sourceReadingBox":[276.8,522.5333333333333,308.26666666666665,530.9333333333334]},{"source":"OFF","target":"關閉（OFF）","sourceReadingBox":[285.8666666666666,508.66666666666663,298.8,517.3333333333334]}]},{"edition":"288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3","page":1,"rotation":0,"operatorIndex":60,"anchor":[414.42,615.48,586.56,745.08],"width":476,"height":359,"rgbaSHA":"c6516350a089c35bf14c0cbb839f93b5096f2f19396a532fea7c5fe8284f3e86","sourceContext":"AFTER cleaning comparison photo label","rows":[{"source":"AFTER","target":"清潔後","sourceReadingBox":[458.4,729.2,478.9333333333333,735.4666666666667]}]}];
++const bound=new WeakMap(),recoveryProof=new WeakMap(),close=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<.000001;
++const sameRect=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===4&&a.every((v,i)=>close(v,b[i]));
++const area=q=>Math.max(0,q[2]-q[0])*Math.max(0,q[3]-q[1]);
++const overlap=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
++const near=(a,b)=>Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&area(a)>0&&overlap(a,b)>=Math.min(area(a),area(b))*.45&&overlap(a,b)>=area(b)*.30;
++export function reviewedImageOwnerClaims(edition){
++ const claims=GROUPS.filter(g=>g.edition===edition).map(g=>({page:g.page,rotation:g.rotation,operatorIndex:g.operatorIndex,anchor:g.anchor.slice(),width:g.width,height:g.height,rgbaSHA:g.rgbaSHA}));
++ return claims.filter((x,i)=>claims.findIndex(y=>y.page===x.page&&y.rotation===x.rotation&&y.operatorIndex===x.operatorIndex&&sameRect(y.anchor,x.anchor)&&y.rgbaSHA===x.rgbaSHA)===i);
++}
++export function hasReviewedMissedImageGroup(edition,page,rotation){return GROUPS.some(g=>g.edition===edition&&g.page===page&&g.rotation===rotation);}
++export function readBoundMissedImageSource(entry){const reading=bound.get(entry);return reading&&entry.text===reading.source&&entry.kind==='label'&&entry.readingOnly===true&&!entry.box&&!entry.figure?reading.target:null;}
++// Persist only a source-only identity from a currently bound row. It is
++// evidence to re-check against the original owner, never an authority itself.
++export function boundMissedImageSourceReceipt(entry,i){
++ const reading=bound.get(entry);if(readBoundMissedImageSource(entry)===null||!Number.isSafeInteger(i)||i<0)return null;
++ return {i,owner:reading.owner,box:reading.box.slice()};
++}
++// One genuinely observed OCR variant of the already reported wrong page-2
++// reading. The independently verified original raster/source is unchanged.
++// Hash the live candidate and exact box; never treat nearby text as equivalent.
++export function exactObservedAsml31OcrVariant({edition,page,rotation,groupId,operatorIndex,ownerSHA,detail}={}){
++ return edition==='4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f'&&page===2&&rotation===0&&groupId==='asml31'&&operatorIndex===296&&ownerSHA==='9f3662927656cf8fc15ced0b2677b29fd0dad644ee80daaac038e3c07796c544'&&
++  detail?.candidateSHA==='c6002d86949d05199f917d2d464ef0e3048b77a256c4539880c8c751c3da34f9'&&detail.expectedSHA==='2a78025de6aae5e7ff88e5a951bb3a78ddd67388913529cf9e2dd9653e62b02d'&&
++  detail.boxSHA==='94c24b3eb71f46a578069fd2b888e9b2f0f65faf761d00996b02aa76a0cacf76'&&detail.ownerExact===true&&detail.knownBadGeometry===true&&detail.knownBadText===false&&detail.groupIndex===0&&detail.memberIndex===0&&detail.memberOverlapPermille===506&&detail.candidateOverlapPermille===921;
++}
++// Genuine public page11 focused source diagnostic: one extraneous OCR E in
++// the reviewed printed label. The actual candidate/box SHA and source owner
++// are pinned, not a text normalization or a generic geometry tolerance.
++function exactObservedAsml50OcrVariant({edition,page,rotation,groupId,operatorIndex,ownerSHA,candidateText,otherMemberNear,detail}={}){
++ return edition==='4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f'&&page===11&&rotation===0&&groupId==='asml50'&&operatorIndex===220&&ownerSHA==='28b943fe4e89d39ad0b8a0f90b4a94eac21ffcbbb893b8e646877157cd04e8b6'&&candidateText==='Layer Nr E: 0'&&otherMemberNear===false&&
++  detail?.candidateSHA==='250f312a5ffc86faabf27b8e22c84ff4ca51910104f80c83bb934379950296bd'&&detail.expectedSHA==='45b677bd4bfce9e7832eadf5631c321c7ab6d67bea50a22d4158c07a64be0f7f'&&
++  detail.boxSHA==='5f4bae27e82954065f3b382976275cbc4828f6b3ece2ee23fbb2b3af546d5f9e'&&detail.ownerExact===true&&detail.knownBadGeometry===false&&detail.knownBadText===false&&detail.groupIndex===0&&detail.memberIndex===1&&detail.memberOverlapPermille===945&&detail.candidateOverlapPermille===872;
++}
++// Public source visual evidence 85c9c45ac66c2f4a1d01d59b7832880830eba2e7da9025bac9ba304a121bba87:
++// original context bf2457ae5c52f78dd70cf3f970fe76814cb8ef06c27b6ec40341934711744624; crop 16a07ff90196b1cb53f0eced1069372d35d61fb5abaa0598d6e83e6b56105d4a contains genuine axis tick 2 inside the actual
++// OCR merged box. The approximate reading box is never a paint location.
++const asml50AxisBox=Object.freeze([375.9243970942857,610.9621864502652,377.9814072,614.2544940396551]);
++const axisLiteralEvidence=new WeakMap();
++function exactObservedAsml50AxisSplit({edition,page,rotation,groupId,operatorIndex,ownerSHA,candidateText,otherMemberNear,detail}={}){
++ return edition==='4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f'&&page===11&&rotation===0&&groupId==='asml50'&&operatorIndex===220&&ownerSHA==='28b943fe4e89d39ad0b8a0f90b4a94eac21ffcbbb893b8e646877157cd04e8b6'&&candidateText==='Layer ID(s) © MARKS 2'&&otherMemberNear===false&&
++  detail?.candidateSHA==='e86f8924c677ac82b3ace6b21c16478dc73f5b4cd63339d2d630b6f50a42fe59'&&detail.expectedSHA==='c1efc2fa8e1c0ce9ea926f3cce47787489bcdaf2c346d58b9f9cb365257cb983'&&
++  detail.boxSHA==='d2b79fc4a330cf50a00d646e9ed09619d69637c5c8d487d37557607278e75a93'&&detail.ownerExact===true&&detail.knownBadGeometry===false&&detail.knownBadText===false&&detail.groupIndex===0&&detail.memberIndex===2&&detail.memberOverlapPermille===585&&detail.candidateOverlapPermille===448;
++}
++// This witness is only for checking that a literal neighboring reading
++// survives the recovered source list, never an approved semantic relation.
++export function readReviewedAsml50AxisLiteral(entry){
++ const p=axisLiteralEvidence.get(entry);return Boolean(p&&p.current()&&entry.text==='2'&&entry.kind==='label'&&readBoundMissedImageSource(entry)===null&&(p.existing||entry.readingOnly===true&&!entry.box&&!entry.figure&&entry.rect===p.rect&&[entry.rect.x,entry.rect.y,entry.rect.w,entry.rect.h].every((v,i)=>Object.is(v,p.values[i]))));
++}
++// Exact observed p4 merged OCR line. The candidate digest was matched from
++// the independently retained public source group, all four printed labels
++// in order, with only OCR separator differences. No extra text is removed.
++const asml61ObservedLine='Mark Prev) Next ) Select : 1 - PM';
++export function exactObservedAsml61MergedVariant({edition,page,rotation,groupId,operatorIndex,ownerSHA,candidateText,candidateSHA,boxSHA,ownerExact,memberSources,memberNear}={}){
++ return edition==='4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f'&&page===4&&rotation===0&&groupId==='asml61'&&operatorIndex===545&&ownerSHA==='ba3c8185e8d4552132180fdd3d4278f33dce88f6c48226dc9a461fdf5e4974d8'&&
++  candidateText===asml61ObservedLine&&candidateSHA==='df3897fc4845295212f5765e8ed1c69248dd9478093056ceb99bb5f2c28c6c5e'&&boxSHA==='8f358f5aa9ae886c1b2cac6aab30882072dafbd36590e21fa33fe66c336f6c61'&&
++  ownerExact===true&&Array.isArray(memberSources)&&memberSources.length===4&&['Mark','Prev','Next','Select : 1 - PM'].every((v,i)=>memberSources[i]===v)&&
++  Array.isArray(memberNear)&&memberNear.length===4&&[0,1,2,3].every(i=>Object.hasOwn(memberNear,i)&&memberNear[i]===true);
++}
++// Variant-only live input custody. Retain exact refs and numeric geometry
++// before the first owner/digest await; no caller can inject a trusted snapshot.
++export function captureAsml31LiveOcrState(labels,placements,toPdfBox){
++ try{
++  const dense=a=>{if(!Array.isArray(a)||new Set(a).size!==a.length)return false;for(let i=0;i<a.length;i++)if(!Object.hasOwn(a,i))return false;return true;};
++  if(!dense(labels)||!dense(placements))return ()=>false;
++  const array=v=>Array.isArray(v)?{ref:v,values:v.slice()}:{ref:v,values:null};
++  const sameValues=(a,b)=>{if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(Object.hasOwn(a,i)!==Object.hasOwn(b,i)||!Object.is(a[i],b[i]))return false;return true;};
++  const sameArray=(v,s)=>v===s.ref&&(s.values===null||sameValues(v,s.values));
++  const rect=x=>x?{ref:x,values:[x.x,x.y,x.w,x.h]}:{ref:x,values:null};
++  const sameRectState=(x,s)=>x===s.ref&&(s.values===null||sameValues([x.x,x.y,x.w,x.h],s.values));
++  const resolved=e=>e.box??(e.rect?toPdfBox(e.rect):null);
++  const rows=labels.map(e=>{const b=resolved(e);return {entry:e,text:e.text,kind:e.kind,readingOnly:e.readingOnly,box:array(e.box),figure:array(e.figure),rect:rect(e.rect),resolved:Array.isArray(b)?b.slice():b};});
++  const owners=placements.map(e=>({entry:e,anchor:array(e.anchor),operatorIndex:e.operatorIndex,width:e.width,height:e.height}));
++  return ()=>{
++   try{return dense(labels)&&dense(placements)&&labels.length===rows.length&&placements.length===owners.length&&rows.every((s,i)=>{
++    const e=labels[i],b=resolved(e);return e===s.entry&&e.text===s.text&&e.kind===s.kind&&e.readingOnly===s.readingOnly&&sameArray(e.box,s.box)&&sameArray(e.figure,s.figure)&&sameRectState(e.rect,s.rect)&&(Array.isArray(s.resolved)?sameValues(b,s.resolved):Object.is(b,s.resolved));
++   })&&owners.every((s,i)=>{const e=placements[i];return e===s.entry&&sameArray(e.anchor,s.anchor)&&e.operatorIndex===s.operatorIndex&&e.width===s.width&&e.height===s.height;});}catch{return false;}
++  };
++ }catch{return ()=>false;}
++}
++export async function recoverReviewedMissedImageSources({edition,page,rotation,placements,labels,toPdfBox,toViewRect,readPixels,onHeld}={}){
++ const held=(reason,detail)=>{if(typeof onHeld==='function')onHeld(reason,detail);return [];};
++ const groups=GROUPS.filter(x=>x.edition===edition&&x.page===page&&x.rotation===rotation);
++ if(!groups.length||!Array.isArray(placements)||!Array.isArray(labels)||typeof toPdfBox!=='function'||typeof toViewRect!=='function'||typeof readPixels!=='function')return held('source-input-held');
++ const variantCurrent=groups.some(g=>g.id==='asml31'||g.id==='asml50'||g.id==='asml61')?captureAsml31LiveOcrState(labels,placements,toPdfBox):null;let variantUsed=false;
++ const old=labels.map(l=>({entry:l,text:l.text,box:l.box??(l.rect?toPdfBox(l.rect):null)}));
++ const additions=[],replace=[],knownBad=new Set(),owners=new Set(),literalProof=[];
++ const ownedBy=(l,g)=>{
++  if(l.entry.figure!==undefined&&l.entry.figure!==null)return sameRect(l.entry.figure,g.anchor);
++  // Unplaced OCR source is usable only when its actual position identifies
++  // exactly one physical owner among the original page's placements.
++  if(!Array.isArray(l.box)||l.box.length!==4||!l.box.every(Number.isFinite))return false;
++  const hits=placements.filter(p=>{const a=p.anchor;return Array.isArray(a)&&a.length===4&&a[0]<=l.box[0]&&a[1]<=l.box[1]&&a[2]>=l.box[2]&&a[3]>=l.box[3];});
++  return hits.length===1&&sameRect(hits[0].anchor,g.anchor)&&hits[0].operatorIndex===g.operatorIndex;
++ };
++ // Authenticate every exact original owner before touching any input row.
++ for(const g of groups){
++  const hits=placements.filter(p=>sameRect(p.anchor,g.anchor));
++  if(hits.length!==1||hits[0].operatorIndex!==g.operatorIndex||hits[0].width!==g.width||hits[0].height!==g.height)return held('owner-placement-held');
++  const asset=await readPixels(hits[0]);if(!asset||asset.width!==g.width||asset.height!==g.height||asset.digest!==g.rgbaSHA)return held('owner-digest-held');
++  owners.add(g.rgbaSHA);
++  for(const b of g.badCandidates??[]){
++   const found=old.filter(x=>x.text===b.text&&sameRect(x.box,b.box));
++   if(found.length>1)return held('known-bad-duplicate-held');
++   if(found.length===1&&(knownBad.has(found[0].entry)||!ownedBy(found[0],g)))return held('known-bad-owner-held');
++   if(found.length)knownBad.add(found[0].entry);
++  }
++ }
++ // An exact new merged-line variant is consumed once as a complete group,
++ // never once per overlapping member. All other neighbor checks stay live.
++ for(const g of groups.filter(x=>x.id==='asml61')){
++  const matches=old.filter(l=>!knownBad.has(l.entry)&&l.text===asml61ObservedLine&&g.rows.some(r=>near(l.box,r.sourceReadingBox)));
++  if(matches.length>1)return held('merged-variant-cardinality-held');
++  if(!matches.length)continue;
++  if(!variantCurrent?.())return held('spatial-variant-live-held');
++  const item=matches[0];
++  const memberSources=g.rows.map(r=>r.source),memberNear=g.rows.map(r=>near(item.box,r.sourceReadingBox)),ownerExact=ownedBy(item,g);
++  let candidateSHA,boxSHA;
++  try{const sha=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),x=>x.toString(16).padStart(2,'0')).join('');[candidateSHA,boxSHA]=await Promise.all([sha(item.text),sha(JSON.stringify(item.box))]);}catch{return held('merged-variant-proof-held');}
++  if(!variantCurrent())return held('spatial-variant-live-held');
++  if(!exactObservedAsml61MergedVariant({edition,page,rotation,groupId:g.id,operatorIndex:g.operatorIndex,ownerSHA:g.rgbaSHA,candidateText:item.text,candidateSHA,boxSHA,ownerExact,memberSources,memberNear}))return held('merged-variant-proof-held',{candidateSHA,boxSHA,ownerExact,memberNear});
++  knownBad.add(item.entry);variantUsed=true;
++ }
++ replace.push(...knownBad);
++ for(const g of groups)for(const r of g.rows){
++  let axisLiteral=null;
++  const spatial=old.filter(l=>!knownBad.has(l.entry)&&near(l.box,r.sourceReadingBox));
++  if(spatial.length){if(spatial.length!==1)return held('spatial-cardinality-held');if(spatial[0].text!==r.source){
++    // Only one previously observed, exactly owner-bound OCR variant may be
++    // replaced. Every other differing source remains held.
++    let detail;
++    if((typeof onHeld==='function'||g.id==='asml31'||g.id==='asml50')&&typeof spatial[0].text==='string'&&spatial[0].text.length<=4096){
++     if((g.id==='asml31'||g.id==='asml50')&&!variantCurrent?.())return held('spatial-variant-live-held');
++     try{
++      const item=spatial[0],sha=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),x=>x.toString(16).padStart(2,'0')).join('');
++      const [candidateSHA,expectedSHA,boxSHA]=await Promise.all([sha(item.text),sha(r.source),sha(JSON.stringify(item.box))]);
++      const known=g.badCandidates??[];
++      const ratio=(box,member)=>Math.round(1000*overlap(box,member)/area(member));
++      detail={candidateSHA,expectedSHA,boxSHA,ownerExact:ownedBy(item,g),knownBadText:known.some(b=>item.text===b.text),knownBadGeometry:known.some(b=>sameRect(item.box,b.box)),memberOverlapPermille:ratio(item.box,r.sourceReadingBox),candidateOverlapPermille:ratio(r.sourceReadingBox,item.box),groupIndex:groups.indexOf(g),memberIndex:g.rows.indexOf(r)};
++     }catch{/* A diagnostic failure does not change the original hold. */}
++    }
++    const exactScope={edition,page,rotation,groupId:g.id,operatorIndex:g.operatorIndex,ownerSHA:g.rgbaSHA,detail};
++    const otherMemberNear=groups.some(q=>q.rows.some(v=>v!==r&&near(spatial[0].box,v.sourceReadingBox)));
++    const asml50Scope={...exactScope,candidateText:spatial[0].text,otherMemberNear},axisSplit=exactObservedAsml50AxisSplit(asml50Scope);
++    if(!exactObservedAsml31OcrVariant(exactScope)&&!exactObservedAsml50OcrVariant(asml50Scope)&&!axisSplit)return held('spatial-source-held',detail);
++    if(axisSplit){
++     // The additional 2 in the merged OCR is real original artwork. Keep
++     // exactly one existing safe literal at that glyph, or add a reading-only
++     // literal with approximate context position and no overlay/source grant.
++     const hits=old.filter(l=>l.entry!==spatial[0].entry&&!knownBad.has(l.entry)&&near(l.box,asml50AxisBox));
++     if(hits.length>1||hits.length===1&&(hits[0].text!=='2'||hits[0].entry.kind!=='label'||!ownedBy(hits[0],g)||replace.includes(hits[0].entry)))return held('axis-literal-held');
++     if(hits.length===1)axisLiteral={entry:hits[0].entry,existing:true};
++     else{const rect=toViewRect(asml50AxisBox);if(!rect||![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite)||rect.w<=0||rect.h<=0)return held('reading-box-held');axisLiteral={entry:{text:'2',kind:'label',confidence:0,rect,readingOnly:true},existing:false,rect,values:[rect.x,rect.y,rect.w,rect.h]};}
++    }
++    if(!variantCurrent?.())return held('spatial-variant-live-held');variantUsed=true;
++   }if(replace.includes(spatial[0].entry)||!ownedBy(spatial[0],g))return held('spatial-owner-held');replace.push(spatial[0].entry);}
++  const rect=toViewRect(r.sourceReadingBox);if(!rect||![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite)||rect.w<=0||rect.h<=0)return held('reading-box-held');
++  const row={text:r.source,kind:'label',confidence:0,rect,readingOnly:true,sourceReadingBox:r.sourceReadingBox.slice(),sourceReadingOwner:g.rgbaSHA};
++  bound.set(row,{source:r.source,target:r.target,edition,page,rotation,owner:g.rgbaSHA,box:r.sourceReadingBox.slice()});additions.push(row);if(axisLiteral)literalProof.push({...axisLiteral,after:row});
++ }
++ if(variantUsed&&!variantCurrent())return held('spatial-variant-live-held');
++ if(literalProof.some(p=>p.existing&&replace.includes(p.entry)))return held('axis-literal-held');
++ for(const p of literalProof)axisLiteralEvidence.set(p.entry,{...p,current:variantCurrent});
++ recoveryProof.set(additions,{edition,page,rotation,owners:[...owners],replace,inputs:labels,...(variantUsed?{variantCurrent}:{}),...(literalProof.length?{literalProof}:{})});return additions;
++}
++
++export function applyReviewedMissedImageRecovery(labels,recovered){
++ const proof=recoveryProof.get(recovered);if(!proof||proof.inputs!==labels||proof.replace.some(x=>!labels.includes(x))||proof.variantCurrent&&!proof.variantCurrent())return labels;
++ if(proof.literalProof?.some(p=>!readReviewedAsml50AxisLiteral(p.entry)))return labels;
++ return labels.filter(x=>!proof.replace.includes(x)).concat(proof.literalProof?recovered.flatMap(row=>[row,...proof.literalProof.filter(p=>!p.existing&&p.after===row).map(p=>p.entry)]):recovered);
++}
++// Revalidate only the exact affected saved page using newly bound original owner
++// readings. Preserve all unrelated lines, existing placements and valid pairs.
++export function mergeBoundMissedImageSourceSection(section,entries,edition,page,rotation){
++ const groups=GROUPS.filter(x=>x.edition===edition&&x.page===page&&x.rotation===rotation);
++ if(!groups.length)return section;
++ const expected=groups.flatMap(g=>g.rows.map(r=>({...r,owner:g.rgbaSHA})));
++ if(!section||!Array.isArray(section.lines)||!Array.isArray(section.result)||section.lines.length!==section.result.length||!Array.isArray(entries)||entries.length!==expected.length)return null;
++ for(const r of expected){const matches=entries.filter(e=>e.text===r.source&&readBoundMissedImageSource(e)===r.target&&sameRect(bound.get(e)?.box,r.sourceReadingBox));if(matches.length!==1)return null;const b=bound.get(matches[0]);if(b.edition!==edition||b.page!==page||b.rotation!==rotation||b.owner!==r.owner)return null;}
++ const prior=section.imageReview??{images:1,labels:Number(section.label?.match(/（(\d+) 段）/u)?.[1]??0),uncertain:0,untranslated:0};
++ const remove=new Set();
++ // A saved mistaken OCR row may be removed only when its exact saved
++ // physical location is also pinned. Ambiguous/unplaced historic drafts
++ // are held intact pending a fresh affected-page scan, never guessed.
++ for(const g of groups)for(const b of g.badCandidates??[]){
++  const hits=section.lines.flatMap((x,i)=>x===b.text?[i]:[]);
++  if(hits.length>1)return null;
++  if(hits.length){const i=hits[0],boxes=section.labelBoxes?.filter(x=>x.i===i)??[];if(boxes.length!==1||!sameRect(boxes[0].box,b.box)||!sameRect(boxes[0].figure,g.anchor)||section.imageSourceReadings?.some(x=>x.i===i))return null;remove.add(i);}
++ }
++ const missing=[],matched=new Set(),expectedSources=new Set(expected.map(x=>x.source));
++ for(const r of expected){
++  const markers=(section.imageSourceReadings??[]).filter(x=>x.owner===r.owner&&sameRect(x.box,r.sourceReadingBox));
++  if(markers.length>1)return null;
++  if(markers.length){const i=markers[0].i;if(matched.has(i)||section.lines[i]!==r.source||section.result[i]!==r.target||section.labelBoxes?.some(x=>x.i===i)||section.semanticOnly?.[i]!==true||remove.has(i))return null;matched.add(i);}
++  else missing.push(r);
++ }
++ // Any existing identical source lacking exact owner+position is not
++ // evidence for one of these occurrences. Preserve it by returning hold.
++ if(section.lines.some((s,i)=>{
++  if(!expectedSources.has(s)||matched.has(i)||remove.has(i))return false;
++  // Only ASML's physically recurring menu labels may retain a second
++  // matching source when an actual saved placement proves disjointness.
++  if(!groups.every(g=>g.id?.startsWith('asml')))return true;
++  const boxes=section.labelBoxes?.filter(x=>x.i===i)??[];
++  return boxes.length!==1||expected.some(r=>r.source===s&&overlap(boxes[0].box,r.sourceReadingBox)>0);
++ }))return null;
++ if(!missing.length&&!remove.size)return section;
++ if(remove.size>prior.labels||remove.size&&prior.untranslated>0)return null;
++ const empty=prior.labels===0&&!section.labelBoxes?.length&&section.lines[0]==='本頁無可確認的圖中文字。';
++ if(empty){if(section.imageSourceReadings?.length)return null;remove.add(0);}
++ const keep=i=>!remove.has(i),index=i=>i-[...remove].filter(x=>x<i).length;
++ const lines=section.lines.filter((_,i)=>keep(i)),result=section.result.filter((_,i)=>keep(i)),unresolved=section.unresolved?.filter((_,i)=>keep(i)),semanticOnly=(section.semanticOnly??section.lines.map(()=>false)).filter((_,i)=>keep(i));
++ const labelBoxes=section.labelBoxes?.filter(x=>keep(x.i)).map(x=>({...x,i:index(x.i)})),imageSourceReadings=(section.imageSourceReadings??[]).filter(x=>keep(x.i)).map(x=>({...x,i:index(x.i)}));
++ for(const r of missing){imageSourceReadings.push({i:lines.length,owner:r.owner,box:r.sourceReadingBox.slice()});lines.push(r.source);result.push(r.target);unresolved?.push(false);semanticOnly.push(true);}
++ const labels=prior.labels-(empty?0:remove.size)+missing.length;
++ return {...section,label:section.label.replace(/（\d+ 段）/u,'（'+labels+' 段）'),lines,result,review:true,semanticOnly,imageSourceReadings,...(labelBoxes?{labelBoxes}:{}),...(unresolved?{unresolved}:{}),imageReview:{...prior,labels,unplaced:(prior.unplaced??0)+missing.length}};
++}
++
++export function reviewedMissedImageGroupSatisfied(edition,page,rotation,labels,recovered){
++ const groups=GROUPS.filter(x=>x.edition===edition&&x.page===page&&x.rotation===rotation);if(!groups.length)return true;
++ const proof=recoveryProof.get(recovered);
++ if(!proof||proof.edition!==edition||proof.page!==page||proof.rotation!==rotation||groups.some(g=>!proof.owners.includes(g.rgbaSHA))||proof.variantCurrent&&!proof.variantCurrent())return false;
++ if(proof.literalProof?.some(p=>!readReviewedAsml50AxisLiteral(p.entry)||labels.filter(l=>l===p.entry).length!==1||!p.existing&&labels[labels.indexOf(p.entry)-1]!==p.after))return false;
++ return groups.every(g=>g.rows.every(r=>labels.filter(l=>recovered.includes(l)&&l.text===r.source&&readBoundMissedImageSource(l)===r.target&&bound.get(l)?.owner===g.rgbaSHA&&sameRect(bound.get(l)?.box,r.sourceReadingBox)).length===1));
++}
+diff --git a/src/reviewed-foamtec-wiper-image-source.mjs b/src/reviewed-foamtec-wiper-image-source.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/reviewed-foamtec-wiper-image-source.mjs
+@@ -0,0 +1,2 @@
++// Exact owner-reviewed visible material label. No other partial or protected photo text included.
++export const FOAMTEC_WIPER_SOURCE_GROUP = {"edition":"e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf","page":5,"rotation":0,"operatorIndex":109,"anchor":[121.08,135.78,321.66,294.18],"width":613,"height":484,"rgbaSHA":"644dbc8599893c02c4280843e44c075f6717fc052134d17306d14add9ee8802e","sourceContext":"Photographed UltraSOLV Wiper packaging label; explicit material type, not a procedure or obscured product number.","rows":[{"source":"UltraSOLV® Wiper","target":"UltraSOLV® 無塵泡棉擦拭片","sourceReadingBox":[229.4,217.2,267,231.2]}]};
+diff --git a/src/reviewed-asml-merged-image-source.mjs b/src/reviewed-asml-merged-image-source.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/reviewed-asml-merged-image-source.mjs
+@@ -0,0 +1,2 @@
++// Exact owner reviews of 12 observed wrong OCR groups; source-only, no paint.
++export const ASML_MERGED_SOURCE_GROUPS=[{"id":"asml31","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":2,"rotation":0,"operatorIndex":296,"anchor":[141.75,452.8648917,469.7789658,667.8148803],"width":731,"height":479,"rgbaSHA":"9f3662927656cf8fc15ced0b2677b29fd0dad644ee80daaac038e3c07796c544","badCandidates":[{"text":"Select |","box":[150,601.6,178.4,606.4]}],"rows":[{"source":"Select","target":"選取（Select）","sourceReadingBox":[146.75330167092469,600.0181542444768,176.14769898760724,608.4536915877907]}]},{"id":"asml42","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":8,"rotation":0,"operatorIndex":184,"anchor":[89.9999924,363.5045065,521.9999581,673.1044922],"width":1152,"height":826,"rgbaSHA":"da046996ee98074b35262e99a70fb25bb7cbcd7028f2b06a7e5434ee34441419","badCandidates":[{"text":"Modify Instance Image IDs |","box":[147.6,469.6,235.6,474.8]}],"rows":[{"source":"Modify Instance Image IDs","target":"修改實例影像 ID（Modify Instance Image IDs）","sourceReadingBox":[144.30855951657142,466.29334637383795,234.41140950542857,476.5722303612217]}]},{"id":"asml46","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":10,"rotation":0,"operatorIndex":229,"anchor":[90,342.6545055,521.9607582,673.1044922000001],"width":1152,"height":881,"rgbaSHA":"1778486403dc26544444f43d5b95a8bf98eaa07216497f8be9c15b2358b7bf86","badCandidates":[{"text":". Marks to be selected for Exposure","box":[375.4082001389854,641.8348853370396,487.0056984016679,651.2102849200834]}],"rows":[{"source":"Marks to be selected for Exposure","target":"要選取以供曝光使用的標記（Marks to be selected for Exposure）","sourceReadingBox":[397.72061631771425,645.1211807484434,490.283635932,652.9400471834372]}]},{"id":"asml50","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":11,"rotation":0,"operatorIndex":220,"anchor":[89.9999924,362.8045019,521.9721145999999,673.1044922],"width":1152,"height":827,"rgbaSHA":"28b943fe4e89d39ad0b8a0f90b4a94eac21ffcbbb893b8e646877157cd04e8b6","badCandidates":[{"text":"Layer 3","box":[93.2,620.8,378,627.2]},{"text":"ayer 3","box":[96.47588603196664,620.9175816539263,377.9963863794302,626.3663655316192]},{"text":"Layer Nr : 0 + 1d","box":[99.80569840166783,613.6525364836692,476.0744961779013,626.971785962474]}],"rows":[{"source":"Layer","target":"圖層（Layer）","sourceReadingBox":[91.23419846342857,621.6621861157824,112.21570154171428,629.0698781919098]},{"source":"Layer Nr : 0","target":"圖層編號（Layer Nr）：0","sourceReadingBox":[97.81663080171428,615.0775709370026,220.4144331022857,622.48526301313]},{"source":"Layer ID(s) : MARKS","target":"圖層 ID（Layer ID(s)）：MARKS","sourceReadingBox":[97.81663080171428,607.2583404122016,224.52845331371427,615.9006478343501]}]},{"id":"asml61","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":4,"rotation":0,"operatorIndex":545,"anchor":[89.9999924,409.5730956,521.9402671,698.9730835],"width":1406,"height":942,"rgbaSHA":"ba3c8185e8d4552132180fdd3d4278f33dce88f6c48226dc9a461fdf5e4974d8","badCandidates":[{"text":"Mark Prev) Next | Select : 1 - PM","box":[93.2,438,282.8,445.2]}],"rows":[{"source":"Mark","target":"標記（Mark）","sourceReadingBox":[91.6454791607619,438.801259385064,111.80269198009523,447.0345449583215]},{"source":"Prev","target":"上一個（Prev）","sourceReadingBox":[115.916408882,438.801259385064,140.1873386032381,448.26953779431005]},{"source":"Next","target":"下一個（Next）","sourceReadingBox":[172.6857021282857,438.38959510640115,196.95663184952383,447.85787351564727]},{"source":"Select : 1 - PM","target":"選取（Select）：1 - PM","sourceReadingBox":[225.3412784726667,438.38959510640115,287.8697753816191,448.26953779431005]}]},{"id":"asml62","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":9,"rotation":0,"operatorIndex":243,"anchor":[141.75,405.5568064,470.04155,636.6567993],"width":730,"height":513,"rgbaSHA":"ba92693aa71affeb4f340dd018ca34b3b78e2715c0acc218e7a370120dabe8fb","badCandidates":[{"text":"Layer Previous | Next ) Select : 2 - UR","box":[145.5371785962474,475.7453787352328,415.7053509381514,483.3589993050729]}],"rows":[{"source":"Layer","target":"圖層（Layer）","sourceReadingBox":[143.0018266920877,475.91877988105546,165.53470714966636,483.7367769345061]},{"source":"Previous","target":"上一個（Previous）","sourceReadingBox":[201.21176787416587,474.66790035250335,244.08683207816966,484.9876564630582]},{"source":"Next","target":"下一個（Next）","sourceReadingBox":[283.2064162059104,474.66790035250335,309.1818200667302,484.6749365809202]},{"source":"Select : 2 - UR","target":"選取（Select）：2 - UR","sourceReadingBox":[351.1180142516682,474.66790035250335,417.4648289323165,484.9876564630582]}]},{"id":"asml63","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":11,"rotation":0,"operatorIndex":220,"anchor":[89.9999924,362.8045019,521.9721145999999,673.1044922],"width":1152,"height":827,"rgbaSHA":"28b943fe4e89d39ad0b8a0f90b4a94eac21ffcbbb893b8e646877157cd04e8b6","badCandidates":[{"text":"Mark Prev Next | Select : LEFT - PM","box":[92.8,470,281.6,474.4]}],"rows":[{"source":"Mark","target":"標記（Mark）","sourceReadingBox":[91.64560048457142,466.5121909657825,109.74728941485714,476.38911373395223]},{"source":"Prev","target":"上一個（Prev）","sourceReadingBox":[118.38673185885713,466.10065251710876,141.83664706399998,476.800652182626]},{"source":"Next","target":"下一個（Next）","sourceReadingBox":[170.22338652285714,466.10065251710876,194.49610577028568,476.800652182626]},{"source":"Select : LEFT - PM","target":"選取（Select）：LEFT - PM","sourceReadingBox":[218.35742299657142,466.10065251710876,296.11240499257144,477.6237290799735]}]},{"id":"asml64","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":11,"rotation":0,"operatorIndex":220,"anchor":[89.9999924,362.8045019,521.9721145999999,673.1044922],"width":1152,"height":827,"rgbaSHA":"28b943fe4e89d39ad0b8a0f90b4a94eac21ffcbbb893b8e646877157cd04e8b6","badCandidates":[{"text":"Layer Previous Next | Select : 0 — MARKS","box":[93.2,456.4,298.4,461.6]}],"rows":[{"source":"Layer","target":"圖層（Layer）","sourceReadingBox":[91.64560048457142,454.577575954244,112.62710356285714,464.45449872241375]},{"source":"Previous","target":"上一個（Previous）","sourceReadingBox":[118.79813388,453.7544990568965,156.64711982514285,464.45449872241375]},{"source":"Next","target":"下一個（Next）","sourceReadingBox":[183.38825119942857,453.7544990568965,207.66097044685714,464.45449872241375]},{"source":"Select : 0 - MARKS","target":"選取（Select）：0 - MARKS","sourceReadingBox":[232.7564937365714,453.7544990568965,302.28343530971426,464.45449872241375]}]},{"id":"asml65","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":12,"rotation":0,"operatorIndex":182,"anchor":[141.75,454.957813,470.0499766,673.1044922],"width":732,"height":486,"rgbaSHA":"7131e605ec5fda5ada92eec8054c76a76389e8f2839552eedf1d1cf7159b6ff4","badCandidates":[{"text":"Layer Previous Next ), Select : 2 - UR","box":[145.6,482,374.4,489.6]}],"rows":[{"source":"Layer","target":"圖層（Layer）","sourceReadingBox":[143.31333322190477,482.1870254682927,167.3886648392381,490.9504501707317]},{"source":"Previous","target":"上一個（Previous）","sourceReadingBox":[173.01666443809523,480.9351076536585,218.97866116209525,491.57640907804875]},{"source":"Next","target":"下一個（Next）","sourceReadingBox":[250.24532560019048,480.6221282,279.0106568832381,491.57640907804875]},{"source":"Select : 2 - UR","target":"選取（Select）：2 - UR","sourceReadingBox":[308.71398809942855,481.248087107317,377.18798321885714,491.26342962439026]}]},{"id":"asml66","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":13,"rotation":0,"operatorIndex":269,"anchor":[141.75,394.5045002,470.0228165,673.1044922],"width":732,"height":621,"rgbaSHA":"aef81c8a9f726335f419eb8b7ca37350525d6c6d96a38604df2500bd9ce3bad4","badCandidates":[{"text":"Layer Previous | Next Select : 2 - UR","box":[145.6,438,386.8,444]},{"text":"Layer Previous | Next ) _ Select : 2 - UR i","box":[145.5371785962474,436.23988881167475,439.4690757470466,443.853509381515]}],"rows":[{"source":"Layer","target":"圖層（Layer）","sourceReadingBox":[143.31469407292659,436.4039378296296,168.03686042516682,445.4717265703704]},{"source":"Previous","target":"上一個（Previous）","sourceReadingBox":[177.7379636773117,435.15320834814815,220.29764246091514,445.7844089407407]},{"source":"Next","target":"下一個（Next）","sourceReadingBox":[263.79613768827454,435.15320834814815,288.8312428551001,445.7844089407407]},{"source":"Select : 2 - UR","target":"選取（Select）：2 - UR","sourceReadingBox":[320.75100194280265,435.4658907185185,389.59754115157295,446.0970913111111]}]},{"id":"asml67","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":14,"rotation":0,"operatorIndex":325,"anchor":[141.4999847,301.6296594,470.4999706,673.1044311999999],"width":732,"height":826,"rgbaSHA":"ad3149f8239482a8dc4a8a7af45e44b88004ec7d43e333108c80d362189dc968","badCandidates":[{"text":"Layer Previous | Next ) Select : 1 - UL","box":[145.5905489923558,365.8960389159139,378.701042390549,373.70979847116047]}],"rows":[{"source":"Layer","target":"圖層（Layer）","sourceReadingBox":[143.0666512995238,365.57974669721517,168.44665021180953,376.23809458008435]},{"source":"Previous","target":"上一個（Previous）","sourceReadingBox":[176.59331652933332,365.57974669721517,220.14664799609523,375.92461375999994]},{"source":"Next","target":"下一個（Next）","sourceReadingBox":[254.613313185619,365.26626587713076,280.933312057619,376.23809458008435]},{"source":"Select : 1 - UL","target":"選取（Select）：1 - UL","sourceReadingBox":[312.26664404809526,365.57974669721517,383.3933076664762,376.23809458008435]}]},{"id":"asml68","edition":"4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f","page":15,"rotation":0,"operatorIndex":191,"anchor":[141.75,477.226696,470.0499766,698.9731446000001],"width":732,"height":494,"rgbaSHA":"7ff9fb02562ad4c88236f13bdc178b0784651114f14421808214dfa34a5c4032","badCandidates":[{"text":"Layer Previous ) Next a Select : 1 - UL","box":[145.6,507.6,378.4,515.2]},{"text":"Layer Previous | Next J, Select : 1 - UL","box":[145.5371785962474,507.9216122307158,378.56011118832527,515.3045170257122]}],"rows":[{"source":"Layer","target":"圖層（Layer）","sourceReadingBox":[143.31333322190477,508.18988134753175,166.76333155047618,516.9471458902681]},{"source":"Previous","target":"上一個（Previous）","sourceReadingBox":[177.70666410380952,506.6260841077574,219.2913278064762,517.8854242341326]},{"source":"Next","target":"下一個（Next）","sourceReadingBox":[253.05932539961904,506.6260841077574,280.2613234607619,517.5726647861777]},{"source":"Select : 1 - UL","target":"選取（Select）：1 - UL","sourceReadingBox":[312.465987832,506.9388435557123,382.19064952895235,517.5726647861777]}]}];
+diff --git a/src/reviewed-image-owner-canonical.mjs b/src/reviewed-image-owner-canonical.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/reviewed-image-owner-canonical.mjs
+@@ -0,0 +1,34 @@
++import {reviewedImageOwnerClaims} from './reviewed-missed-image-source.mjs';
++import {namedUprightRasterPlacements,sameUprightRasterPlacement} from './pdf-image-bounds.mjs';
++import {createOptionalPdfArtworkWait} from './pdf-optional-artwork.mjs';
++const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
++export function exactReviewedImageOwnerClaim(a,b){return a?.page===b?.page&&a?.rotation===b?.rotation&&sameUprightRasterPlacement(a,b)&&a?.rgbaSHA===b?.rgbaSHA;}
++export async function readCanonicalReviewedImageOwnerBatch({source,edition,open,OPS}={}){
++ const claims=reviewedImageOwnerClaims(edition);
++ if(!claims.length||claims.length>16||!(source instanceof Uint8Array)||!source.length||source.length>60*1024*1024||typeof open!=='function'||!OPS||await hash(source)!==edition)return [];
++ const task=open(source.slice(),{isOffscreenCanvasSupported:false,isImageDecoderSupported:false}),proved=[];
++ try{
++  const doc=await task.promise;
++  for(const page of [...new Set(claims.map(x=>x.page))]){
++   const pg=await doc.getPage(page),artwork=createOptionalPdfArtworkWait();
++   try{
++    const positions=namedUprightRasterPlacements(await pg.getOperatorList(),OPS);
++    for(const expected of claims.filter(x=>x.page===page)){
++     if(pg.rotate!==expected.rotation)continue;
++     const hits=positions.filter(x=>sameUprightRasterPlacement(x,expected));
++     if(hits.length!==1)continue;
++     const x=hits[0],image=await artwork.read(x.name.startsWith('g_')?pg.commonObjs:pg.objs,x.name),count=x.width*x.height;
++     if(!image||image.bitmap||image.width!==x.width||image.height!==x.height||!Number.isSafeInteger(count)||count<=0||count>2_000_000)continue;
++     let pixels;
++     if(image.data?.length===count*4)pixels=image.data;
++     else if(image.data?.length===count*3){pixels=new Uint8Array(count*4);for(let i=0;i<count;i++){pixels.set(image.data.subarray(i*3,i*3+3),i*4);pixels[i*4+3]=255;}}
++     else continue;
++     let opaque=true;for(let i=3;i<pixels.length;i+=4)if(pixels[i]!==255){opaque=false;break;}
++     if(!opaque||await hash(pixels)!==expected.rgbaSHA)continue;
++     proved.push({...expected,anchor:expected.anchor.slice()});
++    }
++   }finally{pg.cleanup();}
++  }
++  return proved;
++ }finally{await task.destroy();}
++}
+diff --git a/src/reviewed-image-owner-worker-client.mjs b/src/reviewed-image-owner-worker-client.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/reviewed-image-owner-worker-client.mjs
+@@ -0,0 +1,30 @@
++import {reviewedImageOwnerClaims} from './reviewed-missed-image-source.mjs';
++import {exactReviewedImageOwnerClaim} from './reviewed-image-owner-canonical.mjs';
++// Reuse the existing embedded native worker payload in a fresh one-shot
++// realm, never the already initialized renderer or the user's OCR worker.
++export async function readReviewedImageOwnersInFreshWorker(source,edition,{signal,shouldStop}={}){
++ const claims=reviewedImageOwnerClaims(edition),version=typeof __NATIVE_PDF_WORKER_VERSION__==='string'?__NATIVE_PDF_WORKER_VERSION__:'';
++ const item=globalThis.document?.querySelector('script[data-native-pdf-worker]');
++ if(!claims.length||claims.length>16||!version||item?.dataset.nativePdfWorker!==version||!item.textContent||!(source instanceof Uint8Array)||!source.length||source.length>60*1024*1024||typeof Worker!=='function'||typeof MessageChannel!=='function'||signal?.aborted||shouldStop?.())return [];
++ const url=URL.createObjectURL(new Blob([item.textContent],{type:'text/javascript'}));
++ let worker,pair;
++ try{
++  worker=new Worker(url);pair=new MessageChannel();
++  const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''),data=source.slice();
++  return await new Promise(resolve=>{
++   let done=false,timer,poll;
++   const end=value=>{if(done)return;done=true;clearTimeout(timer);clearInterval(poll);signal?.removeEventListener('abort',abort);resolve(value);};
++   const abort=()=>end([]);
++   pair.port1.onmessage=({data:m})=>{
++    if(m?.kind!=='reviewed-source-owner-proof'||m.version!==version||m.nonce!==nonce||m.edition!==edition||!Array.isArray(m.proved)||m.proved.length>claims.length)return end([]);
++    const used=new Set(),result=[];
++    for(const x of m.proved){const i=claims.findIndex(c=>exactReviewedImageOwnerClaim(c,x));if(i<0||used.has(i))return end([]);used.add(i);result.push(claims[i]);}
++    end(result);
++   };
++   pair.port1.onmessageerror=worker.onerror=worker.onmessageerror=abort;
++   signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)return abort();
++   timer=setTimeout(abort,12_000);if(shouldStop)poll=setInterval(()=>{if(shouldStop())abort();},100);
++   try{worker.postMessage({kind:'reviewed-source-owner',version,nonce,edition,source:data,replyPort:pair.port2},[data.buffer,pair.port2]);}catch{return abort();}
++  });
++ }catch{return [];}finally{try{pair?.port1.close();pair?.port2.close();}catch{}worker?.terminate();URL.revokeObjectURL(url);}
++}
+diff --git a/src/pdf-native-worker.mjs b/src/pdf-native-worker.mjs
+--- a/src/pdf-native-worker.mjs
++++ b/src/pdf-native-worker.mjs
+@@ -1,3 +1,4 @@
++import {readCanonicalReviewedImageOwnerBatch} from './reviewed-image-owner-canonical.mjs';
+ import {verifyNativeContextualWorkerTargets} from './native-contextual-worker-proof.mjs';
+ import {createNativeOwnershipChild,serveNativeOwnershipChild} from './pdf-native-ownership-parallel.mjs';
+ import {provePdfInkScalePartition} from './pdf-native-paint-oracle.mjs';
+@@ -36,6 +37,15 @@
+ let accepted=false;
+ self.onmessage=async({data,ports})=>{
+  if(!Array.isArray(ports))return;
++ if(data?.kind==='reviewed-source-owner'&&data.version===build&&ports.length===1&&
++    data.replyPort instanceof MessagePort&&data.replyPort===ports[0]){
++  const channel=ports[0];if(accepted){channel.close();return;}accepted=true;
++  const nonce=typeof data.nonce==='string'&&/^[0-9a-f]{32}$/u.test(data.nonce)?data.nonce:null;
++  let proved=[];
++  try{if(nonce)proved=await readCanonicalReviewedImageOwnerBatch({source:data.source,edition:data.edition,open,OPS:pdfjs.OPS});}catch{/* no source authority on failure */}
++  try{channel.postMessage({kind:'reviewed-source-owner-proof',version:build,nonce,edition:data.edition,proved});}finally{channel.close();}
++  return;
++ }
+  if(data?.kind==='native-omission-child-channel'&&data.version===build&&ports.length===1&&
+     data.port instanceof MessagePort&&data.port===ports[0]){
+   if(accepted){ports[0].close();return;}
+diff --git a/build.mjs b/build.mjs
+--- a/build.mjs
++++ b/build.mjs
+@@ -18,6 +18,7 @@
+ const nativeWorkerFiles=['build.mjs','package-lock.json','src/layout.mjs','src/native-page-text.mjs','src/pdf-grouping.mjs','src/pdf-interleaved-bom.mjs','src/pdf-interleaved-supply-rows.mjs','src/native-contextual-heading.mjs','src/cleaning-context.mjs','src/native-contextual-worker-proof.mjs','src/native-artwork-source.mjs','src/rotated-native-frame.mjs','src/display-neighbor-fence.mjs','src/pdf-native-display-replacement.mjs','src/private-contextual-reviewed-batch.mjs','src/translation-quality.mjs','src/approved-consumable-brands.mjs','src/etch-equipment-terms.mjs','src/private-reviewed-source-association.mjs','src/read.mjs','src/pdf-style.mjs','src/pdf-legacy-counted-bom.mjs','src/pdf-particle-caption.mjs',
+  'src/pdf-image-bounds.mjs','src/rotated-raster-ocr-frame.mjs','src/rotated-raster-glyph-mask.mjs','src/private-reviewed-raster-association.mjs',
+  'src/verified-maintenance-phrases.mjs','src/supply-labels.mjs','src/pdf-local-codecs.mjs',
++ 'src/reviewed-missed-image-source.mjs','src/reviewed-foamtec-wiper-image-source.mjs','src/reviewed-asml-merged-image-source.mjs','src/reviewed-image-owner-canonical.mjs','src/reviewed-image-owner-worker-client.mjs',
+  ...['row-provenance','row-span-pilot','reopen-bridge','browser-readback','browser-transcript','browser-worker-client','worker-boundary','worker','normal-witness','worker-canvas','review-budget','raster-stripes','local-provider','layout-plan',
+  'final-review','fractional-crop','fractional-region','transitive-scale','source-raster-cache','group-stage','owned-group','resource-witness','chinese-carrier','paint-oracle','ownership-parallel','opaque-paper','scoped-layout','scoped-literals','scoped-omission','scoped-replacement'].map(x=>'src/pdf-native-'+x+'.mjs')];
+ const nativeWorkerVersion=nativeWorkerBuild?createHash('sha256').update(nativeOpaqueReview?'opaque-review':'standard-review').update(JSON.stringify(await Promise.all(nativeWorkerFiles.map(async f=>

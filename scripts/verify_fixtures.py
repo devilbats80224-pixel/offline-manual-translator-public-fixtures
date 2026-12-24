@@ -70,12 +70,22 @@ expected.update({'.github/workflows/private-foamtec-visual-owner11.yml', 'ci/pri
 expected.update({'ci/private-foamtec-visual-owner11-pixels.mjs'})
 expected.update({'ci/foamtec-owner-held3-fo08.patch', 'ci/private-foamtec-owner-held3-run.mjs', 'ci/foamtec-owner-held3-fo05.patch', '.github/workflows/private-foamtec-owner-held3.yml'})
 expected.update({'ci/reviewed-image-missed4-source.patch', 'ci/reviewed-image-missed4-source.test.mjs', 'ci/private-reviewed-image-missed4-browser.mjs', 'ci/reviewed-image-missed4-source-anchor.json', '.github/workflows/private-reviewed-image-missed4.yml', 'ci/reviewed-foamtec-wiper-image-source.test.mjs'})
+expected.update({'ci/asml12-merged-image-source.test.mjs', 'ci/asml12-merged-image-source-plan.json', 'ci/asml12-merged-image-source.patch', 'ci/private-asml12-source-browser.mjs', '.github/workflows/private-asml12-merged-source.yml'})
+expected.update({'scripts/test_fixture_visibility_guard.py'})
 expected.update({'.github/workflows/private-concrete-five-source.yml', 'ci/concrete-five-source-qa-reviewed.patch', 'ci/private-concrete-five-source-run.mjs'})
 expected.update({'.github/workflows/current-product-qa.yml', 'ci/current-product-qa-aggregate-run.mjs', 'ci/current-product-qa-aggregate.mjs', 'ci/current-product-qa-aggregate.test.mjs', 'ci/current-product-qa-bootstrap.sh', 'ci/current-product-qa-graphics.mjs', 'ci/current-product-qa-graphics.test.mjs', 'ci/current-product-qa-identity.mjs', 'ci/current-product-qa-identity.test.mjs', 'ci/current-product-qa-package.mjs', 'ci/current-product-qa-package.test.mjs', 'ci/current-product-qa-project.mjs', 'ci/current-product-qa-project.test.mjs', 'ci/current-product-qa-run.mjs', 'ci/current-product-qa-screen.mjs', 'ci/current-product-qa-shards.mjs', 'ci/current-product-qa-shards.test.mjs'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 expected.update({'.github/workflows/graphic-negative-five.yml', 'ci/graphic-negative-artifact.py', 'ci/graphic-negative-artifact.test.py', 'ci/graphic-negative-pass-plan.json', 'ci/graphic-negative-pass-run.mjs', 'ci/graphic-negative-pass.mjs', 'ci/graphic-negative-pass.test.mjs'})
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/verify-fixtures.yml':'aa1a43bb9804eae03874516d0d1f2e8122f9b67b12acd0feb8bda6942e5aa934',
+    'scripts/test_fixture_visibility_guard.py':'eee4ef5a7e6cce3b5b16cf37033a3f6816d161b4df6877a4df589d2a2358d292',
+    '.github/workflows/private-asml12-merged-source.yml':'7eebde268db8bd55c48077ba33fee23e46ea3bb6546cdd39ab41ffde879bffcc',
+    'ci/asml12-merged-image-source-plan.json':'8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043',
+    'ci/asml12-merged-image-source.patch':'21a7170d69d2d62c5a22e8a55015aa52d61e6092840cdaa3df81d06e912c8338',
+    'ci/asml12-merged-image-source.test.mjs':'0c5fac687f41c624e1c30727ad0714ac5abce84217731307830de30d7d3412ed',
+    'ci/private-asml12-source-browser.mjs':'fd61d2e8e14426067ef259ce3dd25cd6e2f2f0c4ef0443770a44705ad06e9877',
+
     '.github/workflows/graphic-negative-five.yml': '43c61e05767fc51f4650ee225088a403433c744d4c7f289b6da7fb284cd9add8',
     'ci/graphic-negative-artifact.py': '31de9f7da1d179f43262da40f00d045238c7b6c107ae7f26433d80eb751727d1',
     'ci/graphic-negative-artifact.test.py': '4155ec8064bd2f6cba8fd8b5156e0b8c55f56706b95b64c7489722fcda09cc00',
@@ -255,4 +265,4 @@ for name,pin in {
     need(file.resolve()==file and file.is_file() and not file.is_symlink(),'regular owner reviewed transport '+name)
     need(hashlib.sha256(file.read_bytes()).hexdigest()==pin,'exact owner reviewed transport '+name)
 need(total==87013468 and pages==384,'exact total bytes/pages')
-print(json.dumps({'fixtures':len(ids),'pages':pages,'bytes':total,'manifestSHA':PIN,'scope':'private fixture byte/page verification only'}))
+print(json.dumps({'fixtures':len(ids),'pages':pages,'bytes':total,'manifestSHA':PIN,'scope':'exact owner-public fixture byte/page verification only'}))
