@@ -1,7 +1,7 @@
-name: Private fixed Fo14 actual fresh composition diagnostic
+name: Private fixed Fo14 actual chooser readiness diagnostic
 on:
   push:
-    branches: [review/private-fo14-fresh-composition-12f5]
+    branches: [review/private-fo14-chooser-diagnostic-df699]
 permissions:
   contents: read
 env:
@@ -12,7 +12,7 @@ env:
   PATCHED_TREE: df6997382dd990d6477371e7b2e6830563b3d9f7
 jobs:
   exact-private-ordinary-save:
-    name: Exact fixed original actual packaged fresh-only final title composition
+    name: Exact fixed original actual packaged chooser readiness only
     runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
@@ -37,7 +37,7 @@ jobs:
           test "$(shasum -a 256 fixtures/foamtec-14.pdf|cut -d' ' -f1)" = 6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7
           test "$(shasum -a 256 ci/fo14-title-fresh-composition-reviewed.patch|cut -d' ' -f1)" = f23853819a487f532b4ff82492f1039678be55074e50c0e758b27e676ee48fad
           test "$(shasum -a 256 ci/owner-reviewed-fo14-title-pack-8.json|cut -d' ' -f1)" = 54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2
-          test "$(shasum -a 256 ci/private-fo14-title-fresh-composition-browser.mjs|cut -d' ' -f1)" = 5a86bc4fc0b11b21f06b18265a54bc83ccb9e9be74bc7b13442e05df3a4abe76
+          test "$(shasum -a 256 ci/private-fo14-title-fresh-composition-browser.mjs|cut -d' ' -f1)" = a41a4e67cf92974a89425353bde920c9c11537ef9c388f994941c557d9f70471
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness
           git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
@@ -70,9 +70,9 @@ jobs:
           (cd dist && shasum -a 256 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
           awk 'NR==1{print "full_html_sha=" $1} NR==2{print "contextual_module_sha=" $1}' dist/SHA256SUMS
           npx playwright install chromium
-      - name: Actual ordinary fresh chooser imported eight reviewed title rows, title final composition
+      - name: Actual chooser readiness stages, no Save dispatched
         working-directory: harness
         run: node test/private-fo14-title-fresh-composition-browser.mjs ../fixtures/foamtec-14.pdf ../ci/owner-reviewed-fo14-title-pack-8.json
       - name: Exact narrow private proof only
         if: always()
-        run: echo 'One exact fixed source and 8 owner-reviewed title rows; fresh-only actual composition diagnostic; cache/workspace later. No prior 390 import or corpus rerun, no public push, owner-device action, raw PDF/output artifact, or deployment.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'One exact fixed source and 8 owner-reviewed title rows; same actual chooser readiness diagnostic only. No PDF Save, native paint, cache/workspace acceptance, prior 390 import, corpus rerun, public push, owner-device action, raw output artifact, or deployment.' >> "$GITHUB_STEP_SUMMARY"
