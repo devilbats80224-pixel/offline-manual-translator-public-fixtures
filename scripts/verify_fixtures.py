@@ -73,6 +73,7 @@ expected.update({'ci/reviewed-image-missed4-source.patch', 'ci/reviewed-image-mi
 expected.update({'ci/asml12-merged-image-source.test.mjs', 'ci/asml12-merged-image-source-plan.json', 'ci/asml12-merged-image-source.patch', 'ci/private-asml12-source-browser.mjs', '.github/workflows/private-asml12-merged-source.yml'})
 expected.update({'scripts/test_fixture_visibility_guard.py'})
 expected.update({'.github/workflows/private-concrete-five-source.yml', 'ci/concrete-five-source-qa-reviewed.patch', 'ci/private-concrete-five-source-run.mjs'})
+expected.update({'.github/workflows/current-product-qa.yml', 'ci/current-product-qa-aggregate-run.mjs', 'ci/current-product-qa-aggregate.mjs', 'ci/current-product-qa-aggregate.test.mjs', 'ci/current-product-qa-bootstrap.sh', 'ci/current-product-qa-graphics.mjs', 'ci/current-product-qa-graphics.test.mjs', 'ci/current-product-qa-identity.mjs', 'ci/current-product-qa-identity.test.mjs', 'ci/current-product-qa-package.mjs', 'ci/current-product-qa-package.test.mjs', 'ci/current-product-qa-project.mjs', 'ci/current-product-qa-project.test.mjs', 'ci/current-product-qa-run.mjs', 'ci/current-product-qa-screen.mjs', 'ci/current-product-qa-shards.mjs', 'ci/current-product-qa-shards.test.mjs'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
@@ -84,6 +85,23 @@ for name,pin in {
     'ci/asml12-merged-image-source.test.mjs':'0c5fac687f41c624e1c30727ad0714ac5abce84217731307830de30d7d3412ed',
     'ci/private-asml12-source-browser.mjs':'fd61d2e8e14426067ef259ce3dd25cd6e2f2f0c4ef0443770a44705ad06e9877',
 
+    '.github/workflows/current-product-qa.yml':'751fbad4594caeacb5a199a522f2f92c17b8f5813f3c42fa6c134c390304f32f',
+    'ci/current-product-qa-aggregate-run.mjs':'4afb486d714046a38ca3f9a11b5b797c4b2af634dca46f0ac8691bcb8afe92b3',
+    'ci/current-product-qa-aggregate.mjs':'95dc3b8cade64d37e3c9894ba56df877ce547d0e3058ccb3d709546ecebecc3e',
+    'ci/current-product-qa-aggregate.test.mjs':'802a75f15be8a2b999b8bb4fb145c80c73c84b96452b4d4e586102105b3807bc',
+    'ci/current-product-qa-bootstrap.sh':'0cbef612c5c11177d1c08f536aeddb9819ee38d621bf54f212d94109dbffce61',
+    'ci/current-product-qa-graphics.mjs':'97ebd1efd52d5d1db6bbd01f435d3a52b7a576d2fe075b1416f716dc761428ef',
+    'ci/current-product-qa-graphics.test.mjs':'bc208721d80de1f3b096e0ffdf960053a128937775635853e4a883ae88ca7ea3',
+    'ci/current-product-qa-identity.mjs':'5dfd3e78c804df22e76fa2d2a8b127ab5a3279f7daddad4d1746dd43a9505a46',
+    'ci/current-product-qa-identity.test.mjs':'f4d2f388925839d96fad520cd1a3913ebe239c1e88260e57be5f9889ab2a8eb2',
+    'ci/current-product-qa-package.mjs':'e9d2ce8ef5400577dc2a908c8dd8f70fed189fcc141aa573b6beaeedffdf5f4f',
+    'ci/current-product-qa-package.test.mjs':'bf1f9d66214ba405ec903b41b55918e7a81cc838ca01b6ae489bdd7cce791b46',
+    'ci/current-product-qa-project.mjs':'816d884d1a50dc2032a72797b129d41ebe0959b1aa6a75fb1486d60280ad87d9',
+    'ci/current-product-qa-project.test.mjs':'7a713b99515d8505fab9ceae5829cf6e496607168c480262bcfbd60fac1f928e',
+    'ci/current-product-qa-run.mjs':'6badbbc4b59ef33c5396cfcdf101145d562a6caba3bfc9356a4a1db906bea9dd',
+    'ci/current-product-qa-screen.mjs':'13e157b3359d04ced8f439a94f20a82f4e0952085b0596893e3bea6630ac1b22',
+    'ci/current-product-qa-shards.mjs':'6820ddde209e7730f5302fa01f0c84c5185422c6dde80b9b50eeb5e172c185cc',
+    'ci/current-product-qa-shards.test.mjs':'fc11b5e63fee7b7cd040c5998be128b6334740bf83be07848ef4e127ee491a99',
     '.github/workflows/private-reviewed-image-missed4.yml':'3c0302275e8caf899bf76fa614c5e900435a912de985f7d2ee714be191fe4d84',
     'ci/private-reviewed-image-missed4-browser.mjs':'e8bca914cffc701317367eb1225a4f73f891ed5561e66b123f9f657a3c697314',
     'ci/reviewed-foamtec-wiper-image-source.test.mjs':'dcd77b662f47ec9c678e14627712b47b3cfc72512ba9379f0a51014c6dac8bf1',
