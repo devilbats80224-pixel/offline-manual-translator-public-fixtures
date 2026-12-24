@@ -1,0 +1,87 @@
+name: Private fixed-fixture yale-derived-companion2 actual source only
+on:
+  push:
+    branches: [review/private-yale-derived-companion2-current, review/private-integrated-evidence-a9cd511]
+  pull_request:
+    paths:
+      - '.github/workflows/private-yale-derived-companion2.yml'
+      - 'ci/private-yale-derived-companion2-run.mjs'
+      - 'ci/yale-derived-companion2-reviewed.patch'
+      - 'ci/yale-derived-companion2-source-anchor.json'
+      - 'ci/private-yale-derived-companion2.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source-review:
+    name: Actual Yale companion two after protected bitmap capture red and green (no model or transport)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Require owner-private dataset and exact anonymous public candidate source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum ci/private-yale-derived-companion2-run.mjs|cut -d' ' -f1)" = 29c6217da3f4d16f0067a083061bd3258fa103e3088e582e4d37ec856f426dff
+          test "$(sha256sum ci/yale-derived-companion2-reviewed.patch|cut -d' ' -f1)" = dfe2797794e41a34ac62cbeed9fcdaa320e31a9ff7f0efbc201ca0921e7b0f88
+          test "$(sha256sum ci/yale-derived-companion2-source-anchor.json|cut -d' ' -f1)" = e46eaf5f164884fbfb30befb012b5d9edc135461e3445472153d43fe0526cd39
+          test "$(sha256sum ci/private-yale-derived-companion2.test.mjs|cut -d' ' -f1)" = dbf5896c9dc61d9aac34cae50af318988f5708315dd3cc238fb83f5fc95b6bf4
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test "$(sha256sum ci/yale-bitmap2-reviewed.patch|cut -d' ' -f1)" = fc2a38baf698ce9554d38a725ef6e902e4bd0932bea3d88ec4636dd9ed6b11eb
+          git -C harness apply --check ../ci/yale-bitmap2-reviewed.patch
+          git -C harness apply ../ci/yale-bitmap2-reviewed.patch
+          cp ci/private-yale-derived-companion2-run.mjs ci/private-yale-derived-companion2.test.mjs harness/test/
+      - name: Existing locked source parser packages only
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Exact current original baseline red
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          YALE_COMPANION_RED: '1'
+        run: node test/private-yale-derived-companion2-run.mjs
+      - name: Apply exact source-only reviewed patch
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/yale-derived-companion2-reviewed.patch
+          git apply ../ci/yale-derived-companion2-reviewed.patch
+          test "$(sha256sum src/approved-domain-relations.mjs|cut -d' ' -f1)" = 19101e9d167263cfcea0ba472b651f3d251d1799fb6db2692f10058c3615b03c
+          test "$(sha256sum src/approved-derived-yale-companion-relations.mjs|cut -d' ' -f1)" = 59f8ea207c9b950ad5669cad65c5ee5845a73602b5870238cc95c5c28c9815b8
+      - name: Exact source scope and contextual runtime regressions
+        working-directory: harness
+        run: node --test test/private-yale-derived-companion2.test.mjs test/approved-domain-relations.test.mjs test/private-contextual-reviewed-batch.test.mjs test/private-reviewed-source-association.test.mjs test/sop-contextual-session.test.mjs
+      - name: Exact original current source proof only
+        if: github.event_name != 'pull_request'
+        id: proof
+        working-directory: harness
+        run: node test/private-yale-derived-companion2-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: private-yale-derived-companion2-source-${{ github.sha }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Source status
+        if: always()
+        run: echo 'Exact current original source-only context, no model provider or new memory transport, no paint or production claims.' >> "$GITHUB_STEP_SUMMARY"

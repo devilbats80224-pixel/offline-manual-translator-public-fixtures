@@ -1,0 +1,1029 @@
+{
+  "currentProofSHA": "425de1d2d0753c0bcef87a965026f7c1a8494ac2846377da8bef495f8daaff91",
+  "routeClassificationSHA": "3c536b98580c6e62b2524cf8408cc3748e930ee32fbbe31ffb2131591143aa5a",
+  "rows": [
+    {
+      "actualBoxes": [
+        [
+          122.39977427037077,
+          92.27996308800003,
+          446.3940867881939,
+          11.9999952
+        ]
+      ],
+      "actualNeighborSHA": [
+        "08dd127e43cc0d76e0681da74795989d0e1503b9ebdd06d62014a1b7dab1cb12",
+        "b561a55ba4fb037fcc9a0d1bca9f62a2668e6aa92fa962edd65386749fc352fa"
+      ],
+      "actualPageSHA": "b81b4b547915b9dc1d4dae036a3e67304aa817fb1b04b4c77f995269086cc488",
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "expectedNativeIndex": 31,
+      "group": [
+        "5:32",
+        "5:33"
+      ],
+      "groupSources": [
+        "6.7.3 If Off, select Off and change to On. Then go back to Service, Vacuum Service,",
+        "Load Chamber Idle and select Start Load Chamber Pump Down."
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "6.7.2 Go to Service, Vacuum Service, Loadlock Chamber and check if Pump On.",
+        "Load Chamber Idle and select Start Load Chamber Pump Down."
+      ],
+      "oldCanonical": "6.7.3 若顯示關閉（Off），選取 Off 並改為開啟（On）。再回到 維修服務（Service） → 真空服務（Vacuum Service），",
+      "oldCanonicalSHA": "c0e0fc8e3fb0dfae9dd54040e881fd0645d81eed33bd19b134c46043c09e4e5e",
+      "page": 5,
+      "source": "6.7.3 If Off, select Off and change to On. Then go back to Service, Vacuum Service,",
+      "sourceSHA": "e3a964bbd2fa4ce9ceea1d15e901a7342e8cb6281b7330ece0a1bae55efae73b",
+      "target": "6.7.3 若顯示關閉（Off），選取 Off 並改為開啟（On）。再回到 維修服務（Service） → 真空服務（Vacuum Service），",
+      "targetSHA": "c0e0fc8e3fb0dfae9dd54040e881fd0645d81eed33bd19b134c46043c09e4e5e",
+      "uid": "5:32"
+    },
+    {
+      "actualBoxes": [
+        [
+          158.3993790164231,
+          77.87996884800002,
+          331.5547856240327,
+          11.9999952
+        ]
+      ],
+      "actualNeighborSHA": [
+        "e3a964bbd2fa4ce9ceea1d15e901a7342e8cb6281b7330ece0a1bae55efae73b",
+        "4a712a39b040932fda9ce04d3d6bb91f30be8ba25d877cc9c5f928459461eee9"
+      ],
+      "actualPageSHA": "b81b4b547915b9dc1d4dae036a3e67304aa817fb1b04b4c77f995269086cc488",
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "expectedNativeIndex": 32,
+      "group": [
+        "5:32",
+        "5:33"
+      ],
+      "groupSources": [
+        "6.7.3 If Off, select Off and change to On. Then go back to Service, Vacuum Service,",
+        "Load Chamber Idle and select Start Load Chamber Pump Down."
+      ],
+      "historicalCensusSource": true,
+      "neighbors": [
+        "6.7.3 If Off, select Off and change to On. Then go back to Service, Vacuum Service,",
+        "RIT"
+      ],
+      "oldCanonical": "進入 裝載腔室閒置（Load Chamber Idle） 並選取 開始裝載腔室抽真空（Start Load Chamber Pump Down）。",
+      "oldCanonicalSHA": "85bb3c977c099aba187ca2f6b096e661c2afed26057614cfb9eb8dfbe6663e47",
+      "page": 5,
+      "source": "Load Chamber Idle and select Start Load Chamber Pump Down.",
+      "sourceSHA": "b561a55ba4fb037fcc9a0d1bca9f62a2668e6aa92fa962edd65386749fc352fa",
+      "target": "裝載 Chamber 閒置（Load Chamber Idle），並選取開始裝載 Chamber 抽真空（Start Load Chamber Pump Down）。",
+      "targetSHA": "02fd1edd1d91cdbe84363452bde6192065d072f37495d89fbf8175e81fb9ca4b",
+      "uid": "5:33"
+    },
+    {
+      "actualBoxes": [
+        [
+          72.048,
+          171.43,
+          491.1453999999999,
+          11.88
+        ]
+      ],
+      "actualNeighborSHA": [
+        "4c1b23c376ee676d8f236fb769c9ddcbbe5f33ddaff7efe6bcf7897a5b4cceb9",
+        "48f1025ef4335cecd3b0495da6dbed000820df24995c47776d710ceb1ae03f7b"
+      ],
+      "actualPageSHA": "e30615c50aefdb7d88a78c4b3c8fcf14881f172581f0e46ec35091badfef3677",
+      "document": "kla-arizona-p15",
+      "edition": "762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3",
+      "expectedNativeIndex": 29,
+      "group": [
+        "4:30",
+        "4:31"
+      ],
+      "groupSources": [
+        "6.4.4 To change the scan length while in the X-Y window, click and drag the cursor over the feature",
+        "to be scanned. See Figure 2, XY Window."
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "The blue line on the cross hairs indicates the scan length and the scan direction.",
+        "to be scanned. See Figure 2, XY Window."
+      ],
+      "oldCanonical": "6.4.4 若要在 X-Y 視窗改變掃描長度，點選並拖曳游標跨越",
+      "oldCanonicalSHA": "5bf2c8806e2318ba5e034ccf682a12d9437b4853ea992deb829ea1bfb2f4596f",
+      "page": 4,
+      "source": "6.4.4 To change the scan length while in the X-Y window, click and drag the cursor over the feature",
+      "sourceSHA": "4dc4bc1d1932b8ad676e726f10ab3fb134857a797bbab5e83c2a67d198181766",
+      "target": "6.4.4 若要在 X-Y 視窗改變掃描長度，點選並拖曳游標跨越",
+      "targetSHA": "5bf2c8806e2318ba5e034ccf682a12d9437b4853ea992deb829ea1bfb2f4596f",
+      "uid": "4:30"
+    },
+    {
+      "actualBoxes": [
+        [
+          111.67,
+          157.75,
+          198.57,
+          11.88
+        ]
+      ],
+      "actualNeighborSHA": [
+        "4dc4bc1d1932b8ad676e726f10ab3fb134857a797bbab5e83c2a67d198181766",
+        "db01ed5dab6411baedac434d22c1022cc089f606d64a45ffbf715dba0bd4aab8"
+      ],
+      "actualPageSHA": "e30615c50aefdb7d88a78c4b3c8fcf14881f172581f0e46ec35091badfef3677",
+      "document": "kla-arizona-p15",
+      "edition": "762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3",
+      "expectedNativeIndex": 30,
+      "group": [
+        "4:30",
+        "4:31"
+      ],
+      "groupSources": [
+        "6.4.4 To change the scan length while in the X-Y window, click and drag the cursor over the feature",
+        "to be scanned. See Figure 2, XY Window."
+      ],
+      "historicalCensusSource": true,
+      "neighbors": [
+        "6.4.4 To change the scan length while in the X-Y window, click and drag the cursor over the feature",
+        "6.4.5 Click on any point in the image window to move the center of the cross hairs to that point."
+      ],
+      "oldCanonical": "要掃描的特徵。參見圖 2（XY 視窗）。",
+      "oldCanonicalSHA": "a26b8b7489e0b09d799ce9c2deb197b2da7fb14e21dfd79852075ad1dbf209ed",
+      "page": 4,
+      "source": "to be scanned. See Figure 2, XY Window.",
+      "sourceSHA": "48f1025ef4335cecd3b0495da6dbed000820df24995c47776d710ceb1ae03f7b",
+      "target": "要掃描的特徵。參見圖 2（XY 視窗）。",
+      "targetSHA": "a26b8b7489e0b09d799ce9c2deb197b2da7fb14e21dfd79852075ad1dbf209ed",
+      "uid": "4:31"
+    },
+    {
+      "actualBoxes": [
+        [
+          122.39956020515629,
+          147.7199409119999,
+          437.9393878022212,
+          11.9999952
+        ]
+      ],
+      "actualNeighborSHA": [
+        "d5a9b626005ee751f122f456e187b5d95553f6c55a535fcc58f7daf5f6f0db59",
+        "8ab321a8238f44735bb29a924a275c908dd41279aa96758b3ba2550b6f504afd"
+      ],
+      "actualPageSHA": "7c5858749a54b89c66d353aa363fca4573fa52004b59e31b8131d03a655f01ab",
+      "document": "rit-asml",
+      "edition": "311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9",
+      "expectedNativeIndex": 12,
+      "group": [
+        "4:13",
+        "4:14",
+        "4:15",
+        "4:16"
+      ],
+      "groupSources": [
+        "6.1.4 The first person to use the tool should do a Full Shutdown and then a Full Startup",
+        "to clear out any errors in the system.",
+        "1-Start-Up/ Shut-Down",
+        "3-Shut-Down (Full) and select Start 2-Start-Up (Full) and select Start"
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "6.1.3 Make sure that the computer is on the Main Menu, if not select 0 Exit. Do not exit from the Main Menu.",
+        "to clear out any errors in the system."
+      ],
+      "oldCanonical": "6.1.4 第一位使用機台的人應先完整關機，再完整啟動，",
+      "oldCanonicalSHA": "4d539730d9e7d3a387bb94dd64c572c6d632a60a6a42600237b1d1d761cd1da8",
+      "page": 4,
+      "source": "6.1.4 The first person to use the tool should do a Full Shutdown and then a Full Startup",
+      "sourceSHA": "16ddccef33f200006f6c6e00992bf2e9544125d2d3fc78a60e0be994727925d9",
+      "target": "6.1.4 第一位使用機台的人應進行完整關機（Full Shutdown），再完整啟動（Full Startup），",
+      "targetSHA": "268ac0112bb0e59462198c4092671d0fd63e452337000173524658b3a1a3493f",
+      "uid": "4:13"
+    },
+    {
+      "actualBoxes": [
+        [
+          158.40015305991338,
+          133.5599465759999,
+          173.6342128676512,
+          11.9999952
+        ]
+      ],
+      "actualNeighborSHA": [
+        "16ddccef33f200006f6c6e00992bf2e9544125d2d3fc78a60e0be994727925d9",
+        "f19365189870eae80726de3758fb491d8d681488e9193076b2ed9b3429419f67"
+      ],
+      "actualPageSHA": "7c5858749a54b89c66d353aa363fca4573fa52004b59e31b8131d03a655f01ab",
+      "document": "rit-asml",
+      "edition": "311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9",
+      "expectedNativeIndex": 13,
+      "group": [
+        "4:13",
+        "4:14",
+        "4:15",
+        "4:16"
+      ],
+      "groupSources": [
+        "6.1.4 The first person to use the tool should do a Full Shutdown and then a Full Startup",
+        "to clear out any errors in the system.",
+        "1-Start-Up/ Shut-Down",
+        "3-Shut-Down (Full) and select Start 2-Start-Up (Full) and select Start"
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "6.1.4 The first person to use the tool should do a Full Shutdown and then a Full Startup",
+        "1-Start-Up/ Shut-Down"
+      ],
+      "oldCanonical": "以清除系統中的錯誤。",
+      "oldCanonicalSHA": "66349268c4c23c27d3b82a2cdc51e613edd9413d2a4d30eef7b29e3c214022a0",
+      "page": 4,
+      "source": "to clear out any errors in the system.",
+      "sourceSHA": "8ab321a8238f44735bb29a924a275c908dd41279aa96758b3ba2550b6f504afd",
+      "target": "以清除系統中的錯誤。",
+      "targetSHA": "66349268c4c23c27d3b82a2cdc51e613edd9413d2a4d30eef7b29e3c214022a0",
+      "uid": "4:14"
+    },
+    {
+      "actualBoxes": [
+        [
+          194.40014706091,
+          119.1599523359999,
+          119.6991816534956,
+          11.9999952
+        ]
+      ],
+      "actualNeighborSHA": [
+        "8ab321a8238f44735bb29a924a275c908dd41279aa96758b3ba2550b6f504afd",
+        "054eb5d1a9c03bf256d3d6407aac8082f1a240af9c870dd8d9e67229003d7e17"
+      ],
+      "actualPageSHA": "7c5858749a54b89c66d353aa363fca4573fa52004b59e31b8131d03a655f01ab",
+      "document": "rit-asml",
+      "edition": "311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9",
+      "expectedNativeIndex": 14,
+      "group": [
+        "4:13",
+        "4:14",
+        "4:15",
+        "4:16"
+      ],
+      "groupSources": [
+        "6.1.4 The first person to use the tool should do a Full Shutdown and then a Full Startup",
+        "to clear out any errors in the system.",
+        "1-Start-Up/ Shut-Down",
+        "3-Shut-Down (Full) and select Start 2-Start-Up (Full) and select Start"
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "to clear out any errors in the system.",
+        "3-Shut-Down (Full) and select Start 2-Start-Up (Full) and select Start"
+      ],
+      "oldCanonical": "1-Start-Up/ Shut-Down（啟停）",
+      "oldCanonicalSHA": "15e473a44cc9fd4e530748508a2eb3903185de1521af06e13bcbcf945e2790f4",
+      "page": 4,
+      "source": "1-Start-Up/ Shut-Down",
+      "sourceSHA": "f19365189870eae80726de3758fb491d8d681488e9193076b2ed9b3429419f67",
+      "target": "1-啟動／關機（Start-Up/ Shut-Down）",
+      "targetSHA": "1847b82171387ed957b2bb65e6746cc1f513194c8f2b13d8a00fd0d1c2aa19cc",
+      "uid": "4:15"
+    },
+    {
+      "actualBoxes": [
+        [
+          230.40014106190665,
+          104.9999579999999,
+          179.18824106350962,
+          11.9999952
+        ],
+        [
+          230.3997418260664,
+          90.59996375999991,
+          166.2282472155093,
+          11.9999952
+        ]
+      ],
+      "actualNeighborSHA": [
+        "f19365189870eae80726de3758fb491d8d681488e9193076b2ed9b3429419f67",
+        "6b88fe530b0a4bdd2fdccf3b791cb9cd80eaaf4c5a991c5541eca59db28590a9"
+      ],
+      "actualPageSHA": "7c5858749a54b89c66d353aa363fca4573fa52004b59e31b8131d03a655f01ab",
+      "document": "rit-asml",
+      "edition": "311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9",
+      "expectedNativeIndex": 15,
+      "group": [
+        "4:13",
+        "4:14",
+        "4:15",
+        "4:16"
+      ],
+      "groupSources": [
+        "6.1.4 The first person to use the tool should do a Full Shutdown and then a Full Startup",
+        "to clear out any errors in the system.",
+        "1-Start-Up/ Shut-Down",
+        "3-Shut-Down (Full) and select Start 2-Start-Up (Full) and select Start"
+      ],
+      "historicalCensusSource": true,
+      "neighbors": [
+        "1-Start-Up/ Shut-Down",
+        "Unload"
+      ],
+      "oldCanonical": "選擇「3-Shut-Down (Full)」並按「Start」，再選擇「2-Start-Up (Full)」並按「Start」。",
+      "oldCanonicalSHA": "af673ccd696000c13b705be63ae021d297be3f61c3f1d5d1637dfc65efd61b84",
+      "page": 4,
+      "source": "3-Shut-Down (Full) and select Start 2-Start-Up (Full) and select Start",
+      "sourceSHA": "054eb5d1a9c03bf256d3d6407aac8082f1a240af9c870dd8d9e67229003d7e17",
+      "target": "選擇「3-Shut-Down (Full)（完整關機）」並按「Start（開始）」，再選擇「2-Start-Up (Full)（完整啟動）」並按「Start（開始）」。",
+      "targetSHA": "a748a0761b171d12b4bb3f59c0c1304f2ae866575a0816743673add47150685b",
+      "uid": "4:16"
+    },
+    {
+      "actualBoxes": [
+        [
+          90.00000000000006,
+          539.0400000000004,
+          439.24439999999976,
+          12
+        ]
+      ],
+      "actualNeighborSHA": [
+        "36d64e9017965bedea62498acdcb4499a51f0698383acd1ee679384822e45665",
+        "cce0ff21b189582914c282868227dad23773cbeccbcc86174e51be3b95a1d780"
+      ],
+      "actualPageSHA": "f54202cd02d03813dca381508d9ef262e3ec00fa958636b7c503884e0e2a3da9",
+      "document": "tel-oxs-sop",
+      "edition": "d206f100d3cb7a3fb0a4dcc83fff9445fd30f68af1dc46c418e5686e5506d3fb",
+      "expectedNativeIndex": 6,
+      "group": [
+        "2:7",
+        "2:8"
+      ],
+      "groupSources": [
+        "5. Deposition Removal: After 45 mins to 1 hour, remove the ESC cover and use the 4",
+        "MiraSATS® to clean any loosened deposition from the ESC."
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "cover over the ESC ensuring full contact. It should fit semi-tightly.",
+        "MiraSATS® to clean any loosened deposition from the ESC."
+      ],
+      "oldCanonical": "5. 去除沉積物：45 mins 至 1 hour 後移除 ESC 蓋板，使用這 4 張",
+      "oldCanonicalSHA": "cc2712e7b93402f91e704e87bef78d30d6641aa8846e34de7d090c4b4a0aed21",
+      "page": 2,
+      "source": "5. Deposition Removal: After 45 mins to 1 hour, remove the ESC cover and use the 4",
+      "sourceSHA": "5e090321ca3a266d7fc671cc4a166076560c92c6ec3e555174a979eee05fe444",
+      "target": "5. 去除沉積物：45 mins 至 1 hour 後移除 ESC 蓋板，使用這 4 張",
+      "targetSHA": "cc2712e7b93402f91e704e87bef78d30d6641aa8846e34de7d090c4b4a0aed21",
+      "uid": "2:7"
+    },
+    {
+      "actualBoxes": [
+        [
+          108.00000000000004,
+          522.1200000000005,
+          299.5944,
+          12
+        ]
+      ],
+      "actualNeighborSHA": [
+        "5e090321ca3a266d7fc671cc4a166076560c92c6ec3e555174a979eee05fe444",
+        "9a073e153437570be19f54659229d8283aad13d962b7a52e8063db49ee216e90"
+      ],
+      "actualPageSHA": "f54202cd02d03813dca381508d9ef262e3ec00fa958636b7c503884e0e2a3da9",
+      "document": "tel-oxs-sop",
+      "edition": "d206f100d3cb7a3fb0a4dcc83fff9445fd30f68af1dc46c418e5686e5506d3fb",
+      "expectedNativeIndex": 7,
+      "group": [
+        "2:7",
+        "2:8"
+      ],
+      "groupSources": [
+        "5. Deposition Removal: After 45 mins to 1 hour, remove the ESC cover and use the 4",
+        "MiraSATS® to clean any loosened deposition from the ESC."
+      ],
+      "historicalCensusSource": true,
+      "neighbors": [
+        "5. Deposition Removal: After 45 mins to 1 hour, remove the ESC cover and use the 4",
+        "6. Detailed Cleaning: For areas needing further cleaning, use the 800 Grit Diamond"
+      ],
+      "oldCanonical": "MiraSATS® 擦拭布清除 ESC 上鬆脫的沉積物。",
+      "oldCanonicalSHA": "31f3c552ac63b419e62b0af89c3bf2a78ca3c5467cb6f9393c379aa2915406ff",
+      "page": 2,
+      "source": "MiraSATS® to clean any loosened deposition from the ESC.",
+      "sourceSHA": "cce0ff21b189582914c282868227dad23773cbeccbcc86174e51be3b95a1d780",
+      "target": "MiraSATS® 擦拭布清除 ESC 上鬆脫的沉積物。",
+      "targetSHA": "31f3c552ac63b419e62b0af89c3bf2a78ca3c5467cb6f9393c379aa2915406ff",
+      "uid": "2:8"
+    },
+    {
+      "actualBoxes": [
+        [
+          108,
+          107.86871999999998,
+          113.86800000000005,
+          12.011280000000014
+        ]
+      ],
+      "actualNeighborSHA": [
+        "7bb9102d024ab51ef21908a7b42f5dbbdb5c8ef13979f78fe1839f20a9e47400",
+        "9f7ca9e642bf4eada009a8ecb34efb3cef225090485ba33fcd71050c5548b08c"
+      ],
+      "actualPageSHA": "5260508148eb3051be23fefbe00b37669ff859c1424a2a27e63742a35905bf88",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 19,
+      "group": [
+        "2:20",
+        "2:21",
+        "2:22"
+      ],
+      "groupSources": [
+        "2. Press the \"Cancel (",
+        ")\" button located at the bottom left to return to the",
+        "scanning recipe menu."
+      ],
+      "historicalCensusSource": true,
+      "neighbors": [
+        "refer to the \"Starting-up the system\" section.",
+        ")\" button located at the bottom left to return to the"
+      ],
+      "oldCanonical": "2. 按下取消（Cancel）（",
+      "oldCanonicalSHA": "0063144a9b0671c96bad1b4925ab54a8671a459114bc8594d73f918a30c5df33",
+      "page": 2,
+      "source": "2. Press the \"Cancel (",
+      "sourceSHA": "5d7b2f1404482d387edb7876897b1e75ded691dea6264f20c2c188c07f000428",
+      "target": "2. 按下「取消（Cancel）」",
+      "targetSHA": "b4222daccd2c973fa3c7341b795de27392e2dabaee599193920156560b36646c",
+      "uid": "2:20"
+    },
+    {
+      "actualBoxes": [
+        [
+          252.84,
+          107.88,
+          269.0856000000001,
+          12
+        ]
+      ],
+      "actualNeighborSHA": [
+        "5d7b2f1404482d387edb7876897b1e75ded691dea6264f20c2c188c07f000428",
+        "5f5bab56b14e1d0622c46000a9939b69b196dde5a5b2f3a14c43cd28bf413b07"
+      ],
+      "actualPageSHA": "5260508148eb3051be23fefbe00b37669ff859c1424a2a27e63742a35905bf88",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 20,
+      "group": [
+        "2:20",
+        "2:21",
+        "2:22"
+      ],
+      "groupSources": [
+        "2. Press the \"Cancel (",
+        ")\" button located at the bottom left to return to the",
+        "scanning recipe menu."
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "2. Press the \"Cancel (",
+        "scanning recipe menu."
+      ],
+      "oldCanonical": "）按鈕（位於左下方），回到",
+      "oldCanonicalSHA": "96bedf031e9deffc2358c0a4d75efda6c1eeeb1c74c48ecf473ff527ee0eb808",
+      "page": 2,
+      "source": ")\" button located at the bottom left to return to the",
+      "sourceSHA": "9f7ca9e642bf4eada009a8ecb34efb3cef225090485ba33fcd71050c5548b08c",
+      "target": "按鈕（位於左下方）返回",
+      "targetSHA": "ce6abf32e753ed44a1f1bc6a6a65a1ddc896c49ebfcc706b9510ba4f634a543d",
+      "uid": "2:21"
+    },
+    {
+      "actualBoxes": [
+        [
+          126.00000000000003,
+          92.1,
+          108.59999999999994,
+          12
+        ]
+      ],
+      "actualNeighborSHA": [
+        "9f7ca9e642bf4eada009a8ecb34efb3cef225090485ba33fcd71050c5548b08c",
+        "1fe038be850eb6b743b49b6b0b861d60d2a77d696f586c2bc214c66716f7530a"
+      ],
+      "actualPageSHA": "5260508148eb3051be23fefbe00b37669ff859c1424a2a27e63742a35905bf88",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 21,
+      "group": [
+        "2:20",
+        "2:21",
+        "2:22"
+      ],
+      "groupSources": [
+        "2. Press the \"Cancel (",
+        ")\" button located at the bottom left to return to the",
+        "scanning recipe menu."
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        ")\" button located at the bottom left to return to the",
+        "Yale University Cleanroom"
+      ],
+      "oldCanonical": "掃描配方選單。",
+      "oldCanonicalSHA": "d41beede18590095a60cc8a0ef425220fd0ebc4bbc6cddb908d8a4a0455c632f",
+      "page": 2,
+      "source": "scanning recipe menu.",
+      "sourceSHA": "5f5bab56b14e1d0622c46000a9939b69b196dde5a5b2f3a14c43cd28bf413b07",
+      "target": "掃描配方選單。",
+      "targetSHA": "d41beede18590095a60cc8a0ef425220fd0ebc4bbc6cddb908d8a4a0455c632f",
+      "uid": "2:22"
+    },
+    {
+      "actualBoxes": [
+        [
+          143.9814599999999,
+          179.42382000000018,
+          377.9458740000002,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "36a93aede018dadb7417bd2e10265e189c66558a753c0240e201a408286ab15b",
+        "512f0e35bd11515410faba5ac68e11b9d81c0a100bc0eaeca2e1b4c41ffcff35"
+      ],
+      "actualPageSHA": "478f59b3e637d9c48213d08d1916beb4480a0bd059f943098e4a0981c19d3c3a",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 22,
+      "group": [
+        "3:23",
+        "3:24"
+      ],
+      "groupSources": [
+        "e. Sampling rate: Higher sampling rates increase data resolution, but can introduce",
+        "noise above 200 Hz."
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "some accuracy.",
+        "noise above 200 Hz."
+      ],
+      "oldCanonical": "e. 取樣率：較高的取樣率可提升資料解析度，但也可能",
+      "oldCanonicalSHA": "ffa1de361266cf0b3f772273d14296b41210165a477cc94fe9cb9370516f8c37",
+      "page": 3,
+      "source": "e. Sampling rate: Higher sampling rates increase data resolution, but can introduce",
+      "sourceSHA": "7e60806d5edd17020453469dc231c1a43056cb78f6147607f56bd99849c6332c",
+      "target": "e. 取樣率：較高的取樣率可提升資料解析度，但也可能",
+      "targetSHA": "ffa1de361266cf0b3f772273d14296b41210165a477cc94fe9cb9370516f8c37",
+      "uid": "3:23"
+    },
+    {
+      "actualBoxes": [
+        [
+          161.98865999999992,
+          164.9631600000002,
+          88.42852799999997,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "7e60806d5edd17020453469dc231c1a43056cb78f6147607f56bd99849c6332c",
+        "f381fd228fe327512255282d243079244ce012ac99f3afb18f9f090a3813db25"
+      ],
+      "actualPageSHA": "478f59b3e637d9c48213d08d1916beb4480a0bd059f943098e4a0981c19d3c3a",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 23,
+      "group": [
+        "3:23",
+        "3:24"
+      ],
+      "groupSources": [
+        "e. Sampling rate: Higher sampling rates increase data resolution, but can introduce",
+        "noise above 200 Hz."
+      ],
+      "historicalCensusSource": true,
+      "neighbors": [
+        "e. Sampling rate: Higher sampling rates increase data resolution, but can introduce",
+        "f. Scan Direction: Always scan left to right for tool safety reasons. Rotate the"
+      ],
+      "oldCanonical": "在取樣率高於 200 Hz 時引入雜訊。",
+      "oldCanonicalSHA": "ba30e79deca44190c4ef67f386efe9e182b8e29ddd38ba4be7a98a2cf4134331",
+      "page": 3,
+      "source": "noise above 200 Hz.",
+      "sourceSHA": "512f0e35bd11515410faba5ac68e11b9d81c0a100bc0eaeca2e1b4c41ffcff35",
+      "target": "在取樣率高於 200 Hz 時引入雜訊。",
+      "targetSHA": "ba30e79deca44190c4ef67f386efe9e182b8e29ddd38ba4be7a98a2cf4134331",
+      "uid": "3:24"
+    },
+    {
+      "actualBoxes": [
+        [
+          108.00378,
+          634.20444,
+          103.71598200000003,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "3cc4c3b4ce0f715c70d475d07ab83a31a0970a336d9b601c2d680e2118759668",
+        "842982835e837ae2b755619c8a66e30bcb9c9b108b17f95cd097404f188b9ec7"
+      ],
+      "actualPageSHA": "a91df99ff783ff48637271cd04c0ea16e10cc07de51b3f4328341d7ef8f86ea7",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 10,
+      "group": [
+        "5:11",
+        "5:12"
+      ],
+      "groupSources": [
+        "4. Press “MAN LOAD (",
+        ")” to return the stage to the scan position."
+      ],
+      "historicalCensusSource": true,
+      "neighbors": [
+        "KLA P-7 Contact Profiler SOP",
+        ")” to return the stage to the scan position."
+      ],
+      "oldCanonical": "4. 按下手動裝載（MAN LOAD）（",
+      "oldCanonicalSHA": "a7a27b48298be550d88f2fa5bbe6ac1f10f34834802afb2aafd94e91f91e8e4f",
+      "page": 5,
+      "source": "4. Press “MAN LOAD (",
+      "sourceSHA": "3af3aff4626eaee736f2b9911a72fbe7a6e852c3fe2e303acba69deb1386aa02",
+      "target": "4. 按下「手動裝卸（MAN LOAD）」",
+      "targetSHA": "5919f18d9086f86f1a9a634bc066c73724444cc94a41fa8bc54735ddb300a093",
+      "uid": "5:11"
+    },
+    {
+      "actualBoxes": [
+        [
+          228.30066,
+          634.20444,
+          185.69485800000018,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "3af3aff4626eaee736f2b9911a72fbe7a6e852c3fe2e303acba69deb1386aa02",
+        "18a7262a33241ee957411481ed11258073414affee77cf97e0f87fba9c69d2d2"
+      ],
+      "actualPageSHA": "a91df99ff783ff48637271cd04c0ea16e10cc07de51b3f4328341d7ef8f86ea7",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 11,
+      "group": [
+        "5:11",
+        "5:12"
+      ],
+      "groupSources": [
+        "4. Press “MAN LOAD (",
+        ")” to return the stage to the scan position."
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "4. Press “MAN LOAD (",
+        "5. Press “Focus ("
+      ],
+      "oldCanonical": "）使載台回到掃描位置。",
+      "oldCanonicalSHA": "1c6a5e16a2dc3e50ac53eba668ea34b23b2704a1a95e1321d3ce9ec2c4ff2306",
+      "page": 5,
+      "source": ")” to return the stage to the scan position.",
+      "sourceSHA": "842982835e837ae2b755619c8a66e30bcb9c9b108b17f95cd097404f188b9ec7",
+      "target": "使載台回到掃描位置。",
+      "targetSHA": "620fa6e9f244a30ea84f0b9e8f5d78f83729342f8e8af45a5c3711550e5eca24",
+      "uid": "5:12"
+    },
+    {
+      "actualBoxes": [
+        [
+          108,
+          330.3,
+          131.38777800000008,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "066ad741636b8f8c8555944442862804ddf449d6d38c5ad07754d7c4c94a4143",
+        "02b97a481ac1f6938afcde3a3df45ea5367d3d74b4a03957eb93f791a95ac5e6"
+      ],
+      "actualPageSHA": "3fae4f91e7f85b9bce35fa7a88e787586f623ba02fea02921d147648790d8d38",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 13,
+      "group": [
+        "6:14",
+        "6:15",
+        "6:16"
+      ],
+      "groupSources": [
+        "2. Press the \"Start\" button (",
+        ") from either the recipe editor or the XY screen to begin",
+        "your scan. The screen will freeze while the scan is performed. Once the scan is completed, the system will move to the Analysis tab."
+      ],
+      "historicalCensusSource": true,
+      "neighbors": [
+        "Also, double check to make sure the scan length will not start or finish off the sample’s edge.",
+        ") from either the recipe editor or the XY screen to begin"
+      ],
+      "oldCanonical": "2. 按下開始（Start）按鈕（",
+      "oldCanonicalSHA": "8b4111389dd9f938e1648f5e5df01c90ba31ae2989e465bab5120b988ecd8901",
+      "page": 6,
+      "source": "2. Press the \"Start\" button (",
+      "sourceSHA": "708a9467458c82c8c97eff5d0d96d34bb01d9d4e800cd327777d19e6ba25dea4",
+      "target": "2. 按下「開始（Start）」按鈕",
+      "targetSHA": "81a3d0137af363e5540dc2828285521323d199cf8007e72ee572026b5c5cdd35",
+      "uid": "6:14"
+    },
+    {
+      "actualBoxes": [
+        [
+          269.46090000000004,
+          330.3,
+          252.53011800000013,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "708a9467458c82c8c97eff5d0d96d34bb01d9d4e800cd327777d19e6ba25dea4",
+        "252fd26b82d5f73f344ea9b96587f4d69e53150035f57bdcde4bf41c09278644"
+      ],
+      "actualPageSHA": "3fae4f91e7f85b9bce35fa7a88e787586f623ba02fea02921d147648790d8d38",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 14,
+      "group": [
+        "6:14",
+        "6:15",
+        "6:16"
+      ],
+      "groupSources": [
+        "2. Press the \"Start\" button (",
+        ") from either the recipe editor or the XY screen to begin",
+        "your scan. The screen will freeze while the scan is performed. Once the scan is completed, the system will move to the Analysis tab."
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "2. Press the \"Start\" button (",
+        "your scan. The screen will freeze while the scan is performed. Once the scan is completed, the system will move to the Analysis tab."
+      ],
+      "oldCanonical": "），可從配方編輯器或 XY 畫面開始",
+      "oldCanonicalSHA": "83d5277f935f19dc011aca6803534f74ce688bb20db23fbe1483288a0e2b5b74",
+      "page": 6,
+      "source": ") from either the recipe editor or the XY screen to begin",
+      "sourceSHA": "02b97a481ac1f6938afcde3a3df45ea5367d3d74b4a03957eb93f791a95ac5e6",
+      "target": "可從配方編輯器或 XY 畫面操作，以開始",
+      "targetSHA": "c781a9d69a498c0d174afbc693a3e81d3dbf83c1cd5d1580de3683994db500b5",
+      "uid": "6:15"
+    },
+    {
+      "actualBoxes": [
+        [
+          125.99622000000002,
+          315.78444,
+          395.96405400000003,
+          10.98
+        ],
+        [
+          125.99622000000002,
+          301.26888,
+          232.14794400000002,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "02b97a481ac1f6938afcde3a3df45ea5367d3d74b4a03957eb93f791a95ac5e6",
+        "1fe038be850eb6b743b49b6b0b861d60d2a77d696f586c2bc214c66716f7530a"
+      ],
+      "actualPageSHA": "3fae4f91e7f85b9bce35fa7a88e787586f623ba02fea02921d147648790d8d38",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 15,
+      "group": [
+        "6:14",
+        "6:15",
+        "6:16"
+      ],
+      "groupSources": [
+        "2. Press the \"Start\" button (",
+        ") from either the recipe editor or the XY screen to begin",
+        "your scan. The screen will freeze while the scan is performed. Once the scan is completed, the system will move to the Analysis tab."
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        ") from either the recipe editor or the XY screen to begin",
+        "Yale University Cleanroom"
+      ],
+      "oldCanonical": "掃描。執行掃描時畫面會暫停。掃描完成後，系統會切換到分析（Analysis）頁籤。",
+      "oldCanonicalSHA": "bc431a316b19ffbca7bcab955a0c09cdbf3588b541aba7fa1feeb0c4fd78712b",
+      "page": 6,
+      "source": "your scan. The screen will freeze while the scan is performed. Once the scan is completed, the system will move to the Analysis tab.",
+      "sourceSHA": "252fd26b82d5f73f344ea9b96587f4d69e53150035f57bdcde4bf41c09278644",
+      "target": "掃描。掃描進行時畫面會暫時凍結，掃描完成後系統將切換至分析（Analysis）頁籤。",
+      "targetSHA": "f07b82134f81c4cdb0da172d23b9495e9e2cb29dbba061b86aff35ab005f86f8",
+      "uid": "6:16"
+    },
+    {
+      "actualBoxes": [
+        [
+          107.97803999999996,
+          566.9482799999998,
+          413.988822,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "47c852aab6ee69390f123c21a0e6a35386af55a89287af291a2ffee11dab5326",
+        "045571404067c17460a83ebdb7da9150b0da10f82d36aba8d326fd00eb33d54f"
+      ],
+      "actualPageSHA": "90f4394e2148b60218053c139a0696f2b5ca529bff166488c0faab86a9460bdf",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 17,
+      "group": [
+        "7:18",
+        "7:19"
+      ],
+      "groupSources": [
+        "2. Analyze data by dragging the measurement cursors across the scan data. Position and",
+        "step height will update on the left side of the screen."
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "again to save the tilt position.",
+        "step height will update on the left side of the screen."
+      ],
+      "oldCanonical": "2. 在掃描資料上拖曳測量游標以分析資料。位置與",
+      "oldCanonicalSHA": "60987456c7403ed52b7789afb91cfa895e0b3524a323fa242c617917af15e657",
+      "page": 7,
+      "source": "2. Analyze data by dragging the measurement cursors across the scan data. Position and",
+      "sourceSHA": "23aec945ad08114abd221e985917a13b5a8900fd270356c5d8a91dd393fa7f2e",
+      "target": "2. 在掃描資料上拖曳測量游標以分析資料。位置與",
+      "targetSHA": "60987456c7403ed52b7789afb91cfa895e0b3524a323fa242c617917af15e657",
+      "uid": "7:18"
+    },
+    {
+      "actualBoxes": [
+        [
+          125.97425999999996,
+          552.4327199999998,
+          232.8748200000001,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "23aec945ad08114abd221e985917a13b5a8900fd270356c5d8a91dd393fa7f2e",
+        "7fa5742c6e0f97f896ab5de34f5e2f5b1beb1c4a105428225f21003c24e86965"
+      ],
+      "actualPageSHA": "90f4394e2148b60218053c139a0696f2b5ca529bff166488c0faab86a9460bdf",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 18,
+      "group": [
+        "7:18",
+        "7:19"
+      ],
+      "groupSources": [
+        "2. Analyze data by dragging the measurement cursors across the scan data. Position and",
+        "step height will update on the left side of the screen."
+      ],
+      "historicalCensusSource": true,
+      "neighbors": [
+        "2. Analyze data by dragging the measurement cursors across the scan data. Position and",
+        "3. Press"
+      ],
+      "oldCanonical": "階差高度將在畫面左側更新。",
+      "oldCanonicalSHA": "115f2378fdb41a35a278ea2a652e955b9dbe9956d787cb9464210ca95be57844",
+      "page": 7,
+      "source": "step height will update on the left side of the screen.",
+      "sourceSHA": "045571404067c17460a83ebdb7da9150b0da10f82d36aba8d326fd00eb33d54f",
+      "target": "階高將在畫面左側更新。",
+      "targetSHA": "2b77331b6e69f4c4ed6ae0f5a2194c2853951b86a8cdc9aabd16acbd7140867a",
+      "uid": "7:19"
+    },
+    {
+      "actualBoxes": [
+        [
+          108.00000000000006,
+          345.66642,
+          110.43354599999998,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "b5c4ef4fb9ad29bf79dbc1995850664734e3426ba19b0e51519b1ef1d1681a5a",
+        "d4cddf5510f40eba7b3282b99570c7ca933b47d456d027d1b6b39a45e14255b7"
+      ],
+      "actualPageSHA": "90f4394e2148b60218053c139a0696f2b5ca529bff166488c0faab86a9460bdf",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 33,
+      "group": [
+        "7:34",
+        "7:35",
+        "7:36"
+      ],
+      "groupSources": [
+        "3. Press \"MAN LOAD (",
+        ")\" to bring up the stage to the sample loading position then",
+        "unload your sample."
+      ],
+      "historicalCensusSource": true,
+      "neighbors": [
+        "2. Navigate to the Control Stage screen by pressing “Stage Control ( )\" button.",
+        ")\" to bring up the stage to the sample loading position then"
+      ],
+      "oldCanonical": "3. 按下手動裝載（MAN LOAD）（",
+      "oldCanonicalSHA": "80aacf619d25d6cc2e928b8a2f4175e2fb54cfb75093718a8ffbe0124e3de621",
+      "page": 7,
+      "source": "3. Press \"MAN LOAD (",
+      "sourceSHA": "116f7979539ea6beb380b1b18516b02ebcfcf790ec4e546f61522a3e560000a1",
+      "target": "3. 按下「手動裝卸（MAN LOAD）」",
+      "targetSHA": "08ffb236c5e2d6c1d8be9c2a46ce4835f94cd7c53dbca425755337d206870e95",
+      "uid": "7:34"
+    },
+    {
+      "actualBoxes": [
+        [
+          235.01664000000005,
+          345.66642,
+          286.9304579999998,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "116f7979539ea6beb380b1b18516b02ebcfcf790ec4e546f61522a3e560000a1",
+        "0c00147072afacdab142274fd481cb7ef448b231105e8db5c609588ad30c5b54"
+      ],
+      "actualPageSHA": "90f4394e2148b60218053c139a0696f2b5ca529bff166488c0faab86a9460bdf",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 34,
+      "group": [
+        "7:34",
+        "7:35",
+        "7:36"
+      ],
+      "groupSources": [
+        "3. Press \"MAN LOAD (",
+        ")\" to bring up the stage to the sample loading position then",
+        "unload your sample."
+      ],
+      "historicalCensusSource": false,
+      "neighbors": [
+        "3. Press \"MAN LOAD (",
+        "unload your sample."
+      ],
+      "oldCanonical": "）使載台移至樣品裝載位置，然後",
+      "oldCanonicalSHA": "c7edb96928ecc98503969a39d9400d06745d5b20c79dfb80fd724e5e2a95461a",
+      "page": 7,
+      "source": ")\" to bring up the stage to the sample loading position then",
+      "sourceSHA": "d4cddf5510f40eba7b3282b99570c7ca933b47d456d027d1b6b39a45e14255b7",
+      "target": "將載台移至樣品裝載位置，再",
+      "targetSHA": "e628f0058aaa95b1e76a3df0053268fbfb1b6783ab15d50564dd2cfcdb6a6a64",
+      "uid": "7:35"
+    },
+    {
+      "actualBoxes": [
+        [
+          125.99622000000005,
+          331.15086,
+          89.9262,
+          10.98
+        ]
+      ],
+      "actualNeighborSHA": [
+        "d4cddf5510f40eba7b3282b99570c7ca933b47d456d027d1b6b39a45e14255b7",
+        "2243bcf1c885e50494e2d8c121ad742a0f86f009d7f93a6606b507b78000f654"
+      ],
+      "actualPageSHA": "90f4394e2148b60218053c139a0696f2b5ca529bff166488c0faab86a9460bdf",
+      "document": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "expectedNativeIndex": 35,
+      "group": [
+        "7:34",
+        "7:35",
+        "7:36"
+      ],
+      "groupSources": [
+        "3. Press \"MAN LOAD (",
+        ")\" to bring up the stage to the sample loading position then",
+        "unload your sample."
+      ],
+      "historicalCensusSource": true,
+      "neighbors": [
+        ")\" to bring up the stage to the sample loading position then",
+        "4. Log out of the system on FOM."
+      ],
+      "oldCanonical": "卸下樣品。",
+      "oldCanonicalSHA": "f9653ee4386b0e52c71fd1eeeac766f103231cb4218fba6e859e9c360289a0b8",
+      "page": 7,
+      "source": "unload your sample.",
+      "sourceSHA": "0c00147072afacdab142274fd481cb7ef448b231105e8db5c609588ad30c5b54",
+      "target": "卸下樣品。",
+      "targetSHA": "f9653ee4386b0e52c71fd1eeeac766f103231cb4218fba6e859e9c360289a0b8",
+      "uid": "7:36"
+    }
+  ],
+  "schema": "owner-nonfoam-final25-source-binding-decisions-v1",
+  "sourceGroupProofSHA": "c7fa1e560a30c75bbefc4a43a2c0ca6fa29a3fa7ca9158b97041a0ebac67445b"
+}

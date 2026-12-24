@@ -1,0 +1,398 @@
+{
+  "bankSHA": "f480e49a9cd0240cb55c0e4f140419419bdfae1fbaadcb087a9db39de763cd0d",
+  "rows": [
+    {
+      "document": "amat-p5000-rit-teos",
+      "draftSHA": "c0e0fc8e3fb0dfae9dd54040e881fd0645d81eed33bd19b134c46043c09e4e5e",
+      "group": [
+        "5:32",
+        "5:33"
+      ],
+      "neighborSHA": [
+        "08dd127e43cc0d76e0681da74795989d0e1503b9ebdd06d62014a1b7dab1cb12",
+        "b561a55ba4fb037fcc9a0d1bca9f62a2668e6aa92fa962edd65386749fc352fa"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "e3a964bbd2fa4ce9ceea1d15e901a7342e8cb6281b7330ece0a1bae55efae73b",
+      "uid": "5:32"
+    },
+    {
+      "document": "amat-p5000-rit-teos",
+      "draftSHA": "02fd1edd1d91cdbe84363452bde6192065d072f37495d89fbf8175e81fb9ca4b",
+      "group": [
+        "5:32",
+        "5:33"
+      ],
+      "neighborSHA": [
+        "e3a964bbd2fa4ce9ceea1d15e901a7342e8cb6281b7330ece0a1bae55efae73b",
+        "4a712a39b040932fda9ce04d3d6bb91f30be8ba25d877cc9c5f928459461eee9"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "b561a55ba4fb037fcc9a0d1bca9f62a2668e6aa92fa962edd65386749fc352fa",
+      "uid": "5:33"
+    },
+    {
+      "document": "kla-arizona-p15",
+      "draftSHA": "5bf2c8806e2318ba5e034ccf682a12d9437b4853ea992deb829ea1bfb2f4596f",
+      "group": [
+        "4:30",
+        "4:31"
+      ],
+      "neighborSHA": [
+        "4c1b23c376ee676d8f236fb769c9ddcbbe5f33ddaff7efe6bcf7897a5b4cceb9",
+        "48f1025ef4335cecd3b0495da6dbed000820df24995c47776d710ceb1ae03f7b"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "4dc4bc1d1932b8ad676e726f10ab3fb134857a797bbab5e83c2a67d198181766",
+      "uid": "4:30"
+    },
+    {
+      "document": "kla-arizona-p15",
+      "draftSHA": "a26b8b7489e0b09d799ce9c2deb197b2da7fb14e21dfd79852075ad1dbf209ed",
+      "group": [
+        "4:30",
+        "4:31"
+      ],
+      "neighborSHA": [
+        "4dc4bc1d1932b8ad676e726f10ab3fb134857a797bbab5e83c2a67d198181766",
+        "db01ed5dab6411baedac434d22c1022cc089f606d64a45ffbf715dba0bd4aab8"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "48f1025ef4335cecd3b0495da6dbed000820df24995c47776d710ceb1ae03f7b",
+      "uid": "4:31"
+    },
+    {
+      "document": "rit-asml",
+      "draftSHA": "268ac0112bb0e59462198c4092671d0fd63e452337000173524658b3a1a3493f",
+      "group": [
+        "4:13",
+        "4:14",
+        "4:15",
+        "4:16"
+      ],
+      "neighborSHA": [
+        "d5a9b626005ee751f122f456e187b5d95553f6c55a535fcc58f7daf5f6f0db59",
+        "8ab321a8238f44735bb29a924a275c908dd41279aa96758b3ba2550b6f504afd"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "16ddccef33f200006f6c6e00992bf2e9544125d2d3fc78a60e0be994727925d9",
+      "uid": "4:13"
+    },
+    {
+      "document": "rit-asml",
+      "draftSHA": "66349268c4c23c27d3b82a2cdc51e613edd9413d2a4d30eef7b29e3c214022a0",
+      "group": [
+        "4:13",
+        "4:14",
+        "4:15",
+        "4:16"
+      ],
+      "neighborSHA": [
+        "16ddccef33f200006f6c6e00992bf2e9544125d2d3fc78a60e0be994727925d9",
+        "f19365189870eae80726de3758fb491d8d681488e9193076b2ed9b3429419f67"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "8ab321a8238f44735bb29a924a275c908dd41279aa96758b3ba2550b6f504afd",
+      "uid": "4:14"
+    },
+    {
+      "document": "rit-asml",
+      "draftSHA": "1847b82171387ed957b2bb65e6746cc1f513194c8f2b13d8a00fd0d1c2aa19cc",
+      "group": [
+        "4:13",
+        "4:14",
+        "4:15",
+        "4:16"
+      ],
+      "neighborSHA": [
+        "8ab321a8238f44735bb29a924a275c908dd41279aa96758b3ba2550b6f504afd",
+        "054eb5d1a9c03bf256d3d6407aac8082f1a240af9c870dd8d9e67229003d7e17"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "f19365189870eae80726de3758fb491d8d681488e9193076b2ed9b3429419f67",
+      "uid": "4:15"
+    },
+    {
+      "document": "rit-asml",
+      "draftSHA": "a748a0761b171d12b4bb3f59c0c1304f2ae866575a0816743673add47150685b",
+      "group": [
+        "4:13",
+        "4:14",
+        "4:15",
+        "4:16"
+      ],
+      "neighborSHA": [
+        "f19365189870eae80726de3758fb491d8d681488e9193076b2ed9b3429419f67",
+        "6b88fe530b0a4bdd2fdccf3b791cb9cd80eaaf4c5a991c5541eca59db28590a9"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "054eb5d1a9c03bf256d3d6407aac8082f1a240af9c870dd8d9e67229003d7e17",
+      "uid": "4:16"
+    },
+    {
+      "document": "tel-oxs-sop",
+      "draftSHA": "cc2712e7b93402f91e704e87bef78d30d6641aa8846e34de7d090c4b4a0aed21",
+      "group": [
+        "2:7",
+        "2:8"
+      ],
+      "neighborSHA": [
+        "36d64e9017965bedea62498acdcb4499a51f0698383acd1ee679384822e45665",
+        "cce0ff21b189582914c282868227dad23773cbeccbcc86174e51be3b95a1d780"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "5e090321ca3a266d7fc671cc4a166076560c92c6ec3e555174a979eee05fe444",
+      "uid": "2:7"
+    },
+    {
+      "document": "tel-oxs-sop",
+      "draftSHA": "31f3c552ac63b419e62b0af89c3bf2a78ca3c5467cb6f9393c379aa2915406ff",
+      "group": [
+        "2:7",
+        "2:8"
+      ],
+      "neighborSHA": [
+        "5e090321ca3a266d7fc671cc4a166076560c92c6ec3e555174a979eee05fe444",
+        "9a073e153437570be19f54659229d8283aad13d962b7a52e8063db49ee216e90"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "cce0ff21b189582914c282868227dad23773cbeccbcc86174e51be3b95a1d780",
+      "uid": "2:8"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "b4222daccd2c973fa3c7341b795de27392e2dabaee599193920156560b36646c",
+      "group": [
+        "2:20",
+        "2:21",
+        "2:22"
+      ],
+      "neighborSHA": [
+        "7bb9102d024ab51ef21908a7b42f5dbbdb5c8ef13979f78fe1839f20a9e47400",
+        "9f7ca9e642bf4eada009a8ecb34efb3cef225090485ba33fcd71050c5548b08c"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "5d7b2f1404482d387edb7876897b1e75ded691dea6264f20c2c188c07f000428",
+      "uid": "2:20"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "ce6abf32e753ed44a1f1bc6a6a65a1ddc896c49ebfcc706b9510ba4f634a543d",
+      "group": [
+        "2:20",
+        "2:21",
+        "2:22"
+      ],
+      "neighborSHA": [
+        "5d7b2f1404482d387edb7876897b1e75ded691dea6264f20c2c188c07f000428",
+        "5f5bab56b14e1d0622c46000a9939b69b196dde5a5b2f3a14c43cd28bf413b07"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "9f7ca9e642bf4eada009a8ecb34efb3cef225090485ba33fcd71050c5548b08c",
+      "uid": "2:21"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "d41beede18590095a60cc8a0ef425220fd0ebc4bbc6cddb908d8a4a0455c632f",
+      "group": [
+        "2:20",
+        "2:21",
+        "2:22"
+      ],
+      "neighborSHA": [
+        "9f7ca9e642bf4eada009a8ecb34efb3cef225090485ba33fcd71050c5548b08c",
+        "1fe038be850eb6b743b49b6b0b861d60d2a77d696f586c2bc214c66716f7530a"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "5f5bab56b14e1d0622c46000a9939b69b196dde5a5b2f3a14c43cd28bf413b07",
+      "uid": "2:22"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "ffa1de361266cf0b3f772273d14296b41210165a477cc94fe9cb9370516f8c37",
+      "group": [
+        "3:23",
+        "3:24"
+      ],
+      "neighborSHA": [
+        "36a93aede018dadb7417bd2e10265e189c66558a753c0240e201a408286ab15b",
+        "512f0e35bd11515410faba5ac68e11b9d81c0a100bc0eaeca2e1b4c41ffcff35"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "7e60806d5edd17020453469dc231c1a43056cb78f6147607f56bd99849c6332c",
+      "uid": "3:23"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "ba30e79deca44190c4ef67f386efe9e182b8e29ddd38ba4be7a98a2cf4134331",
+      "group": [
+        "3:23",
+        "3:24"
+      ],
+      "neighborSHA": [
+        "7e60806d5edd17020453469dc231c1a43056cb78f6147607f56bd99849c6332c",
+        "f381fd228fe327512255282d243079244ce012ac99f3afb18f9f090a3813db25"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "512f0e35bd11515410faba5ac68e11b9d81c0a100bc0eaeca2e1b4c41ffcff35",
+      "uid": "3:24"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "5919f18d9086f86f1a9a634bc066c73724444cc94a41fa8bc54735ddb300a093",
+      "group": [
+        "5:11",
+        "5:12"
+      ],
+      "neighborSHA": [
+        "3cc4c3b4ce0f715c70d475d07ab83a31a0970a336d9b601c2d680e2118759668",
+        "842982835e837ae2b755619c8a66e30bcb9c9b108b17f95cd097404f188b9ec7"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "3af3aff4626eaee736f2b9911a72fbe7a6e852c3fe2e303acba69deb1386aa02",
+      "uid": "5:11"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "620fa6e9f244a30ea84f0b9e8f5d78f83729342f8e8af45a5c3711550e5eca24",
+      "group": [
+        "5:11",
+        "5:12"
+      ],
+      "neighborSHA": [
+        "3af3aff4626eaee736f2b9911a72fbe7a6e852c3fe2e303acba69deb1386aa02",
+        "18a7262a33241ee957411481ed11258073414affee77cf97e0f87fba9c69d2d2"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "842982835e837ae2b755619c8a66e30bcb9c9b108b17f95cd097404f188b9ec7",
+      "uid": "5:12"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "81a3d0137af363e5540dc2828285521323d199cf8007e72ee572026b5c5cdd35",
+      "group": [
+        "6:14",
+        "6:15",
+        "6:16"
+      ],
+      "neighborSHA": [
+        "066ad741636b8f8c8555944442862804ddf449d6d38c5ad07754d7c4c94a4143",
+        "02b97a481ac1f6938afcde3a3df45ea5367d3d74b4a03957eb93f791a95ac5e6"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "708a9467458c82c8c97eff5d0d96d34bb01d9d4e800cd327777d19e6ba25dea4",
+      "uid": "6:14"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "c781a9d69a498c0d174afbc693a3e81d3dbf83c1cd5d1580de3683994db500b5",
+      "group": [
+        "6:14",
+        "6:15",
+        "6:16"
+      ],
+      "neighborSHA": [
+        "708a9467458c82c8c97eff5d0d96d34bb01d9d4e800cd327777d19e6ba25dea4",
+        "252fd26b82d5f73f344ea9b96587f4d69e53150035f57bdcde4bf41c09278644"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "02b97a481ac1f6938afcde3a3df45ea5367d3d74b4a03957eb93f791a95ac5e6",
+      "uid": "6:15"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "f07b82134f81c4cdb0da172d23b9495e9e2cb29dbba061b86aff35ab005f86f8",
+      "group": [
+        "6:14",
+        "6:15",
+        "6:16"
+      ],
+      "neighborSHA": [
+        "02b97a481ac1f6938afcde3a3df45ea5367d3d74b4a03957eb93f791a95ac5e6",
+        "1fe038be850eb6b743b49b6b0b861d60d2a77d696f586c2bc214c66716f7530a"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "252fd26b82d5f73f344ea9b96587f4d69e53150035f57bdcde4bf41c09278644",
+      "uid": "6:16"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "60987456c7403ed52b7789afb91cfa895e0b3524a323fa242c617917af15e657",
+      "group": [
+        "7:18",
+        "7:19"
+      ],
+      "neighborSHA": [
+        "47c852aab6ee69390f123c21a0e6a35386af55a89287af291a2ffee11dab5326",
+        "045571404067c17460a83ebdb7da9150b0da10f82d36aba8d326fd00eb33d54f"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "23aec945ad08114abd221e985917a13b5a8900fd270356c5d8a91dd393fa7f2e",
+      "uid": "7:18"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "2b77331b6e69f4c4ed6ae0f5a2194c2853951b86a8cdc9aabd16acbd7140867a",
+      "group": [
+        "7:18",
+        "7:19"
+      ],
+      "neighborSHA": [
+        "23aec945ad08114abd221e985917a13b5a8900fd270356c5d8a91dd393fa7f2e",
+        "7fa5742c6e0f97f896ab5de34f5e2f5b1beb1c4a105428225f21003c24e86965"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "045571404067c17460a83ebdb7da9150b0da10f82d36aba8d326fd00eb33d54f",
+      "uid": "7:19"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "08ffb236c5e2d6c1d8be9c2a46ce4835f94cd7c53dbca425755337d206870e95",
+      "group": [
+        "7:34",
+        "7:35",
+        "7:36"
+      ],
+      "neighborSHA": [
+        "b5c4ef4fb9ad29bf79dbc1995850664734e3426ba19b0e51519b1ef1d1681a5a",
+        "d4cddf5510f40eba7b3282b99570c7ca933b47d456d027d1b6b39a45e14255b7"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "116f7979539ea6beb380b1b18516b02ebcfcf790ec4e546f61522a3e560000a1",
+      "uid": "7:34"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "e628f0058aaa95b1e76a3df0053268fbfb1b6783ab15d50564dd2cfcdb6a6a64",
+      "group": [
+        "7:34",
+        "7:35",
+        "7:36"
+      ],
+      "neighborSHA": [
+        "116f7979539ea6beb380b1b18516b02ebcfcf790ec4e546f61522a3e560000a1",
+        "0c00147072afacdab142274fd481cb7ef448b231105e8db5c609588ad30c5b54"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "d4cddf5510f40eba7b3282b99570c7ca933b47d456d027d1b6b39a45e14255b7",
+      "uid": "7:35"
+    },
+    {
+      "document": "yale-kla-p7",
+      "draftSHA": "f9653ee4386b0e52c71fd1eeeac766f103231cb4218fba6e859e9c360289a0b8",
+      "group": [
+        "7:34",
+        "7:35",
+        "7:36"
+      ],
+      "neighborSHA": [
+        "d4cddf5510f40eba7b3282b99570c7ca933b47d456d027d1b6b39a45e14255b7",
+        "2243bcf1c885e50494e2d8c121ad742a0f86f009d7f93a6606b507b78000f654"
+      ],
+      "sourceReviewSHA": "4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56",
+      "sourceSHA": "0c00147072afacdab142274fd481cb7ef448b231105e8db5c609588ad30c5b54",
+      "uid": "7:36"
+    }
+  ],
+  "schema": "owner-reviewed-nonfoam-final25-anchor"
+}

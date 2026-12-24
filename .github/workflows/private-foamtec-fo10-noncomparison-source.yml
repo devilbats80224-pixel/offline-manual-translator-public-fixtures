@@ -1,0 +1,83 @@
+name: Private exact original Foamtec-10 noncomparison source recovery
+on:
+  push:
+    branches: [review/private-fo10-noncomparison-5d4629b, review/private-integrated-evidence-a9cd511]
+  pull_request:
+    paths:
+      - '.github/workflows/private-foamtec-fo10-noncomparison-source.yml'
+      - 'ci/foamtec-fo10-noncomparison-reviewed.patch'
+      - 'ci/private-foamtec-fo10-noncomparison-source.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source:
+    name: Actual original noncomparison fourteen source groups red green
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner-private source and reviewed patch identity
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum fixtures/foamtec-10.pdf|cut -d' ' -f1)" = e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test "$(sha256sum ci/foamtec-fo10-noncomparison-reviewed.patch|cut -d' ' -f1)" = cd4820074bdbd70ec7827aecaa9f9d88ae216d6840f8bd87c74ee0bd8cf9ae36
+          test "$(sha256sum ci/private-foamtec-fo10-noncomparison-source.mjs|cut -d' ' -f1)" = 2a1c955c66e38dd52b808337574d82d831a30ff894d0acdc18e6d597afd2e3ad
+          cp ci/private-foamtec-fo10-noncomparison-source.mjs harness/test/
+      - name: Existing locked source parser dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Apply prior protected comparison source patch prerequisite
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          test "$(sha256sum ../ci/foamtec-fo10-reviewed.patch|cut -d' ' -f1)" = 2c5ed323ae172ef0e018811c15af5b0ae4a9b42a83b1572f980de90963aa6a7f
+          git apply --check ../ci/foamtec-fo10-reviewed.patch
+          git apply ../ci/foamtec-fo10-reviewed.patch
+      - name: Baseline original fragmented noncomparison groups red
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          FO10_EXPECT_RED: '1'
+        run: node test/private-foamtec-fo10-noncomparison-source.mjs
+      - name: Apply exact source candidate patch
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/foamtec-fo10-noncomparison-reviewed.patch
+          git apply ../ci/foamtec-fo10-noncomparison-reviewed.patch
+          test "$(sha256sum src/native-page-text.mjs|cut -d' ' -f1)" = 6e463e6883dd4f999d8d9d4a1aeb96f06b174f041d3898675c7dea5680741a90
+          test "$(sha256sum src/approved-domain-relations.mjs|cut -d' ' -f1)" = ae1c505d7c4b16dd5b0ce5f610a78eca22e6cd923702f645c312f25bcd74f34b
+          test "$(sha256sum src/publisher-fo10-noncomparison-source.mjs|cut -d' ' -f1)" = 600926ab6bf727538658ae447afd41dac53182e2cb81b00fa8133281d84a716e
+          test "$(sha256sum test/publisher-fo10-noncomparison-source.test.mjs|cut -d' ' -f1)" = 848f9c143cdf7bb40aa9397ee9c41b5c5c0995cc2fa96e8e3445323a7b340448
+      - name: Exact scope and original source matrix regression
+        working-directory: harness
+        run: node --test test/publisher-fo10-noncomparison-source.test.mjs test/publisher-fo10-recovery-context.test.mjs
+      - name: Actual original complete source groups
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: node test/private-foamtec-fo10-noncomparison-source.mjs
+      - name: Status without raw source output
+        if: always()
+        run: |
+          echo 'Exact original page, fourteen source groups and preserved prior thirteen rows. No model, visual acceptance or public deployment.' >> "$GITHUB_STEP_SUMMARY"

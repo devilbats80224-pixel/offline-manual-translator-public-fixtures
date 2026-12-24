@@ -1,0 +1,1095 @@
+{
+  "schema": "owner-nonfoam-final19-source-only-anchor-v1",
+  "sourceDecisionSHA": "40a33f31dd4e268990b58623d43c837f2e8b6a18ac5be12dcd300e212249db00",
+  "localOriginalProofSHA": "fc7341331b131888946331caed7edd70efc693d3feda73cccdbc27821e4311e1",
+  "newTransport": 0,
+  "rows": [
+    {
+      "boxes": [
+        [
+          122.40031875325279,
+          505.79979768000027,
+          257.3884693074161,
+          11.9999952
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "group": "amat-p5000-rit-teos:5:15+5:16+5:17+5:18",
+      "historicalCensusSource": false,
+      "index": 14,
+      "neighborSHA": [
+        "f4a185f0cc146fee1017f092b4001805bca4e802dfe792c0d7fc6b85e1ee0496",
+        "65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"
+      ],
+      "neighbors": [
+        "Exchanger Frame, HX1 and select On. (Level will be Low)",
+        "o"
+      ],
+      "oldCanonical": "6.5.4 確認 TEOS 溫度為 38",
+      "oldCanonicalSHA": "e4fada735b8bf29b86d736e617e8f269390dbbb45f710aefeb965ea18c562664",
+      "page": 5,
+      "pageSHA": "b81b4b547915b9dc1d4dae036a3e67304aa817fb1b04b4c77f995269086cc488",
+      "priorReferences": [],
+      "role": "degree-source-only",
+      "source": "6.5.4 Make sure that the TEOS temperature is 38",
+      "sourceGroup": [
+        {
+          "index": 14,
+          "page": 5,
+          "source": "6.5.4 Make sure that the TEOS temperature is 38"
+        },
+        {
+          "index": 15,
+          "page": 5,
+          "source": "o"
+        },
+        {
+          "index": 16,
+          "page": 5,
+          "source": "C. Go to System, Monitor Remote"
+        },
+        {
+          "index": 17,
+          "page": 5,
+          "source": "Panel and Chamber A. The TEOS level should be close to 100%."
+        }
+      ],
+      "sourceSHA": "b6cf710fcd8ce50fae92c61fc9fe5e60a185aaee9128a2869ed45dfbaa25aa5e",
+      "target": "6.5.4 確認 TEOS 溫度為 38",
+      "targetSHA": "e4fada735b8bf29b86d736e617e8f269390dbbb45f710aefeb965ea18c562664",
+      "uid": "5:15",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          379.79984808,
+          510.359795856,
+          4.012259895095383,
+          8.039996784
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "group": "amat-p5000-rit-teos:5:15+5:16+5:17+5:18",
+      "historicalCensusSource": false,
+      "index": 15,
+      "neighborSHA": [
+        "b6cf710fcd8ce50fae92c61fc9fe5e60a185aaee9128a2869ed45dfbaa25aa5e",
+        "266c5d16bd2f3189c33feda85dcb266daa7aba37a16f794b23edf3e6db31be7d"
+      ],
+      "neighbors": [
+        "6.5.4 Make sure that the TEOS temperature is 38",
+        "C. Go to System, Monitor Remote"
+      ],
+      "oldCanonical": "°",
+      "oldCanonicalSHA": "1ee6c7edad9ee3b7ce8c5acfd82e52ab6afad2c5178539e7ce49760567494905",
+      "page": 5,
+      "pageSHA": "b81b4b547915b9dc1d4dae036a3e67304aa817fb1b04b4c77f995269086cc488",
+      "priorReferences": [],
+      "role": "degree-source-only",
+      "source": "o",
+      "sourceGroup": [
+        {
+          "index": 14,
+          "page": 5,
+          "source": "6.5.4 Make sure that the TEOS temperature is 38"
+        },
+        {
+          "index": 15,
+          "page": 5,
+          "source": "o"
+        },
+        {
+          "index": 16,
+          "page": 5,
+          "source": "C. Go to System, Monitor Remote"
+        },
+        {
+          "index": 17,
+          "page": 5,
+          "source": "Panel and Chamber A. The TEOS level should be close to 100%."
+        }
+      ],
+      "sourceSHA": "65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2",
+      "target": "°",
+      "targetSHA": "1ee6c7edad9ee3b7ce8c5acfd82e52ab6afad2c5178539e7ce49760567494905",
+      "uid": "5:16",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          383.75984649599997,
+          505.79979768,
+          185.07773525871022,
+          11.9999952
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "group": "amat-p5000-rit-teos:5:15+5:16+5:17+5:18",
+      "historicalCensusSource": false,
+      "index": 16,
+      "neighborSHA": [
+        "65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2",
+        "82572ba304d24123a6f392fbfdd7a31c8b9329aa0a75b71932c6e9f851a0bf87"
+      ],
+      "neighbors": [
+        "o",
+        "Panel and Chamber A. The TEOS level should be close to 100%."
+      ],
+      "oldCanonical": "C。進入系統（System）→ 遠端監視",
+      "oldCanonicalSHA": "0e66e2d47d3fc12321f0ceb5a5f74faa4d46f972e3b52249db11ab3938afedef",
+      "page": 5,
+      "pageSHA": "b81b4b547915b9dc1d4dae036a3e67304aa817fb1b04b4c77f995269086cc488",
+      "priorReferences": [],
+      "role": "degree-source-only",
+      "source": "C. Go to System, Monitor Remote",
+      "sourceGroup": [
+        {
+          "index": 14,
+          "page": 5,
+          "source": "6.5.4 Make sure that the TEOS temperature is 38"
+        },
+        {
+          "index": 15,
+          "page": 5,
+          "source": "o"
+        },
+        {
+          "index": 16,
+          "page": 5,
+          "source": "C. Go to System, Monitor Remote"
+        },
+        {
+          "index": 17,
+          "page": 5,
+          "source": "Panel and Chamber A. The TEOS level should be close to 100%."
+        }
+      ],
+      "sourceSHA": "266c5d16bd2f3189c33feda85dcb266daa7aba37a16f794b23edf3e6db31be7d",
+      "target": "C。進入系統（System）→ 遠端監視",
+      "targetSHA": "0e66e2d47d3fc12321f0ceb5a5f74faa4d46f972e3b52249db11ab3938afedef",
+      "uid": "5:17",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          158.3999279657034,
+          491.39980344,
+          322.0741629492945,
+          11.9999952
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "group": "amat-p5000-rit-teos:5:15+5:16+5:17+5:18",
+      "historicalCensusSource": true,
+      "index": 17,
+      "neighborSHA": [
+        "266c5d16bd2f3189c33feda85dcb266daa7aba37a16f794b23edf3e6db31be7d",
+        "94250c3902064f90b6b35f0f619c62c11f9eb94cdf1869c5079d012b734a51fd"
+      ],
+      "neighbors": [
+        "C. Go to System, Monitor Remote",
+        "6.5.5 Make sure that the system is in Manual Mode. Next to System State, it should say"
+      ],
+      "oldCanonical": "面板（Monitor Remote Panel）與腔室 A。TEOS 液位應接近 100%。",
+      "oldCanonicalSHA": "8f9bb6135cb5ad3420334cc44d8ee08dca21fdae53da3101c14cf4aed342fa18",
+      "page": 5,
+      "pageSHA": "b81b4b547915b9dc1d4dae036a3e67304aa817fb1b04b4c77f995269086cc488",
+      "priorReferences": [],
+      "role": "degree-source-only",
+      "source": "Panel and Chamber A. The TEOS level should be close to 100%.",
+      "sourceGroup": [
+        {
+          "index": 14,
+          "page": 5,
+          "source": "6.5.4 Make sure that the TEOS temperature is 38"
+        },
+        {
+          "index": 15,
+          "page": 5,
+          "source": "o"
+        },
+        {
+          "index": 16,
+          "page": 5,
+          "source": "C. Go to System, Monitor Remote"
+        },
+        {
+          "index": 17,
+          "page": 5,
+          "source": "Panel and Chamber A. The TEOS level should be close to 100%."
+        }
+      ],
+      "sourceSHA": "82572ba304d24123a6f392fbfdd7a31c8b9329aa0a75b71932c6e9f851a0bf87",
+      "target": "面板（Monitor Remote Panel）及 Chamber A。TEOS 液位應接近 100%。",
+      "targetSHA": "7fd651229b56c339195370c3dc1c9e2317cc15434670bb3229365fac3407d0e7",
+      "uid": "5:18",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          122.399141007524,
+          463.31981467200023,
+          234.94848749380913,
+          11.9999952
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "group": "amat-p5000-rit-teos:6:15+6:16+6:17+6:18",
+      "historicalCensusSource": true,
+      "index": 14,
+      "neighborSHA": [
+        "40a3afd1e6cc0d8a5a8f0de3dd79f920e1137ff31aa582278ca8287e2a50d522",
+        "65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"
+      ],
+      "neighbors": [
+        "Start the Lamps",
+        "o"
+      ],
+      "oldCanonical": "6.9.1 標準腔室溫度為 390",
+      "oldCanonicalSHA": "870547b25079d8780d95cbcde385b83981be9a02361764cbadf30013a088df61",
+      "page": 6,
+      "pageSHA": "99fa272459472d8b586dc57aaf1fdb8aa794c43e14f1cb6e6a697926991aaa82",
+      "priorReferences": [],
+      "role": "degree-source-only",
+      "source": "6.9.1 The standard chamber temperature is 390",
+      "sourceGroup": [
+        {
+          "index": 14,
+          "page": 6,
+          "source": "6.9.1 The standard chamber temperature is 390"
+        },
+        {
+          "index": 15,
+          "page": 6,
+          "source": "o"
+        },
+        {
+          "index": 16,
+          "page": 6,
+          "source": "C. Warning! Do not energize lamps before"
+        },
+        {
+          "index": 17,
+          "page": 6,
+          "source": "chamber is pumped down!"
+        }
+      ],
+      "sourceSHA": "8d32527c0a3df100ab48af82427618fc5ff7c304fe8822ae6ef2e06c0445e5d7",
+      "target": "6.9.1 標準 Chamber 溫度為 390",
+      "targetSHA": "fc89cb74b7c3672459905a66052bb2cddcde17a7fe349874cb1a39de99da2011",
+      "uid": "6:15",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          357.359857056,
+          467.879812848,
+          4.012259895095383,
+          8.039996784
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "group": "amat-p5000-rit-teos:6:15+6:16+6:17+6:18",
+      "historicalCensusSource": false,
+      "index": 15,
+      "neighborSHA": [
+        "8d32527c0a3df100ab48af82427618fc5ff7c304fe8822ae6ef2e06c0445e5d7",
+        "b6ad4c635a986a02237d607db0e61b3c6446bead321be9860748a3bcdaf4bab8"
+      ],
+      "neighbors": [
+        "6.9.1 The standard chamber temperature is 390",
+        "C. Warning! Do not energize lamps before"
+      ],
+      "oldCanonical": "°",
+      "oldCanonicalSHA": "1ee6c7edad9ee3b7ce8c5acfd82e52ab6afad2c5178539e7ce49760567494905",
+      "page": 6,
+      "pageSHA": "99fa272459472d8b586dc57aaf1fdb8aa794c43e14f1cb6e6a697926991aaa82",
+      "priorReferences": [],
+      "role": "degree-source-only",
+      "source": "o",
+      "sourceGroup": [
+        {
+          "index": 14,
+          "page": 6,
+          "source": "6.9.1 The standard chamber temperature is 390"
+        },
+        {
+          "index": 15,
+          "page": 6,
+          "source": "o"
+        },
+        {
+          "index": 16,
+          "page": 6,
+          "source": "C. Warning! Do not energize lamps before"
+        },
+        {
+          "index": 17,
+          "page": 6,
+          "source": "chamber is pumped down!"
+        }
+      ],
+      "sourceSHA": "65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2",
+      "target": "°",
+      "targetSHA": "1ee6c7edad9ee3b7ce8c5acfd82e52ab6afad2c5178539e7ce49760567494905",
+      "uid": "6:16",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          361.319855472,
+          463.319814672,
+          207.517737783259,
+          11.9999952
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "group": "amat-p5000-rit-teos:6:15+6:16+6:17+6:18",
+      "historicalCensusSource": true,
+      "index": 16,
+      "neighborSHA": [
+        "65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2",
+        "a590809993e5b5c20c1b01b12122cd48594bf10e64b3e50a0a7219fde387b968"
+      ],
+      "neighbors": [
+        "o",
+        "chamber is pumped down!"
+      ],
+      "oldCanonical": "C。警告！燈管不得先通電，必須等到",
+      "oldCanonicalSHA": "ef84784eaf73a0334c7ba459f5afcd8caeef897cf29f31558b2683209a6f9ae7",
+      "page": 6,
+      "pageSHA": "99fa272459472d8b586dc57aaf1fdb8aa794c43e14f1cb6e6a697926991aaa82",
+      "priorReferences": [],
+      "role": "degree-source-only",
+      "source": "C. Warning! Do not energize lamps before",
+      "sourceGroup": [
+        {
+          "index": 14,
+          "page": 6,
+          "source": "6.9.1 The standard chamber temperature is 390"
+        },
+        {
+          "index": 15,
+          "page": 6,
+          "source": "o"
+        },
+        {
+          "index": 16,
+          "page": 6,
+          "source": "C. Warning! Do not energize lamps before"
+        },
+        {
+          "index": 17,
+          "page": 6,
+          "source": "chamber is pumped down!"
+        }
+      ],
+      "sourceSHA": "b6ad4c635a986a02237d607db0e61b3c6446bead321be9860748a3bcdaf4bab8",
+      "target": "C。警告！燈管不得先通電，必須等到",
+      "targetSHA": "ef84784eaf73a0334c7ba459f5afcd8caeef897cf29f31558b2683209a6f9ae7",
+      "uid": "6:17",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          158.39986435002893,
+          449.15982033599994,
+          127.46838894262393,
+          11.9999952
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "group": "amat-p5000-rit-teos:6:15+6:16+6:17+6:18",
+      "historicalCensusSource": true,
+      "index": 17,
+      "neighborSHA": [
+        "b6ad4c635a986a02237d607db0e61b3c6446bead321be9860748a3bcdaf4bab8",
+        "aaf9a2f9bf1ea7cfbf4c18e09dac4fb5b203f9b932628cb7cbce4212e24b9707"
+      ],
+      "neighbors": [
+        "C. Warning! Do not energize lamps before",
+        "6.9.2 Go to Chamber A (on top of the screen), Chamber Service and view the lamps temperature. The left number is the set point and the fight number is readout."
+      ],
+      "oldCanonical": "腔室完成抽真空！",
+      "oldCanonicalSHA": "8547362a06d89fce205c2ff0b3f34c9861de4cb699e1aa4598b41fe58e9ef568",
+      "page": 6,
+      "pageSHA": "99fa272459472d8b586dc57aaf1fdb8aa794c43e14f1cb6e6a697926991aaa82",
+      "priorReferences": [],
+      "role": "degree-source-only",
+      "source": "chamber is pumped down!",
+      "sourceGroup": [
+        {
+          "index": 14,
+          "page": 6,
+          "source": "6.9.1 The standard chamber temperature is 390"
+        },
+        {
+          "index": 15,
+          "page": 6,
+          "source": "o"
+        },
+        {
+          "index": 16,
+          "page": 6,
+          "source": "C. Warning! Do not energize lamps before"
+        },
+        {
+          "index": 17,
+          "page": 6,
+          "source": "chamber is pumped down!"
+        }
+      ],
+      "sourceSHA": "a590809993e5b5c20c1b01b12122cd48594bf10e64b3e50a0a7219fde387b968",
+      "target": "Chamber 完成抽真空！",
+      "targetSHA": "ff6177cd4f2ee3fb923d8d73cf60759441aee472118d628a34d600891b33b67a",
+      "uid": "6:18",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          122.39984096304407,
+          374.039850384,
+          210.58877533130084,
+          11.9999952
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "group": "amat-p5000-rit-teos:6:20+6:21+6:22",
+      "historicalCensusSource": false,
+      "index": 19,
+      "neighborSHA": [
+        "aaf9a2f9bf1ea7cfbf4c18e09dac4fb5b203f9b932628cb7cbce4212e24b9707",
+        "65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2"
+      ],
+      "neighbors": [
+        "6.9.2 Go to Chamber A (on top of the screen), Chamber Service and view the lamps temperature. The left number is the set point and the fight number is readout.",
+        "o"
+      ],
+      "oldCanonical": "6.9.3 將燈管溫度改為 390",
+      "oldCanonicalSHA": "5d0e5d32615bdcaad3df8ee9bcb902d138440531433e3c4ad30962763241632d",
+      "page": 6,
+      "pageSHA": "99fa272459472d8b586dc57aaf1fdb8aa794c43e14f1cb6e6a697926991aaa82",
+      "priorReferences": [],
+      "role": "degree-source-only",
+      "source": "6.9.3 Change the lamp temperature to 390",
+      "sourceGroup": [
+        {
+          "index": 19,
+          "page": 6,
+          "source": "6.9.3 Change the lamp temperature to 390"
+        },
+        {
+          "index": 20,
+          "page": 6,
+          "source": "o"
+        },
+        {
+          "index": 21,
+          "page": 6,
+          "source": "C, select = and start the chamber heating."
+        }
+      ],
+      "sourceSHA": "8c34ab9f287019930586f6d70d14daee422daf7b942f1478ddd008280d549bb4",
+      "target": "6.9.3 將燈管溫度改為 390",
+      "targetSHA": "5d0e5d32615bdcaad3df8ee9bcb902d138440531433e3c4ad30962763241632d",
+      "uid": "6:20",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          332.9998668,
+          377.9998488,
+          4.012259895095383,
+          8.039996784
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "group": "amat-p5000-rit-teos:6:20+6:21+6:22",
+      "historicalCensusSource": false,
+      "index": 20,
+      "neighborSHA": [
+        "8c34ab9f287019930586f6d70d14daee422daf7b942f1478ddd008280d549bb4",
+        "1f55a6cd6310d8608676c59bac9fa22830fb0a8473cb826f4a11182d39bc9334"
+      ],
+      "neighbors": [
+        "6.9.3 Change the lamp temperature to 390",
+        "C, select = and start the chamber heating."
+      ],
+      "oldCanonical": "°",
+      "oldCanonicalSHA": "1ee6c7edad9ee3b7ce8c5acfd82e52ab6afad2c5178539e7ce49760567494905",
+      "page": 6,
+      "pageSHA": "99fa272459472d8b586dc57aaf1fdb8aa794c43e14f1cb6e6a697926991aaa82",
+      "priorReferences": [],
+      "role": "degree-source-only",
+      "source": "o",
+      "sourceGroup": [
+        {
+          "index": 19,
+          "page": 6,
+          "source": "6.9.3 Change the lamp temperature to 390"
+        },
+        {
+          "index": 20,
+          "page": 6,
+          "source": "o"
+        },
+        {
+          "index": 21,
+          "page": 6,
+          "source": "C, select = and start the chamber heating."
+        }
+      ],
+      "sourceSHA": "65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2",
+      "target": "°",
+      "targetSHA": "1ee6c7edad9ee3b7ce8c5acfd82e52ab6afad2c5178539e7ce49760567494905",
+      "uid": "6:21",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          337.07986516799997,
+          374.03985038400003,
+          200.87421743203208,
+          15.959993616
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-p5000-rit-teos",
+      "edition": "5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7",
+      "group": "amat-p5000-rit-teos:6:20+6:21+6:22",
+      "historicalCensusSource": true,
+      "index": 21,
+      "neighborSHA": [
+        "65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2",
+        "35bae79f0a08dbda7cb92145c57ddb41aa7c8cf1804e4d5e673a9bc92a8de65e"
+      ],
+      "neighbors": [
+        "o",
+        "6.9.4 Wait about an hour for the chamber lamps to heat up and stabilize. The deposition"
+      ],
+      "oldCanonical": "C，選取 = 並開始加熱腔室。",
+      "oldCanonicalSHA": "dcbce0cb40ce15a3141edd3121f0596f4c2e23dbf1a2ef44d731c075caf2d8b0",
+      "page": 6,
+      "pageSHA": "99fa272459472d8b586dc57aaf1fdb8aa794c43e14f1cb6e6a697926991aaa82",
+      "priorReferences": [],
+      "role": "degree-source-only",
+      "source": "C, select = and start the chamber heating.",
+      "sourceGroup": [
+        {
+          "index": 19,
+          "page": 6,
+          "source": "6.9.3 Change the lamp temperature to 390"
+        },
+        {
+          "index": 20,
+          "page": 6,
+          "source": "o"
+        },
+        {
+          "index": 21,
+          "page": 6,
+          "source": "C, select = and start the chamber heating."
+        }
+      ],
+      "sourceSHA": "1f55a6cd6310d8608676c59bac9fa22830fb0a8473cb826f4a11182d39bc9334",
+      "target": "C，選取 = 並開始加熱 Chamber。",
+      "targetSHA": "ab3747f649e7515318b0cc6246d5e6c6401bb785f977081ec9b23b6517164e57",
+      "uid": "6:22",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          54,
+          98.1001,
+          504.02999999999963,
+          12
+        ],
+        [
+          54,
+          83.64009999999999,
+          504.0623999999998,
+          12
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-wxp-wxz-correct",
+      "edition": "c3282c495a90aff9f9ef0e6d472a6d5ef61a4e5c272e3e3e30b8fd5284609fb3",
+      "group": "amat-wxp-wxz-correct:6:14+7:5",
+      "historicalCensusSource": true,
+      "index": 13,
+      "neighborSHA": [
+        "e8b0454e61ca83b58f15b49b6a47bb24cd9f37d1d3cf92aa31806712876c5e94",
+        "ca81a0ac45ea2f41cf8e41fc4b4e9557620ce8af8ef621491d79e5ea4a93c76e"
+      ],
+      "neighbors": [
+        "IMPORTANT:",
+        "Fig 11a: Current fab wiper after completely wiping chamber"
+      ],
+      "oldCanonical": "務必確實執行這項重要步驟，以達到最佳機台復機效率與效能。繼續擦拭所有",
+      "oldCanonicalSHA": "37b140f94c1b3e328e9c20520b6a85ea0baa0d8449f84fe15ea2142fa1317035",
+      "page": 6,
+      "pageSHA": "23c64e90b5ae435ba74cf1965125028252ada84cdeb4382629b6b4d5e7972b22",
+      "priorReferences": [],
+      "role": "cross-page-source-only",
+      "source": "This important step must be effectively followed in order to achieve the maximum efficiency of tool recovery and performance. Continue to wipe-down all of the",
+      "sourceGroup": [
+        {
+          "index": 13,
+          "page": 6,
+          "source": "This important step must be effectively followed in order to achieve the maximum efficiency of tool recovery and performance. Continue to wipe-down all of the"
+        },
+        {
+          "index": 4,
+          "page": 7,
+          "source": "affected PM areas on buffer lid until all MiraWIPES® no longer remove any more deposition"
+        }
+      ],
+      "sourceSHA": "17c3a98577635320bf487a328c91dc1717cec8063d6894cf1cd74bdbaaf8707f",
+      "target": "務必確實執行這項重要步驟，以達到最佳機台復機效率與效能。繼續擦拭所有",
+      "targetSHA": "37b140f94c1b3e328e9c20520b6a85ea0baa0d8449f84fe15ea2142fa1317035",
+      "uid": "6:14",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          54,
+          688.14,
+          504.0240000000001,
+          13.499999999999982
+        ],
+        [
+          54.00000000000006,
+          673.62,
+          63.153599999999955,
+          12
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "amat-wxp-wxz-correct",
+      "edition": "c3282c495a90aff9f9ef0e6d472a6d5ef61a4e5c272e3e3e30b8fd5284609fb3",
+      "group": "amat-wxp-wxz-correct:6:14+7:5",
+      "historicalCensusSource": true,
+      "index": 4,
+      "neighborSHA": [
+        "4b65f0105fce475b594bc437d0ee9465298163e7761aa5fe940ed59f4f894ae4",
+        "1c5a75492ab7d1428285e8b9c6358db276fd64392d1e275531b256cb372760f3"
+      ],
+      "neighbors": [
+        "AMAT WxP Chamber PM 022511.docx",
+        "Step 13:"
+      ],
+      "oldCanonical": "Buffer 上蓋受 PM 影響的區域，直到所有 MiraWIPES® 高纖無塵布都不再去除任何沉積物。",
+      "oldCanonicalSHA": "670ee26b1a079fde9b07a12d6667841c84e9640eb5b8230d937ef7b12392987c",
+      "page": 7,
+      "pageSHA": "ee9c4acab2c89b29e6fdbe35e09c4a3d9b4bf37af2c15a0727ccb5f1b0ea08b7",
+      "priorReferences": [],
+      "role": "cross-page-source-only",
+      "source": "affected PM areas on buffer lid until all MiraWIPES® no longer remove any more deposition",
+      "sourceGroup": [
+        {
+          "index": 13,
+          "page": 6,
+          "source": "This important step must be effectively followed in order to achieve the maximum efficiency of tool recovery and performance. Continue to wipe-down all of the"
+        },
+        {
+          "index": 4,
+          "page": 7,
+          "source": "affected PM areas on buffer lid until all MiraWIPES® no longer remove any more deposition"
+        }
+      ],
+      "sourceSHA": "200752716352d56223eb2f86e97460d4e3c0387ffc62f89b3568ed9e7f3ca06e",
+      "target": "Buffer 上蓋受 PM 影響的區域，直到所有 MiraWIPES® 高纖無塵布都不再去除任何沉積物。",
+      "targetSHA": "670ee26b1a079fde9b07a12d6667841c84e9640eb5b8230d937ef7b12392987c",
+      "uid": "7:5",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          122.39756560585404,
+          349.3198602720001,
+          439.54845987241737,
+          11.9999952
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "rit-asml",
+      "edition": "311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9",
+      "group": "rit-asml:7:19+7:20",
+      "historicalCensusSource": true,
+      "index": 18,
+      "neighborSHA": [
+        "2312cd130a9ab075deb3227ab254bb34b6e15006752ef31c0290d1b55379439c",
+        "4967ab873f2ab3672e545a40531ee1ad7cf55a4f0e2c92248b9b4f7750f7354e"
+      ],
+      "neighbors": [
+        "from the top of the screen and then 3 – Exchange Reticle Box. Click the Unlock button in the middle of the screen to unlock the reticle box.",
+        "from the stepper at a 45 degree angle. Always support the reticle box on the bottom to prevent reticles from falling out."
+      ],
+      "oldCanonical": "6.6.2 將光罩盒垂直提高 2 cm，讓前端向上傾斜，再",
+      "oldCanonicalSHA": "d75d6cf6cb9fbaa1f269b3f0000abc0029bb2c8e1275eea819a5adf717751d12",
+      "page": 7,
+      "pageSHA": "d52c20d5ffaf76d60e5374ce75c707e908d32d6fdb6f0ffb8512fc2a42d308b5",
+      "priorReferences": [],
+      "role": "prior-readonly-source-only",
+      "source": "6.6.2 Remove the box by lifting straight up 2 cm, tilting the front up and moving it away",
+      "sourceGroup": [
+        {
+          "index": 18,
+          "page": 7,
+          "source": "6.6.2 Remove the box by lifting straight up 2 cm, tilting the front up and moving it away"
+        },
+        {
+          "index": 19,
+          "page": 7,
+          "source": "from the stepper at a 45 degree angle. Always support the reticle box on the bottom to prevent reticles from falling out."
+        }
+      ],
+      "sourceSHA": "6a661c8e4d24e8aafaddd7ea0bd159aab831850ad6f32efbfb8917289c19374a",
+      "target": "6.6.2 將光罩盒垂直提高 2 cm，讓前端向上傾斜，再",
+      "targetSHA": "d75d6cf6cb9fbaa1f269b3f0000abc0029bb2c8e1275eea819a5adf717751d12",
+      "uid": "7:19",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          158.39765941581072,
+          335.1598659360001,
+          403.20773931308145,
+          11.9999952
+        ],
+        [
+          158.39765941581075,
+          320.99987160000006,
+          167.9944492421935,
+          11.9999952
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "rit-asml",
+      "edition": "311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9",
+      "group": "rit-asml:7:19+7:20",
+      "historicalCensusSource": false,
+      "index": 19,
+      "neighborSHA": [
+        "6a661c8e4d24e8aafaddd7ea0bd159aab831850ad6f32efbfb8917289c19374a",
+        "55a0a3be7d50141bfae8463e67914c4197e1c91685f2c871746884c4b49b6941"
+      ],
+      "neighbors": [
+        "6.6.2 Remove the box by lifting straight up 2 cm, tilting the front up and moving it away",
+        "6.6.3 Carefully open the reticle box. Unload the reticles. Never touch the surface of a"
+      ],
+      "oldCanonical": "以 45 degree 的角度移離步進式曝光機。務必托住光罩盒底部，避免光罩掉出。",
+      "oldCanonicalSHA": "f8a2a84fe7da2c7d87a08cdf8c1b5f1b8b50e9edd34d144f15fbca274b0bfa21",
+      "page": 7,
+      "pageSHA": "d52c20d5ffaf76d60e5374ce75c707e908d32d6fdb6f0ffb8512fc2a42d308b5",
+      "priorReferences": [
+        {
+          "document": "rit-asml",
+          "file": "ci/owner-reviewed-nonfoam398.json",
+          "sourceSHA": "4967ab873f2ab3672e545a40531ee1ad7cf55a4f0e2c92248b9b4f7750f7354e",
+          "targetSHA": "f8a2a84fe7da2c7d87a08cdf8c1b5f1b8b50e9edd34d144f15fbca274b0bfa21",
+          "uid": "5:11"
+        }
+      ],
+      "role": "prior-readonly-source-only",
+      "source": "from the stepper at a 45 degree angle. Always support the reticle box on the bottom to prevent reticles from falling out.",
+      "sourceGroup": [
+        {
+          "index": 18,
+          "page": 7,
+          "source": "6.6.2 Remove the box by lifting straight up 2 cm, tilting the front up and moving it away"
+        },
+        {
+          "index": 19,
+          "page": 7,
+          "source": "from the stepper at a 45 degree angle. Always support the reticle box on the bottom to prevent reticles from falling out."
+        }
+      ],
+      "sourceSHA": "4967ab873f2ab3672e545a40531ee1ad7cf55a4f0e2c92248b9b4f7750f7354e",
+      "target": "以 45 degree 的角度移離步進式曝光機。務必托住光罩盒底部，避免光罩掉出。",
+      "targetSHA": "f8a2a84fe7da2c7d87a08cdf8c1b5f1b8b50e9edd34d144f15fbca274b0bfa21",
+      "uid": "7:20",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          154.5,
+          526.7401,
+          77.007858,
+          10.02
+        ],
+        [
+          154.50015,
+          514.559788,
+          57.83985000000001,
+          10.980312000000009
+        ],
+        [
+          154.49955,
+          502.43990800000006,
+          108.09976800000004,
+          10.02
+        ],
+        [
+          154.49955,
+          490.25959600000004,
+          89.65795800000001,
+          10.02
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "tel-rie-pc",
+      "edition": "288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3",
+      "group": "tel-rie-pc:3:15+3:16",
+      "historicalCensusSource": true,
+      "index": 14,
+      "neighborSHA": [
+        "9779edd53a77a2cbbea7942dc73e948a6d8a58717de45aa1dc95a03da7e8bf8a",
+        "0f4168490e38b8447e11ba4bd656aa11b925bd22af30bac464bc153fdb608501"
+      ],
+      "neighbors": [
+        "Keep the Diamond ScrubPAD slightly moist with DI water",
+        "water"
+      ],
+      "oldCanonical": "圖 8：用去離子水沾濕 UltraSOLV® 無塵清潔海綿與鑽石研磨墊（Diamond ScrubPAD）。",
+      "oldCanonicalSHA": "ff5e798b0cac2666fd8d3f1e1c98acca03d461a018ef61dd4a030279cc02c894",
+      "page": 3,
+      "pageSHA": "a9f9d34064748c1d1c6b51371f9fa80360ab1dccabb2a47e924df65d9f9b5302",
+      "priorReferences": [],
+      "role": "prior-readonly-source-only",
+      "source": "Fig 8: Dampen UltraSOLV® Sponge and Diamond ScrubPAD with DI",
+      "sourceGroup": [
+        {
+          "index": 14,
+          "page": 3,
+          "source": "Fig 8: Dampen UltraSOLV® Sponge and Diamond ScrubPAD with DI"
+        },
+        {
+          "index": 15,
+          "page": 3,
+          "source": "water"
+        }
+      ],
+      "sourceSHA": "b0bec7c6711e07bedc0632a96c806685b04e42aa6c005c8f6e444669f0eb9671",
+      "target": "圖 8：沾濕 UltraSOLV® 無塵清潔海綿與鑽石研磨墊（Diamond ScrubPAD），使用去離子",
+      "targetSHA": "00b277eb0df324a51d469285cbc0b2d3ad1315f32f3fe6390e07d98cf5f3dc46",
+      "uid": "3:15",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          154.49955,
+          478.13940400000007,
+          28.384656000000007,
+          10.02
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "tel-rie-pc",
+      "edition": "288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3",
+      "group": "tel-rie-pc:3:15+3:16",
+      "historicalCensusSource": false,
+      "index": 15,
+      "neighborSHA": [
+        "b0bec7c6711e07bedc0632a96c806685b04e42aa6c005c8f6e444669f0eb9671",
+        "b50cd38c91f80d672d568448eec5e45a31f1295f253774fa7929d3e56862d2e9"
+      ],
+      "neighbors": [
+        "Fig 8: Dampen UltraSOLV® Sponge and Diamond ScrubPAD with DI",
+        "Fig 9 & 10: UltraSOLV® Sponge wiping chamber plate & wall"
+      ],
+      "oldCanonical": null,
+      "oldCanonicalSHA": null,
+      "page": 3,
+      "pageSHA": "a9f9d34064748c1d1c6b51371f9fa80360ab1dccabb2a47e924df65d9f9b5302",
+      "priorReferences": [
+        {
+          "document": null,
+          "file": "ci/owner-contextual-approval-import-390.json",
+          "sourceSHA": "0f4168490e38b8447e11ba4bd656aa11b925bd22af30bac464bc153fdb608501",
+          "targetSHA": "6d40ae55409c74f42ef21b936c52e94ce19a70f6a094fcc88595a02a7a51955e",
+          "uid": null
+        },
+        {
+          "document": "foamtec-27",
+          "file": "ci/owner-reviewed-corpus-correction-delta-43.json",
+          "sourceSHA": "0f4168490e38b8447e11ba4bd656aa11b925bd22af30bac464bc153fdb608501",
+          "targetSHA": "6d40ae55409c74f42ef21b936c52e94ce19a70f6a094fcc88595a02a7a51955e",
+          "uid": "6:7"
+        }
+      ],
+      "role": "prior-readonly-source-only",
+      "source": "water",
+      "sourceGroup": [
+        {
+          "index": 14,
+          "page": 3,
+          "source": "Fig 8: Dampen UltraSOLV® Sponge and Diamond ScrubPAD with DI"
+        },
+        {
+          "index": 15,
+          "page": 3,
+          "source": "water"
+        }
+      ],
+      "sourceSHA": "0f4168490e38b8447e11ba4bd656aa11b925bd22af30bac464bc153fdb608501",
+      "target": "水。",
+      "targetSHA": "0cbd0b360ac53f2d7fc5e7958149c39e2240e51fc7c081019fb69d6807ee56a0",
+      "uid": "3:16",
+      "expectedOldModelStubs": 1
+    },
+    {
+      "boxes": [
+        [
+          54.89999999999998,
+          536.3399999999999,
+          502.408799999999,
+          12
+        ],
+        [
+          91.31999999999994,
+          521.8199999999999,
+          429.4296000000004,
+          12
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "tel-unity-drm",
+      "edition": "5f4259f3ac252a76195ab765034c46370c07c71a645c0828a7129cd0d799f630",
+      "group": "tel-unity-drm:1:7+1:8",
+      "historicalCensusSource": true,
+      "index": 6,
+      "neighborSHA": [
+        "6f10c726adb60d6a651ba5d7e279277b69951d3c6b138273065e7bc27596760d",
+        "d5e2b3962e0b2fa505eeb6b7b954b7867ff7c13a6210a5a2690ca7373cb38612"
+      ],
+      "neighbors": [
+        "OBJECTIVE:",
+        "PERFORMANCE"
+      ],
+      "oldCanonical": "及時有效去除 ESC 上的聚合物與腔室壁面上的氧化物殘留，並盡量減少粒子問題及提升機台",
+      "oldCanonicalSHA": "265521905a9bb3a74b90af3b4c54eaaaedb96309bc7db2530c87af001f4310ef",
+      "page": 1,
+      "pageSHA": "8b508b677804d3937a804218c1696b645a1a5eb23760c2f58bc1e148b2ef5a2b",
+      "priorReferences": [],
+      "role": "prior-readonly-source-only",
+      "source": "TO EFFECTIVELY REMOVE POLYMER ON ESC AND OXIDE RESIDUES ON CHAMBER WALL IN A TIMELY MANNER WHILE MINIMIZING PARTICLE ISSUES AND IMPROVING TOOL",
+      "sourceGroup": [
+        {
+          "index": 6,
+          "page": 1,
+          "source": "TO EFFECTIVELY REMOVE POLYMER ON ESC AND OXIDE RESIDUES ON CHAMBER WALL IN A TIMELY MANNER WHILE MINIMIZING PARTICLE ISSUES AND IMPROVING TOOL"
+        },
+        {
+          "index": 7,
+          "page": 1,
+          "source": "PERFORMANCE"
+        }
+      ],
+      "sourceSHA": "db7f524c74aaa88a8658581a330d2bcb40a97cf99b1ecc20e358e87fac06e728",
+      "target": "及時有效去除 ESC 上的聚合物與腔室壁面上的氧化物殘留，並盡量減少微粒問題及提升機台",
+      "targetSHA": "11f3369cf902fa87bde91a8dfe405e42be3e7c5c7d1ad06d8f02d7fd89222950",
+      "uid": "1:7",
+      "expectedOldModelStubs": 0
+    },
+    {
+      "boxes": [
+        [
+          265.31999999999994,
+          507.35999999999996,
+          81.32399999999984,
+          12
+        ]
+      ],
+      "derivedBitmapProofRequired": false,
+      "document": "tel-unity-drm",
+      "edition": "5f4259f3ac252a76195ab765034c46370c07c71a645c0828a7129cd0d799f630",
+      "group": "tel-unity-drm:1:7+1:8",
+      "historicalCensusSource": false,
+      "index": 7,
+      "neighborSHA": [
+        "db7f524c74aaa88a8658581a330d2bcb40a97cf99b1ecc20e358e87fac06e728",
+        "55a30ec335622fef6593cd11d1c21247ef18615e737dccdf00691cc02180ecf9"
+      ],
+      "neighbors": [
+        "TO EFFECTIVELY REMOVE POLYMER ON ESC AND OXIDE RESIDUES ON CHAMBER WALL IN A TIMELY MANNER WHILE MINIMIZING PARTICLE ISSUES AND IMPROVING TOOL",
+        "Vacuum Chamber:"
+      ],
+      "oldCanonical": "效能。",
+      "oldCanonicalSHA": "0c57ae2f3654e23596fd68dd738a10fb6411035da62573118b088671d6971c41",
+      "page": 1,
+      "pageSHA": "8b508b677804d3937a804218c1696b645a1a5eb23760c2f58bc1e148b2ef5a2b",
+      "priorReferences": [
+        {
+          "document": null,
+          "file": "ci/owner-contextual-approval-import-390.json",
+          "sourceSHA": "d5e2b3962e0b2fa505eeb6b7b954b7867ff7c13a6210a5a2690ca7373cb38612",
+          "targetSHA": "5a3a2fe5c250f84fbffd616a2e88eeb7769f35975afb488cf8c3b14174920dbb",
+          "uid": null
+        },
+        {
+          "document": "foamtec-21",
+          "file": "ci/owner-reviewed-corpus-bank-346.json",
+          "sourceSHA": "d5e2b3962e0b2fa505eeb6b7b954b7867ff7c13a6210a5a2690ca7373cb38612",
+          "targetSHA": "5a3a2fe5c250f84fbffd616a2e88eeb7769f35975afb488cf8c3b14174920dbb",
+          "uid": "6:12"
+        }
+      ],
+      "role": "prior-readonly-source-only",
+      "source": "PERFORMANCE",
+      "sourceGroup": [
+        {
+          "index": 6,
+          "page": 1,
+          "source": "TO EFFECTIVELY REMOVE POLYMER ON ESC AND OXIDE RESIDUES ON CHAMBER WALL IN A TIMELY MANNER WHILE MINIMIZING PARTICLE ISSUES AND IMPROVING TOOL"
+        },
+        {
+          "index": 7,
+          "page": 1,
+          "source": "PERFORMANCE"
+        }
+      ],
+      "sourceSHA": "d5e2b3962e0b2fa505eeb6b7b954b7867ff7c13a6210a5a2690ca7373cb38612",
+      "target": "效能。",
+      "targetSHA": "0c57ae2f3654e23596fd68dd738a10fb6411035da62573118b088671d6971c41",
+      "uid": "1:8",
+      "expectedOldModelStubs": 0
+    }
+  ]
+}
