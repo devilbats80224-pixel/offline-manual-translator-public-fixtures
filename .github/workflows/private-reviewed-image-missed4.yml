@@ -38,9 +38,9 @@ jobs:
           test "$PRIVATE_REPO" = true
           test "$PRIVATE_REPO_ID" = 1509056338
           test "$(sha256sum ci/reviewed-image-missed4-source-anchor.json|cut -d' ' -f1)" = dcb3c1d220834c0e7698ea89333484118ba037bf35686d15aa74ccc08e031865
-          test "$(sha256sum ci/reviewed-image-missed4-source.patch|cut -d' ' -f1)" = cf18db14525689d07c76671b09dd7aad75f1be9fde416375658cef6085318ed6
-          test "$(sha256sum ci/private-reviewed-image-missed4-browser.mjs|cut -d' ' -f1)" = 987247f9b55807a07f595cd6cbdef6ba7c78b35dc18f77870e96995688b9a3a3
-          test "$(sha256sum ci/reviewed-image-missed4-source.test.mjs|cut -d' ' -f1)" = fe8392a634e788e3360f8dec5d65c31256cf9e2b05449cf333c3f7456058caf0
+          test "$(sha256sum ci/reviewed-image-missed4-source.patch|cut -d' ' -f1)" = c57d301e8e88596b19cbc6c1a94c6b6a353a8b86b9fdf0c5b8a738c95f6c518b
+          test "$(sha256sum ci/private-reviewed-image-missed4-browser.mjs|cut -d' ' -f1)" = b76b4995d36a260e9c5021e21128543dbd391c5c7a86467eab1cc2c30cb92db1
+          test "$(sha256sum ci/reviewed-image-missed4-source.test.mjs|cut -d' ' -f1)" = 0363cbb0c7d5994080a6f18642e05e27364f018cecf9db40cbb04d85d458dd49
           test "$(sha256sum ci/reviewed-foamtec-wiper-image-source.test.mjs|cut -d' ' -f1)" = dcd77b662f47ec9c678e14627712b47b3cfc72512ba9379f0a51014c6dac8bf1
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness

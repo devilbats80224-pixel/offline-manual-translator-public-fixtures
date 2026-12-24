@@ -239,7 +239,7 @@ diff --git a/src/reviewed-missed-image-source.mjs b/src/reviewed-missed-image-so
 new file mode 100644
 --- /dev/null
 +++ b/src/reviewed-missed-image-source.mjs
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,76 @@
 +import {FOAMTEC_WIPER_SOURCE_GROUP} from './reviewed-foamtec-wiper-image-source.mjs';
 +// Three owner-reviewed printed image source omissions, exact original bitmap owner.
 +// A source reading is not a paint candidate or memory authority.
@@ -265,9 +265,15 @@ new file mode 100644
 + const asset=await readPixels(hits[0]);if(!asset||asset.width!==g.width||asset.height!==g.height||asset.digest!==g.rgbaSHA)return [];
 + const old=labels.map(l=>({entry:l,text:l.text,box:l.box??(l.rect?toPdfBox(l.rect):null)}));
 + const additions=[],replace=[];
++ const ownedBy=l=>{
++  if(l.entry.figure!==undefined&&l.entry.figure!==null)return sameRect(l.entry.figure,g.anchor);
++  if(!Array.isArray(l.box)||l.box.length!==4||!l.box.every(Number.isFinite))return false;
++  const hits=placements.filter(p=>{const a=p.anchor;return Array.isArray(a)&&a.length===4&&a[0]<=l.box[0]&&a[1]<=l.box[1]&&a[2]>=l.box[2]&&a[3]>=l.box[3];});
++  return hits.length===1&&sameRect(hits[0].anchor,g.anchor)&&hits[0].operatorIndex===g.operatorIndex;
++ };
 + for(const r of g.rows){
 +  const spatial=old.filter(l=>near(l.box,r.sourceReadingBox));
-+  if(spatial.length){if(spatial.length!==1||spatial[0].text!==r.source||replace.includes(spatial[0].entry))return [];replace.push(spatial[0].entry);}
++  if(spatial.length){if(spatial.length!==1||spatial[0].text!==r.source||replace.includes(spatial[0].entry)||!ownedBy(spatial[0]))return [];replace.push(spatial[0].entry);}
 +  const rect=toViewRect(r.sourceReadingBox);if(!rect||![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite)||rect.w<=0||rect.h<=0)return [];
 +  const row={text:r.source,kind:'label',confidence:0,rect,readingOnly:true,sourceReadingBox:r.sourceReadingBox.slice(),sourceReadingOwner:g.rgbaSHA};
 +  bound.set(row,{source:r.source,target:r.target,edition,page,rotation,owner:g.rgbaSHA,box:r.sourceReadingBox.slice()});additions.push(row);

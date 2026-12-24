@@ -66,16 +66,24 @@ expected.update({'ci/owner-reviewed-foamtec-priority15.json', 'ci/owner-reviewed
 expected.update({'ci/private-foamtec-fo10-source-run.mjs', '.github/workflows/private-foamtec-fo10-source.yml', 'ci/private-foamtec-fo10-browser.mjs', 'ci/foamtec-fo10-reviewed.patch', 'ci/private-foamtec-fo10-browser-entry.mjs', 'ci/private-foamtec-fo10-native.mjs'})
 expected.update({'.github/workflows/private-sop-v4-parent.yml', 'ci/sop-v4-parent-reviewed.patch', 'ci/private-sop-v4-current-scope.mjs', 'ci/private-sop-v4-parent-browser.mjs', 'ci/stage-sop-v4-candidate.py'})
 expected.update({'ci/private-yale-derived-companion2.test.mjs', '.github/workflows/private-nonfoam-final19-source-only.yml', '.github/workflows/private-foamtec-fo04-remaining-source.yml', 'ci/nonclean-unity6-reviewed.patch', 'ci/private-yale-derived-companion2-run.mjs', 'ci/nonfoam-final19-source-only-reviewed.patch', 'ci/private-nonfoam-final19-source-only.test.mjs', 'ci/owner-reviewed-nonclean-unity5.json', 'ci/private-nonclean-unity6.test.mjs', 'ci/nonfoam-final25-reviewed-wording.patch', '.github/workflows/private-foamtec-fo10-noncomparison-source.yml', 'ci/private-nonclean-unity6-run.mjs', 'ci/private-foamtec-fo10-noncomparison-source.mjs', 'ci/owner-reviewed-nonclean-unity5-anchor.json', 'ci/private-nonfoam-final25-run.mjs', 'ci/foamtec-fo04-remaining-rotated-source-reviewed.patch', 'ci/nonfoam-final25-source-decisions.json', 'ci/private-foamtec-fo02-control-source.mjs', '.github/workflows/private-nonclean-unity6.yml', 'ci/owner-reviewed-nonfoam-final25.json', 'ci/unity7-current-native-source-proof.json', '.github/workflows/private-yale-derived-companion2.yml', 'ci/private-nonfoam-final25.test.mjs', 'ci/foamtec-fo02-control-marker-reviewed.patch', '.github/workflows/private-foamtec-fo02-control-source.yml', 'ci/nonfoam-final19-source-only-anchor.json', 'ci/owner-reviewed-nonfoam-final25-anchor.json', 'ci/yale-derived-companion2-source-anchor.json', 'ci/nonclean6-owner-source-proof.json', 'ci/yale-derived-companion2-reviewed.patch', 'ci/private-foamtec-fo04-remaining-source.mjs', 'ci/foamtec-fo10-noncomparison-reviewed.patch', 'ci/private-nonfoam-final19-source-only-run.mjs', '.github/workflows/private-nonfoam-final25.yml'})
+expected.update({'.github/workflows/private-foamtec-visual-owner11.yml', 'ci/private-foamtec-visual-owner11-run.mjs', 'ci/foamtec-visual-owner11-plan.json', 'ci/private-foamtec-visual-owner11.test.mjs'})
+expected.update({'ci/private-foamtec-visual-owner11-pixels.mjs'})
 expected.update({'ci/reviewed-image-missed4-source.patch', 'ci/reviewed-image-missed4-source.test.mjs', 'ci/private-reviewed-image-missed4-browser.mjs', 'ci/reviewed-image-missed4-source-anchor.json', '.github/workflows/private-reviewed-image-missed4.yml', 'ci/reviewed-foamtec-wiper-image-source.test.mjs'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
-    '.github/workflows/private-reviewed-image-missed4.yml':'17a459f43cc31fe9e734d05be3f8862bcac22f555f32394ccce8855d1d0a8e9b',
-    'ci/private-reviewed-image-missed4-browser.mjs':'987247f9b55807a07f595cd6cbdef6ba7c78b35dc18f77870e96995688b9a3a3',
+    '.github/workflows/private-reviewed-image-missed4.yml':'aa404ab44aef5f259edf4743f2c5a1b4d02a11eefe06810dd845373daa439d2c',
+    'ci/private-reviewed-image-missed4-browser.mjs':'b76b4995d36a260e9c5021e21128543dbd391c5c7a86467eab1cc2c30cb92db1',
     'ci/reviewed-foamtec-wiper-image-source.test.mjs':'dcd77b662f47ec9c678e14627712b47b3cfc72512ba9379f0a51014c6dac8bf1',
     'ci/reviewed-image-missed4-source-anchor.json':'dcb3c1d220834c0e7698ea89333484118ba037bf35686d15aa74ccc08e031865',
-    'ci/reviewed-image-missed4-source.patch':'cf18db14525689d07c76671b09dd7aad75f1be9fde416375658cef6085318ed6',
-    'ci/reviewed-image-missed4-source.test.mjs':'fe8392a634e788e3360f8dec5d65c31256cf9e2b05449cf333c3f7456058caf0',
+    'ci/reviewed-image-missed4-source.patch':'c57d301e8e88596b19cbc6c1a94c6b6a353a8b86b9fdf0c5b8a738c95f6c518b',
+    'ci/reviewed-image-missed4-source.test.mjs':'0363cbb0c7d5994080a6f18642e05e27364f018cecf9db40cbb04d85d458dd49',
+
+    'ci/private-foamtec-visual-owner11-pixels.mjs':'1bf663e7a7943b6863ebfd871c06d9b9b578ec79f052bf79bcc69ed05433ef12',
+    '.github/workflows/private-foamtec-visual-owner11.yml':'75241a64758eaaa052bb0f7bd9e23fdf80a5c73dfd13e6e06a124252c734629e',
+    'ci/foamtec-visual-owner11-plan.json':'5a23c206b0ddc6c7f163b1b1548da1a1623e9d9d407d5779f1b5f79a73258a99',
+    'ci/private-foamtec-visual-owner11-run.mjs':'95575e9e7a7ccf9d9cfaf62a190790b6c965c7a168a17af14f0fef5b4e5c8cd6',
+    'ci/private-foamtec-visual-owner11.test.mjs':'240c721fb291edaa4aeea743bfb7b03d0906bfe6ba4fe0a7cc4fefe8c110c712',
 
     '.github/workflows/private-foamtec-fo02-control-source.yml':'b64863953b7af46af94e120f736598c8cf97d3871debe691241ff3279f4ea6aa',
     '.github/workflows/private-foamtec-fo04-remaining-source.yml':'6533caf4b653bb85655ae55a958474181eaacfd132b672b7bd2e18313402f4a1',
