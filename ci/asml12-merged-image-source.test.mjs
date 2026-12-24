@@ -122,7 +122,7 @@ test('batch actual page reader continues diagnostics but never treats held pages
  assert(start>=0&&end>start);const collect=new Function(src.slice(start,end)+';return collectScopePages;')();
  const visited=[],held=[];const got=await collect([2,4,8,10],async p=>{visited.push(p);if(p===4||p===10)throw Error('held');return {page:p};},async p=>held.push(p));
  assert.deepEqual(visited,[2,4,8,10]);assert.deepEqual(held,[4,10]);assert.deepEqual(got,{results:[{page:2},{page:8}],heldPages:[4,10]});
- assert(src.indexOf("if(heldPages.length)")<src.indexOf("const report={schema:'owner-asml12-genuine-original-source-browser-proof-v1'"));
+ assert(src.includes("schema:'asml11-all-overlap-public-source-diagnostic-only-v1'")&&src.includes("acceptance:false")&&!src.includes("schema:'owner-asml12-genuine-original-source-browser-proof-v1'"));
 });
 
 // Page11 genuine focused diagnostic 51517808073 (fixed public fixture).
@@ -137,6 +137,7 @@ test('actual page11 asml50 OCR candidate repairs only reviewed label and preserv
  const prove=async p=>({digest:p.rgbaSHA,width:p.width,height:p.height});
  const base={edition:g.edition,page:11,rotation:0,placements:P,toPdfBox:q=>q.box,toViewRect:([l,b,r,t])=>({x:l,y:b,w:r-l,h:t-b}),readPixels:prove};
  const actual=make(),labels=[foreign,...old,actual,neighbor],rec=await recoverReviewedMissedImageSources({...base,labels}),merged=applyReviewedMissedImageRecovery(labels,rec);
+ const observed=[];const recObserved=await recoverReviewedMissedImageSources({...base,labels,onObserved:v=>observed.push(v)});assert.equal(recObserved.length,11);assert.equal(observed.length,1);assert.equal(observed[0].labelCount,labels.length);assert(observed[0].observations.some(q=>q.candidateSHA===sha(candidateText)&&q.boxSHA===sha(JSON.stringify(candidateBox))&&q.hits.some(v=>v.group==='asml50'&&v.memberIndex===1&&v.ownerExact&&v.near)));assert(!observed[0].observations.some(q=>q.candidate===foreign.text));
  assert.equal(rec.length,11,'actual exact public OCR variant must no longer hold entire group');assert(reviewedMissedImageGroupSatisfied(g.edition,11,0,merged,rec));assert.equal(merged.length,12);assert.equal(merged[0],foreign);assert(!merged.includes(actual));assert.equal(merged.filter(x=>x.text===target.source).length,1);assert.equal(merged.filter(x=>x.text===neighbor.text).length,1);
  for(const change of [{text:candidateText+' X'},{box:[100.2,614,217.2,622.4]},{figure:[0,0,999,999]}]){
   const bad={...make(),...change},input=[foreign,...old,bad,neighbor],r=await recoverReviewedMissedImageSources({...base,labels:input});assert.equal(r.length,0);assert.equal(applyReviewedMissedImageRecovery(input,r),input);

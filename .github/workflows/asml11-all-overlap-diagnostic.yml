@@ -1,0 +1,84 @@
+name: Diagnostic only complete public ASML page11 overlapping source
+on:
+  push:
+    branches: [review/asml11-all-overlap-diagnostic]
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  REPO_OWNER_ID: ${{ github.event.repository.owner.id }}
+  PR_HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  source:
+    name: Actual single public ASML page11 OCR diagnostic (no acceptance)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            manifest.json
+            fixtures/asml-cornell-job-programming.pdf
+            ci/asml12-merged-image-source-plan.json
+            ci/asml12-merged-image-source.patch
+            ci/asml12-merged-image-source.test.mjs
+            ci/private-asml12-source-browser.mjs
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Require exact owner-public source plan and candidate
+        run: |
+          set -euo pipefail
+          # BEGIN EXACT PUBLIC FIXTURE IDENTITY
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = false
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$REPO_OWNER_ID" = 260052141
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/review/asml11-all-overlap-diagnostic
+          test -z "$PR_HEAD_REPO_ID"
+          # END EXACT PUBLIC FIXTURE IDENTITY
+          test "$(sha256sum ci/asml12-merged-image-source-plan.json|cut -d' ' -f1)" = 8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043
+          test "$(sha256sum ci/asml12-merged-image-source.patch|cut -d' ' -f1)" = 8f38eb09154da58944c9bae0e167194ebe991f2580a06c94b4f005003964e3d7
+          test "$(sha256sum ci/asml12-merged-image-source.test.mjs|cut -d' ' -f1)" = 50de5aff0a4681bae9c6b54ca949c6c87d2568a5f4208e0039675a196ceed26b
+          test "$(sha256sum ci/private-asml12-source-browser.mjs|cut -d' ' -f1)" = a55a1777e5e6715ff2cff98ade9a5d0c65afe7daf78f4bd8da1c71a71f867f26
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness apply --check ../ci/asml12-merged-image-source.patch
+          git -C harness apply ../ci/asml12-merged-image-source.patch
+          cp ci/private-asml12-source-browser.mjs ci/asml12-merged-image-source.test.mjs harness/test/
+      - name: Exact source groups and ownership controls
+        working-directory: harness
+        run: node --test test/asml12-merged-image-source.test.mjs
+      - name: Existing pinned OCR package assets and Chromium only
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          bash scripts/fetch-ocr.sh
+          npx playwright install --with-deps chromium
+      - name: Actual single page11 all overlapping source diagnostic
+        id: proof
+        working-directory: harness
+        run: node test/private-asml12-source-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: success() && steps.proof.outputs.diagnostic_path != ''
+        with:
+          name: asml11-all-overlap-public-source-diagnostic-${{ github.sha }}
+          path: ${{ steps.proof.outputs.diagnostic_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Diagnostic status
+        if: always()
+        run: |
+          echo 'Page11 only; no source acceptance, no model, no production/transport/paint. Formal PR62 workflow unchanged.' >> "$GITHUB_STEP_SUMMARY"

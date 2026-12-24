@@ -68,17 +68,17 @@ diff --git a/src/layout.mjs b/src/layout.mjs
              return eligible.length===1?{...x,box,figure:eligible[0]}:x;
            });
 +          const edition=await digest;
-+          let reviewedSourceComplete,reviewedSourceFailure,reviewedSourceFailureDetail;
++          let reviewedSourceComplete,reviewedSourceFailure,reviewedSourceFailureDetail,reviewedSourceObservation;
 +          if(hasReviewedMissedImageGroup(edition,index,page.rotate??0)){
 +            const placements=namedUprightRasterPlacements(await page.getOperatorList(),pdfjs.OPS);
-+            const recovered=await recoverReviewedMissedImageSources({edition,page:index,rotation:page.rotate??0,placements,labels,toPdfBox:position,toViewRect:rect,readPixels:p=>readReviewedOwner(page,p,artwork,edition,index,page.rotate??0),onHeld:(reason,detail)=>{reviewedSourceFailure=reason;reviewedSourceFailureDetail=detail;}});
++            const recovered=await recoverReviewedMissedImageSources({edition,page:index,rotation:page.rotate??0,placements,labels,toPdfBox:position,toViewRect:rect,readPixels:p=>readReviewedOwner(page,p,artwork,edition,index,page.rotate??0),onHeld:(reason,detail)=>{reviewedSourceFailure=reason;reviewedSourceFailureDetail=detail;},onObserved:detail=>{reviewedSourceObservation=detail;}});
 +            if(artwork.stopped())break;
 +            labels=applyReviewedMissedImageRecovery(labels,recovered);
 +            reviewedSourceComplete=reviewedMissedImageGroupSatisfied(edition,index,page.rotate??0,labels,recovered);
 +          }
            observe?.('ready',index);
 -          await consume(index,{...found,labels,wordmark,imageCount:imageRegions.length});
-+          await consume(index,{...found,labels,wordmark,imageCount:imageRegions.length,...(reviewedSourceComplete===undefined?{}:{reviewedSourceComplete,...(reviewedSourceFailure?{reviewedSourceFailure,...(reviewedSourceFailureDetail?{reviewedSourceFailureDetail}:{})}:{})})});
++          await consume(index,{...found,labels,wordmark,imageCount:imageRegions.length,...(reviewedSourceComplete===undefined?{}:{reviewedSourceComplete,...(reviewedSourceFailure?{reviewedSourceFailure,...(reviewedSourceFailureDetail?{reviewedSourceFailureDetail}:{})}:{})}),...(reviewedSourceObservation?{reviewedSourceObservation}:{})});
          }
        }finally{canvas.width=canvas.height=0;page.cleanup();}
      }
@@ -119,7 +119,7 @@ diff --git a/src/reviewed-missed-image-source.mjs b/src/reviewed-missed-image-so
 new file mode 100644
 --- /dev/null
 +++ b/src/reviewed-missed-image-source.mjs
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,221 @@
 +import {ASML_MERGED_SOURCE_GROUPS} from './reviewed-asml-merged-image-source.mjs';
 +import {FOAMTEC_WIPER_SOURCE_GROUP} from './reviewed-foamtec-wiper-image-source.mjs';
 +// Three owner-reviewed printed image source omissions, exact original bitmap owner.
@@ -189,7 +189,7 @@ new file mode 100644
 +  };
 + }catch{return ()=>false;}
 +}
-+export async function recoverReviewedMissedImageSources({edition,page,rotation,placements,labels,toPdfBox,toViewRect,readPixels,onHeld}={}){
++export async function recoverReviewedMissedImageSources({edition,page,rotation,placements,labels,toPdfBox,toViewRect,readPixels,onHeld,onObserved}={}){
 + const held=(reason,detail)=>{if(typeof onHeld==='function')onHeld(reason,detail);return [];};
 + const groups=GROUPS.filter(x=>x.edition===edition&&x.page===page&&x.rotation===rotation);
 + if(!groups.length||!Array.isArray(placements)||!Array.isArray(labels)||typeof toPdfBox!=='function'||typeof toViewRect!=='function'||typeof readPixels!=='function')return held('source-input-held');
@@ -216,6 +216,28 @@ new file mode 100644
 +   if(found.length===1&&(knownBad.has(found[0].entry)||!ownedBy(found[0],g)))return held('known-bad-owner-held');
 +   if(found.length)knownBad.add(found[0].entry);
 +  }
++ }
++ // Diagnostic branch: collect every current spatially overlapping OCR
++ // label only after all three original page11 owner claims are verified.
++ // This observation is not an acceptance or change to the recovery route.
++ if(typeof onObserved==='function'&&edition==='4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f'&&page===11&&rotation===0&&groups.length===3&&groups.map(g=>g.id).join(',')==='asml50,asml63,asml64'&&groups.every(g=>g.operatorIndex===220&&g.rgbaSHA==='28b943fe4e89d39ad0b8a0f90b4a94eac21ffcbbb893b8e646877157cd04e8b6')&&old.length<=24&&variantCurrent?.()){
++  const sha=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),x=>x.toString(16).padStart(2,'0')).join('');
++  const observations=[];let unusableLabelCount=0;
++  for(const l of old){
++   if(!Array.isArray(l.box)||l.box.length!==4||!l.box.every(Number.isFinite)||area(l.box)<=0||typeof l.text!=='string'||l.text.length<1||l.text.length>4096){unusableLabelCount++;continue;}
++   const hits=[];for(const g of groups)for(const [memberIndex,v] of g.rows.entries()){
++    const ov=overlap(l.box,v.sourceReadingBox);if(ov<=0)continue;
++    hits.push({group:g.id,memberIndex,expectedSHA:await sha(v.source),ownerExact:ownedBy(l,g),near:near(l.box,v.sourceReadingBox),memberOverlapPermille:Math.round(1000*ov/area(v.sourceReadingBox)),candidateOverlapPermille:Math.round(1000*ov/area(l.box))});
++   }
++   if(!hits.length)continue;
++   const exactNear=hits.some(v=>v.ownerExact&&v.near),candidateSHA=await sha(l.text),boxSHA=await sha(JSON.stringify(l.box));
++   // Raw technical label only inside this exact public-owner approved source
++   // region. Other candidates emit hashes and overlap relations only.
++   const technical=exactNear&&/^[A-Za-z0-9 :|+()\[\].,_'\-\/\t\n]{1,80}$/u.test(l.text);
++   const tokens=exactNear&&!technical&&l.text.length<=80?l.text.match(/[A-Za-z]+|[0-9]+|[^A-Za-z0-9\s]|\s+/gu)??[]:[];
++   observations.push({candidateSHA,boxSHA,length:l.text.length,knownBad:knownBad.has(l.entry),hits,...(exactNear?{box:l.box.slice()}:{}),...(technical?{candidate:l.text}:{}),...(tokens.length&&tokens.length<=32?{tokens:await Promise.all(tokens.map(async v=>({sha:await sha(v),length:v.length,class:/^[A-Za-z]+$/u.test(v)?'letters':/^[0-9]+$/u.test(v)?'digits':/^\s+$/u.test(v)?'space':'other'})))}:{})});
++  }
++  if(variantCurrent())onObserved({labelCount:old.length,unusableLabelCount,observations});
 + }
 + // An exact new merged-line variant is consumed once as a complete group,
 + // never once per overlapping member. All other neighbor checks stay live.
