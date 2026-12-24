@@ -1,0 +1,55 @@
+diff --git a/src/approved-domain-relations.mjs b/src/approved-domain-relations.mjs
+index b9d7368..e01b9f9 100644
+--- a/src/approved-domain-relations.mjs
++++ b/src/approved-domain-relations.mjs
+@@ -1,3 +1,4 @@
++import {readFo35CaptionContext} from './publisher-fo35-caption-context.mjs';
+ import {renderRobotAxisHomeClearance,renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+ import {readInterleavedSupplyRole} from './pdf-interleaved-supply-rows.mjs';
+ import {readPublisherCoaterCleaning} from './publisher-coater-cleaning-relations.mjs';
+@@ -118,6 +119,7 @@ export function withApprovedDomainTerms(source,terms,lines){
+ }
+ export function readApprovedDomainRelation(source,lines,context={}){
+  if(typeof source!=='string')return null;
++ const fo35=readFo35CaptionContext(source,lines,context);if(fo35!==null)return fo35;
+  const fo04Caption=readFo04CaptionContext(source,lines,context);if(fo04Caption!==null)return fo04Caption;
+  const fo10Recovery=readFo10RecoveryContext(source,lines,context);if(fo10Recovery!==null)return fo10Recovery;
+  const home=renderRobotAxisHomeClearance(source);
+diff --git a/src/publisher-fo35-caption-context.mjs b/src/publisher-fo35-caption-context.mjs
+new file mode 100644
+index 0000000..702e595
+--- /dev/null
++++ b/src/publisher-fo35-caption-context.mjs
+@@ -0,0 +1,13 @@
++// Exact fixed Fo35 printed Figure 1 caption. Original bounded visual source
++// confirms the unusual words "deposition water". Keep both terms without
++// assuming water type or chemical composition, and retain approved ScrubPAD.
++export const fo35Edition='fc1db5e63dbbd88707c247779d1a218aec441c8764069e7e9646553e3f3d0e1f';
++export const fo35Source='Fig 1: ScrubPAD loaded with deposition water';
++export const fo35Target='圖 1：沾有沉積物及水分的清潔研磨墊（ScrubPAD）。';
++const before='Unload the UltraSOLV® HT4754 Sponge by moistening with DI water and ringing out into a HazMat container (See Fig 4 & 5)';
++const after='Fig 2: Pull ScrubPAD across a damp UltraSOLV® Sponge';
++export function readFo35CaptionContext(source,lines,{documentDigest,sourcePage}={}){
++ if(documentDigest!==fo35Edition||sourcePage!==2||source!==fo35Source||!Array.isArray(lines))return null;
++ const i=lines.indexOf(source);
++ return i===17&&lines.lastIndexOf(source)===i&&lines[i-1]===before&&lines[i+1]===after?fo35Target:null;
++}
+diff --git a/test/fo35-figure-water-context.test.mjs b/test/fo35-figure-water-context.test.mjs
+new file mode 100644
+index 0000000..3f9f99a
+--- /dev/null
++++ b/test/fo35-figure-water-context.test.mjs
+@@ -0,0 +1,13 @@
++import test from 'node:test';import assert from 'node:assert/strict';
++import {fo35Edition,fo35Source,fo35Target,readFo35CaptionContext} from '../src/publisher-fo35-caption-context.mjs';import {readApprovedDomainRelation} from '../src/approved-domain-relations.mjs';import {renderText,verifySavedProcedure} from '../src/core.mjs';
++const lines=[...Array.from({length:16},(_,i)=>'preceding fixture line '+i),'Unload the UltraSOLV® HT4754 Sponge by moistening with DI water and ringing out into a HazMat container (See Fig 4 & 5)',fo35Source,'Fig 2: Pull ScrubPAD across a damp UltraSOLV® Sponge'],ctx={documentDigest:fo35Edition,sourcePage:2},no=()=>assert.fail('exact caption invoked model');
++test('Fo35 exact printed caption keeps water and deposition + approved ScrubPAD, no DI/chemistry inference',async()=>{
++ assert.equal(readFo35CaptionContext(fo35Source,lines,ctx),fo35Target);
++ const a=await renderText(fo35Source,new Map(),no,{...ctx,nativePageLines:lines});
++ assert.equal(a.text,fo35Target);assert(a.verifiedProcedure);assert(await verifySavedProcedure(fo35Source,fo35Target,new Map(),{...ctx,nativePageLines:lines}));
++ assert(fo35Target.includes('水分')&&fo35Target.includes('沉積物')&&fo35Target.includes('清潔研磨墊')&&!fo35Target.includes('去離子水'));
++});
++test('no scope expansion for unrelated source, shifted or duplicate caption, changed neighbor or foreign original',()=>{
++ for(const [src,rows,c] of [[fo35Source,[...lines,fo35Source],ctx],[fo35Source,['shifted',...lines],ctx],[fo35Source,[...lines.slice(0,-1),'wrong next'],ctx],[fo35Source,[...lines.slice(0,16),'wrong prev',...lines.slice(17)],ctx],[fo35Source,lines,{...ctx,documentDigest:'f'.repeat(64)}],[fo35Source,lines,{...ctx,sourcePage:3}],['Fig 1: ScrubPAD loaded with deposition',lines,ctx]])assert.equal(readFo35CaptionContext(src,rows,c),null);
++ assert.notEqual(readApprovedDomainRelation(fo35Source,['shifted',...lines],ctx),fo35Target);
++});
