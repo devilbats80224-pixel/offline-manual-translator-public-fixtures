@@ -8,7 +8,6 @@ import unittest
 ROOT=Path(__file__).resolve().parents[1]
 FILES=[
     (ROOT/'.github/workflows/private-asml12-merged-source.yml','shell'),
-    (ROOT/'.github/workflows/verify-fixtures.yml','shell'),
     (ROOT/'ci/private-asml12-source-browser.mjs','node'),
 ]
 def extract(path,lang):
@@ -46,4 +45,21 @@ class Visibility(unittest.TestCase):
             ]:
                 with self.subTest(file=p.name,bad=list(bad)):
                     self.assertFalse(succeeds(gate,lang,approved|bad))
+    def test_current_global_main_guard(self):
+        # PR63 current public global guard is preserved verbatim. Execute its
+        # actual function against synthetic metadata, in addition to its own
+        # in-workflow regression cases. It does not admit workflow_dispatch.
+        lines=(ROOT/'.github/workflows/verify-fixtures.yml').read_text().splitlines()
+        start=[i for i,line in enumerate(lines) if line.strip()=='fixture_repo_guard() {']
+        assert len(start)==1
+        end=next(i for i in range(start[0]+1,len(lines)) if lines[i].strip()=='}')
+        gate=textwrap.dedent('\n'.join(lines[start[0]:end+1]))+'\nfixture_repo_guard'
+        approved={'PRIVATE_REPO':'false','EXPECTED_REPO':'devilbats80224-pixel/offline-manual-translator-public-fixtures','FIXTURE_REPO_ID':'1509056338','FIXTURE_OWNER_ID':'260052141','GITHUB_EVENT_NAME':'pull_request','PR_HEAD_REPO_ID':'1509056338','GITHUB_REF':'refs/pull/62/merge'}
+        self.assertTrue(succeeds(gate,'shell',approved))
+        push=approved|{'GITHUB_EVENT_NAME':'push','PR_HEAD_REPO_ID':'','GITHUB_REF':'refs/heads/main'}
+        self.assertTrue(succeeds(gate,'shell',push))
+        for bad in [{'PRIVATE_REPO':'true'},{'EXPECTED_REPO':'foreign/fixture'},{'FIXTURE_REPO_ID':'0'},{'FIXTURE_OWNER_ID':'0'},{'PR_HEAD_REPO_ID':'0'},{'GITHUB_EVENT_NAME':'workflow_dispatch'}]:
+            self.assertFalse(succeeds(gate,'shell',approved|bad))
+        for bad in [{'GITHUB_REF':'refs/heads/foreign'},{'PR_HEAD_REPO_ID':'1509056338'}]:
+            self.assertFalse(succeeds(gate,'shell',push|bad))
 if __name__=='__main__':unittest.main()
