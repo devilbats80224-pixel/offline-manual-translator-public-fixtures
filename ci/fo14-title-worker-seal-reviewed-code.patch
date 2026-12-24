@@ -748,7 +748,7 @@ index 0000000000000000000000000000000000000000..a5d313efcf0d89e12e3cabdab1079470
 +}
 diff --git a/src/native-fo14-title-replacement.mjs b/src/native-fo14-title-replacement.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..19e05f5784e3a940b268dd77e006b050ae2fd113
+index 0000000000000000000000000000000000000000..98253f32e477d2010b3241cfd7f3f56aa5c0b7af
 --- /dev/null
 +++ b/src/native-fo14-title-replacement.mjs
 @@ -0,0 +1,179 @@
@@ -866,8 +866,8 @@ index 0000000000000000000000000000000000000000..19e05f5784e3a940b268dd77e006b050
 +  if(phase==='carrier'){
 +   const rows=scopes.map((box,i)=>({box,localized:title[i],placement:placement(box,title[i],createCanvas),ink,traits:{bold:false,italic:false},createCanvas}));
 +   if(rows.some(r=>!r.placement))return stop();
-+   note('page-foreground');painted=await paintDisplayNativeCjkCandidate({omissionPdf:omit.bytes,omissionSha:omit.omissionSha,pageNumber:page,displayRotation:0,rows,signal,onStage:note,annotationCustody:omit.annotationCustody});if(!painted)return stop();
-+   note('page-searchable-carrier');final=await appendDisplayScopedPageCarriers({visiblePdf:painted.visiblePdf,visibleSha:await sha(painted.visiblePdf),pageNumber:page,displayRotation:0,rows:painted.rows,signal,annotationCustody:omit.annotationCustody});if(!final||signal?.aborted)return stop();
++   note('page-foreground');painted=await paintDisplayNativeCjkCandidate({omissionPdf:omit.bytes,omissionSha:omit.omissionSha,pageNumber:page,displayRotation:0,rows,signal,onStage:note,annotationCustody:omit.annotationCustody,reuseFo14Visible:true});if(!painted)return stop();
++   note('page-searchable-carrier');final=await appendDisplayScopedPageCarriers({visiblePdf:painted.visiblePdf,visibleSha:await sha(painted.visiblePdf),pageNumber:page,displayRotation:0,rows:painted.rows,signal,annotationCustody:omit.annotationCustody,reuseFo14Visible:true});if(!final||signal?.aborted)return stop();
 +   note('page-prior-object-closure');witness=await omit.verifyFinal(final);if(!witness||witness.finalSha!==await sha(final)||closed)return stop();next++;
 +   return {artifactSha:witness.finalSha};
 +  }
@@ -1312,7 +1312,7 @@ index 20097f78d54667b8e5b30ed648583a48188896e6..07e59f6f21daef8b49e1a7fa740abaad
   if(!mobile()&&!lowCoreOnly){
    const discard=()=>worker.discardPrepared();
 diff --git a/src/pdf-native-chinese-carrier.mjs b/src/pdf-native-chinese-carrier.mjs
-index 4ecdf3d7699b434d482e2dbb1e5e1077e7600e2f..42a3a88d91ba53664857435b62428bad70484479 100644
+index 4ecdf3d7699b434d482e2dbb1e5e1077e7600e2f..1fbdca245a1fd5bc1c7c84c5088187223b05d2ec 100644
 --- a/src/pdf-native-chinese-carrier.mjs
 +++ b/src/pdf-native-chinese-carrier.mjs
 @@ -1,3 +1,4 @@
@@ -1320,16 +1320,52 @@ index 4ecdf3d7699b434d482e2dbb1e5e1077e7600e2f..42a3a88d91ba53664857435b62428bad
  import {PDFArray,PDFDict,PDFDocument,PDFName,PDFRawStream,PDFRef,degrees} from 'pdf-lib';
  import {tokenize} from './pdf-native-row-span-pilot.mjs';
  
-@@ -239,7 +240,7 @@ function displayGlyphInside(scope,line,width,size,matrix){
+@@ -11,6 +12,12 @@ const word=c=>/^[\p{Script=Han}A-Za-z0-9 ()（）。，、；：®.+/%°-]$/u.te
+ const sameRect=(x,y)=>x.every((v,i)=>v===y[i]);
+ const fontKey=N('LocalVerifiedCjkText'),alphaKey=N('LocalVerifiedCjkAlpha');
+ const boundedNumber=x=>Number.isFinite(x)&&Math.abs(x)<16384;
++// Exact Fo14 serial only. The visible document is kept in this private map,
++// never returned to the caller; its serialized bytes remain independently
++// reopened for both-scale source/visible/final proof. No generic reuse.
++const fo14VisibleDocuments=new WeakMap(),fo14VisibleTokens=new WeakSet();
++const exactFo14TitleRows=rows=>Array.isArray(rows)&&rows.length===2&&rows[0]?.localized==='真空腔室預防保養（PM）'&&rows[1]?.localized==='程序應用說明';
++
+ 
+ async function rawStream(doc,ref,expected){
+  const stream=doc.context.lookup(ref);
+@@ -230,7 +237,7 @@ export function appendScopedNativeCjkCarrier({visiblePdf,visibleSha,pageNumber,b
+ // Display orientation is explicit and must match the unchanged page rotation.
+ // The existing upright scope path keeps its original admission and keys.
+ export function appendDisplayScopedPageCarriers({displayRotation,...args}={}){
+- if(![0,90,180,270].includes(displayRotation))return null;
++ if(![0,90,180,270].includes(displayRotation)){fo14VisibleDocuments.delete(args.annotationCustody);return null;}
+  return appendScopedPageCarriers({...args,displayRotation});
+ }
+ const displayMatrix=rotation=>({0:[1,0,0,1],90:[0,1,-1,0],180:[-1,0,0,-1],270:[0,-1,1,0]})[rotation];
+@@ -239,15 +246,19 @@ function displayGlyphInside(scope,line,width,size,matrix){
   const corners=[[0,-size*.2],[width,-size*.2],[0,size*.9],[width,size*.9]].map(([u,v])=>[line.x+a*u+c*v,line.y+b*u+d*v]);
   return corners.every(([x,y])=>x>=scope[0]&&x<=scope[2]&&y>=scope[1]&&y<=scope[3]);
  }
 -export async function appendScopedPageCarriers({visiblePdf,visibleSha,pageNumber,rows,displayRotation,signal,typedPageBatch=false}={}){
-+export async function appendScopedPageCarriers({visiblePdf,visibleSha,pageNumber,rows,displayRotation,signal,typedPageBatch=false,annotationCustody}={}){
-  if(!(visiblePdf instanceof Uint8Array)||visiblePdf.length<14||visiblePdf.length>32*1024*1024||!hash(visibleSha)||
+- if(!(visiblePdf instanceof Uint8Array)||visiblePdf.length<14||visiblePdf.length>32*1024*1024||!hash(visibleSha)||
++export async function appendScopedPageCarriers({visiblePdf,visibleSha,pageNumber,rows,displayRotation,signal,typedPageBatch=false,annotationCustody,reuseFo14Visible=false}={}){
++ const retained=fo14VisibleDocuments.get(annotationCustody);
++ if(retained)fo14VisibleDocuments.delete(annotationCustody); // any attempt consumes
++ if(reuseFo14Visible!==!!retained||fo14VisibleTokens.has(annotationCustody)&&!retained||!(visiblePdf instanceof Uint8Array)||visiblePdf.length<14||visiblePdf.length>32*1024*1024||!hash(visibleSha)||
      !Number.isSafeInteger(pageNumber)||pageNumber<1||pageNumber>24||!Array.isArray(rows)||!rows.length||rows.length>(displayRotation===undefined&&!typedPageBatch?4:192)||signal?.aborted)return null;
   const bytes=new Uint8Array(visiblePdf);
-@@ -285,6 +286,7 @@ export async function appendScopedPageCarriers({visiblePdf,visibleSha,pageNumber
+  try{
+   if(await sha(bytes)!==visibleSha)return null;
+-  const doc=await PDFDocument.load(bytes,{updateMetadata:false,throwOnInvalidObject:true});
++  if(retained&&(visiblePdf!==retained.bytes||visibleSha!==retained.sha||pageNumber!==retained.pageNumber||displayRotation!==retained.rotation||rows!==retained.rows||!exactFo14TitleRows(rows)||typedPageBatch||await sha(visiblePdf)!==visibleSha))return null;
++  const doc=retained?.doc??await PDFDocument.load(bytes,{updateMetadata:false,throwOnInvalidObject:true});
+   if(doc.getPageCount()>24||pageNumber>doc.getPageCount())return null;
+   const page=doc.getPage(pageNumber-1),original=page.node.get(N('Contents'));
++  if(retained&&(doc.getPageCount()!==8||page!==retained.page||String(page.ref)!==retained.ref))return null;
+   const matrix=displayRotation===undefined?null:displayMatrix(displayRotation);
+   if(displayRotation!==undefined&&(!matrix||page.getRotation().angle!==displayRotation)||typedPageBatch&&(matrix||page.getRotation().angle!==0))return null;
+   const refs=original instanceof PDFArray?original.asArray():[original];
+@@ -285,6 +296,7 @@ export async function appendScopedPageCarriers({visiblePdf,visibleSha,pageNumber
    }
    const stream=doc.context.register(doc.context.flateStream(encode(codes.join(''))));
    page.node.set(N('Contents'),doc.context.obj([...refs,stream]));
@@ -1337,28 +1373,45 @@ index 4ecdf3d7699b434d482e2dbb1e5e1077e7600e2f..42a3a88d91ba53664857435b62428bad
    return await doc.save({useObjectStreams:false});
   }catch{return null;}
  }
-@@ -487,7 +489,7 @@ async function paintBatchedScopedPageCjkCandidate({omissionPdf,omissionSha,pageN
+@@ -487,19 +499,21 @@ async function paintBatchedScopedPageCjkCandidate({omissionPdf,omissionSha,pageN
  // This visible foreground is drawn only on the physically omitted native PDF.
  // No white backing or arbitrary clean pixels are supplied by the caller.
  // The independent adapter must compare original, omitted, visible and final.
 -export async function paintDisplayNativeCjkCandidate({omissionPdf,omissionSha,pageNumber,displayRotation,rows,signal,onStage}={}){
-+export async function paintDisplayNativeCjkCandidate({omissionPdf,omissionSha,pageNumber,displayRotation,rows,signal,onStage,annotationCustody}={}){
++export async function paintDisplayNativeCjkCandidate({omissionPdf,omissionSha,pageNumber,displayRotation,rows,signal,onStage,annotationCustody,reuseFo14Visible=false}={}){
   if(!(omissionPdf instanceof Uint8Array)||omissionPdf.length<14||omissionPdf.length>32*1024*1024||!hash(omissionSha)||
      !Number.isSafeInteger(pageNumber)||pageNumber<1||pageNumber>24||![0,90,180,270].includes(displayRotation)||
-     !Array.isArray(rows)||!rows.length||rows.length>192||signal?.aborted)return null;
-@@ -500,6 +502,7 @@ export async function paintDisplayNativeCjkCandidate({omissionPdf,omissionSha,pa
-   if(doc.getPageCount()>24||pageNumber>doc.getPageCount())return null;
+-    !Array.isArray(rows)||!rows.length||rows.length>192||signal?.aborted)return null;
++    !Array.isArray(rows)||!rows.length||rows.length>192||signal?.aborted||
++    reuseFo14Visible&&(annotationCustody===undefined||displayRotation!==0||pageNumber>8||!exactFo14TitleRows(rows)))return null;
+  const note=stage=>{try{onStage?.(stage);}catch{}};
+  try{
+   if(await sha(omissionPdf)!==omissionSha||!scopedCjkGlyphCoverage(rows[0].createCanvas)){note('visible-source-font-probe');return null;}
+   // One owned PDF page and one live canvas at a time. Embedding each
+   // bounded row immediately avoids a PNG heap and repeated document loads.
+   const doc=await PDFDocument.load(omissionPdf,{updateMetadata:false,throwOnInvalidObject:true});
+-  if(doc.getPageCount()>24||pageNumber>doc.getPageCount())return null;
++  if(doc.getPageCount()>24||pageNumber>doc.getPageCount()||reuseFo14Visible&&doc.getPageCount()!==8)return null;
    const page=doc.getPage(pageNumber-1);
    if(page.getRotation().angle!==displayRotation)return null;
 +  if(annotationCustody!==undefined&&!validateAbsentAnnotationOmission(annotationCustody,page,{omissionSha,pageNumber}))return null;
    const props=page.node.Resources();if(!(props instanceof PDFDict))return null;
    const local=props.clone(doc.context),images=props.lookup(N('XObject'));
    if(images!==undefined&&!(images instanceof PDFDict))return null;
-@@ -555,6 +558,7 @@ export async function paintDisplayNativeCjkCandidate({omissionPdf,omissionSha,pa
+@@ -555,6 +569,16 @@ export async function paintDisplayNativeCjkCandidate({omissionPdf,omissionSha,pa
    }
    const visiblePdf=await doc.save({useObjectStreams:false});
    if(signal?.aborted||visiblePdf.length>32*1024*1024)return null;
-+  if(annotationCustody!==undefined&&!bindAbsentAnnotationVisible(annotationCustody,page,{omissionSha,visibleSha:await sha(visiblePdf),pageNumber}))return null;
++  if(annotationCustody!==undefined){
++   const visibleSha=await sha(visiblePdf);
++   if(!bindAbsentAnnotationVisible(annotationCustody,page,{omissionSha,visibleSha,pageNumber}))return null;
++   if(reuseFo14Visible){
++    fo14VisibleTokens.add(annotationCustody);
++    for(const row of outputs){row.box=Object.freeze(row.box.slice());Object.freeze(row.placement);Object.freeze(row);}
++    Object.freeze(outputs);
++    fo14VisibleDocuments.set(annotationCustody,Object.freeze({doc,page,ref:String(page.ref),pageNumber,rotation:displayRotation,sha:visibleSha,bytes:visiblePdf,rows:outputs}));
++   }
++  }
    return {visiblePdf,rows:outputs};
   }catch{return null;}
  }
@@ -1874,6 +1927,46 @@ index 0000000000000000000000000000000000000000..e42a5b07e52092a8bc11c3c7a1334a9e
 + const phaseTimers=[];const phaseTimed=await requestFo14TitleSerial(make(new AbortController(),{stallPhase:'carrier',schedule(fn,ms){phaseTimers.push(ms);return setTimeout(fn,ms<=9000?40:1000);}}));assert.equal(phaseTimed,null);assert.equal(stopReasons.at(-1).reason,'phase-deadline');assert.equal(stopReasons.at(-1).page,1);assert.equal(stopReasons.at(-1).phase,'carrier');assert(phaseTimers.some(ms=>ms<=9000&&ms>0));
 + const aborted=new AbortController();setTimeout(()=>aborted.abort(),1);const a=await requestFo14TitleSerial(make(aborted,{stall:true}));assert.equal(a,null);
 + assert(created>=2);
++});
+diff --git a/test/pdf-native-chinese-carrier.test.mjs b/test/pdf-native-chinese-carrier.test.mjs
+index bf504df0943e14fdc99099086b3db65c3b34200b..f797434ba4079222b0dba595d9c731d87cae69ed 100644
+--- a/test/pdf-native-chinese-carrier.test.mjs
++++ b/test/pdf-native-chinese-carrier.test.mjs
+@@ -113,3 +113,35 @@ test('display-native transparent foreground and carrier share exact content, fon
+  const final=await appendDisplayScopedPageCarriers({visiblePdf:proof.visiblePdf,visibleSha:sha(proof.visiblePdf),pageNumber:1,displayRotation:90,rows:proof.rows});
+  assert.ok(final);assert.equal(await paintDisplayNativeCjkCandidate({...args,displayRotation:270}),null);
+ });
++
++test('Fo14 exact visible artifact live custody matches independent reload bytes, native text and both-scale pixels; mismatches and replay refuse',async()=>{
++ const {paintDisplayNativeCjkCandidate,appendDisplayScopedPageCarriers}=await import('../src/pdf-native-chinese-carrier.mjs');
++ const {absentAnnotationCustody}=await import('../src/pdf-native-annotation-custody.mjs'),{getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');
++ const canvas=await import('@napi-rs/canvas');
++ const pdf=await PDFDocument.create(),f=await pdf.embedFont(StandardFonts.Courier);
++ for(let i=0;i<8;i++){const p=pdf.addPage([612,792]);p.node.setFontDictionary(N('Courier'),f.ref);p.node.set(N('Contents'),pdf.context.register(pdf.context.flateStream('BT /Courier 12 Tf 1 0 0 1 40 40 Tm (KEEP) Tj ET')));p.node.delete(N('Annots'));}
++ const omissionPdf=await pdf.save({useObjectStreams:false}),omissionSha=sha(omissionPdf);
++ const createCanvas=(w,h)=>{const c=canvas.createCanvas(w,h);c.toBlob=f=>void c.encode('png').then(x=>f(new Blob([x],{type:'image/png'})));return c;};
++ const rows=['真空腔室預防保養（PM）','程序應用說明'].map((localized,i)=>({box:[180,710-i*30,460,738-i*30],localized,placement:{x:200,y:716-i*30,size:12},ink:'#2c2e35',traits:{bold:false,italic:false},createCanvas}));
++ async function paint(reuse){
++  const before=await PDFDocument.load(omissionPdf,{updateMetadata:false}),annotationCustody=absentAnnotationCustody(before.getPage(0),{sourceSha:omissionSha,omissionSha,pageNumber:1});assert(annotationCustody);
++  const painted=await paintDisplayNativeCjkCandidate({omissionPdf,omissionSha,pageNumber:1,displayRotation:0,rows,annotationCustody,reuseFo14Visible:reuse});assert(painted);
++  return {visiblePdf:painted.visiblePdf,visibleSha:sha(painted.visiblePdf),pageNumber:1,displayRotation:0,rows:painted.rows,annotationCustody,reuseFo14Visible:reuse};
++ }
++ const old=await paint(false),reuse=await paint(true);
++ assert(Object.isFrozen(reuse.rows)&&reuse.rows.every(r=>Object.isFrozen(r)&&Object.isFrozen(r.box)&&Object.isFrozen(r.placement)));
++ assert.equal(reuse.visibleSha,old.visibleSha);const expected=await appendDisplayScopedPageCarriers(old),actual=await appendDisplayScopedPageCarriers(reuse);assert(expected&&actual);
++ assert.equal(sha(actual),sha(expected));
++ const {PDFRawStream}=await import('pdf-lib');const dictTable=async b=>{const d=await PDFDocument.load(b,{updateMetadata:false});return d.context.enumerateIndirectObjects().map(([r,o])=>[String(r),o.constructor.name,String(o),o instanceof PDFRawStream?sha(o.getContents()):null]);};
++ assert.deepEqual(await dictTable(actual),await dictTable(expected));
++ async function read(b){
++  const task=getDocument({data:b.slice(),standardFontDataUrl:new URL('../node_modules/pdfjs-dist/standard_fonts/',import.meta.url).pathname});
++  try{const p=await (await task.promise).getPage(1),out=[];for(const scale of [1,1.5]){const v=p.getViewport({scale}),c=createCanvas(Math.ceil(v.width),Math.ceil(v.height));await p.render({canvas:c,viewport:v,background:'white'}).promise;out.push({pixel:sha(c.getContext('2d').getImageData(0,0,c.width,c.height).data),items:(await p.getTextContent()).items.map(i=>[i.str,i.transform,i.width,i.height])});}return out;}finally{await task.destroy();}
++ }
++ assert.deepEqual(await read(actual),await read(expected));
++ const visible=await read(reuse.visiblePdf),final=await read(actual);assert.deepEqual(final.map(x=>x.pixel),visible.map(x=>x.pixel));assert(final.every(x=>x.items.some(i=>i[0]===rows[0].localized)&&x.items.some(i=>i[0]===rows[1].localized)));
++ assert.equal(await appendDisplayScopedPageCarriers(reuse),null);
++ for(const mutate of [a=>({...a,visiblePdf:a.visiblePdf.slice()}),a=>({...a,pageNumber:2}),a=>({...a,rows:[...a.rows]}),a=>({...a,displayRotation:90}),a=>({...a,displayRotation:45}),a=>({...a,reuseFo14Visible:false}),a=>{a.visiblePdf[15]^=1;return a;}]){
++  const r=await paint(true);assert.equal(await appendDisplayScopedPageCarriers(mutate(r)),null);assert.equal(await appendDisplayScopedPageCarriers(r),null);assert.equal(await appendDisplayScopedPageCarriers({...r,reuseFo14Visible:false}),null);
++ }
 +});
 diff --git a/test/private-reading-cache.test.mjs b/test/private-reading-cache.test.mjs
 new file mode 100644
