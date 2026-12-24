@@ -1,0 +1,121 @@
+name: Private exact native source omission repair held 3
+on:
+  push:
+    branches: [review/private-foamtec-owner-held3-8aa]
+  pull_request:
+    paths:
+      - '.github/workflows/private-foamtec-owner-held3.yml'
+      - 'ci/private-foamtec-owner-held3-run.mjs'
+      - 'ci/foamtec-owner-held3-fo05.patch'
+      - 'ci/foamtec-owner-held3-fo08.patch'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  source-owner:
+    name: Exact native source held3 shard ${{ matrix.shard }} (not translated paint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0, 2]
+    env:
+      SOURCE_OWNER_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner-private plan and frozen original-source helper
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum ci/foamtec-visual-owner11-plan.json|cut -d' ' -f1)" = 5a23c206b0ddc6c7f163b1b1548da1a1623e9d9d407d5779f1b5f79a73258a99
+          test "$(sha256sum ci/private-foamtec-owner-held3-run.mjs|cut -d' ' -f1)" = 57951d265bb9a954e316c6fa7170ea43cd38cf81d5601157468378e1c9c865f7
+          test "$(sha256sum ci/foamtec-owner-held3-fo05.patch|cut -d' ' -f1)" = abaef5ad57820b54ca7183e16b7e3c28d60a5cb95c42167bc16f2dd1866bb816
+          test "$(sha256sum ci/foamtec-owner-held3-fo08.patch|cut -d' ' -f1)" = 33b52bde07b640fb305276e78c174e14aaa76caa260db59050b786231a4a7eb0
+          test "$(sha256sum ci/private-foamtec-visual-owner11.test.mjs|cut -d' ' -f1)" = 240c721fb291edaa4aeea743bfb7b03d0906bfe6ba4fe0a7cc4fefe8c110c712
+          test "$(sha256sum ci/private-foamtec-visual-owner11-pixels.mjs|cut -d' ' -f1)" = 1bf663e7a7943b6863ebfd871c06d9b9b578ec79f052bf79bcc69ed05433ef12
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          cp ci/private-foamtec-owner-held3-run.mjs ci/private-foamtec-visual-owner11.test.mjs ci/private-foamtec-visual-owner11-pixels.mjs harness/test/
+      - name: Exact fixed source selection and no Fo14 or Fo22 repeat
+        working-directory: harness
+        run: node --test test/private-foamtec-visual-owner11.test.mjs
+      - name: Existing pinned native PDF dependencies
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Reproduce only the three original prior source-owner holds
+        if: github.event_name != 'pull_request'
+        id: red
+        working-directory: harness
+        env:
+          SOURCE_OWNER_PHASE: red
+        run: node test/private-foamtec-owner-held3-run.mjs
+      - name: Independently pinned source-only repair for the exact page family
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          if test "$SOURCE_OWNER_SHARD" = 0; then
+            git apply --check ../ci/foamtec-owner-held3-fo05.patch
+            git apply ../ci/foamtec-owner-held3-fo05.patch
+            test "$(sha256sum src/pdf-native-scoped-omission.mjs|cut -d' ' -f1)" = af155f502694c3074263caf5948186e3833269fcbbac8a5d7edbac714ff39fe4
+            test "$(sha256sum test/fo05-partial-owner-source.test.mjs|cut -d' ' -f1)" = b0bf7b8e42d72738f3d11712a6129f0fc1abc374048d4d80e194c6d397b6ec97
+          else
+            git apply --check ../ci/foamtec-owner-held3-fo08.patch
+            git apply ../ci/foamtec-owner-held3-fo08.patch
+            test "$(sha256sum src/native-fo08-nontarget-cff-source.mjs|cut -d' ' -f1)" = a04389a5a12fe356dce7de0e4318e52b1d784489120b69b8bcbd6c091e62cafa
+            test "$(sha256sum src/pdf-native-resource-witness.mjs|cut -d' ' -f1)" = 5b7cf039ee72e3c8bd6a67d579ff6a1c4dd15c3079d543500f4766d2337fd358
+            test "$(sha256sum src/pdf-native-scoped-omission.mjs|cut -d' ' -f1)" = 5405b96469c51f58b218de5d8031d0f4f520b3ec69bc5d729856e5a5dd125fda
+            test "$(sha256sum test/fo08-nontarget-cff-source.test.mjs|cut -d' ' -f1)" = 0577fd60b1d52eb7b1a298950477d0126cc5fe164ec5844822470de51ef8e9cc
+          fi
+      - name: Exact source repair negative regressions
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: |
+          if test "$SOURCE_OWNER_SHARD" = 0; then
+            node --test test/fo05-partial-owner-source.test.mjs
+          else
+            node --test test/fo08-nontarget-cff-source.test.mjs
+          fi
+      - name: Exact repaired source ownership each exclusive box, zero exterior at both scales
+        if: github.event_name != 'pull_request'
+        id: green
+        working-directory: harness
+        env:
+          SOURCE_OWNER_PHASE: green
+        run: node test/private-foamtec-owner-held3-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.red.outputs.receipt_ready == 'true'
+        with:
+          name: foamtec-held3-red-${{ matrix.shard }}-${{ github.sha }}
+          path: ${{ steps.red.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.green.outputs.receipt_ready == 'true'
+        with:
+          name: foamtec-held3-green-${{ matrix.shard }}-${{ github.sha }}
+          path: ${{ steps.green.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Evidence boundary
+        if: always()
+        run: echo 'Only the exact three prior source-omission holds. Prior 8 owner rows not rerun. No translated paint, product Save, provider or public upload.' >> "$GITHUB_STEP_SUMMARY"
