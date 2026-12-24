@@ -1,0 +1,80 @@
+name: Private fixed nonfoam image OCR actual source observation
+on:
+  push:
+    branches: [review/private-nonfoam-image-ocr-source-current]
+  pull_request:
+    paths:
+      - '.github/workflows/private-nonfoam-image-ocr-source.yml'
+      - 'ci/nonfoam-image-ocr-source-plan.json'
+      - 'ci/private-nonfoam-image-ocr-source-run.mjs'
+      - 'ci/private-nonfoam-image-ocr-source.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  source-census:
+    name: Actual nonfoam original image source OCR shard ${{ matrix.shard }} (no model or paint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0, 1, 2]
+    env:
+      OCR_SOURCE_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Require owner-private exact plan and anonymous frozen public source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum ci/nonfoam-image-ocr-source-plan.json|cut -d' ' -f1)" = 3e76d0b2c0cc1b7d0bde656aafdea219d4c61fff10d598255708ac75898c9568
+          test "$(sha256sum ci/private-nonfoam-image-ocr-source-run.mjs|cut -d' ' -f1)" = 974e2cd23c10be8fec079679c29a19baf802a961c2c38d67707bc1a27c8c9351
+          test "$(sha256sum ci/private-nonfoam-image-ocr-source.test.mjs|cut -d' ' -f1)" = 03eae4f0594e258598ab1f373eead6c353daeea0b360034fa9305f01c4bfb467
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          cp ci/private-nonfoam-image-ocr-source-run.mjs ci/private-nonfoam-image-ocr-source.test.mjs harness/test/
+      - name: Exact fixed source selection and no wildcard document scan
+        working-directory: harness
+        run: node --test test/private-nonfoam-image-ocr-source.test.mjs
+      - name: Existing pinned OCR package assets and Chromium only
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          bash scripts/fetch-ocr.sh
+          npx playwright install --with-deps chromium
+      - name: Actual existing ordinary source OCR capture of selected pages
+        if: github.event_name != 'pull_request'
+        id: proof
+        working-directory: harness
+        run: node test/private-nonfoam-image-ocr-source-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: nonfoam-image-ocr-source-${{ matrix.shard }}-${{ github.sha }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Exact observation status
+        if: always()
+        run: echo 'Actual ordinary current source OCR, exact 69 region selection in 3 disjoint shards. No model, transport, PDF output or paint. Owner artifact only.' >> "$GITHUB_STEP_SUMMARY"
