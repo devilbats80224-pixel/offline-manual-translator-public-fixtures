@@ -73,8 +73,16 @@ expected.update({'ci/reviewed-image-missed4-source.patch', 'ci/reviewed-image-mi
 expected.update({'.github/workflows/private-concrete-five-source.yml', 'ci/concrete-five-source-qa-reviewed.patch', 'ci/private-concrete-five-source-run.mjs'})
 expected.update({'.github/workflows/current-product-qa.yml', 'ci/current-product-qa-aggregate-run.mjs', 'ci/current-product-qa-aggregate.mjs', 'ci/current-product-qa-aggregate.test.mjs', 'ci/current-product-qa-bootstrap.sh', 'ci/current-product-qa-graphics.mjs', 'ci/current-product-qa-graphics.test.mjs', 'ci/current-product-qa-identity.mjs', 'ci/current-product-qa-identity.test.mjs', 'ci/current-product-qa-package.mjs', 'ci/current-product-qa-package.test.mjs', 'ci/current-product-qa-project.mjs', 'ci/current-product-qa-project.test.mjs', 'ci/current-product-qa-run.mjs', 'ci/current-product-qa-screen.mjs', 'ci/current-product-qa-shards.mjs', 'ci/current-product-qa-shards.test.mjs'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
+expected.update({'.github/workflows/graphic-negative-five.yml', 'ci/graphic-negative-artifact.py', 'ci/graphic-negative-artifact.test.py', 'ci/graphic-negative-pass-plan.json', 'ci/graphic-negative-pass-run.mjs', 'ci/graphic-negative-pass.mjs', 'ci/graphic-negative-pass.test.mjs'})
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/graphic-negative-five.yml': '43c61e05767fc51f4650ee225088a403433c744d4c7f289b6da7fb284cd9add8',
+    'ci/graphic-negative-artifact.py': '31de9f7da1d179f43262da40f00d045238c7b6c107ae7f26433d80eb751727d1',
+    'ci/graphic-negative-artifact.test.py': '4155ec8064bd2f6cba8fd8b5156e0b8c55f56706b95b64c7489722fcda09cc00',
+    'ci/graphic-negative-pass-plan.json': '6cead8df1666341a2fbcf8c837badc5c53669dcd6381712a3f74f91d43b28dfe',
+    'ci/graphic-negative-pass-run.mjs': '4c0220ad4696172f9cf18c7f03829b7fdd56ff687c06e757f055ec0f90e612cb',
+    'ci/graphic-negative-pass.mjs': '55668aa4a8eb497a749428750a8e797aff3479c41a1bb26214ccd86bbef273bb',
+    'ci/graphic-negative-pass.test.mjs': '67f5d7c5c7dcee1c9126d037af54042fa701492169cedbf89b572af3f6f8f804',
     '.github/workflows/current-product-qa.yml':'751fbad4594caeacb5a199a522f2f92c17b8f5813f3c42fa6c134c390304f32f',
     'ci/current-product-qa-aggregate-run.mjs':'4afb486d714046a38ca3f9a11b5b797c4b2af634dca46f0ac8691bcb8afe92b3',
     'ci/current-product-qa-aggregate.mjs':'95dc3b8cade64d37e3c9894ba56df877ce547d0e3058ccb3d709546ecebecc3e',
