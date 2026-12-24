@@ -1,0 +1,85 @@
+name: Private fixed-fixture nonfoam-final19-source-only actual source only
+on:
+  push:
+    branches: [review/private-nonfoam-final19-source-only-current, review/private-integrated-evidence-a9cd511]
+  pull_request:
+    paths:
+      - '.github/workflows/private-nonfoam-final19-source-only.yml'
+      - 'ci/private-nonfoam-final19-source-only-run.mjs'
+      - 'ci/nonfoam-final19-source-only-reviewed.patch'
+      - 'ci/nonfoam-final19-source-only-anchor.json'
+      - 'ci/private-nonfoam-final19-source-only.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source-review:
+    name: Actual Nonfoam final nineteen exact original source-only groups red and green (no model or transport)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Require owner-private dataset and exact anonymous public candidate source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum ci/private-nonfoam-final19-source-only-run.mjs|cut -d' ' -f1)" = 0f47fedfa70a05d10f624d464db0a6d3fb6a23b4d5ecf32368196f63963a6e36
+          test "$(sha256sum ci/nonfoam-final19-source-only-reviewed.patch|cut -d' ' -f1)" = e64793c2856f95ecfb98bfe75d9ef77f21174f4f6a7707bb95a990559eade9c0
+          test "$(sha256sum ci/nonfoam-final19-source-only-anchor.json|cut -d' ' -f1)" = 84cb0bebc008966a837bff42eedd9ea6d4412b4d2e8c67be190cf785f47f7e34
+          test "$(sha256sum ci/private-nonfoam-final19-source-only.test.mjs|cut -d' ' -f1)" = ac749d3286d1a87064b43465d9b7a7072169c444974044d71acd317ec0b6b547
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          cp ci/private-nonfoam-final19-source-only-run.mjs ci/private-nonfoam-final19-source-only.test.mjs harness/test/
+      - name: Existing locked source parser packages only
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Exact current original baseline red
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          NONFOAM_FINAL19_RED: '1'
+        run: node test/private-nonfoam-final19-source-only-run.mjs
+      - name: Apply exact source-only reviewed patch
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/nonfoam-final19-source-only-reviewed.patch
+          git apply ../ci/nonfoam-final19-source-only-reviewed.patch
+          test "$(sha256sum src/core.mjs|cut -d' ' -f1)" = 58361187bfdf9ee1187093df6d586784e8c0a2712064c26553d02218a8dca097
+          test "$(sha256sum src/approved-domain-relations.mjs|cut -d' ' -f1)" = 70be4c8af1a7caa41cbcdc56751d24e1c1b00911d19f7865f0b3bcbdc13aeaf6
+          test "$(sha256sum src/nonfoam-final-source-only-roles.mjs|cut -d' ' -f1)" = b7f3405f547267ae3fa4772e486c3b8dc2947f972b22219cb2040cd5af7368ce
+      - name: Exact source scope and contextual runtime regressions
+        working-directory: harness
+        run: node --test test/private-nonfoam-final19-source-only.test.mjs test/approved-domain-relations.test.mjs test/private-contextual-reviewed-batch.test.mjs test/private-reviewed-source-association.test.mjs test/sop-contextual-session.test.mjs
+      - name: Exact original current source proof only
+        if: github.event_name != 'pull_request'
+        id: proof
+        working-directory: harness
+        run: node test/private-nonfoam-final19-source-only-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: private-nonfoam-final19-source-only-source-${{ github.sha }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Source status
+        if: always()
+        run: echo 'Exact current original source-only context, no model provider or new memory transport, no paint or production claims.' >> "$GITHUB_STEP_SUMMARY"

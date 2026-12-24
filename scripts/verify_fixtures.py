@@ -65,9 +65,39 @@ expected={'.gitattributes','.github/workflows/private-combined-390-package.yml',
 expected.update({'ci/owner-reviewed-foamtec-priority15.json', 'ci/owner-reviewed-foamtec-priority15-anchor.json', 'ci/private-foamtec-priority15.test.mjs', '.github/workflows/private-foamtec-priority15.yml', 'ci/private-foamtec-priority15-run.mjs', 'ci/foamtec-priority15-reviewed.patch'})
 expected.update({'ci/private-foamtec-fo10-source-run.mjs', '.github/workflows/private-foamtec-fo10-source.yml', 'ci/private-foamtec-fo10-browser.mjs', 'ci/foamtec-fo10-reviewed.patch', 'ci/private-foamtec-fo10-browser-entry.mjs', 'ci/private-foamtec-fo10-native.mjs'})
 expected.update({'.github/workflows/private-sop-v4-parent.yml', 'ci/sop-v4-parent-reviewed.patch', 'ci/private-sop-v4-current-scope.mjs', 'ci/private-sop-v4-parent-browser.mjs', 'ci/stage-sop-v4-candidate.py'})
+expected.update({'ci/private-yale-derived-companion2.test.mjs', '.github/workflows/private-nonfoam-final19-source-only.yml', '.github/workflows/private-foamtec-fo04-remaining-source.yml', 'ci/nonclean-unity6-reviewed.patch', 'ci/private-yale-derived-companion2-run.mjs', 'ci/nonfoam-final19-source-only-reviewed.patch', 'ci/private-nonfoam-final19-source-only.test.mjs', 'ci/owner-reviewed-nonclean-unity5.json', 'ci/private-nonclean-unity6.test.mjs', 'ci/nonfoam-final25-reviewed-wording.patch', '.github/workflows/private-foamtec-fo10-noncomparison-source.yml', 'ci/private-nonclean-unity6-run.mjs', 'ci/private-foamtec-fo10-noncomparison-source.mjs', 'ci/owner-reviewed-nonclean-unity5-anchor.json', 'ci/private-nonfoam-final25-run.mjs', 'ci/foamtec-fo04-remaining-rotated-source-reviewed.patch', 'ci/nonfoam-final25-source-decisions.json', 'ci/private-foamtec-fo02-control-source.mjs', '.github/workflows/private-nonclean-unity6.yml', 'ci/owner-reviewed-nonfoam-final25.json', 'ci/unity7-current-native-source-proof.json', '.github/workflows/private-yale-derived-companion2.yml', 'ci/private-nonfoam-final25.test.mjs', 'ci/foamtec-fo02-control-marker-reviewed.patch', '.github/workflows/private-foamtec-fo02-control-source.yml', 'ci/nonfoam-final19-source-only-anchor.json', 'ci/owner-reviewed-nonfoam-final25-anchor.json', 'ci/yale-derived-companion2-source-anchor.json', 'ci/nonclean6-owner-source-proof.json', 'ci/yale-derived-companion2-reviewed.patch', 'ci/private-foamtec-fo04-remaining-source.mjs', 'ci/foamtec-fo10-noncomparison-reviewed.patch', 'ci/private-nonfoam-final19-source-only-run.mjs', '.github/workflows/private-nonfoam-final25.yml'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/private-foamtec-fo02-control-source.yml':'b64863953b7af46af94e120f736598c8cf97d3871debe691241ff3279f4ea6aa',
+    '.github/workflows/private-foamtec-fo04-remaining-source.yml':'6533caf4b653bb85655ae55a958474181eaacfd132b672b7bd2e18313402f4a1',
+    '.github/workflows/private-foamtec-fo10-noncomparison-source.yml':'929d5529060009b649056f081c32af170220814fdb478de65c3e9a67ac17c3e6',
+    '.github/workflows/private-nonfoam-final19-source-only.yml':'7d7729ca518e9b33e233d25f47a19d8f16a7abdd27a811fad7e2a3ee4b2e294e',
+    '.github/workflows/private-yale-derived-companion2.yml':'227ef85486e424c45973db4505485a10425b5c1434350f13b25e4beaefbfbed7',
+    'ci/foamtec-fo02-control-marker-reviewed.patch':'e8ecef14564e067ee359fd5bad93954dfd344bc5d5e490b4cc867b0de90ecc60',
+    'ci/foamtec-fo04-remaining-rotated-source-reviewed.patch':'f41456f351ea1b483f6ab864428b2271dfe1a0cff7cb685da55e0b9d3274a504',
+    'ci/foamtec-fo10-noncomparison-reviewed.patch':'cd4820074bdbd70ec7827aecaa9f9d88ae216d6840f8bd87c74ee0bd8cf9ae36',
+    'ci/nonclean-unity6-reviewed.patch':'ea12a6ce545fcad8d00438fac71665e138e84b42687578049b830a0fb6e65661',
+    'ci/nonclean6-owner-source-proof.json':'2948a31ff9b34abb2fe71b1ea6e00ab08c6cfec5c2107cd0e11f0e3f6e6a3ed7',
+    'ci/nonfoam-final19-source-only-anchor.json':'84cb0bebc008966a837bff42eedd9ea6d4412b4d2e8c67be190cf785f47f7e34',
+    'ci/nonfoam-final19-source-only-reviewed.patch':'e64793c2856f95ecfb98bfe75d9ef77f21174f4f6a7707bb95a990559eade9c0',
+    'ci/nonfoam-final25-reviewed-wording.patch':'d8eae7116eac320dba9a8544be0f00a4af7171b645ef7849380deee75dae969d',
+    'ci/nonfoam-final25-source-decisions.json':'4cc1f35056cdf1548ba22b9e55a0472f0b84275fa1418e357c26417738a11c56',
+    'ci/owner-reviewed-nonclean-unity5-anchor.json':'cea4d9429643df0b21d701d9cf4cb41f399b5731c64417a6a4ab4a8ab48f7240',
+    'ci/owner-reviewed-nonclean-unity5.json':'067bd19d24bcf317ae715b5336ec95a0658515b020338da94cb1ce2ddaba87cc',
+    'ci/owner-reviewed-nonfoam-final25-anchor.json':'7a4278d3eab1b66269e0fa95e79789410faed76b2c38cf8c98833df5176a3a45',
+    'ci/owner-reviewed-nonfoam-final25.json':'f480e49a9cd0240cb55c0e4f140419419bdfae1fbaadcb087a9db39de763cd0d',
+    'ci/private-foamtec-fo02-control-source.mjs':'4373fb4ec8692c10ec1b898612b2d1f3bb32088bb35e992c421d72e16b6e282f',
+    'ci/private-foamtec-fo04-remaining-source.mjs':'66b2a6dbfc4f80575d35a4b615bba37fe7e083fc4c3ef8fbd106f7e89bd902fc',
+    'ci/private-foamtec-fo10-noncomparison-source.mjs':'2a1c955c66e38dd52b808337574d82d831a30ff894d0acdc18e6d597afd2e3ad',
+    'ci/private-nonfoam-final19-source-only-run.mjs':'0f47fedfa70a05d10f624d464db0a6d3fb6a23b4d5ecf32368196f63963a6e36',
+    'ci/private-nonfoam-final19-source-only.test.mjs':'ac749d3286d1a87064b43465d9b7a7072169c444974044d71acd317ec0b6b547',
+    'ci/private-yale-derived-companion2-run.mjs':'29c6217da3f4d16f0067a083061bd3258fa103e3088e582e4d37ec856f426dff',
+    'ci/private-yale-derived-companion2.test.mjs':'dbf5896c9dc61d9aac34cae50af318988f5708315dd3cc238fb83f5fc95b6bf4',
+    'ci/unity7-current-native-source-proof.json':'b4f91b3d139a0fa7efffca83f43459b7db5e1d2abf7ab9b1f006670cfba30091',
+    'ci/yale-derived-companion2-reviewed.patch':'dfe2797794e41a34ac62cbeed9fcdaa320e31a9ff7f0efbc201ca0921e7b0f88',
+    'ci/yale-derived-companion2-source-anchor.json':'e46eaf5f164884fbfb30befb012b5d9edc135461e3445472153d43fe0526cd39',
+
     '.github/workflows/private-yale-bitmap2.yml':'9dde984eb2cdd15579de7b31a16b49885ca5b2ccc9a3f2ef8c94d2e1eaf50710',
     '.github/workflows/private-foamtec-fo04-p1-source.yml':'8044a8a67c75abb42473bda8a9142a4d6d87ecbf18177464ce8f1a103ca9645f',
     '.github/workflows/private-foamtec-fo11-fo12-source.yml':'78c25194528327e640e00f1f3343db0ec811c14247b2d14171023b4dfd790ef6',

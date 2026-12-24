@@ -1,0 +1,146 @@
+{
+  "schema": "owner-final-yale4-derived-source-groups-v1",
+  "decisionSHA": "40a33f31dd4e268990b58623d43c837f2e8b6a18ac5be12dcd300e212249db00",
+  "nativeProofSHA": "ea9d00b9751fe5511194b4f573ecab14e442e865ac06c66bad16f02e565a4ea6",
+  "priorActualBrowserProofSHA": "a73e21b159eb2e5829893d5b516e3b36b5fe9197bdf260f742497eaafce5c020",
+  "rows": [
+    {
+      "document": "yale-kla-p7",
+      "uid": "7:20",
+      "sourceSHA": "63acfa070fc2333046834d1a1315862a7c5c9a3a4b3455ef5c8e60de4fae9f5f",
+      "rawSourceSHA": "7fa5742c6e0f97f896ab5de34f5e2f5b1beb1c4a105428225f21003c24e86965",
+      "targetSHA": "9a1e95dae3c159839ab936fd61fb4c695f76d18765c913eec2a0cd08db2a3d4e",
+      "pageSHA": "ff9e2f75cbf527836f51c42e2facd8517fe6bc12f7bffcb30a16c44fc44a244b",
+      "rowIndex": 19,
+      "boxes": [
+        [
+          107.97803999999996,
+          532.3942199999998,
+          41.26283999999998,
+          10.98
+        ]
+      ],
+      "neighborSHA": [
+        "045571404067c17460a83ebdb7da9150b0da10f82d36aba8d326fd00eb33d54f",
+        "d6a4162060acedaa0eecbe2a62cf0e82f9311f118199a9ce776383e57345b4e9"
+      ],
+      "derivedSource": true,
+      "sourceCaptureBitmap": {
+        "label": "STATS",
+        "anchor": [
+          151.8080902,
+          532.073801,
+          181.83236920000002,
+          548.4555664
+        ],
+        "pixelSha": "9527afa9a62509ac7352e9a7dcb6f150a10fbb9e4704c12d72ba1be613332605",
+        "width": 33,
+        "height": 18,
+        "operatorIndex": 796
+      },
+      "sourceOnly": true,
+      "verified": true,
+      "savedVerified": true,
+      "providerCalls": 0,
+      "visualAccepted": 0
+    },
+    {
+      "document": "yale-kla-p7",
+      "uid": "7:21",
+      "sourceSHA": "d6a4162060acedaa0eecbe2a62cf0e82f9311f118199a9ce776383e57345b4e9",
+      "rawSourceSHA": "d6a4162060acedaa0eecbe2a62cf0e82f9311f118199a9ce776383e57345b4e9",
+      "targetSHA": "0cc1d6600727d03a81b71f15041ff5f4b14525bbdf71231984008cf9677491ce",
+      "pageSHA": "ff9e2f75cbf527836f51c42e2facd8517fe6bc12f7bffcb30a16c44fc44a244b",
+      "rowIndex": 20,
+      "boxes": [
+        [
+          183.69611999999995,
+          532.3942199999998,
+          243.8416440000001,
+          10.98
+        ]
+      ],
+      "neighborSHA": [
+        "63acfa070fc2333046834d1a1315862a7c5c9a3a4b3455ef5c8e60de4fae9f5f",
+        "a0d2d8fb31e1c99fd4459be6068cdc22ba97f085f65abb9669ec57d9d8219935"
+      ],
+      "derivedSource": false,
+      "sourceCaptureBitmap": null,
+      "sourceOnly": true,
+      "verified": true,
+      "savedVerified": true,
+      "providerCalls": 0,
+      "visualAccepted": 0
+    },
+    {
+      "document": "yale-kla-p7",
+      "uid": "7:22",
+      "sourceSHA": "a0d2d8fb31e1c99fd4459be6068cdc22ba97f085f65abb9669ec57d9d8219935",
+      "rawSourceSHA": "424c2f44824467d0764473b7c98ac6896d86a2c355668d4d7fbf67568e122cf4",
+      "targetSHA": "4e2d65756d2674884f40064e1efb097bf90a1845f664416225234d7811619059",
+      "pageSHA": "ff9e2f75cbf527836f51c42e2facd8517fe6bc12f7bffcb30a16c44fc44a244b",
+      "rowIndex": 21,
+      "boxes": [
+        [
+          143.98145999999997,
+          513.3109799999997,
+          41.26393799999997,
+          10.98
+        ]
+      ],
+      "neighborSHA": [
+        "d6a4162060acedaa0eecbe2a62cf0e82f9311f118199a9ce776383e57345b4e9",
+        "34849ed530d4485bb18f918bbdd0ceeaf0a6672c4059d074603d93fe71807f59"
+      ],
+      "derivedSource": true,
+      "sourceCaptureBitmap": {
+        "label": "CALC",
+        "anchor": [
+          187.8080597,
+          513.0249889,
+          215.8743252,
+          528.3383789000001
+        ],
+        "pixelSha": "c16752b14229743a170e7f697fbe857b2e663fd3c12f9eaa96d18e9974313a26",
+        "width": 33,
+        "height": 18,
+        "operatorIndex": 808
+      },
+      "sourceOnly": true,
+      "verified": true,
+      "savedVerified": true,
+      "providerCalls": 0,
+      "visualAccepted": 0
+    },
+    {
+      "document": "yale-kla-p7",
+      "uid": "7:23",
+      "sourceSHA": "34849ed530d4485bb18f918bbdd0ceeaf0a6672c4059d074603d93fe71807f59",
+      "rawSourceSHA": "34849ed530d4485bb18f918bbdd0ceeaf0a6672c4059d074603d93fe71807f59",
+      "targetSHA": "8a3727c4101c8471c27f6fe028beed9463c413c3792b897c6c1e3cf477572223",
+      "pageSHA": "ff9e2f75cbf527836f51c42e2facd8517fe6bc12f7bffcb30a16c44fc44a244b",
+      "rowIndex": 22,
+      "boxes": [
+        [
+          215.25263999999999,
+          513.3109799999997,
+          232.18417799999992,
+          10.98
+        ]
+      ],
+      "neighborSHA": [
+        "a0d2d8fb31e1c99fd4459be6068cdc22ba97f085f65abb9669ec57d9d8219935",
+        "57288775e6fe371253fe65a424d5a9ab7bf855f57472b5e4c12a8e30353dcbf2"
+      ],
+      "derivedSource": false,
+      "sourceCaptureBitmap": null,
+      "sourceOnly": true,
+      "verified": true,
+      "savedVerified": true,
+      "providerCalls": 0,
+      "visualAccepted": 0
+    }
+  ],
+  "newTransport": 0,
+  "visualAccepted": 0
+}

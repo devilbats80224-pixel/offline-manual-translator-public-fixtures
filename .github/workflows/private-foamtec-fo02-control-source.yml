@@ -1,0 +1,77 @@
+name: Private exact original Foamtec-02 control marker source recovery
+on:
+  push:
+    branches: [review/private-fo02-control-5d4629b, review/private-integrated-evidence-a9cd511]
+  pull_request:
+    paths:
+      - '.github/workflows/private-foamtec-fo02-control-source.yml'
+      - 'ci/foamtec-fo02-control-marker-reviewed.patch'
+      - 'ci/private-foamtec-fo02-control-source.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source:
+    name: Actual original eight control marker source groups red green
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner-private source and reviewed patch identity
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum fixtures/foamtec-02.pdf|cut -d' ' -f1)" = 0aa5585ccffa3e70552d4dbcc369b586236a35f64cf7c2db72a8575f43b1ff5a
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test "$(sha256sum ci/foamtec-fo02-control-marker-reviewed.patch|cut -d' ' -f1)" = e8ecef14564e067ee359fd5bad93954dfd344bc5d5e490b4cc867b0de90ecc60
+          test "$(sha256sum ci/private-foamtec-fo02-control-source.mjs|cut -d' ' -f1)" = 4373fb4ec8692c10ec1b898612b2d1f3bb32088bb35e992c421d72e16b6e282f
+          cp ci/private-foamtec-fo02-control-source.mjs harness/test/
+      - name: Existing locked source parser dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Baseline original hidden controls red
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          FO02_EXPECT_RED: '1'
+        run: node test/private-foamtec-fo02-control-source.mjs
+      - name: Apply exact source candidate patch
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/foamtec-fo02-control-marker-reviewed.patch
+          git apply ../ci/foamtec-fo02-control-marker-reviewed.patch
+          test "$(sha256sum src/layout.mjs|cut -d' ' -f1)" = 5bd62a8a4a2c364c0020f632d83b3374909ae0b5f3e523f8319b219a78774d6c
+          test "$(sha256sum src/native-page-text.mjs|cut -d' ' -f1)" = 5bf725a5733ee7420145fbb9f17e3826561922d7ce55c8507b32813adfe38ffd
+          test "$(sha256sum src/approved-domain-relations.mjs|cut -d' ' -f1)" = a5e4e802739c8de0bbc59d81a5b217a02156d8547fa3596444103bece0dc83d5
+          test "$(sha256sum src/publisher-fo02-control-marker-source.mjs|cut -d' ' -f1)" = c3c46cd68954d18f921d770a64a2e664cc84a69d16fde7ee9b2c228794dbe190
+          test "$(sha256sum test/publisher-fo02-control-marker-source.test.mjs|cut -d' ' -f1)" = 7a58a56c64dcc6592ed1d6e8cfe9356a03aa8d10094c6a073a8222028787b8c4
+      - name: Exact scope and original source matrix regression
+        working-directory: harness
+        run: node --test test/publisher-fo02-control-marker-source.test.mjs test/approved-domain-relations.test.mjs
+      - name: Actual original corrected visible source groups
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: node test/private-foamtec-fo02-control-source.mjs
+      - name: Status without raw source output
+        if: always()
+        run: |
+          echo 'Exact original page, eight source groups and eighteen unchanged rows. No model, visual acceptance or public deployment.' >> "$GITHUB_STEP_SUMMARY"
