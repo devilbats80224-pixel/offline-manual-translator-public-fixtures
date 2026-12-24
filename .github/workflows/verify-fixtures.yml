@@ -1,4 +1,4 @@
-name: Verify immutable private fixture corpus
+name: Verify immutable public fixture corpus
 on:
   pull_request:
   push:
@@ -14,13 +14,38 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Require private fixture repository
+      - name: Require exact original public fixture repository and same-repository PR
         env:
           PRIVATE_REPO: ${{ github.event.repository.private }}
           EXPECTED_REPO: ${{ github.repository }}
+          FIXTURE_REPO_ID: ${{ github.event.repository.id }}
+          FIXTURE_OWNER_ID: ${{ github.event.repository.owner.id }}
+          PR_HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
         run: |
-          test "$PRIVATE_REPO" = true
-          test "$EXPECTED_REPO" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          set -euo pipefail
+          fixture_repo_guard() {
+            test "$PRIVATE_REPO" = false &&
+            test "$EXPECTED_REPO" = devilbats80224-pixel/offline-manual-translator-public-fixtures &&
+            test "$FIXTURE_REPO_ID" = 1509056338 &&
+            test "$FIXTURE_OWNER_ID" = 260052141 &&
+            case "$GITHUB_EVENT_NAME" in
+              pull_request) test "$PR_HEAD_REPO_ID" = 1509056338 ;;
+              push) test -z "$PR_HEAD_REPO_ID" && test "$GITHUB_REF" = refs/heads/main ;;
+              *) return 1 ;;
+            esac
+          }
+          fixture_repo_guard
+          # Actual regression cases preserve original repo/owner and fork refusal.
+          if PRIVATE_REPO=true fixture_repo_guard; then exit 1; fi
+          if EXPECTED_REPO=foreign/fixture fixture_repo_guard; then exit 1; fi
+          if FIXTURE_REPO_ID=0 fixture_repo_guard; then exit 1; fi
+          if FIXTURE_OWNER_ID=0 fixture_repo_guard; then exit 1; fi
+          if GITHUB_EVENT_NAME=pull_request PR_HEAD_REPO_ID=0 fixture_repo_guard; then exit 1; fi
+          if GITHUB_EVENT_NAME=push PR_HEAD_REPO_ID=1509056338 GITHUB_REF=refs/heads/main fixture_repo_guard; then exit 1; fi
+          if GITHUB_EVENT_NAME=push PR_HEAD_REPO_ID='' GITHUB_REF=refs/heads/foreign fixture_repo_guard; then exit 1; fi
+          if GITHUB_EVENT_NAME=workflow_dispatch fixture_repo_guard; then exit 1; fi
+          GITHUB_EVENT_NAME=pull_request PR_HEAD_REPO_ID=1509056338 fixture_repo_guard
+          GITHUB_EVENT_NAME=push PR_HEAD_REPO_ID='' GITHUB_REF=refs/heads/main fixture_repo_guard
       - name: Verify bounded PDF information tool
         run: |
           if ! command -v pdfinfo >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y poppler-utils; fi
@@ -30,4 +55,4 @@ jobs:
       - name: First failure summary
         if: failure()
         run: |
-          echo 'Expected: owner-private fixture repository, exactly 51 manifest-pinned PDF files, exact SHA/byte/page totals. Actual: a mandatory named check failed; no raw file content was printed.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Expected: exact original public fixture repository/owner and same-repository PR or main push; exactly 51 manifest-pinned PDF files, exact SHA/byte/page totals. Actual: a mandatory named check failed; no raw file content was printed.' >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,74 @@
+name: Private fixed public-fixture five concrete source QA
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/private-concrete-five-source.yml'
+      - 'ci/concrete-five-source-qa-reviewed.patch'
+      - 'ci/private-concrete-five-source-run.mjs'
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  REPO_OWNER_ID: ${{ github.event.repository.owner.id }}
+  PR_HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source-qa:
+    name: Actual five missing source positions and atomic source-only QA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Verify fixed manifest and existing anonymous public V3 candidate source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = false
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$REPO_OWNER_ID" = 260052141
+          test "$GITHUB_EVENT_NAME" = pull_request
+          test "$PR_HEAD_REPO_ID" = 1509056338
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          test "$(sha256sum ci/concrete-five-source-qa-reviewed.patch|cut -d' ' -f1)" = db9932344354ac3d9b6e696130e7f8a4023db47131617eb0505400938eed3808
+          test "$(sha256sum ci/private-concrete-five-source-run.mjs|cut -d' ' -f1)" = 66acc50d00d45e9765ea489311011b714ca90c035d7c5680388790a19893c0a0
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          cp ci/private-concrete-five-source-run.mjs harness/test/
+      - name: Existing locked source parser dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Baseline red on original five native pages, no provider
+        working-directory: harness
+        env:
+          CONCRETE_FIVE_EXPECT_RED: '1'
+        run: node test/private-concrete-five-source-run.mjs
+      - name: Apply exact independently reviewed source-only QA candidate
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/concrete-five-source-qa-reviewed.patch
+          git apply ../ci/concrete-five-source-qa-reviewed.patch
+          test "$(sha256sum src/core.mjs|cut -d' ' -f1)" = 825f39a95f6aa8e6d4b88a7b053b8c0079f26d5c2c03c84350e6ec3c318b2d95
+          test "$(sha256sum src/reviewed-foamtec-residual-source-candidate.mjs|cut -d' ' -f1)" = 282b7d26678eddb292e09449ecc36aabb066800912e4b360fc32d8a34422561a
+          test "$(sha256sum src/reviewed-rit-asml-illumination-source-candidate.mjs|cut -d' ' -f1)" = 44f2214eef7e3fa1a2a2e2430c15cc6cb651fe49f6237ede44a9fe32bbce9192
+      - name: Original source exact group, target, saved procedure and negative guards
+        working-directory: harness
+        run: node test/private-concrete-five-source-run.mjs
+      - name: Existing V3 and SOP source authority guard regressions
+        working-directory: harness
+        run: node --test test/private-contextual-reviewed-batch.test.mjs test/private-reviewed-source-association.test.mjs test/sop-contextual-session.test.mjs
+      - name: Scope result summary
+        if: always()
+        run: echo 'Four complete source-bound groups in five native pages of fixed public originals, five ordinary missing before candidate, 12 QA amendments, six retained old canonical rows, no production, owner import, actual Save UI, paint, or model. Current protected-product V3 integration is separate.' >> "$GITHUB_STEP_SUMMARY"
