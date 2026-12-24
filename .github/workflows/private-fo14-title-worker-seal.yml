@@ -37,7 +37,7 @@ jobs:
           test "$(shasum -a 256 fixtures/foamtec-14.pdf|cut -d' ' -f1)" = 6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7
           test "$(shasum -a 256 ci/owner-reviewed-fo14-title-pack-8.json|cut -d' ' -f1)" = 54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2
           test "$(shasum -a 256 ci/fo14-title-worker-seal-reviewed-code.patch|cut -d' ' -f1)" = 240952154be57488ed80383feb9dbb26add2361b90690a972e123ef161b3c406
-          test "$(shasum -a 256 ci/private-fo14-title-worker-seal.mjs|cut -d' ' -f1)" = 74d522f33cb3a19a0b8c8d0f20cb5d7936951a884e7a9a84331bcca97f2c7651
+          test "$(shasum -a 256 ci/private-fo14-title-worker-seal.mjs|cut -d' ' -f1)" = 1bf6279fbe2511305f6fd5bc84e3e244905b2e58a31c78c0e5a7f2b4c1d63842
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness
           git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"

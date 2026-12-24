@@ -33,12 +33,12 @@ try{
  const code=`import {build} from '${import.meta.resolve('esbuild')}';import {readFile,writeFile,rename} from 'node:fs/promises';import {resolve,dirname} from 'node:path';import {createHash} from 'node:crypto';const nativeWorkerBuild=true,nativeOpaqueReview=true;\n${buildSource.slice(start,end)}\nexport {nativeWorkerVersion,nativePdfWorker};`;
  const {nativeWorkerVersion:version,nativePdfWorker}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64')),script=nativePdfWorker.outputFiles[0].text;
  need(script.length>100&&script.length<=8*1024*1024&&/^[a-f0-9]{64}$/u.test(version),'bounded actual Worker bundle');
- const {build}=await import('esbuild'),host=await build({stdin:{resolveDir:process.cwd(),sourcefile:'exact-fo14-ordered-host.mjs',contents:`import {requestFo14TitleBatch} from './src/native-fo14-title-batch-protocol.mjs';
+ stage='actual independent main host bundle';const {build}=await import('esbuild'),host=await build({stdin:{resolveDir:process.cwd(),sourcefile:'exact-fo14-ordered-host.mjs',contents:`import {requestFo14TitleBatch} from './src/native-fo14-title-batch-protocol.mjs';
  import {verifyFo14TitleSerialHost} from './src/native-fo14-title-replacement.mjs';
  import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';import {WorkerMessageHandler} from 'pdfjs-dist/legacy/build/pdf.worker.mjs';import {pipePDF} from './src/layout.mjs';
  globalThis.pdfjsWorker={WorkerMessageHandler};globalThis.__exactTitleRequest=requestFo14TitleBatch;
  globalThis.__exactTitleHost=({source,candidate,finalSha,proofs,signal,isCurrent})=>verifyFo14TitleSerialHost({source,candidate,finalSha,proofs,signal,isCurrent,batch:true,open:data=>pdfjs.getDocument({...pipePDF(),disableFontFace:true,data}),OPS:pdfjs.OPS,createCanvas:(w,h)=>{const c=new OffscreenCanvas(w,h);c.toBlob=(fn,type)=>{void c.convertToBlob({type}).then(fn,()=>fn(null));};return c;}});
- `},bundle:true,write:false,minify:true,format:'iife',platform:'browser',target:'chrome138'});
+ `},bundle:true,write:false,minify:true,format:'iife',platform:'browser',loader:{'.wasm':'binary'},define:{'import.meta.url':'location.href'},target:'chrome138'});
  const hostScript=host.outputFiles[0].text;
 
  stage='real highcore browser source seal';server=createServer((q,r)=>{if(q.url!=='/')return r.writeHead(404).end();r.setHeader('Content-Type','text/html');r.end('<!doctype html><title>Exact private source seal</title>');});server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port+'/';
@@ -86,4 +86,4 @@ try{
  need(outbound===0,'offline independent host');console.log(JSON.stringify({stage,...hostResult,outbound,ordinarySaveVerified:false}));
  need(hostResult?.hostVerified&&hostResult.hostScopeCount===16,'independent actual main-host original candidate complete reproof');
 
-}catch(e){try{await checkpoint({kind:'held',page:0,ms:0});await checkpointQueue;}catch{}console.error(JSON.stringify({stage,actual:'held',reason:e?.message?.match(/^[a-zA-Z0-9 /_-]{1,100}$/u)?.[0]??'typed-stage-held'}));process.exitCode=1;}finally{await browser?.close();server?.closeAllConnections();server?.close();}
+}catch(e){try{await checkpoint({kind:'held',page:0,ms:0});await checkpointQueue;}catch{}console.error(JSON.stringify({stage,actual:'held',reason:stage==='actual independent main host bundle'?'main-host-bundle-compile-held':e?.message?.match(/^[a-zA-Z0-9 /_-]{1,100}$/u)?.[0]??'typed-stage-held'}));process.exitCode=1;}finally{await browser?.close();server?.closeAllConnections();server?.close();}
