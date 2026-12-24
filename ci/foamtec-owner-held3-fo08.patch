@@ -1,0 +1,139 @@
+diff --git a/src/pdf-native-resource-witness.mjs b/src/pdf-native-resource-witness.mjs
+index 4d707c6..90637c5 100644
+--- a/src/pdf-native-resource-witness.mjs
++++ b/src/pdf-native-resource-witness.mjs
+@@ -1,3 +1,4 @@
++import {fo08ExactCffResourcePins} from './native-fo08-nontarget-cff-source.mjs';
+ import {PDFArray,PDFBool,PDFDict,PDFName,PDFNumber,PDFRawStream,PDFRef} from 'pdf-lib';
+ import {tokenize} from './pdf-native-row-span-pilot.mjs';
+ const N=PDFName.of,limit=65536;
+@@ -41,7 +42,7 @@ async function decodeFlate(bytes){
+   return at?out.slice(0,at):null;
+  }finally{reader.releaseLock();}
+ }
+-function fontWitness(resources,name){
++async function fontWitness(resources,name,nonTargetPins){
+  const map=resources.lookup(N('Font')),ref=map?.get(N(name.slice(1))),f=map?.lookup(N(name.slice(1)));
+  if(!(map instanceof PDFDict)||!(ref instanceof PDFRef)||!(f instanceof PDFDict)||s(f.get(N('Type')))!=='/Font')return null;
+  const kind=s(f.get(N('Subtype'))),encoding=s(f.get(N('Encoding'))),base=s(f.get(N('BaseFont')))?.slice(1);
+@@ -51,7 +52,15 @@ function fontWitness(resources,name){
+   if(encoding!=='/Identity-H'||!(descendants instanceof PDFArray)||descendants.size()!==1||
+      !(descendants.get(0) instanceof PDFRef)||!(f.get(N('ToUnicode')) instanceof PDFRef))return null;
+   const descendant=descendants.lookup(0);
+-  if(!(descendant instanceof PDFDict)||s(descendant.get(N('Subtype')))!=='/CIDFontType2')return null;
++  if(!(descendant instanceof PDFDict))return null;
++  if(s(descendant.get(N('Subtype')))!=='/CIDFontType2'){
++   const pin=nonTargetPins?.fonts.find(x=>x.alias===name);
++   if(!pin||s(descendant.get(N('Subtype')))!=='/CIDFontType0'||s(ref)!==pin.ref||base!==pin.base||s(descendants.get(0))!==pin.descRef||s(descendant.get(N('FontDescriptor')))!==pin.descriptorRef||s(f.get(N('ToUnicode')))!==pin.toUnicodeRef)return null;
++   const desc=descendant.lookup(N('FontDescriptor')),cff=desc?.lookup(N('FontFile3')),tu=f.lookup(N('ToUnicode'));
++   if(!(desc instanceof PDFDict)||s(desc.get(N('FontFile3')))!==pin.cffRef||!(cff instanceof PDFRawStream)||!(tu instanceof PDFRawStream)||s(cff.dict.get(N('Subtype')))!=='/CIDFontType0C'||cff.getContents().length!==pin.cffLength||tu.getContents().length!==pin.toUnicodeLength||await hash(cff.getContents())!==pin.cffSHA||await hash(tu.getContents())!==pin.toUnicodeSHA)return null;
++   if(f.has(N('FontMatrix'))||f.has(N('CharProcs'))||f.has(N('WMode')))return null;
++   return {name,ref:s(ref),base,kind,encoding,nonTargetOnly:true};
++  }
+  }else if(!['/TrueType','/Type1'].includes(kind)||encoding!=='/WinAnsiEncoding')return null;
+  if(f.has(N('FontMatrix'))||f.has(N('CharProcs'))||f.has(N('WMode')))return null;
+  const standardHelveticaDefaultMatrix=kind==='/Type1'&&base==='Helvetica'&&encoding==='/WinAnsiEncoding'&&eq(f.keys().map(s).sort(),['/BaseFont','/Encoding','/Subtype','/Type']);
+@@ -91,7 +100,7 @@ function typedImage(img){
+ // A trusted parser opens the exact original before supplying this page handle.
+ // This only bounds the page-stream read; it is not a PDF document sandbox.
+ const contentRefs=node=>{const value=node.get(N('Contents'));return value instanceof PDFArray?value.asArray():[value];};
+-export async function readNativePageResourceWitness({document,pageNumber,expectedDecodedSha,ordered=false}={}){
++export async function readNativePageResourceWitness({document,pageNumber,expectedDecodedSha,ordered=false,sourceEdition}={}){
+  if(!Number.isSafeInteger(pageNumber)||pageNumber<1||pageNumber>2048||expectedDecodedSha!==undefined&&!/^[a-f0-9]{64}$/u.test(expectedDecodedSha))return null;
+  try{
+   const p=document.getPage(pageNumber-1),refs=contentRefs(p.node);
+@@ -116,12 +125,13 @@ export async function readNativePageResourceWitness({document,pageNumber,expecte
+   if(expectedDecodedSha!==undefined&&decodedSha!==expectedDecodedSha)return null;
+   const tokens=tokenize(Array.from(decodedBytes,x=>String.fromCharCode(x)).join(''));
+   if(!tokens)return null;
++  const nonTargetPins=fo08ExactCffResourcePins({sourceEdition,pageNumber,streamRef:refs.length===1?s(ref):null,decodedSha});
+   const r=p.node.Resources(),fonts=Object.create(null),images=Object.create(null),extStates=Object.create(null);
+   if(!(r instanceof PDFDict))return null;
+   for(const [i,t] of tokens.entries()){
+    if(t.word==='Tf'){
+     const raw=tokens[i-2];if(raw?.kind!=='name')return null;
+-    if(!Object.hasOwn(fonts,raw.word)){const f=fontWitness(r,raw.word);if(!f)return null;fonts[raw.word]=f;}
++    if(!Object.hasOwn(fonts,raw.word)){const f=await fontWitness(r,raw.word,nonTargetPins);if(!f)return null;fonts[raw.word]=f;}
+    }else if(t.word==='gs'||t.word==='Do'){
+     const raw=tokens[i-1];if(raw?.kind!=='name')return null;
+     const table=r.lookup(N(t.word==='Do'?'XObject':'ExtGState')),key=N(raw.word.slice(1));
+diff --git a/src/pdf-native-scoped-omission.mjs b/src/pdf-native-scoped-omission.mjs
+index f57b226..181594f 100644
+--- a/src/pdf-native-scoped-omission.mjs
++++ b/src/pdf-native-scoped-omission.mjs
+@@ -1,3 +1,4 @@
++import {fo08ExactNonTargetRequest,fo08TargetAliasesSafe} from './native-fo08-nontarget-cff-source.mjs';
+ // Preparatory, default-off adapter. An omission receipt is not a final save:
+ // no bytes may be shown or saved until Chinese paint, native text, and
+ // independent original/outside-region visual comparisons are all proved.
+@@ -114,9 +115,9 @@ async function read(open,OPS,buffer,pageNumber,displayRotation,allowHelveticaDef
+   return {...transcript,items,view:page.view,rotation:page.rotate,pages:doc.numPages};
+  }finally{if(task)await task.destroy().catch(()=>{});}
+ }
+-async function stage(source,p,expected,edits){
++async function stage(source,p,expected,edits,sourceEdition){
+  const doc=await PDFDocument.load(source,{updateMetadata:false,throwOnInvalidObject:true}),page=doc.getPage(p-1);
+- const witness=await readNativePageResourceWitness({document:doc,pageNumber:p,expectedDecodedSha:expected,ordered:true});
++ const witness=await readNativePageResourceWitness({document:doc,pageNumber:p,expectedDecodedSha:expected,ordered:true,sourceEdition});
+  if(!witness)return null;
+  const content=page.node.get(N('Contents')),refs=content instanceof PDFArray?content.asArray():[content],changed=new Map();
+  for(const {offset,length,value} of edits){
+@@ -171,7 +172,9 @@ export async function prepareSourceBoundPageOmission({source,sourceSha,open,OPS,
+   const sealed=new Uint8Array(source),sealedSha=await hash(sealed);
+   if(sourceSha&&sealedSha!==sourceSha)return null;
+   const pdf=await PDFDocument.load(sealed,{updateMetadata:false,throwOnInvalidObject:true});
+-  const witness=await readNativePageResourceWitness({document:pdf,pageNumber,ordered:true});if(!witness)return fail('source-resource');
++  const exactFo08=fo08ExactNonTargetRequest({sourceSha:sealedSha,pageNumber,displayRotation,targets});
++  const sourceEdition=exactFo08?sealedSha:undefined;
++  const witness=await readNativePageResourceWitness({document:pdf,pageNumber,ordered:true,sourceEdition});if(!witness)return fail('source-resource');
+   // PDF.js CanvasGraphics.setFont uses the pinned identity matrix only
+   // when a font omits its matrix. For contextual rows only, a single exact
+   // standard Helvetica raw Type1 reference (all aliases same ref) may
+@@ -215,6 +218,7 @@ export async function prepareSourceBoundPageOmission({source,sourceSha,open,OPS,
+    ranges.push([offset,offset+needle.length]);
+    selected.push(...group);
+   }
++  if(Object.values(witness.fonts).some(f=>f.nonTargetOnly)&&(!exactFo08||!fo08TargetAliasesSafe(tokens,selected)))return fail('non-target-cff-source-conflict');
+   selected.sort((a,b)=>a-b);
+   ranges.sort((a,b)=>a[0]-b[0]);
+   if(ranges.some((r,i)=>i&&r[0]<ranges[i-1][1]))return null;
+@@ -222,14 +226,14 @@ export async function prepareSourceBoundPageOmission({source,sourceSha,open,OPS,
+   for(const [a,b] of ranges.toReversed())expectedText=expectedText.slice(0,a)+expectedText.slice(b);
+   const edits=selected.map(i=>({...slots[i],offset:slots[i].from,length:slots[i].to-slots[i].from}));
+   note('raw-slot-probe');
+-  const probe=await stage(sealed,pageNumber,witness.decodedSha,edits.map(e=>({...e,length:1,value:' 3 Tr 0 Tr '+text[e.from]})));
++  const probe=await stage(sealed,pageNumber,witness.decodedSha,edits.map(e=>({...e,length:1,value:' 3 Tr 0 Tr '+text[e.from]})),sourceEdition);
+   const attested=probe&&await read(open,OPS,probe.bytes,pageNumber,displayRotation,allowHelveticaDefault);
+   if(!attested||!same(before.items,attested.items)||!same(before.view,attested.view)||attested.pages!==before.pages||
+     !same(attested.out.map(({i,...r})=>r),before.out.map(({i,...r})=>r))||
+     !same(attested.modes,selected.flatMap(i=>[[attested.out[i].i-2,3],[attested.out[i].i-1,0]])))return fail('raw-slot-probe-unbound');
+   note('numeric-omission');
+   const omission=await stage(sealed,pageNumber,witness.decodedSha,edits.map((e,j)=>({...e,
+-   value:'['+(-before.out[selected[j]].units).toFixed(9)+'] TJ'})));
++   value:'['+(-before.out[selected[j]].units).toFixed(9)+'] TJ'})),sourceEdition);
+   const after=omission&&await read(open,OPS,omission.bytes,pageNumber,displayRotation,allowHelveticaDefault);
+   if(!after||after.pages!==before.pages||!same(after.view,before.view)||after.rotation!==before.rotation||
+     normal(after.items.map(v=>v[0]).join(''))!==expectedText||
+diff --git a/src/native-fo08-nontarget-cff-source.mjs b/src/native-fo08-nontarget-cff-source.mjs
+new file mode 100644
+index 0000000..6bd61f7
+--- /dev/null
++++ b/src/native-fo08-nontarget-cff-source.mjs
+@@ -0,0 +1,8 @@
++// Only exact original Fo08 pages, CFF font resources used outside target.
++// Resource pins are read-only; selected target operators must remain TT2.
++export const fo08CffEdition="bff1e8332c9d8b8d0adb7d3edeb743a56c362498d70a094d9d7c8c846f9b6b67";
++const pins=[{"page":10,"streamRef":"2302 0 R","decodedSHA":"26ba0f829d08e33c15e121f92f895de458931c1f997c2e59284244fab99634fa","fonts":[{"alias":"/C0_0","ref":"2035 0 R","base":"SQASXD+MinionPro-Regular","descRef":"2047 0 R","descriptorRef":"2049 0 R","cffRef":"2051 0 R","cffSHA":"0e69114da303d84fb5cbb289c28ab75c1a5ef4d7625460a1a93a3730170db3b5","toUnicodeRef":"2046 0 R","toUnicodeSHA":"b8bcb3c758bd7693d4ff27e6de2cf453392f95d557d542453938101bbefb749a","cffLength":3006,"toUnicodeLength":340},{"alias":"/C0_1","ref":"2221 0 R","base":"KZUEEE+MinionPro-Regular","descRef":"2305 0 R","descriptorRef":"2307 0 R","cffRef":"2309 0 R","cffSHA":"4ab664ae7d0a376753d2ccbde6e55149e94e126d81e38c566cfd3e9d36796ecb","toUnicodeRef":"2304 0 R","toUnicodeSHA":"b6f017aa2bb8733c4d3c880c1925d6ffb07c4578ac311ea3cdba553533960f37","cffLength":594,"toUnicodeLength":229}]},{"page":16,"streamRef":"2248 0 R","decodedSHA":"2d81c2227037e3159ddc797df9f1110b4a3eb94a3791fffbe30e93785e817425","fonts":[{"alias":"/C0_0","ref":"2035 0 R","base":"SQASXD+MinionPro-Regular","descRef":"2047 0 R","descriptorRef":"2049 0 R","cffRef":"2051 0 R","cffSHA":"0e69114da303d84fb5cbb289c28ab75c1a5ef4d7625460a1a93a3730170db3b5","toUnicodeRef":"2046 0 R","toUnicodeSHA":"b8bcb3c758bd7693d4ff27e6de2cf453392f95d557d542453938101bbefb749a","cffLength":3006,"toUnicodeLength":340},{"alias":"/C0_1","ref":"2227 0 R","base":"EEQAJL+MinionPro-Regular","descRef":"2251 0 R","descriptorRef":"2253 0 R","cffRef":"2255 0 R","cffSHA":"99e557fb2a0620fb8d2f8948f025d2f6396a79302536a59f4c8b7b3c12a053c0","toUnicodeRef":"2250 0 R","toUnicodeSHA":"b6f017aa2bb8733c4d3c880c1925d6ffb07c4578ac311ea3cdba553533960f37","cffLength":594,"toUnicodeLength":229}]}],groups=[{"page":10,"targets":[{"original":"Put HT4536DW-1 360 Grit Diamond ScrubBELT® onto the FTPEN-1","scope":[125,453.53999999999996,558.9328,470.28000000000003]},{"original":"ScrubWRIGHT™ Pen and, using the same technique as diamond ScrubPAD,","scope":[125.00000000000006,440.94,559.0864000000005,455.82]},{"original":"scrub the edges and tight corners throughout the Degas Chamber (See Fig 37,","scope":[125.00000000000006,427.98,558.9399999999998,442.86]},{"original":"38 & 39)","scope":[125.00000000000009,415.02000000000004,173.42800000000003,429.90000000000003]}]},{"page":16,"targets":[{"original":"Place an IPA saturated MiraWIPE® underneath the heater, then remove the","scope":[125.012,362.88,559.067199999999,379.62]},{"original":"HT4536DW-1 ScrubBELT® from the FTPEN-1 ScrubWRIGHT™ Pen and using the","scope":[125,349.92,559.1319999999998,366.66]},{"original":"pen as a tool on top of the MiraWIPE®, wipe underneath the Degas Heater the","scope":[125,336.96000000000004,558.9676000000002,353.70000000000005]},{"original":"best you can (See Fig 67 & 68)","scope":[125.00000000000003,324.42,291.8115999999999,339.3]}]}];
++const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
++export function fo08ExactNonTargetRequest({sourceSha,pageNumber,displayRotation,targets}={}){const g=groups.find(r=>r.page===pageNumber);return sourceSha===fo08CffEdition&&displayRotation===0&&!!g&&Array.isArray(targets)&&targets.length===g.targets.length&&g.targets.every((r,i)=>targets[i]?.original===r.original&&Array.isArray(targets[i].scope)&&targets[i].scope.length===4&&r.scope.every((x,j)=>Number.isFinite(targets[i].scope[j])&&Math.abs(x-targets[i].scope[j])<.0001));}
++export function fo08ExactCffResourcePins({sourceEdition,pageNumber,streamRef,decodedSha}={}){return sourceEdition===fo08CffEdition?pins.find(r=>r.page===pageNumber&&r.streamRef===streamRef&&r.decodedSHA===decodedSha)??null:null;}
++export function fo08TargetAliasesSafe(tokens,selected){let font=null,aliases=[];for(const [i,t] of tokens.entries()){if(t.word==='Tf')font=tokens[i-2]?.word??null;else if(t.word==='Tj'||t.word==='TJ')aliases.push(font);}return Array.isArray(selected)&&selected.length>0&&selected.every(i=>Number.isSafeInteger(i)&&aliases[i]==='/TT2');}
+diff --git a/test/fo08-nontarget-cff-source.test.mjs b/test/fo08-nontarget-cff-source.test.mjs
+new file mode 100644
+index 0000000..7d31136
+--- /dev/null
++++ b/test/fo08-nontarget-cff-source.test.mjs
+@@ -0,0 +1,3 @@
++import test from 'node:test';import assert from 'node:assert/strict';
++import {fo08CffEdition,fo08ExactCffResourcePins,fo08TargetAliasesSafe,fo08ExactNonTargetRequest} from '../src/native-fo08-nontarget-cff-source.mjs';
++test('exact original CFF resource witness never applies to foreign identity or selected CFF glyphs',()=>{const a={sourceEdition:fo08CffEdition,pageNumber:10,streamRef:'2302 0 R',decodedSha:'26ba0f829d08e33c15e121f92f895de458931c1f997c2e59284244fab99634fa'};assert.equal(fo08ExactCffResourcePins(a)?.fonts.length,2);for(const bad of [{...a,sourceEdition:'f'.repeat(64)},{...a,pageNumber:16},{...a,streamRef:'2303 0 R'},{...a,decodedSha:'f'.repeat(64)}])assert.equal(fo08ExactCffResourcePins(bad),null);const ts=[{word:'/TT2'},{word:'12'},{word:'Tf'},{word:'x'},{word:'TJ'},{word:'/C0_0'},{word:'12'},{word:'Tf'},{word:'x'},{word:'Tj'}];assert(fo08TargetAliasesSafe(ts,[0]));assert(!fo08TargetAliasesSafe(ts,[1]));assert(!fo08TargetAliasesSafe(ts,[0,1]));assert(!fo08TargetAliasesSafe(ts,[]));assert(!fo08ExactNonTargetRequest({sourceSha:fo08CffEdition,pageNumber:10,displayRotation:0,targets:[]}));});

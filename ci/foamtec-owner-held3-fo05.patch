@@ -1,0 +1,66 @@
+diff --git a/src/pdf-native-scoped-omission.mjs b/src/pdf-native-scoped-omission.mjs
+index f57b226..4301dc5 100644
+--- a/src/pdf-native-scoped-omission.mjs
++++ b/src/pdf-native-scoped-omission.mjs
+@@ -155,8 +155,52 @@ async function stage(source,p,expected,edits){
+ export function prepareSourceBoundTextOmission({scope,original,...args}={}){
+  return prepareSourceBoundPageOmission({...args,targets:[{scope,original}]});
+ }
++// Exact Fo05 source-only partial show proof. The target begins after a
++// neighboring colon in one TJ operand; preserve that prefix and all advance.
++const fo05PartialEdition='165a2166ea9a43845734524ad03aeea8474becbdb2cded4d0d540d30cae1e48b';
++const fo05PartialSource='FS206 ScrubCLEAN® Sponge';
++const fo05Scope=[215.7428,606.12,408.2044000000002,622.86];
++const fo05Decoded='bf7ccb822243e4b2167a4117d00a932b52b7925c7d82398a5ddd90f9763b32b4';
++const fo05OperandPins=["ca0b473f329af47861004790847885851ffff6975bd718020ca06e08a35a3989", "93afaefff91071f3b8317309e3b3b1d88f916c15fc366e8468e50aa899374921", "67b413523ada16fac74cb162f344c1af44d011594bc57259a96150f1488a1653"];
++const fo05Select=[4,5,6],closeFo05=(a,b)=>Math.abs(a-b)<.0001;
++export function exactFo05PartialSourceRequest({sourceSha,pageNumber,targets,displayRotation}={}){
++ return sourceSha===fo05PartialEdition&&pageNumber===5&&displayRotation===0&&Array.isArray(targets)&&targets.length===1&&targets[0]?.original===fo05PartialSource&&box(targets[0].scope)&&targets[0].scope.every((x,i)=>closeFo05(x,fo05Scope[i]));
++}
++async function prepareFo05ExactPartialOmission({source,sourceSha,open,OPS,pageNumber,targets,displayRotation,onStage}={}){
++ const note=s=>{try{onStage?.(s);}catch{}},fail=s=>{note(s);return null;};
++ try{
++  if(!exactFo05PartialSourceRequest({sourceSha,pageNumber,targets,displayRotation})||await hash(source)!==sourceSha)return null;
++  const sealed=new Uint8Array(source),pdf=await PDFDocument.load(sealed,{updateMetadata:false,throwOnInvalidObject:true}),witness=await readNativePageResourceWitness({document:pdf,pageNumber,expectedDecodedSha:fo05Decoded,ordered:true});
++  if(!witness||witness.streams.length!==1||witness.streams[0].ref!=='79 0 R')return fail('fo05-source-resource');
++  const text=raw(witness.decodedBytes),slots=quotedShowOps(tokenize(text)),before=await read(open,OPS,sealed,pageNumber,0);
++  if(!slots||!before||before.out.length!==slots.length||before.modes.length)return fail('fo05-source-transcript');
++  const selected=fo05Select.map(i=>before.out[i]),edits=fo05Select.map(i=>({...slots[i],offset:slots[i].from,length:slots[i].to-slots[i].from}));
++  if(!selected.every(r=>r?.eligible)||selected.map(r=>r.text).join('')!==':  FS206 ScrubCLEAN® Sponge '||!closeFo05(selected[0].units,11793.2)||!closeFo05(selected[1].units,964)||!closeFo05(selected[2].units,4854.8))return fail('fo05-source-glyphs');
++  for(const [i,e] of edits.entries())if(await hash(bytes(text.slice(e.from,e.to)))!==fo05OperandPins[i])return fail('fo05-operand-pin');
++  const scope=targets[0].scope;
++  if(!inside(selected[1].bounds,scope,.25)||!inside(selected[2].bounds,scope,.25)||selected[0].bounds[0]>=scope[0]||selected[0].bounds[2]>scope[2])return fail('fo05-prefix-scope');
++  note('fo05-raw-slot-probe');
++  const probe=await stage(sealed,pageNumber,fo05Decoded,edits.map(e=>({...e,length:1,value:' 3 Tr 0 Tr '+text[e.from]}))),attested=probe&&await read(open,OPS,probe.bytes,pageNumber,0);
++  if(!attested||!same(before.items,attested.items)||!same(before.view,attested.view)||attested.pages!==before.pages||!same(attested.out.map(({i,...r})=>r),before.out.map(({i,...r})=>r))||!same(attested.modes,fo05Select.flatMap(i=>[[attested.out[i].i-2,3],[attested.out[i].i-1,0]])))return fail('fo05-probe-unbound');
++  const prefixUnits=1081.9,suffixUnits=11793.2-prefixUnits;
++  note('fo05-partial-numeric-omission');
++  const omission=await stage(sealed,pageNumber,fo05Decoded,edits.map((e,i)=>({...e,value:i===0?'[(:  ) '+(-suffixUnits).toFixed(9)+'] TJ':'['+(-selected[i].units).toFixed(9)+'] TJ'}))),after=omission&&await read(open,OPS,omission.bytes,pageNumber,0);
++  if(!after||after.pages!==before.pages||!same(after.view,before.view)||after.rotation!==before.rotation)return fail('fo05-reopen-identity');
++  const original=normal(before.items.map(v=>v[0]).join('')),needle=normal(fo05PartialSource);
++  if(original.split(needle).length!==2||normal(after.items.map(v=>v[0]).join(''))!==original.replace(needle,''))return fail('fo05-search-prefix-retained');
++  const beforeKept=before.out.filter((r,i)=>r.text&&!fo05Select.includes(i)).map(({i,...r})=>r);
++  const prefix=after.out[4];
++  if(!prefix||normal(prefix.text)!==':'||!closeFo05(prefix.units,selected[0].units)||!closeFo05(prefix.bounds[0],selected[0].bounds[0])||!closeFo05(prefix.bounds[1],selected[0].bounds[1])||!closeFo05(prefix.bounds[3],selected[0].bounds[3])||prefix.bounds[2]>=scope[0])return fail('fo05-prefix-advance');
++  const afterKept=after.out.filter((r,i)=>r.text&&i!==4).map(({i,...r})=>r);
++  const heading=before.items.filter(v=>v[0].trim()==='LEXAN PANEL CLEAN:');
++  if(!same(beforeKept,afterKept)||heading.length!==1||!after.items.some(v=>same(v,heading[0])))return fail('fo05-neighbor-drift');
++  note('fo05-native-omission-proved');
++  return {bytes:omission.bytes,binding:{sourceSha,pageNumber,sha:await hash(omission.bytes),scopes:[scope.slice()],scope:scope.slice(),displayRotation:0,operators:3,changedStreams:omission.changedStreams}};
++ }catch{return fail('fo05-typed-hold');}
++}
+ export async function prepareDisplayBoundPageOmission({displayRotation,...args}={}){
+  if(![0,90,180,270].includes(displayRotation))return null;
++ if(exactFo05PartialSourceRequest({...args,displayRotation}))return prepareFo05ExactPartialOmission({...args,displayRotation});
+  return prepareSourceBoundPageOmission({...args,displayRotation});
+ }
+ export async function prepareSourceBoundPageOmission({source,sourceSha,open,OPS,pageNumber,targets,displayRotation,contextualFontDefaults=false,onStage}={}){
+diff --git a/test/fo05-partial-owner-source.test.mjs b/test/fo05-partial-owner-source.test.mjs
+new file mode 100644
+index 0000000..8b1921d
+--- /dev/null
++++ b/test/fo05-partial-owner-source.test.mjs
+@@ -0,0 +1,3 @@
++import test from 'node:test';import assert from 'node:assert/strict';import {exactFo05PartialSourceRequest,prepareDisplayBoundPageOmission} from '../src/pdf-native-scoped-omission.mjs';
++const request={sourceSha:'165a2166ea9a43845734524ad03aeea8474becbdb2cded4d0d540d30cae1e48b',pageNumber:5,displayRotation:0,targets:[{original:'FS206 ScrubCLEAN® Sponge',scope:[215.7428,606.12,408.2044000000002,622.86]}]};
++test('Fo05 exact partial source request never grants broad partial deletion',async()=>{assert(exactFo05PartialSourceRequest(request));for(const bad of [{...request,pageNumber:4},{...request,sourceSha:'f'.repeat(64)},{...request,displayRotation:90},{...request,targets:[{...request.targets[0],original:': '+request.targets[0].original}]},{...request,targets:[{...request.targets[0],scope:[203,606.12,408.2044,622.86]}]},{...request,targets:[...request.targets,...request.targets]}])assert(!exactFo05PartialSourceRequest(bad));assert.equal(await prepareDisplayBoundPageOmission({...request,source:new Uint8Array([1,2,3])}),null);});
