@@ -1,0 +1,178 @@
+name: Private frozen756 Intel WebKit Stage custody diagnostic
+on:
+  push:
+    branches: [review/private-frozen756-webkit-stage-423]
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+  PUBLIC_PRODUCER_RUN: '51425397645'
+  PUBLIC_PRODUCER_JOB: '158904317040'
+  PUBLIC_PRODUCER_ARTIFACT: '17701851473'
+  PUBLIC_PRODUCER_ZIP_SHA: 1e4afe8f229ba2245720345a646c9cb08de19983123a07eefffc28d8af8022f9
+  MANIFEST_SHA: 9299b45215ad6796abea8075dabd412c434428d1efd1552571089b8301d4f9ef
+  FULL_SHA: d2bd84d9e5e595d9ca166a023f9e98f8b15f9f95776e329a9dbf166b7dc95959
+  LITE_SHA: 9c890c56ee7fab9fd8fda9f094a4cd39e4eed9557f39e8c721db444676484b3a
+  MODULE_SHA: 2e3ddd5e0cb98023750d102d74e49f7e9525141a3070bc0090e1bcce2a496306
+jobs:
+  exact-package:
+    name: Rebuild and match exact public frozen package bytes
+    if: github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.event.repository.private == true && github.event.repository.id == 1509056338
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact private owner and public code-only source
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true && test "$PRIVATE_REPO_ID" = 1509056338
+          test "$RUNNER_OS" = Linux && test "$RUNNER_ARCH" = X64 && test "$(node --version)" = v24.22.3
+          test "$(node -p process.arch)" = x64
+          test "$(grep '^VERSION_ID=' /etc/os-release)" = 'VERSION_ID="24.04"'
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+          git init harness
+          git -C harness -c credential.helper= -c http.extraheader= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test ! -e harness/dist
+          printf 'diagnostic_private_head=%s public_source_commit=%s prior_product_run=%s prior_product_job=%s prior_artifact=%s prior_archive_metadata_sha=%s\n' "$GITHUB_SHA" "$HARNESS_COMMIT" "$PUBLIC_PRODUCER_RUN" "$PUBLIC_PRODUCER_JOB" "$PUBLIC_PRODUCER_ARTIFACT" "$PUBLIC_PRODUCER_ZIP_SHA"
+      - name: Exact lockfile dependencies only
+        working-directory: harness
+        timeout-minutes: 2
+        run: npm ci --ignore-scripts
+      - uses: actions/cache/restore@v4
+        with:
+          path: harness/model-cache
+          key: embedded-model-v2-${{ hashFiles('harness/assets.sha256.json', 'harness/scripts/fetch-model.sh', 'harness/scripts/fetch-ocr.sh') }}
+      - name: Exact pinned public model and OCR assets
+        working-directory: harness
+        timeout-minutes: 4
+        run: bash scripts/fetch-model.sh
+      - name: Actual original package and exact frozen byte match
+        working-directory: harness
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          npm run build
+          npm run build -- --lite
+          (cd dist && sha256sum *.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          node scripts/verify-dist.mjs
+          for name in '維修手冊_離線翻譯.html' '維修手冊_輕量翻譯.html' 'sop-contextual-session-v1.mjs' 'SHA256SUMS'; do
+            case "$name" in
+              '維修手冊_離線翻譯.html') expected="$FULL_SHA";;
+              '維修手冊_輕量翻譯.html') expected="$LITE_SHA";;
+              'sop-contextual-session-v1.mjs') expected="$MODULE_SHA";;
+              'SHA256SUMS') expected="$MANIFEST_SHA";;
+            esac
+            actual="$(sha256sum "dist/$name" | cut -d' ' -f1)"
+            printf 'frozen_product=%s expected=%s actual=%s\n' "$name" "$expected" "$actual"
+            test "$expected" = "$actual"
+          done
+          for name in '維修手冊_離線翻譯.html' '維修手冊_輕量翻譯.html' 'sop-contextual-session-v1.mjs' 'SHA256SUMS'; do test -f "dist/$name" && test ! -L "dist/$name"; done
+          echo 'exact_frozen_product_bytes_verified=true'
+      - name: Upload only matching public-source package to this private run
+        uses: actions/upload-artifact@v4
+        timeout-minutes: 2
+        with:
+          name: frozen756-diagnostic-package-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            harness/dist/維修手冊_離線翻譯.html
+            harness/dist/維修手冊_輕量翻譯.html
+            harness/dist/sop-contextual-session-v1.mjs
+            harness/dist/SHA256SUMS
+          retention-days: 1
+          if-no-files-found: error
+      - name: Package scope
+        if: always()
+        run: echo 'One exact frozen public-source package rebuild/match only; no private fixture/owner pack, no browser acceptance, no ARM receipt, no public upload.' >> "$GITHUB_STEP_SUMMARY"
+
+  intel-webkit-stage:
+    name: Supplemental real Intel WebKit iPhone13 staged synthetic page only
+    needs: exact-package
+    if: github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.event.repository.private == true && github.event.repository.id == 1509056338
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.19.0'
+      - name: Exact private owner and native Intel WebKit diagnostic source
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true && test "$PRIVATE_REPO_ID" = 1509056338
+          test "$RUNNER_OS" = macOS && test "$RUNNER_ARCH" = X64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          test "$(node --version)" = v24.19.0
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+          git init harness
+          git -C harness -c credential.helper= -c http.extraheader= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test ! -e harness/dist && test ! -e harness/model-cache
+          printf 'diagnostic_private_head=%s public_source_commit=%s native_host=macOS/X64 node=%s supplemental_only=true\n' "$GITHUB_SHA" "$HARNESS_COMMIT" "$(node --version)"
+      - name: Exact lockfile dependencies only
+        working-directory: harness
+        timeout-minutes: 2
+        run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 2
+        with:
+          name: frozen756-diagnostic-package-${{ github.run_id }}-${{ github.run_attempt }}
+          path: harness/dist
+      - name: Independent same-run exact product bytes before staging
+        working-directory: harness
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          python3 -B -c 'from pathlib import Path; d=Path("dist"); assert d.is_dir() and not d.is_symlink() and {p.name for p in d.iterdir()}=={"維修手冊_離線翻譯.html","維修手冊_輕量翻譯.html","sop-contextual-session-v1.mjs","SHA256SUMS"}'
+          for name in '維修手冊_離線翻譯.html' '維修手冊_輕量翻譯.html' 'sop-contextual-session-v1.mjs' 'SHA256SUMS'; do
+            test -f "dist/$name" && test ! -L "dist/$name"
+            case "$name" in
+              '維修手冊_離線翻譯.html') expected="$FULL_SHA";;
+              '維修手冊_輕量翻譯.html') expected="$LITE_SHA";;
+              'sop-contextual-session-v1.mjs') expected="$MODULE_SHA";;
+              'SHA256SUMS') expected="$MANIFEST_SHA";;
+            esac
+            actual="$(shasum -a 256 "dist/$name" | cut -d' ' -f1)"
+            printf 'downloaded_product=%s expected=%s actual=%s\n' "$name" "$expected" "$actual"
+            test "$expected" = "$actual"
+          done
+          node scripts/verify-dist.mjs
+          test ! -e model-cache
+      - name: Actual pinned WebKit installation and Intel host attestation
+        working-directory: harness
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          npx playwright install webkit
+          node --input-type=module -e 'import {webkit} from "@playwright/test";import {accessSync} from "node:fs";const p=webkit.executablePath();if(process.platform!=="darwin"||process.arch!=="x64"||!p.includes("/webkit-2248/"))process.exit(1);accessSync(p);'
+      - name: Stage actual same frozen source receiver, no ARM receipt
+        working-directory: harness
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          test ! -e native-pdf-verified-pages
+          # This staging subprocess binds the actual public source SHA, not the private workflow SHA.
+          GITHUB_SHA="$HARNESS_COMMIT" node scripts/stage-pages.mjs native-pdf-verified-pages
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createReadStream} from "node:fs";import {createHash} from "node:crypto";const b=JSON.parse(await readFile("native-pdf-verified-pages/build.json","utf8"));if(b.commit!==process.env.HARNESS_COMMIT||b.index_sha256!==process.env.FULL_SHA||b.sop_contextual_session_sha256!==process.env.MODULE_SHA)process.exit(1);const dig=createHash("sha256");for await(const chunk of createReadStream("native-pdf-verified-pages/sop-full.html"))dig.update(chunk);const h=dig.digest("hex");if(h!==b.sop_full_sha256)process.exit(1);console.log(JSON.stringify({stage:"exact-staged-receiver",publicSource:b.commit,fullReceiverSHA:h,supplementalOnly:true}));'
+      - name: Single unchanged synthetic Stage to accepted Blob to clipped image test
+        working-directory: harness
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          test -z "${SOP_TEST_STALL_HEADER:-}${SOP_TEST_BAD_COLD_MAGIC:-}${SOP_TEST_SLOW_COLD_BUNDLE:-}"
+          GITHUB_SHA="$HARNESS_COMMIT" PAPERFLOW_TEST_HTML=native-pdf-verified-pages/sop-full.html node test/sop-page-focus-browser.mjs ios-webkit --native-worker
+      - name: Supplemental result scope
+        if: always()
+        run: echo 'Synthetic existing p3 fixture, actual native Intel WebKit iPhone13 emulation only. No ARM64 receipt, public publisher Save, required PR acceptance, user manual, owner pack, new source build on Mac, or Pages deployment.' >> "$GITHUB_STEP_SUMMARY"
