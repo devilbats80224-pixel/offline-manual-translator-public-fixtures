@@ -9,7 +9,7 @@ env:
   PRIVATE_REPO_ID: ${{ github.event.repository.id }}
   HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
   HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
-  PATCHED_TREE: 293201ed2104fa0bc7cb4f7b38ae129e5752aa19
+  PATCHED_TREE: df6997382dd990d6477371e7b2e6830563b3d9f7
 jobs:
   exact-private-ordinary-save:
     name: Exact fixed original actual packaged fresh-only final title composition
@@ -35,9 +35,9 @@ jobs:
           test "$PRIVATE_REPO" = true
           test "$PRIVATE_REPO_ID" = 1509056338
           test "$(shasum -a 256 fixtures/foamtec-14.pdf|cut -d' ' -f1)" = 6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7
-          test "$(shasum -a 256 ci/fo14-title-fresh-composition-reviewed.patch|cut -d' ' -f1)" = c35119ea75d56d89fef8793ec09e45fc1be7f208a8e1f762ad4ff4484cbf825d
+          test "$(shasum -a 256 ci/fo14-title-fresh-composition-reviewed.patch|cut -d' ' -f1)" = f23853819a487f532b4ff82492f1039678be55074e50c0e758b27e676ee48fad
           test "$(shasum -a 256 ci/owner-reviewed-fo14-title-pack-8.json|cut -d' ' -f1)" = 54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2
-          test "$(shasum -a 256 ci/private-fo14-title-fresh-composition-browser.mjs|cut -d' ' -f1)" = c7b05701e4b0f754d374954cd63510e0d2af653e11d3ff70a1b749396d7d9f0d
+          test "$(shasum -a 256 ci/private-fo14-title-fresh-composition-browser.mjs|cut -d' ' -f1)" = 5a86bc4fc0b11b21f06b18265a54bc83ccb9e9be74bc7b13442e05df3a4abe76
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness
           git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           npm ci --ignore-scripts
           test "$RUNNER_OS" = macOS && test "$RUNNER_ARCH" = X64
-          FO14_FIXED_SOURCE=../fixtures/foamtec-14.pdf FO14_SERIAL_PACK=../ci/owner-reviewed-fo14-title-pack-8.json node --test test/native-fo14-title-serial-gate.test.mjs test/native-fo14-title-serial-protocol.test.mjs test/native-fo14-title-omission.test.mjs test/native-annotation-custody.test.mjs test/private-reading-cache.test.mjs test/repeat-cache.test.mjs test/repeat-storage-fence.test.mjs test/image-review.test.mjs
+          FO14_FIXED_SOURCE=../fixtures/foamtec-14.pdf FO14_SERIAL_PACK=../ci/owner-reviewed-fo14-title-pack-8.json node --test test/native-fo14-title-serial-gate.test.mjs test/native-fo14-title-serial-protocol.test.mjs test/native-fo14-title-batch-protocol.test.mjs test/pdf-native-chinese-carrier.test.mjs test/native-fo14-title-omission.test.mjs test/native-annotation-custody.test.mjs test/private-reading-cache.test.mjs test/repeat-cache.test.mjs test/repeat-storage-fence.test.mjs test/image-review.test.mjs
       - name: Isolated unchanged native Worker timing regression
         working-directory: harness
         run: node --test test/pdf-native-worker-boundary.test.mjs
