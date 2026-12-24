@@ -1,0 +1,85 @@
+name: Private fixed ASML12 exact merged image source verification
+on:
+  push:
+    branches: [review/private-asml12-merged-source-current]
+  pull_request:
+    paths:
+      - '.github/workflows/private-asml12-merged-source.yml'
+      - 'ci/asml12-merged-image-source-plan.json'
+      - 'ci/asml12-merged-image-source.patch'
+      - 'ci/asml12-merged-image-source.test.mjs'
+      - 'ci/private-asml12-source-browser.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  source:
+    name: Actual ASML12 original image source capture and exact saved revalidation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Require exact owner-private source plan and candidate
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum ci/asml12-merged-image-source-plan.json|cut -d' ' -f1)" = 8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043
+          test "$(sha256sum ci/asml12-merged-image-source.patch|cut -d' ' -f1)" = acc0e8e5bb8574d55c5f2cd98c1470e6265c54aebb086919313f053693226a74
+          test "$(sha256sum ci/asml12-merged-image-source.test.mjs|cut -d' ' -f1)" = 9274f7e96a1f5bf6916455b3cf84276334404520fc9cf8a83b0e3668e394feaa
+          test "$(sha256sum ci/private-asml12-source-browser.mjs|cut -d' ' -f1)" = 7c31da79bd373cfbb399b9231b809db9550a1488334b6b2b131cebcc5b43765e
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness apply --check ../ci/asml12-merged-image-source.patch
+          git -C harness apply ../ci/asml12-merged-image-source.patch
+          cp ci/private-asml12-source-browser.mjs ci/asml12-merged-image-source.test.mjs harness/test/
+      - name: Exact source groups and ownership controls
+        working-directory: harness
+        run: node --test test/asml12-merged-image-source.test.mjs
+      - name: Existing pinned OCR package assets and Chromium only
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          bash scripts/fetch-ocr.sh
+          npx playwright install --with-deps chromium
+      - name: Actual single original ASML ten scoped pages fresh source and placed saved reading
+        if: github.event_name != 'pull_request'
+        id: proof
+        working-directory: harness
+        run: node test/private-asml12-source-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.canonical_receipt_ready == 'true'
+        with:
+          name: asml12-canonical-source-${{ github.sha }}
+          path: ${{ steps.proof.outputs.canonical_receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: asml12-source-${{ github.sha }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Source status
+        if: always()
+        run: |
+          echo 'Exact source scope only: 12 prior wrong OCR groups, 38 reviewed printed members, ten affected original pages. Actual placed saved source revalidation; unplaced legacy held. No model, new transport, paint, full OCR, app workspace reopen or SOP parent handshake claim.' >> "$GITHUB_STEP_SUMMARY"

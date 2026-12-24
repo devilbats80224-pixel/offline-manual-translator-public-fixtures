@@ -1,0 +1,42 @@
+import test from 'node:test';import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';import {join} from 'node:path';import assert from 'node:assert/strict';
+import {ASML_MERGED_SOURCE_GROUPS as groups} from '../src/reviewed-asml-merged-image-source.mjs';
+import {recoverReviewedMissedImageSources,applyReviewedMissedImageRecovery,readBoundMissedImageSource,reviewedMissedImageGroupSatisfied,mergeBoundMissedImageSourceSection,boundMissedImageSourceReceipt,reviewedImageOwnerClaims} from '../src/reviewed-missed-image-source.mjs';
+import {readReceipt} from '../src/workspace.mjs';
+const pages=[...new Set(groups.map(g=>g.page))];
+test('actual known incorrect OCR 12 groups / 38 printed members in ten exact source pages, unrelated retained',async()=>{
+ assert.equal(groups.length,12);assert.equal(pages.length,10);assert.equal(groups.reduce((a,g)=>a+g.rows.length,0),38);
+ let count=0;
+ for(const page of pages){const G=groups.filter(g=>g.page===page),g=G[0],expected=G.flatMap(q=>q.rows.map(r=>({...r,owner:q.rgbaSHA})));
+  const P=[...new Map(G.map(q=>[q.operatorIndex,{anchor:q.anchor,operatorIndex:q.operatorIndex,width:q.width,height:q.height,rgbaSHA:q.rgbaSHA}])).values()];
+  const bad=G.flatMap(q=>q.badCandidates.map(b=>({text:b.text,box:b.box,figure:q.anchor}))),foreign={text:'unrelated existing source',box:[1,2,3,4]},labels=[foreign,...bad];
+  const base={edition:g.edition,page,rotation:0,placements:P,labels,toPdfBox:q=>q.box,toViewRect:([l,b,r,t])=>({x:l,y:b,w:r-l,h:t-b}),readPixels:async p=>({digest:p.rgbaSHA,width:p.width,height:p.height})};
+  const rec=await recoverReviewedMissedImageSources(base),merged=applyReviewedMissedImageRecovery(labels,rec);assert.equal(merged.length,expected.length+1);assert.equal(merged[0],foreign);assert.equal(rec.length,expected.length);assert(reviewedMissedImageGroupSatisfied(g.edition,page,0,merged,rec));assert(!bad.some(b=>merged.includes(b)));
+  for(const [i,x]of rec.entries()){assert.equal(x.text,expected[i].source);assert.equal(readBoundMissedImageSource(x),expected[i].target);assert.deepEqual(boundMissedImageSourceReceipt(x,i),{i,owner:expected[i].owner,box:expected[i].sourceReadingBox});assert(!x.box&&!x.figure&&x.readingOnly);}
+  count+=rec.length;
+  if(page===14){const illumination={text:'Illumination Mode : Default',box:[143.69331793933333, 449.2791256597468, 432.27330557161906, 458.68355026227846],figure:g.anchor},inputs=[...labels,illumination],ok=await recoverReviewedMissedImageSources({...base,labels:inputs});assert.equal(ok.length,4);assert(applyReviewedMissedImageRecovery(inputs,ok).includes(illumination));assert(expected.every(r=>r.sourceReadingBox[3]<illumination.box[1]));}
+
+  for(const change of [{edition:'0'.repeat(64)},{rotation:90},{placements:P.map(x=>({...x,operatorIndex:x.operatorIndex+1}))},{readPixels:async p=>({digest:'0'.repeat(64),width:p.width,height:p.height})},{labels:[...labels,bad[0]]},{labels:[...labels,{text:'unrecognized new context',box:expected[0].sourceReadingBox}]}]){
+   const no=await recoverReviewedMissedImageSources({...base,...change});assert.equal(no.length,0);assert(!reviewedMissedImageGroupSatisfied(g.edition,page,0,labels,no));
+  }
+  const foreignFigure={...bad[0],figure:[0,0,999,999]},foreignGood={text:expected[0].source,box:expected[0].sourceReadingBox,figure:[0,0,999,999]};
+  for(const change of [{labels:[foreign,...bad.slice(1),foreignFigure]},{labels:[...labels,foreignGood]},{labels:[foreign,...bad.slice(1),{...bad[0],figure:undefined}],placements:[...P,{...P[0],anchor:[0,0,999,999],operatorIndex:999999}]}]){
+   const no=await recoverReviewedMissedImageSources({...base,...change});assert.equal(no.length,0);assert.equal(applyReviewedMissedImageRecovery(change.labels,no),change.labels);
+  }
+  const unplaced=bad.map(x=>({...x,figure:undefined})),positive=await recoverReviewedMissedImageSources({...base,labels:[foreign,...unplaced]});assert.equal(positive.length,expected.length);
+  const before={label:'PDF 第 '+page+' 頁 · 圖片辨識待校（'+labels.length+' 段）',lines:labels.map(x=>x.text),result:labels.map(()=> '既有草稿'),review:true,caution:false,imageReview:{images:P.length,labels:labels.length,uncertain:0,untranslated:0},labelBoxes:[{i:0,box:[1,2,3,4],figure:[0,0,5,5]},...bad.map((x,i)=>({i:i+1,box:x.box,figure:x.figure}))]};
+  const reread=await recoverReviewedMissedImageSources({...base,labels:[]}),saved=mergeBoundMissedImageSourceSection(before,reread,g.edition,page,0);assert(saved);assert.equal(saved.lines.length,expected.length+1);assert.equal(saved.result[0],'既有草稿');assert.deepEqual(saved.labelBoxes,[before.labelBoxes[0]]);assert.equal(saved.imageReview.labels,expected.length+1);
+  assert.equal(mergeBoundMissedImageSourceSection(saved,reread,g.edition,page,0),saved);const round=readReceipt([saved])[0];assert.deepEqual(round.imageSourceReadings,saved.imageSourceReadings);assert.equal(mergeBoundMissedImageSourceSection(round,reread,g.edition,page,0),round);
+  assert.equal(mergeBoundMissedImageSourceSection({...before,labelBoxes:[before.labelBoxes[0]]},reread,g.edition,page,0),null);
+  assert.equal(mergeBoundMissedImageSourceSection({...before,labelBoxes:before.labelBoxes.map(x=>({...x,figure:[0,0,5,5]}))},reread,g.edition,page,0),null);
+  assert.equal(mergeBoundMissedImageSourceSection({...saved,imageSourceReadings:undefined},reread,g.edition,page,0),null);
+  const unrelatedSame={...before,lines:[...before.lines,expected[0].source],result:[...before.result,'另一處原稿'],labelBoxes:[...before.labelBoxes,{i:before.lines.length,box:[1,2,3,4],figure:[0,0,5,5]}],imageReview:{...before.imageReview,labels:before.imageReview.labels+1}};
+  const savedOther=mergeBoundMissedImageSourceSection(unrelatedSame,reread,g.edition,page,0);assert(savedOther);assert.equal(savedOther.result[1],'另一處原稿');assert.equal(savedOther.lines.filter(x=>x===expected[0].source).length,expected.filter(x=>x.source===expected[0].source).length+1);
+  assert.equal(mergeBoundMissedImageSourceSection({...unrelatedSame,labelBoxes:before.labelBoxes},reread,g.edition,page,0),null);
+  const [l,b,r,t]=expected[0].sourceReadingBox,smallOverlap=[r-(r-l)*.03,b,r+(r-l),t];
+  const nearLegacy={...unrelatedSame,labelBoxes:[...before.labelBoxes,{i:before.lines.length,box:smallOverlap,figure:g.anchor}]};
+  assert.equal(mergeBoundMissedImageSourceSection(nearLegacy,reread,g.edition,page,0),null);
+ }
+ assert.equal(count,38);
+});
+
+test('exact owner source plan has no unrelated group or source membership',async()=>{const b=await readFile(join(process.env.PRIVATE_FIXTURE_ROOT,'ci','asml12-merged-image-source-plan.json'));assert.equal(createHash('sha256').update(b).digest('hex'),'8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043');const plan=JSON.parse(b);assert.equal(plan.rows.length,12);const claims=reviewedImageOwnerClaims(plan.rows[0].edition);assert.equal(claims.length,10);assert.equal(new Set(claims.map(x=>x.page)).size,10);assert.equal(plan.rows.reduce((n,r)=>n+r.sourceMembers.length,0),38);for(const [i,g]of groups.entries()){const r=plan.rows[i];assert.equal(g.rgbaSHA,r.rgbaSHA);assert.equal(g.operatorIndex,r.imageOperator);assert.deepEqual(g.anchor,r.imageAnchor);assert.deepEqual(g.rows,r.sourceMembers.map(x=>({source:x.source,target:x.target,sourceReadingBox:x.sourceBoxApproxForReading})));assert.deepEqual(g.badCandidates,r.currentWrongOCRSpatial.map(x=>({text:x.text,box:x.box})));}});

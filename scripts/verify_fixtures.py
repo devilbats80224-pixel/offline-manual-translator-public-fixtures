@@ -70,9 +70,16 @@ expected.update({'.github/workflows/private-foamtec-visual-owner11.yml', 'ci/pri
 expected.update({'ci/private-foamtec-visual-owner11-pixels.mjs'})
 expected.update({'ci/foamtec-owner-held3-fo08.patch', 'ci/private-foamtec-owner-held3-run.mjs', 'ci/foamtec-owner-held3-fo05.patch', '.github/workflows/private-foamtec-owner-held3.yml'})
 expected.update({'ci/reviewed-image-missed4-source.patch', 'ci/reviewed-image-missed4-source.test.mjs', 'ci/private-reviewed-image-missed4-browser.mjs', 'ci/reviewed-image-missed4-source-anchor.json', '.github/workflows/private-reviewed-image-missed4.yml', 'ci/reviewed-foamtec-wiper-image-source.test.mjs'})
+expected.update({'ci/asml12-merged-image-source.test.mjs', 'ci/asml12-merged-image-source-plan.json', 'ci/asml12-merged-image-source.patch', 'ci/private-asml12-source-browser.mjs', '.github/workflows/private-asml12-merged-source.yml'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/private-asml12-merged-source.yml':'26a399bf85e34145ce2f417a866df8c52544c21267ef0a0d0aae84a03be6d86f',
+    'ci/asml12-merged-image-source-plan.json':'8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043',
+    'ci/asml12-merged-image-source.patch':'acc0e8e5bb8574d55c5f2cd98c1470e6265c54aebb086919313f053693226a74',
+    'ci/asml12-merged-image-source.test.mjs':'9274f7e96a1f5bf6916455b3cf84276334404520fc9cf8a83b0e3668e394feaa',
+    'ci/private-asml12-source-browser.mjs':'7c31da79bd373cfbb399b9231b809db9550a1488334b6b2b131cebcc5b43765e',
+
     '.github/workflows/private-reviewed-image-missed4.yml':'3c0302275e8caf899bf76fa614c5e900435a912de985f7d2ee714be191fe4d84',
     'ci/private-reviewed-image-missed4-browser.mjs':'e8bca914cffc701317367eb1225a4f73f891ed5561e66b123f9f657a3c697314',
     'ci/reviewed-foamtec-wiper-image-source.test.mjs':'dcd77b662f47ec9c678e14627712b47b3cfc72512ba9379f0a51014c6dac8bf1',
