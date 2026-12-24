@@ -14,13 +14,27 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Require private fixture repository
+      - name: Require exact public fixture repository and same-repository PR
         env:
           PRIVATE_REPO: ${{ github.event.repository.private }}
-          EXPECTED_REPO: ${{ github.repository }}
+          PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+          REPO_OWNER_ID: ${{ github.event.repository.owner.id }}
+          PR_HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
         run: |
-          test "$PRIVATE_REPO" = true
-          test "$EXPECTED_REPO" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          set -euo pipefail
+          # BEGIN EXACT PUBLIC FIXTURE IDENTITY
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = false
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$REPO_OWNER_ID" = 260052141
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) test "$PR_HEAD_REPO_ID" = 1509056338 ;;
+            push|workflow_dispatch) test -z "$PR_HEAD_REPO_ID" ;;
+            *) exit 1 ;;
+          esac
+          # END EXACT PUBLIC FIXTURE IDENTITY
+      - name: Verify exact public identity regression (synthetic no source access)
+        run: python3 -B scripts/test_fixture_visibility_guard.py
       - name: Verify bounded PDF information tool
         run: |
           if ! command -v pdfinfo >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y poppler-utils; fi
@@ -30,4 +44,4 @@ jobs:
       - name: First failure summary
         if: failure()
         run: |
-          echo 'Expected: owner-private fixture repository, exactly 51 manifest-pinned PDF files, exact SHA/byte/page totals. Actual: a mandatory named check failed; no raw file content was printed.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Expected: exact owner-public fixture repository, exactly 51 manifest-pinned PDF files, exact SHA/byte/page totals. Actual: a mandatory named check failed; no raw file content was printed.' >> "$GITHUB_STEP_SUMMARY"

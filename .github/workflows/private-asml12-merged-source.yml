@@ -16,6 +16,8 @@ env:
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
   PRIVATE_REPO: ${{ github.event.repository.private }}
   PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  REPO_OWNER_ID: ${{ github.event.repository.owner.id }}
+  PR_HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
   HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
   HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
 jobs:
@@ -30,16 +32,24 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
-      - name: Require exact owner-private source plan and candidate
+      - name: Require exact owner-public source plan and candidate
         run: |
           set -euo pipefail
+          # BEGIN EXACT PUBLIC FIXTURE IDENTITY
           test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
-          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO" = false
           test "$PRIVATE_REPO_ID" = 1509056338
+          test "$REPO_OWNER_ID" = 260052141
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) test "$PR_HEAD_REPO_ID" = 1509056338 ;;
+            push|workflow_dispatch) test -z "$PR_HEAD_REPO_ID" ;;
+            *) exit 1 ;;
+          esac
+          # END EXACT PUBLIC FIXTURE IDENTITY
           test "$(sha256sum ci/asml12-merged-image-source-plan.json|cut -d' ' -f1)" = 8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043
           test "$(sha256sum ci/asml12-merged-image-source.patch|cut -d' ' -f1)" = acc0e8e5bb8574d55c5f2cd98c1470e6265c54aebb086919313f053693226a74
           test "$(sha256sum ci/asml12-merged-image-source.test.mjs|cut -d' ' -f1)" = 9274f7e96a1f5bf6916455b3cf84276334404520fc9cf8a83b0e3668e394feaa
-          test "$(sha256sum ci/private-asml12-source-browser.mjs|cut -d' ' -f1)" = 7c31da79bd373cfbb399b9231b809db9550a1488334b6b2b131cebcc5b43765e
+          test "$(sha256sum ci/private-asml12-source-browser.mjs|cut -d' ' -f1)" = 97f45f91b0ca8f2572b1c029ead35f54e6d6705029ada11d6dafdf3b99e9cac2
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness
           git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"

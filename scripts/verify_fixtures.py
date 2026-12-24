@@ -71,14 +71,17 @@ expected.update({'ci/private-foamtec-visual-owner11-pixels.mjs'})
 expected.update({'ci/foamtec-owner-held3-fo08.patch', 'ci/private-foamtec-owner-held3-run.mjs', 'ci/foamtec-owner-held3-fo05.patch', '.github/workflows/private-foamtec-owner-held3.yml'})
 expected.update({'ci/reviewed-image-missed4-source.patch', 'ci/reviewed-image-missed4-source.test.mjs', 'ci/private-reviewed-image-missed4-browser.mjs', 'ci/reviewed-image-missed4-source-anchor.json', '.github/workflows/private-reviewed-image-missed4.yml', 'ci/reviewed-foamtec-wiper-image-source.test.mjs'})
 expected.update({'ci/asml12-merged-image-source.test.mjs', 'ci/asml12-merged-image-source-plan.json', 'ci/asml12-merged-image-source.patch', 'ci/private-asml12-source-browser.mjs', '.github/workflows/private-asml12-merged-source.yml'})
+expected.update({'scripts/test_fixture_visibility_guard.py'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
-    '.github/workflows/private-asml12-merged-source.yml':'26a399bf85e34145ce2f417a866df8c52544c21267ef0a0d0aae84a03be6d86f',
+    '.github/workflows/verify-fixtures.yml':'7f19ad39497626bdda9d0c0d15f7d58eb00c5ef8b2039460d209403e775c1cfd',
+    'scripts/test_fixture_visibility_guard.py':'d5715037993cab987e8324312683c132daa491d1a394fcfe34d906640088c2ce',
+    '.github/workflows/private-asml12-merged-source.yml':'157e7e2bc274a15a2152ed54309b5a4e777e7d408fe73f0631b1484b64443d28',
     'ci/asml12-merged-image-source-plan.json':'8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043',
     'ci/asml12-merged-image-source.patch':'acc0e8e5bb8574d55c5f2cd98c1470e6265c54aebb086919313f053693226a74',
     'ci/asml12-merged-image-source.test.mjs':'9274f7e96a1f5bf6916455b3cf84276334404520fc9cf8a83b0e3668e394feaa',
-    'ci/private-asml12-source-browser.mjs':'7c31da79bd373cfbb399b9231b809db9550a1488334b6b2b131cebcc5b43765e',
+    'ci/private-asml12-source-browser.mjs':'97f45f91b0ca8f2572b1c029ead35f54e6d6705029ada11d6dafdf3b99e9cac2',
 
     '.github/workflows/private-reviewed-image-missed4.yml':'3c0302275e8caf899bf76fa614c5e900435a912de985f7d2ee714be191fe4d84',
     'ci/private-reviewed-image-missed4-browser.mjs':'e8bca914cffc701317367eb1225a4f73f891ed5561e66b123f9f657a3c697314',
@@ -232,4 +235,4 @@ for name,pin in {
     need(file.resolve()==file and file.is_file() and not file.is_symlink(),'regular owner reviewed transport '+name)
     need(hashlib.sha256(file.read_bytes()).hexdigest()==pin,'exact owner reviewed transport '+name)
 need(total==87013468 and pages==384,'exact total bytes/pages')
-print(json.dumps({'fixtures':len(ids),'pages':pages,'bytes':total,'manifestSHA':PIN,'scope':'private fixture byte/page verification only'}))
+print(json.dumps({'fixtures':len(ids),'pages':pages,'bytes':total,'manifestSHA':PIN,'scope':'exact owner-public fixture byte/page verification only'}))
