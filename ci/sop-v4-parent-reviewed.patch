@@ -1,0 +1,587 @@
+diff --git a/.github/workflows/verify.yml b/.github/workflows/verify.yml
+index 2c06af1..0e65f1e 100644
+--- a/.github/workflows/verify.yml
++++ b/.github/workflows/verify.yml
+@@ -53,7 +53,7 @@ jobs:
+           set -o pipefail
+           node --check web/app.js
+           node --check web/local-reader.js
+-          (node --test tests/pdf-bridge-wait.test.mjs tests/sop-exact-sku-search.test.mjs tests/test-scratch.test.mjs tests/folder-location-contract.test.mjs tests/current-preview-source.test.mjs && npm run test:browser -- ${{ matrix.profile }} && node tests/chrome-folder.mjs && node tests/office-selection-browser.mjs && node tests/office-sheet-lifetime-local.mjs && node tests/office-sheet-lifetime-local.mjs --pages) 2>&1 | tee browser.log
++          (node --test tests/pdf-bridge-wait.test.mjs tests/sop-exact-sku-search.test.mjs tests/test-scratch.test.mjs tests/folder-location-contract.test.mjs tests/current-preview-source.test.mjs tests/sop-dependency-parent.test.mjs && npm run test:browser -- ${{ matrix.profile }} && node tests/chrome-folder.mjs && node tests/office-selection-browser.mjs && node tests/office-sheet-lifetime-local.mjs && node tests/office-sheet-lifetime-local.mjs --pages) 2>&1 | tee browser.log
+       - name: Report failure boundary
+         if: failure()
+         env:
+@@ -76,6 +76,16 @@ jobs:
+       - uses: actions/setup-python@v5
+         with:
+           python-version: '3.12'
++      - name: Verify exact published shared V4 translator helper
++        run: |
++          set -euo pipefail
++          base=https://devilbats80224-pixel.github.io/offline-manual-translator
++          mkdir -p dependency-peer-proof
++          curl --fail --silent --show-error --retry 2 --max-time 25 "$base/build.json" -o dependency-peer-proof/build.json
++          commit="$(jq -er '.commit | select(test("^[a-f0-9]{40}$"))' dependency-peer-proof/build.json)"
++          curl --fail --silent --show-error --retry 2 --max-time 25 "$base/sop-dependency-group-session-v4.mjs?v=$commit" -o dependency-peer-proof/sop-dependency-group-session-v4.mjs
++          python3 scripts/verify-dependency-peer.py --manifest dependency-peer-proof/build.json --helper dependency-peer-proof/sop-dependency-group-session-v4.mjs
++          python3 -B -m unittest discover -s tests -p test_dependency_peer.py -v
+       - name: Generate and verify the exact static file allowlist
+         run: |
+           set -euo pipefail
+@@ -113,6 +123,7 @@ jobs:
+         run: |
+           set -euo pipefail
+           python3 scripts/verify-pages.py pages-output --commit "$GITHUB_SHA"
++          node --test tests/sop-dependency-shared-bundle.test.mjs
+           npm ci
+           npx playwright install --with-deps chromium webkit
+       - name: Static root, real folder input, previews and no egress
+diff --git a/scripts/build-pages.py b/scripts/build-pages.py
+index 9919e84..440de7b 100644
+--- a/scripts/build-pages.py
++++ b/scripts/build-pages.py
+@@ -6,13 +6,16 @@ import json
+ import os
+ import re
+ import subprocess
++import runpy
+ 
+ ROOT = Path(__file__).resolve().parent.parent
+ ASSETS = ("index.html", "style.css", "app.js", "local-reader.js")
+-PDF_ASSETS = ("mobile-pdf.mjs", "pdf.min.mjs", "pdf.worker.min.mjs", "pdfjs-LICENSE.txt")
++PDF_ASSETS = ("mobile-pdf.mjs", "pdf.min.mjs", "pdf.worker.min.mjs", "pdfjs-LICENSE.txt", "sop-dependency-parent.mjs", "sop-dependency-group-session-v4.mjs")
++verify_dependency = runpy.run_path(str(ROOT / "scripts" / "verify-dependency-peer.py"))["verify_local"]
+ CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; worker-src 'self'; frame-src 'self' blob:; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'; object-src 'none'"
+ 
+-def build(dst, commit):
++def build_assets(dst, commit, dependency_peer):
++    """Pure artifact writer. Production build() always verifies its release pin first."""
+     if dst.is_symlink() or (dst.exists() and (not dst.is_dir() or any(dst.iterdir()))):
+         raise ValueError("Pages build requires a clean new output directory")
+     if not re.fullmatch("[0-9a-f]{40}",commit):
+@@ -39,7 +42,10 @@ def build(dst, commit):
+         contents[name]=sha256(data).hexdigest()
+         (dst/name).write_bytes(data)
+     (dst/".nojekyll").touch(exist_ok=False)
+-    (dst/"build.json").write_text(json.dumps({"commit":commit,"sha256":contents},indent=2)+"\n",encoding="utf-8")
++    (dst/"build.json").write_text(json.dumps({"commit":commit,"sha256":contents,"dependency_peer":dependency_peer},indent=2)+"\n",encoding="utf-8")
++
++def build(dst, commit):
++    return build_assets(dst, commit, verify_dependency(ROOT))
+ 
+ if __name__=="__main__":
+     p=argparse.ArgumentParser(description=__doc__)
+diff --git a/scripts/verify-pages.py b/scripts/verify-pages.py
+index f673b7f..52b306f 100644
+--- a/scripts/verify-pages.py
++++ b/scripts/verify-pages.py
+@@ -6,7 +6,7 @@ import json
+ 
+ STATIC={"index.html","style.css","app.js","local-reader.js"}
+ 
+-ALLOWED=STATIC|{"mobile-pdf.mjs","pdf.min.mjs","pdf.worker.min.mjs","pdfjs-LICENSE.txt"}
++ALLOWED=STATIC|{"mobile-pdf.mjs","pdf.min.mjs","pdf.worker.min.mjs","pdfjs-LICENSE.txt","sop-dependency-parent.mjs","sop-dependency-group-session-v4.mjs"}
+ 
+ def verify(root, commit=None):
+     files={p.name for p in root.iterdir()}
+@@ -15,6 +15,8 @@ def verify(root, commit=None):
+     m=json.loads((root/"build.json").read_text())
+     if commit: assert m["commit"]==commit
+     assert set(m["sha256"])==ALLOWED
++    peer=json.loads((Path(__file__).resolve().parent/"dependency-peer-pin.json").read_text())
++    assert m.get("dependency_peer")==peer and m["sha256"]["sop-dependency-group-session-v4.mjs"]==peer["sha256"], "dependency helper is not the pinned shared validator"
+     for name in ALLOWED:
+         assert sha256((root/name).read_bytes()).hexdigest()==m["sha256"][name], ("asset bytes changed",name)
+     text=(root/"index.html").read_text(encoding="utf-8")
+diff --git a/web/app.js b/web/app.js
+index 05e7aad..5bff9a2 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -105,6 +105,57 @@ $('sop-storage-apply').onclick=()=>{
+  finishSopStoragePrompt();refreshSopStorage();
+  $('sop-storage').querySelector('summary').focus({preventScroll:true});
+ };
++// V4 is explicit, local, session-only. Original complete prior authority
++// is obtained only through the ordinary owner-confirmed import action.
++let dependencyParent=null,dependencyModule=null,dependencySerial=0;
++const dependencyPanel=$('sop-dependency');
++function invalidateDependencyPreviews(){
++ closeRegion();for(const {panel} of state.open.values())panel.pdfInvalidateContextualSession?.();
++}
++async function localDependencyParent(){
++ if(dependencyParent)return dependencyParent;
++ const local=new URL('./sop-dependency-parent.mjs',scriptBase);
++ const shared=new URL('./sop-dependency-group-session-v4.mjs',scriptBase);
++ if(local.origin!==location.origin||shared.origin!==location.origin||shared.pathname!=='/sop-browser/sop-dependency-group-session-v4.mjs')throw Error('Invalid dependency module origin');
++ dependencyModule??=import(local.href);
++ const {createDependencyParent}=await dependencyModule;
++ return dependencyParent??=createDependencyParent({loadProtocol:()=>import(shared.href),digestFile:file=>SopLocal.digest(file),
++  confirmPrior:info=>window.confirm('核對並確認完整原始批次：'+info.documents+' 份原檔、'+info.count+' 筆已核對譯文，批次指紋 '+info.batchSha.slice(0,12)+'。本次 SOP 只讀使用，不重新組合或修改原批次。'),
++  confirmGroup:info=>window.confirm('確認第 '+info.page+' 頁這組已核對譯文（'+info.newCount+' 筆新增、'+info.priorCount+' 筆既有關聯，群組指紋 '+info.groupSha.slice(0,12)+'）。只在相同原檔且既有核准內容仍一致時使用？'),
++  confirmSession:info=>window.confirm('確認本次使用 '+info.groups.length+' 個完整群組。'+info.priorCount+' 筆既有核准譯文僅作關聯核對，不會覆寫。'),
++  onChange:invalidateDependencyPreviews});
++}
++if(staticPages&&dependencyPanel){
++ dependencyPanel.hidden=false;
++ const refresh=()=>{$('dependency-original').disabled=!!dependencyParent?.hasApproval();$('dependency-groups').disabled=!dependencyParent?.hasPrior();$('dependency-clear').disabled=!dependencyParent?.hasPrior();};
++ $('dependency-original').onclick=()=>$('dependency-original-file').click();
++ $('dependency-groups').onclick=()=>$('dependency-group-files').click();
++ $('dependency-original-file').onchange=async e=>{
++  const file=e.target.files?.[0];e.target.value='';if(!file)return;
++  const serial=++dependencySerial;$('dependency-status').textContent='正在本機核對完整原始批次…';
++  try{
++   const owner=await localDependencyParent();if(serial!==dependencySerial)return;
++   const info=await owner.importOriginal(file);if(serial!==dependencySerial)return;
++   $('dependency-status').textContent=info?'本次已保留 '+info.count+' 筆原始核准關聯，可選擇新增群組。':'原始批次未被核准，既有資料不變。';
++  }catch{if(serial===dependencySerial)$('dependency-status').textContent='譯文工具尚未載入，既有資料不變。';}
++  if(serial===dependencySerial)refresh();
++ };
++ $('dependency-group-files').onchange=async e=>{
++  const files=Array.from(e.target.files??[]);e.target.value='';if(!files.length)return;
++  const serial=++dependencySerial;$('dependency-status').textContent='正在本機核對完整群組與既有核准譯文…';
++  try{
++   const owner=await localDependencyParent();if(serial!==dependencySerial)return;
++   const info=await owner.importGroups(files);if(serial!==dependencySerial)return;
++   $('dependency-status').textContent=info?'本次 '+info.groups+' 個完整群組可用，僅套用相符原檔。':'群組缺少原始核准關聯、格式不符或已取消，既有資料不變。';
++  }catch{if(serial===dependencySerial)$('dependency-status').textContent='譯文工具尚未載入，既有資料不變。';}
++  if(serial===dependencySerial)refresh();
++ };
++ const clear=()=>{dependencySerial++;dependencyParent?.clear();refresh();$('dependency-status').textContent='本次已核對譯文已清除，不影響原檔或翻譯詞庫。';};
++ $('dependency-clear').onclick=clear;addEventListener('pagehide',clear);refresh();
++}
++function prepareContextualFile(file,mode,page,keep){
++ return dependencyParent?.hasApproval()?dependencyParent.prepare(file,{mode,page,keep}):null;
++}
+ const suffix={pdf:'PDF',docx:'WORD',pptx:'PPT',xlsx:'XLS'};
+ const heading={all:'全部手冊',favorites:'我的收藏',recent:'最近開啟'};
+ let regionSession=null;
+@@ -146,7 +197,16 @@ function openSamePaperRegion(entry,file,panel,button,page,endpoint){
+   return new Promise(resolve=>{
+    s.pending={resolve};
+    s.timer=setTimeout(()=>finish(null),90000);
+-   frame.src=endpoint.href;$('region-frame').replaceChildren(frame);
++   const requestedPage=s.page,requestedId=s.id;
++   const keep=()=>ownsPageFocus(s)&&s.pending&&s.id===requestedId&&s.page===requestedPage;
++   const open=prepared=>{
++    if(!keep())return;
++    s.contextual=prepared;const requestUrl=new URL(endpoint.href);
++    if(prepared)requestUrl.searchParams.set('sopOwnerContextual','4');
++    frame.src=requestUrl.href;$('region-frame').replaceChildren(frame);
++   };
++   const prepared=prepareContextualFile(s.file,'page-focus',requestedPage,keep);
++   if(prepared)Promise.resolve(prepared).then(open,()=>{if(keep()){s.announce('已核對譯文無法安全套用於此份原檔。');finish(null);}});else open(null);
+   });
+  };
+  regionSession=s;s.finish=finish;s.announce=announce;
+@@ -162,12 +222,18 @@ function openSamePaperRegion(entry,file,panel,button,page,endpoint){
+ }
+ const ownsPageFocus=s=>regionSession===s&&state.active===s.entry.id&&
+  state.localFiles.get(s.entry.id)===s.file&&s.panel.pdfCurrentPage?.()===s.page;
+-window.addEventListener('message',e=>{
++window.addEventListener('message',async e=>{
+  const s=regionSession,d=e.data;
+  if(!s||!s.pending||s.sent||!s.frame.isConnected||e.source!==s.frame.contentWindow||e.origin!==s.endpoint.origin||
+-  !ownsPageFocus(s)||!d||typeof d!=='object'||Object.keys(d).sort().join()!=='nonce,pageFocus,type'||
+-  d.pageFocus!=='whole-page-focus:v1'||d.type!=='sop:full-ready:v1'||!(/^[a-f0-9]{32}$/u.test(d.nonce??'')))return;
+- const channel=new MessageChannel(),id=s.id,port=channel.port1;s.port=port;s.sent=true;
++  !ownsPageFocus(s)||!d||typeof d!=='object'||d.pageFocus!=='whole-page-focus:v1'||d.type!=='sop:full-ready:v1'||!(/^[a-f0-9]{32}$/u.test(d.nonce??'')))return;
++ const id=s.id,page=s.page,keys=Object.keys(d).sort().join();
++ if(s.contextual){if(!s.contextual.acceptsReady(d,'focus')){
++   if(keys==='nonce,pageFocus,type'){s.announce('此版本尚未支援已核對譯文。');s.finish(null);}return;
++ }}else if(keys!=='nonce,pageFocus,type')return;
++ s.sent=true;let scoped=null;
++ if(s.contextual){try{scoped=await s.contextual.envelope({nonce:d.nonce,id});}catch{}if(!ownsPageFocus(s)||!s.pending||s.id!==id||s.page!==page)return;
++  if(!scoped){s.announce('已核對譯文核對不符，未傳送。');s.finish(null);return;}}
++ const channel=new MessageChannel(),port=channel.port1;s.port=port;
+  port.onmessage=({data})=>{
+   if(!ownsPageFocus(s)||s.port!==port||!s.pending||data?.id!==id)return;
+   if(data.type==='sop:full-error:v1'){s.finish(null);return;}
+@@ -181,7 +247,7 @@ window.addEventListener('message',e=>{
+    typeof incomplete==='boolean'?{blob,incomplete}:null);
+  };
+  const file=s.file.type==='application/pdf'?s.file:new File([s.file],s.file.name,{type:'application/pdf'});
+- s.frame.contentWindow.postMessage({type:'sop:full-open:v1',mode:'page-focus',nonce:d.nonce,id,file,page:s.page},s.endpoint.origin,[channel.port2]);
++ s.frame.contentWindow.postMessage({type:'sop:full-open:v1',mode:'page-focus',nonce:d.nonce,id,file,page,...(scoped??{})},s.endpoint.origin,[channel.port2]);
+ });
+ $('region-back').onclick=()=>closeRegion({restoreFocus:true});
+ function signal(s){$('summary').textContent=s}
+@@ -720,7 +786,8 @@ async function makePanel(entry,panel){
+   }
+   try{
+    const {mountPdf}=await import(new URL('./mobile-pdf.mjs',scriptBase));
+-   if(panel.isConnected)await mountPdf(panel,{file,url,tools:actions,minimize:minimizePreview,translate:canTranslate?new URL('../offline-manual-translator/sop-pdf.html',scriptBase):null});
++   if(panel.isConnected)await mountPdf(panel,{file,url,tools:actions,minimize:minimizePreview,translate:canTranslate?new URL('../offline-manual-translator/sop-pdf.html',scriptBase):null,
++    contextualForFile:(mode,page,keep)=>prepareContextualFile(file,mode,page,()=>keep()&&state.active===entry.id&&state.localFiles.get(entry.id)===file)});
+    if(file&&panel.isConnected&&panel.pdfApprovedSourceCount?.(file))mountLocalSearch(entry,file,panel,actions);
+   }catch{if(panel.isConnected)notice(panel,'PDF 預覽元件無法載入。請重新整理後再試。');}
+   return;
+diff --git a/web/index.html b/web/index.html
+index 5f3031e..040506b 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -32,6 +32,14 @@
+    <button class="outline" id="restore-remembered-folder" type="button" hidden>重新授權資料夾</button>
+    <p>只有按「記住」才會存此資料夾的唯讀開啟記錄。不存原始檔或完整路徑。</p>
+   </section>
++  <details id="sop-dependency" class="storage-panel" hidden>
++   <summary>已核對的原位譯文群組（選用）</summary>
++   <p>先選擇原始完整批次並確認，再選擇新增群組。只在這次 SOP 網頁、相同原檔及完整來源關聯使用。不會上傳、寫回詞庫或修改原檔。清除時取消本分頁舊譯圖。</p>
++   <button type="button" class="outline" id="dependency-original">選擇原始已核對批次</button><input type="file" id="dependency-original-file" accept="application/json,.json" hidden>
++   <button type="button" class="outline" id="dependency-groups" disabled>選擇新增譯文群組</button><input type="file" id="dependency-group-files" accept="application/json,.json" multiple hidden>
++   <button type="button" class="outline" id="dependency-clear" disabled>清除本次核對譯文</button>
++   <p id="dependency-status" role="status" aria-live="polite">尚未選擇。本次使用一般離線翻譯。</p>
++  </details>
+   <details id="sop-storage" class="storage-panel">
+    <summary>本機儲存與清理</summary>
+    <p>瀏覽器 Local Storage · <code id="sop-storage-origin"></code><br>只列 SOP 自己存的資料和估計大小。網頁看不到硬碟上的瀏覽器資料夾。</p>
+diff --git a/web/mobile-pdf.mjs b/web/mobile-pdf.mjs
+index da3d0c0..4220484 100644
+--- a/web/mobile-pdf.mjs
++++ b/web/mobile-pdf.mjs
+@@ -90,7 +90,7 @@ function approvedLocalPdfNavigation(sourceFile, documentNow, ready, go){
+   },
+  };
+ }
+-export async function mountPdf(panel,{file,url,translate,minimize,tools}){
++export async function mountPdf(panel,{file,url,translate,minimize,tools,contextualForFile}){
+  const root=document.createElement('section');root.className='pdf-viewer';panel.append(root);
+  const bar=document.createElement('div');bar.className='pdf-page-bar';(tools||root).prepend(bar);
+  const button=(label)=>{const el=document.createElement('button');el.type='button';el.textContent=label;el.disabled=true;bar.append(el);return el;};
+@@ -146,7 +146,9 @@ export async function mountPdf(panel,{file,url,translate,minimize,tools}){
+   return aligned;
+  }
+  const clearResultWait=()=>{clearTimeout(resultTimer);resultTimer=null;pendingPage=0;};
+- const reset=()=>{clearTimeout(connectTimer);clearResultWait();port?.close();port=null;frame?.remove();frame=null;alive=false;};
++ let bridgeEpoch=0,starting=false,contextualReady=null;
++ const dropContextualReady=()=>{if(contextualReady)window.removeEventListener('message',contextualReady);contextualReady=null;};
++ const reset=()=>{bridgeEpoch++;starting=false;dropContextualReady();clearTimeout(connectTimer);clearResultWait();port?.close();port=null;frame?.remove();frame=null;alive=false;};
+  const updateSide=()=>{
+   const showing=activeZh&&pagesZh.has(current);
+   stage.dataset.translation=String(activeZh);
+@@ -191,9 +193,16 @@ export async function mountPdf(panel,{file,url,translate,minimize,tools}){
+   }
+  }
+  function startBridge(){
+-  if(!translate||port||pagesZh.size===doc.numPages)return;
++  if(!translate||port||starting||pagesZh.size===doc.numPages)return;
+   if(translate.origin!==location.origin){failure('翻譯工具無法載入。');return;}
+-  problem='';startPage=current;updateSide();
++  problem='';startPage=current;updateSide();starting=true;
++  const epoch=++bridgeEpoch,page=startPage;
++  const keep=()=>bridgeEpoch===epoch&&!disposed&&panel.isConnected&&activeZh;
++  const launch=prepared=>{if(!keep()){if(bridgeEpoch===epoch)starting=false;return;}starting=false;launchBridge(prepared,epoch,page);};
++  let prepared;try{prepared=contextualForFile?.('full',page,keep);}catch{failure('已核對譯文無法安全套用於此原檔。');return;}
++  if(prepared)Promise.resolve(prepared).then(launch,()=>{if(keep())failure('已核對譯文無法安全套用於此原檔。');});else launch(null);
++ }
++ function launchBridge(prepared,epoch,page){
+   frame=document.createElement('iframe');
+   frame.hidden=true;frame.title='離線 PDF 翻譯引擎';frame.referrerPolicy='no-referrer';
+   const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+@@ -223,17 +232,38 @@ export async function mountPdf(panel,{file,url,translate,minimize,tools}){
+    paper.append(img);paper.dataset.translationAvailable='true';markComparable(page);
+    clearResultWait();problem='';updateSide();requestNext();
+   };
+-  const ownedFrame=frame;
+-  frame.addEventListener('load',()=>{if(frame!==ownedFrame)return;ownedFrame.contentWindow.postMessage({type:'sop:open-pdf:v1',nonce:token,file:file.slice(0,file.size,'application/pdf'),page:startPage},translate.origin,[channel.port2]);},{once:true});
++  const ownedFrame=frame,requestUrl=new URL(translate.href);
++  const belongs=()=>bridgeEpoch===epoch&&frame===ownedFrame&&port===ownedPort&&!disposed&&ownedFrame.isConnected;
++  const send=(scoped=null,contextualNonce=null)=>{
++   if(!belongs())return;
++   ownedFrame.contentWindow.postMessage({type:'sop:open-pdf:v1',nonce:token,file:file.slice(0,file.size,'application/pdf'),page,
++    ...(scoped?{contextualNonce,...scoped}:{})},translate.origin,[channel.port2]);
++  };
++  if(prepared){
++   requestUrl.searchParams.set('sopOwnerContextual','4');
++   contextualReady=async e=>{
++    const d=e.data;if(!belongs()||e.source!==ownedFrame.contentWindow||e.origin!==translate.origin||!prepared.acceptsReady(d,'inline'))return;
++    dropContextualReady();let scoped=null;try{scoped=await prepared.envelope({nonce:d.nonce,id:token});}catch{}
++    if(!belongs())return;
++    if(!scoped){failure('已核對譯文核對不符，未傳送。');return;}
++    send(scoped,d.nonce);
++   };
++   window.addEventListener('message',contextualReady);
++  }else ownedFrame.addEventListener('load',()=>send(),{once:true});
+   // Only the fixed same-origin Pages bridge receives browser-local bytes.
+-  frame.src=translate.href;panel.append(frame);connectTimer=setTimeout(()=>failure('翻譯工具無法載入。'),45000);
++  frame.src=requestUrl.href;panel.append(frame);connectTimer=setTimeout(()=>failure(prepared?'此版本的翻譯工具尚未接受已核對譯文。':'翻譯工具無法載入。'),45000);
+  }
+  if(chooser)chooser.onclick=()=>{stopRegion();activeZh=!activeZh;focusViewOnly=activeZh&&pagesZh.get(current)?.fromFocus===true;updateSide();if(activeZh&&!focusViewOnly)startBridge();};
+  if(retry)retry.onclick=()=>{if(disposed||!activeZh||!(problem||focusViewOnly))return;focusViewOnly=false;reset();startBridge();};
+  panel.pdfReleaseBridge=()=>{
+-  const paused=port&&pagesZh.size<doc.numPages;reset();
++  const paused=(starting||port)&&pagesZh.size<doc.numPages;reset();
+   if(paused){problem='全冊預覽已暫停，可從未收到的頁面繼續。';updateSide();}
+  };
++ panel.pdfInvalidateContextualSession=()=>{
++  stopRegion();reset();activeZh=false;focusViewOnly=false;problem='';
++  for(const [page,{img,previewUrl}] of pagesZh){img.remove();URL.revokeObjectURL(previewUrl);const paper=slots[page-1];paper?.removeAttribute('data-translation-available');paper?.removeAttribute('data-compare-ready');}
++  pagesZh.clear();updateSide();
++ };
+  let documentTask,doc,disposed=false,current=1,pendingFrame=null,jump=null,qualityTimer;
+  panel.pdfCurrentPage=()=>!disposed&&doc?current:null;
+  const slots=[],frames=new Map();
+@@ -347,7 +377,7 @@ export async function mountPdf(panel,{file,url,translate,minimize,tools}){
+   frame.cancelled=true;frame.task?.cancel();frame.qualityTask?.cancel();frame.canvas?.remove();
+  }
+  panel.pdfCleanup=()=>{
+-  stopRegion();observer.disconnect();delete panel.pdfEnterRegion;delete panel.pdfSetZoom;delete panel.pdfCurrentPage;delete panel.pdfApprovedSourceCount;delete panel.pdfLocalSearchTerms;delete panel.pdfVerifyNativeSearchPacket;delete panel.pdfVisitApprovedPage;disposed=true;clearTimeout(qualityTimer);reset();
++  stopRegion();observer.disconnect();delete panel.pdfEnterRegion;delete panel.pdfSetZoom;delete panel.pdfCurrentPage;delete panel.pdfApprovedSourceCount;delete panel.pdfLocalSearchTerms;delete panel.pdfVerifyNativeSearchPacket;delete panel.pdfVisitApprovedPage;delete panel.pdfInvalidateContextualSession;disposed=true;clearTimeout(qualityTimer);reset();
+   if(pendingFrame!==null)cancelAnimationFrame(pendingFrame);
+   for(const {previewUrl} of pagesZh.values())URL.revokeObjectURL(previewUrl);pagesZh.clear();
+   for(const frame of frames.values())discard(frame);frames.clear();
+diff --git a/scripts/verify-dependency-peer.py b/scripts/verify-dependency-peer.py
+new file mode 100644
+index 0000000..a8ac600
+--- /dev/null
++++ b/scripts/verify-dependency-peer.py
+@@ -0,0 +1,37 @@
++"""Verify only generic shared ESM code; no user packs or documents accepted."""
++import argparse
++from hashlib import sha256
++import json
++from pathlib import Path
++import re
++
++NAME = 'sop-dependency-group-session-v4.mjs'
++FIELD = 'sop_dependency_group_session_sha256'
++
++def verify_bytes(pin, helper, pinned_manifest, peer_manifest=None, peer_helper=None):
++    if set(pin) != {'commit', 'sha256', 'manifest_sha256'} or not re.fullmatch(r'[a-f0-9]{40}', pin.get('commit','')) or not re.fullmatch(r'[a-f0-9]{64}', pin.get('sha256','')) or not re.fullmatch(r'[a-f0-9]{64}', pin.get('manifest_sha256','')):
++        raise ValueError('Invalid shared translator release pin')
++    if not isinstance(helper, bytes) or len(helper) == 0 or len(helper) > 2_000_000 or sha256(helper).hexdigest() != pin['sha256']:
++        raise ValueError('SOP helper bytes do not match the pinned shared translator artifact')
++    if not isinstance(pinned_manifest, bytes) or not 0 < len(pinned_manifest) <= 65536 or sha256(pinned_manifest).hexdigest() != pin['manifest_sha256']:
++        raise ValueError('Original reviewed translator manifest bytes differ from the pin')
++    original=json.loads(pinned_manifest)
++    if original.get('commit') != pin['commit'] or original.get(FIELD) != pin['sha256']:
++        raise ValueError('Original translator manifest does not attest the pinned code release')
++    if peer_manifest is not None:
++        if not re.fullmatch(r'[a-f0-9]{40}', peer_manifest.get('commit','')) or peer_manifest.get(FIELD) != pin['sha256'] or peer_helper != helper:
++            raise ValueError('Published translator helper differs from SOP pin; update the shared artifact through a reviewed PR')
++    return dict(pin)
++
++def verify_local(root):
++    pin=root/'scripts'/'dependency-peer-pin.json'; manifest=root/'scripts'/'dependency-peer-manifest.json'; helper=root/'web'/NAME
++    if any(not p.is_file() or p.is_symlink() for p in (pin, manifest, helper)):
++        raise ValueError('Exact shared translator helper/pin must be staged after the reviewed release; no substitute allowed')
++    return verify_bytes(json.loads(pin.read_text()), helper.read_bytes(), manifest.read_bytes())
++
++if __name__=='__main__':
++    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--manifest',type=Path,required=True); p.add_argument('--helper',type=Path,required=True)
++    a=p.parse_args(); root=Path(__file__).resolve().parent.parent
++    pin=verify_local(root)
++    verify_bytes(pin,(root/'web'/NAME).read_bytes(),(root/'scripts'/'dependency-peer-manifest.json').read_bytes(),json.loads(a.manifest.read_text()),a.helper.read_bytes())
++    print('Verified exact shared translator helper bytes and SOP pin (no private packs)')
+diff --git a/tests/fixtures/sop-v4-synthetic-pack.json b/tests/fixtures/sop-v4-synthetic-pack.json
+new file mode 100644
+index 0000000..f1c23bc
+--- /dev/null
++++ b/tests/fixtures/sop-v4-synthetic-pack.json
+@@ -0,0 +1 @@
++{"source":"%PDF-SYNTHETIC-DEPENDENCY","edition":"0827bae51624358864629bb59299b4e60d420117ee16a1f9ee64405152ee854e","original":{"schema":"paperflow-contextual-reviewed-pack-v1","batchSha":"354db80004c0cbf09cf83af022532e1556cf88492250dcd86dd85c1b9763fdcb","entries":[{"scope":"fab:document-0827bae51624358864629bb59299b4e60d420117ee16a1f9ee64405152ee854e","source":"Use the confirmed optical sample.","translation":"使用已確認的光學樣品。","association":{"version":3,"state":"reviewer-confirmed","role":"semantic-contextual","edition":"0827bae51624358864629bb59299b4e60d420117ee16a1f9ee64405152ee854e","page":1,"rotation":90,"unitSha":"154474b32240955ce491cabf4072a7cc545dd8a669e7895abc7f1cf287ec62b1","targetSha":"9a9dae05d194ff4917c5f22c70362c9ed501804f1e4ed73bf665553bfdf81ab0","pageSha":"1a2aab177a80d04a49214d3840d25f4fd489dd47cd383035d9294652f8295585","reviewSha":"b24393c7925b2bc1972b6076caabd12a9c80f1f2dc550b864f2fd9230586c064","boxes":[[40,160,300,12]],"neighbors":["555960aa554f802ca2f99cd63b2955440250076c69bfc6b2b5290c21cce37a07","3f720641abda9cac97a7adc3c71721209b363541dad13895eaeae6df8fb303c7"],"sourceReviewSha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","group":null}}]},"group":{"body":{"schema":"paperflow-contextual-dependency-group-v4","edition":"0827bae51624358864629bb59299b4e60d420117ee16a1f9ee64405152ee854e","scope":"fab:document-0827bae51624358864629bb59299b4e60d420117ee16a1f9ee64405152ee854e","page":1,"rotation":90,"pageSha":"1a2aab177a80d04a49214d3840d25f4fd489dd47cd383035d9294652f8295585","members":[{"role":"new","rowIndex":1,"source":"Synthetic calibration station is ready for the next observation.","target":"合成校正站已準備好進行下一次觀察。","sourceSha":"555960aa554f802ca2f99cd63b2955440250076c69bfc6b2b5290c21cce37a07","targetSha":"f90b80cb610dc54f972478f79f6bb70c0407b53423ecaf9009cbd6152942e10d","boxes":[[40,180,300,12]],"neighbors":["77cc088b15746f48ad8160fc61923fd46230e43f6316ec4410bebbb98643016c","154474b32240955ce491cabf4072a7cc545dd8a669e7895abc7f1cf287ec62b1"],"prior":null},{"role":"prior","rowIndex":2,"source":"Use the confirmed optical sample.","target":"使用已確認的光學樣品。","sourceSha":"154474b32240955ce491cabf4072a7cc545dd8a669e7895abc7f1cf287ec62b1","targetSha":"9a9dae05d194ff4917c5f22c70362c9ed501804f1e4ed73bf665553bfdf81ab0","boxes":[[40,160,300,12]],"neighbors":["555960aa554f802ca2f99cd63b2955440250076c69bfc6b2b5290c21cce37a07","3f720641abda9cac97a7adc3c71721209b363541dad13895eaeae6df8fb303c7"],"prior":{"approvalSha":"1fb0f43f79c6897729b765e3de24bfd4e5bfcc09a32a912a39d87afa4f45d184","batchSha":"354db80004c0cbf09cf83af022532e1556cf88492250dcd86dd85c1b9763fdcb","reviewSha":"b24393c7925b2bc1972b6076caabd12a9c80f1f2dc550b864f2fd9230586c064","sourceReviewSha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},{"role":"new","rowIndex":3,"source":"Record the confirmed optical alignment before starting the next operation.","target":"開始下一個作業前，記錄確認過的光學對準結果。","sourceSha":"3f720641abda9cac97a7adc3c71721209b363541dad13895eaeae6df8fb303c7","targetSha":"9f9959635a253f2673da3a8cfaa269070b90c5feeeb874291bc48925706437de","boxes":[[40,140,300,12]],"neighbors":["154474b32240955ce491cabf4072a7cc545dd8a669e7895abc7f1cf287ec62b1","127664a34889826cee7c79824cda6f0f3594368e74d89eed784eb65cba8fe38f"],"prior":null}]},"groupSha":"6216db306e4f08f980964940014f78fb320d17c469c4635344334c18a1dbe9fe","state":"reviewer-confirmed","approvalSha":null},"priorApprovalSha":"1fb0f43f79c6897729b765e3de24bfd4e5bfcc09a32a912a39d87afa4f45d184","priorBatchSha":"354db80004c0cbf09cf83af022532e1556cf88492250dcd86dd85c1b9763fdcb"}
+diff --git a/tests/sop-dependency-parent.test.mjs b/tests/sop-dependency-parent.test.mjs
+new file mode 100644
+index 0000000..76c857c
+--- /dev/null
++++ b/tests/sop-dependency-parent.test.mjs
+@@ -0,0 +1,39 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {createHash} from 'node:crypto';
++import {createDependencyParent,dependencyProtocol,validDependencyReady} from '../web/sop-dependency-parent.mjs';
++const H=s=>createHash('sha256').update(s).digest('hex'),n='a'.repeat(32),id='b'.repeat(32),a=H('%PDF-A'),b=H('%PDF-B');
++const original=JSON.stringify({batchSha:H('original')});
++const file=(x,type='application/json')=>new File([x==='original'?original:x],'source',{type});
++function fixture(){
++ const prior={association:{batchSha:H('original'),approvalSha:H('old-approval')}},groups=new WeakSet(),tokens=new WeakMap();
++ let imports=0,confirmed=0,releases=0,changes=0,cancel=false,delay=null;
++ const api={
++  async admitContextualReviewPack({raw,existing,confirm}){imports++;if(raw!==original||existing.length)return null;if(!await confirm({count:1,newCount:1,documents:1,batchSha:prior.association.batchSha}))return null;return [structuredClone(prior)];},
++  async admitDependencyGroupTransport(raw,{existing,groups:old,confirm,allowed}){if(!allowed()||existing.length!==1||existing[0].association.approvalSha!==prior.association.approvalSha||!['a1','a2','b1'].includes(raw)||old.some(x=>x.raw===raw)||!await confirm({groupSha:H(raw),edition:raw[0]==='a'?a:b,page:Number(raw[1]),newCount:1,priorCount:1}))return null;const g={raw};groups.add(g);return g;},
++  async approveSopDependencyGroups({groups:roots,existing,confirm,allowed}){if(!allowed()||!roots.every(x=>groups.has(x))||existing[0].association.batchSha!==prior.association.batchSha||!await confirm({groups:roots.map(x=>({groupSha:H(x.raw)})),priorCount:1}))return null;const t={};tokens.set(t,{roots,allowed});return t;},
++  releaseSopDependencyGroups(t){tokens.delete(t);releases++;},
++  hasSopDependencyDocument(t,q){const x=tokens.get(t);return !!x?.allowed()&&x.roots.some(g=>(g.raw[0]==='a'?a:b)===q.edition&&(q.mode==='full'||Number(g.raw[1])===q.page));},
++  async scopeSopDependencyGroups(t,q){if(delay)await delay;const x=tokens.get(t);if(!x?.allowed())return null;const selected=x.roots.filter(g=>(g.raw[0]==='a'?a:b)===q.edition&&(q.mode==='full'||Number(g.raw[1])===q.page));if(!selected.length)return null;const raw=JSON.stringify(selected);return {raw,consent:{...q,version:4,rawSha:H(JSON.stringify(raw)),count:selected.length,digest:H(JSON.stringify(q))}};}
++ };
++ const p=createDependencyParent({loadProtocol:async()=>api,digestFile:async f=>H(await f.text()),confirmPrior:()=>true,confirmGroup:()=>{confirmed++;return !cancel;},confirmSession:()=>!cancel,onChange:()=>changes++});
++ return {p,stats:()=>({imports,confirmed,releases,changes}),cancel:()=>{cancel=true;},delay:x=>{delay=x;}};
++}
++test('V4 without established original approval denies before group confirmation; exact original immutable prior is not reimported or rebatched',async()=>{
++ const f=fixture();assert.equal(await f.p.importGroups([file('a1')]),null);assert.deepEqual(f.stats(),{imports:0,confirmed:0,releases:0,changes:0});
++ assert.equal((await f.p.importOriginal(file('original'))).count,1);assert.equal(await f.p.importOriginal(file('original')),null);assert.equal(f.stats().imports,1);
++ assert.equal((await f.p.importGroups([file('a1'),file('a2'),file('b1')])).groups,3);
++ const prepared=await f.p.prepare(file('%PDF-A','application/pdf'),{mode:'page-focus',page:2});
++ const accepted=await prepared.envelope({nonce:n,id});assert.equal(accepted.contextualConsent.version,4);
++ assert.deepEqual(JSON.parse(await accepted.ownerContextualFile.text()),[{raw:'a2'}]);assert.equal(await prepared.envelope({nonce:n,id}),null);
++ assert.equal(f.stats().imports,1);
++});
++test('group cancel preserves old authority, scope is one-use and stale owner or clear blocks the awaited reply',async()=>{
++ const f=fixture();await f.p.importOriginal(file('original'));await f.p.importGroups([file('a1')]);f.cancel();assert.equal(await f.p.importGroups([file('a2')]),null);
++ const x=await f.p.prepare(file('%PDF-A','application/pdf'),{mode:'full',page:1});assert(x);
++ let finish;f.delay(new Promise(r=>finish=r));const pending=x.envelope({nonce:n,id});f.p.clear();finish();assert.equal(await pending,null);assert.equal(f.p.hasApproval(),false);
++});
++test('only exact explicit V4 capability can enter inline/focus; old V1, malformed or replay rejected',()=>{
++ const a={type:'sop:pdf-contextual-ready:v1',nonce:n,ownerContextual:dependencyProtocol};const b={type:'sop:full-ready:v1',nonce:n,pageFocus:'whole-page-focus:v1',ownerContextual:dependencyProtocol};
++ assert(validDependencyReady(a,'inline'));assert(validDependencyReady(b,'focus'));assert(!validDependencyReady({...a,ownerContextual:'session-document-pack-v1'},'inline'));assert(!validDependencyReady({...b,extra:true},'focus'));assert(!validDependencyReady(a,'focus'));
++});
+diff --git a/tests/sop-dependency-shared-bundle.test.mjs b/tests/sop-dependency-shared-bundle.test.mjs
+new file mode 100644
+index 0000000..e8e69f6
+--- /dev/null
++++ b/tests/sop-dependency-shared-bundle.test.mjs
+@@ -0,0 +1,33 @@
++// Generic synthetic actual shared-bundle test. No private corpus or PDF input.
++import test from 'node:test';import assert from 'node:assert/strict';
++import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';
++import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';
++import {createDependencyParent,dependencyProtocol} from '../web/sop-dependency-parent.mjs';
++const H=s=>createHash('sha256').update(s).digest('hex');
++const fixture=JSON.parse(await readFile(new URL('./fixtures/sop-v4-synthetic-pack.json',import.meta.url)));
++const file=(x,type='application/json')=>new File([x],'synthetic',{type});
++const path=resolve(process.env.SOP_V4_BUNDLE??'pages-output/sop-dependency-group-session-v4.mjs');
++const manifest=JSON.parse(await readFile(process.env.SOP_V4_BUNDLE_MANIFEST??'pages-output/build.json'));
++const pin=manifest.sop_dependency_group_session_sha256??manifest.sha256?.['sop-dependency-group-session-v4.mjs'];
++assert.match(pin,/^[a-f0-9]{64}$/u);assert.equal(H(await readFile(path)),pin);
++const protocol=await import(pathToFileURL(path).href),nonce='1'.repeat(32),id='2'.repeat(32);
++test('actual candidate shared bundle requires ordinary original approval and keeps exact unchanged prior receipt in V4 one-use scope',async()=>{
++ let ordinary=0,newGroups=0,session=0;
++ const parent=createDependencyParent({loadProtocol:async()=>protocol,digestFile:async f=>H(await f.text()),confirmPrior:()=>{ordinary++;return true;},confirmGroup:()=>{newGroups++;return true;},confirmSession:()=>{session++;return true;}});
++ const original=file(JSON.stringify(fixture.original)),group=file(JSON.stringify(fixture.group)),source=file(fixture.source,'application/pdf');
++ assert.equal(await parent.importGroups([group]),null);
++ assert.equal(ordinary,0);assert.equal(newGroups,0);
++ assert.equal((await parent.importOriginal(original)).batchSha,fixture.priorBatchSha);
++ assert.equal(await parent.importOriginal(original),null);assert.equal(ordinary,1);
++ assert.equal((await parent.importGroups([group])).groups,1);assert.equal(newGroups,1);assert.equal(session,1);
++ assert.equal(await parent.prepare(file('%PDF-FOREIGN','application/pdf'),{mode:'full',page:1}),null);
++ assert.equal(await parent.prepare(source,{mode:'page-focus',page:2}),null);
++ const prepared=await parent.prepare(source,{mode:'page-focus',page:1});
++ assert(!prepared.acceptsReady({type:'sop:full-ready:v1',nonce,pageFocus:'whole-page-focus:v1',ownerContextual:'session-document-pack-v1'},'focus'));
++ assert(prepared.acceptsReady({type:'sop:full-ready:v1',nonce,pageFocus:'whole-page-focus:v1',ownerContextual:dependencyProtocol},'focus'));
++ const scoped=await prepared.envelope({nonce,id});assert(scoped);assert.equal(scoped.contextualConsent.version,4);assert.equal(scoped.contextualConsent.edition,fixture.edition);assert.equal(scoped.contextualConsent.count,1);
++ const transmitted=JSON.parse(await scoped.ownerContextualFile.text());assert.equal(transmitted.prior.length,1);assert.equal(transmitted.prior[0].association.approvalSha,fixture.priorApprovalSha);assert.equal(transmitted.prior[0].association.batchSha,fixture.priorBatchSha);
++ assert.equal(await prepared.envelope({nonce,id}),null);
++ const second=await parent.prepare(source,{mode:'full',page:1});parent.clear();assert.equal(await second.envelope({nonce,id}),null);
++ assert.equal(ordinary,1);
++});
+diff --git a/tests/test_dependency_peer.py b/tests/test_dependency_peer.py
+new file mode 100644
+index 0000000..68716c7
+--- /dev/null
++++ b/tests/test_dependency_peer.py
+@@ -0,0 +1,21 @@
++"""Exact code-only shared dependency helper pin: no actual owner data."""
++from hashlib import sha256
++import json
++from pathlib import Path
++import runpy
++import unittest
++verify=runpy.run_path(str(Path(__file__).resolve().parents[1]/'scripts/verify-dependency-peer.py'))['verify_bytes']
++h=lambda b:sha256(b).hexdigest()
++class DependencyPeer(unittest.TestCase):
++    def test_exact_helper_and_release_pin(self):
++        helper=b'export const synthetic=1;'
++        original={'commit':'a'*40,'sop_dependency_group_session_sha256':h(helper)}
++        raw=json.dumps(original).encode()
++        pin={'commit':original['commit'],'sha256':h(helper),'manifest_sha256':h(raw)}
++        self.assertEqual(verify(pin,helper,raw,original,helper),pin)
++        for bad in (b'changed',b''):
++            with self.assertRaises(ValueError):verify(pin,bad,raw)
++            with self.assertRaises(ValueError):verify(pin,helper,raw,original,bad)
++        with self.assertRaises(ValueError):verify(pin,helper,raw+b' ')
++        with self.assertRaises(ValueError):verify(pin,helper,raw,{**original,'sop_dependency_group_session_sha256':'0'*64},helper)
++        with self.assertRaises(ValueError):verify({**pin,'commit':'b'*40},helper,raw)
+diff --git a/web/sop-dependency-parent.mjs b/web/sop-dependency-parent.mjs
+new file mode 100644
+index 0000000..6ac87d2
+--- /dev/null
++++ b/web/sop-dependency-parent.mjs
+@@ -0,0 +1,89 @@
++// Local V4 opt-in custody only. The shared, version-pinned translator owns
++// all source/review/approval validation. Prior authority is created exclusively
++// by the ordinary initial owner-confirmed original pack flow, never by V4.
++export const dependencyProtocol='session-dependency-group-v4';
++const hash=x=>typeof x==='string'&&/^[0-9a-f]{64}$/u.test(x);
++const challenge=x=>typeof x==='string'&&/^[0-9a-f]{32}$/u.test(x);
++const validPage=x=>Number.isSafeInteger(x)&&x>=1&&x<=10000;
++const maxPack=2_000_000,limit=500,maxPayload=524288;
++const required=['admitContextualReviewPack','admitDependencyGroupTransport','approveSopDependencyGroups','scopeSopDependencyGroups','hasSopDependencyDocument','releaseSopDependencyGroups'];
++export function validDependencyReady(data,kind){
++ if(!data||typeof data!=='object'||!challenge(data.nonce)||data.ownerContextual!==dependencyProtocol)return false;
++ if(kind==='focus')return Object.keys(data).sort().join()==='nonce,ownerContextual,pageFocus,type'&&data.type==='sop:full-ready:v1'&&data.pageFocus==='whole-page-focus:v1';
++ return kind==='inline'&&Object.keys(data).sort().join()==='nonce,ownerContextual,type'&&data.type==='sop:pdf-contextual-ready:v1';
++}
++export function createDependencyParent({loadProtocol,digestFile,confirmPrior,confirmGroup,confirmSession,onChange=()=>{}}){
++ let api=null,existing=[],originals=new Set(),session=null,revision=0,attempt=0;
++ const read=async file=>file instanceof File&&file.size>0&&file.size<=maxPack?new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()):null;
++ const load=async()=>{const module=api??await loadProtocol();if(!required.every(k=>typeof module?.[k]==='function'))throw Error('Dependency protocol unavailable');return module;};
++ const release=s=>{if(s?.token)s.api.releaseSopDependencyGroups(s.token);};
++ return {
++  hasPrior:()=>existing.length>0,
++  hasApproval:()=>!!session?.token,
++  // Ordinary original complete-pack consent only. A supplied owner-approved
++  // receipt or subset cannot mint authority. Never call from importGroups.
++  async importOriginal(file){
++   if(session)return null;
++   const call=++attempt,old=existing;
++   try{
++    const module=await load(),raw=await read(file);
++    if(!raw||call!==attempt||session||existing!==old)return null;
++    const batch=JSON.parse(raw)?.batchSha;
++    if(hash(batch)&&originals.has(batch))return null;
++    let summary=null;
++    const added=await module.admitContextualReviewPack({raw,existing:old,confirm:info=>{
++     if(call!==attempt||session||existing!==old||!hash(info?.batchSha)||originals.has(info.batchSha)||!Number.isSafeInteger(info.count)||info.count<1||info.count>limit||!Number.isSafeInteger(info.newCount)||info.newCount!==info.count||!Number.isSafeInteger(info.documents)||info.documents<1)return false;
++     summary={batchSha:info.batchSha,count:info.count,documents:info.documents};
++     return confirmPrior(Object.freeze({...summary}))===true;
++    }});
++    if(!summary||!Array.isArray(added)||added.length!==summary.count||old.length+added.length>limit||added.some(e=>e?.association?.batchSha!==summary.batchSha||!hash(e.association.approvalSha))||call!==attempt||session||existing!==old)return null;
++    api=module;existing=[...old,...added];originals.add(summary.batchSha);revision++;onChange();return {...summary};
++   }catch{return null;}
++  },
++  async importGroups(files){
++   if(!existing.length||!Array.isArray(files)||!files.length||files.length>limit||!files.every(f=>f instanceof File&&f.size>0&&f.size<=maxPack)||files.reduce((n,f)=>n+f.size,0)>maxPack)return null;
++   const call=++attempt,old=session,prior=existing,module=api,next={api:module,groups:[],token:null};
++   const pending=()=>call===attempt&&existing===prior&&session===old;
++   const allowed=()=>existing===prior&&(session===next||pending());
++   try{
++    const rows=[...(old?.groups??[])];if(rows.length+files.length>limit)return null;
++    for(const file of files){
++     const raw=await read(file);if(!raw||!pending())return null;
++     const group=await module.admitDependencyGroupTransport(raw,{existing:prior,groups:rows,allowed:pending,confirm:info=>pending()&&hash(info?.groupSha)&&hash(info.edition)&&Number.isSafeInteger(info.page)&&info.page>=1&&info.page<=400&&Number.isSafeInteger(info.newCount)&&info.newCount>0&&Number.isSafeInteger(info.priorCount)&&info.priorCount>=0&&confirmGroup(Object.freeze({...info}))===true});
++     if(!group||!pending())return null;rows.push(group);
++    }
++    next.groups=rows;
++    next.token=await module.approveSopDependencyGroups({groups:rows,existing:prior,allowed,confirm:info=>pending()&&confirmSession(info)===true});
++    if(!next.token||!pending()){release(next);return null;}
++    session=next;revision++;release(old);onChange();return {groups:rows.length,prior:prior.length};
++   }catch{release(next);return null;}
++  },
++  clear(){
++   attempt++;const old=session;session=null;existing=[];originals=new Set();api=null;revision++;release(old);onChange();
++  },
++  async prepare(file,{mode,page,keep=()=>true}={}){
++   const owner=session,epoch=revision;
++   if(!owner)return null;
++   const current=()=>session===owner&&revision===epoch&&keep();
++   if(!(file instanceof File)||file.size<5||file.size>125*1024*1024||!['full','page-focus'].includes(mode)||!validPage(page)||!current())throw Error('Dependency selection changed');
++   const edition=await digestFile(file);
++   if(!hash(edition)||!current())throw Error('Dependency source changed');
++   if(page>400){if(owner.api.hasSopDependencyDocument(owner.token,{edition,mode:'full',page:1}))throw Error('Dependency page outside bound');return null;}
++   if(!owner.api.hasSopDependencyDocument(owner.token,{edition,mode,page}))return null;
++   let consumed=false;
++   return Object.freeze({
++    acceptsReady:(data,kind)=>!consumed&&current()&&validDependencyReady(data,kind),
++    async envelope({nonce,id}={}){
++     if(consumed||!challenge(nonce)||!challenge(id)||!current())return null;
++     consumed=true;
++     const scoped=await owner.api.scopeSopDependencyGroups(owner.token,{edition,nonce,id,mode,page});
++     if(!current()||typeof scoped?.raw!=='string'||!scoped.consent)return null;
++     const c=scoped.consent;
++     if(Object.keys(c).sort().join()!=='count,digest,edition,id,mode,nonce,page,rawSha,version'||c.version!==4||c.edition!==edition||c.nonce!==nonce||c.id!==id||c.mode!==mode||c.page!==page||!hash(c.rawSha)||!hash(c.digest)||!Number.isSafeInteger(c.count)||c.count<1||c.count>limit)return null;
++     const ownerContextualFile=new File([scoped.raw],'contextual-v4.json',{type:'application/json'});
++     return ownerContextualFile.size>0&&ownerContextualFile.size<=maxPayload&&current()?{ownerContextualFile,contextualConsent:c}:null;
++    }
++   });
++  }
++ };
++}
