@@ -72,12 +72,12 @@ expected.update({'ci/reviewed-image-missed4-source.patch', 'ci/reviewed-image-mi
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
-    '.github/workflows/private-reviewed-image-missed4.yml':'aa404ab44aef5f259edf4743f2c5a1b4d02a11eefe06810dd845373daa439d2c',
-    'ci/private-reviewed-image-missed4-browser.mjs':'b76b4995d36a260e9c5021e21128543dbd391c5c7a86467eab1cc2c30cb92db1',
+    '.github/workflows/private-reviewed-image-missed4.yml':'3c0302275e8caf899bf76fa614c5e900435a912de985f7d2ee714be191fe4d84',
+    'ci/private-reviewed-image-missed4-browser.mjs':'e8bca914cffc701317367eb1225a4f73f891ed5561e66b123f9f657a3c697314',
     'ci/reviewed-foamtec-wiper-image-source.test.mjs':'dcd77b662f47ec9c678e14627712b47b3cfc72512ba9379f0a51014c6dac8bf1',
     'ci/reviewed-image-missed4-source-anchor.json':'dcb3c1d220834c0e7698ea89333484118ba037bf35686d15aa74ccc08e031865',
-    'ci/reviewed-image-missed4-source.patch':'c57d301e8e88596b19cbc6c1a94c6b6a353a8b86b9fdf0c5b8a738c95f6c518b',
-    'ci/reviewed-image-missed4-source.test.mjs':'0363cbb0c7d5994080a6f18642e05e27364f018cecf9db40cbb04d85d458dd49',
+    'ci/reviewed-image-missed4-source.patch':'8ef31c3c9de3df70fe31ce375b92ed0bc9b71336b6e86167b087db46d521e108',
+    'ci/reviewed-image-missed4-source.test.mjs':'5b72221bfb5af219b41031ad0a559a5782aa447a36dade6363fc2520ec63d326',
 
     'ci/private-foamtec-visual-owner11-pixels.mjs':'1bf663e7a7943b6863ebfd871c06d9b9b578ec79f052bf79bcc69ed05433ef12',
     '.github/workflows/private-foamtec-visual-owner11.yml':'75241a64758eaaa052bb0f7bd9e23fdf80a5c73dfd13e6e06a124252c734629e',

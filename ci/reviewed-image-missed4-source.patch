@@ -1,12 +1,38 @@
 diff --git a/src/layout.mjs b/src/layout.mjs
 --- a/src/layout.mjs
 +++ b/src/layout.mjs
-@@ -1,3 +1,4 @@
-+import {hasReviewedMissedImageGroup,recoverReviewedMissedImageSources,applyReviewedMissedImageRecovery,reviewedMissedImageGroupSatisfied} from './reviewed-missed-image-source.mjs';
+@@ -1,3 +1,5 @@
++import {readReviewedImageOwnersInFreshWorker} from './reviewed-image-owner-worker-client.mjs';
++import {hasReviewedMissedImageGroup,recoverReviewedMissedImageSources,applyReviewedMissedImageRecovery,reviewedMissedImageGroupSatisfied,reviewedImageOwnerClaims} from './reviewed-missed-image-source.mjs';
  import {fo04PublicEdition,fo04CaptionEditionCandidate,lowCoreCaptionScope,lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
  import {readReviewedContextualNative,clearReviewedContextualNative} from './private-reviewed-source-association.mjs';
  import {extractNativePdfPageText} from './native-page-text.mjs';
-@@ -344,6 +345,21 @@
+@@ -245,6 +247,24 @@
+ 
+ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,nativeReplacementProducer,nativeHostPreview){
+   const documentBuffer=buffer.slice(0);
++  let reviewedOwners;const reviewedOwnerModes=new Map();
++  function reviewedImageOwnerProofSummary(page){return [...reviewedOwnerModes.values()].filter(x=>x.page===page).map(x=>({...x,anchor:x.anchor.slice()}));}
++  async function readReviewedOwner(page,placement,artwork,edition,pageNumber,rotation){
++    const claim=reviewedImageOwnerClaims(edition).find(x=>x.page===pageNumber&&x.rotation===rotation&&sameUprightRasterPlacement(x,placement));
++    if(!claim)return null;
++    const direct=await rasterWordmarkPixels(page,placement,artwork);
++    const key=pageNumber+':'+placement.operatorIndex;
++    if(direct?.digest===claim.rgbaSHA){reviewedOwnerModes.set(key,{...claim,mode:'direct-canonical',directDigest:direct.digest,canonicalDigest:direct.digest});return direct;}
++    if(artwork.stopped())return null;
++    // Browser JPEG ImageBitmap may have platform color conversion. The
++    // standard renderer is untouched; exact source proof uses a genuinely
++    // separate software-first decoder realm, once per original document.
++    reviewedOwners??=readReviewedImageOwnersInFreshWorker(new Uint8Array(documentBuffer),edition,{shouldStop:artwork.stopped});
++    const proof=(await reviewedOwners).find(x=>x.page===pageNumber&&x.rotation===rotation&&sameUprightRasterPlacement(x,placement)&&x.rgbaSHA===claim.rgbaSHA);
++    if(artwork.stopped()){reviewedOwners=undefined;return null;}
++    reviewedOwnerModes.set(key,{...claim,mode:proof?'fresh-software-worker':'held',directDigest:direct?.digest??null,canonicalDigest:proof?.rgbaSHA??null});if(!proof)return null;
++    return {width:proof.width,height:proof.height,digest:proof.rgbaSHA};
++  }
+   const task=pdfjs.getDocument({...pipePDF(),data:new Uint8Array(buffer)});
+   const pd=await task.promise;
+   const missing=[],sections=[],illustratedPages=[],publicFigurePages=[],sourcePages=[],imageGeometry=new Map();
+@@ -344,6 +364,21 @@
      }finally{c.width=c.height=0;await task.destroy();}
    }
  
@@ -21,14 +47,14 @@ diff --git a/src/layout.mjs b/src/layout.mjs
 +      const pg=await(await task.promise).getPage(pageNo),view=pg.getViewport({scale:1});
 +      const rect=([l,b,r,t])=>{const [x,y]=view.convertToViewportPoint(l,t),[X,Y]=view.convertToViewportPoint(r,b);return {x:Math.min(x,X),y:Math.min(y,Y),w:Math.abs(X-x),h:Math.abs(Y-y)};};
 +      const pos=r=>{const a=view.convertToPdfPoint(r.x,r.y+r.h),b=view.convertToPdfPoint(r.x+r.w,r.y);return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];};
-+      try{return await recoverReviewedMissedImageSources({edition,page:pageNo,rotation:pg.rotate??0,placements:namedUprightRasterPlacements(await pg.getOperatorList(),pdfjs.OPS),labels:[],toPdfBox:pos,toViewRect:rect,readPixels:p=>rasterWordmarkPixels(pg,p,artwork)});}finally{pg.cleanup();}
++      try{return await recoverReviewedMissedImageSources({edition,page:pageNo,rotation:pg.rotate??0,placements:namedUprightRasterPlacements(await pg.getOperatorList(),pdfjs.OPS),labels:[],toPdfBox:pos,toViewRect:rect,readPixels:p=>readReviewedOwner(pg,p,artwork,edition,pageNo,pg.rotate??0)});}finally{pg.cleanup();}
 +    }finally{await task.destroy();}
 +  }
 +
    function openIllustrationSession(signal,isCurrent){
      return createDocumentIllustrationSession(
        ()=>pdfjs.getDocument({...pipePDF(),data:new Uint8Array(documentBuffer.slice(0))}),
-@@ -430,7 +446,7 @@
+@@ -430,7 +465,7 @@
              const a=view.convertToPdfPoint(r.x,r.y+r.h),b=view.convertToPdfPoint(r.x+r.w,r.y);
              return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
            };
@@ -37,7 +63,7 @@ diff --git a/src/layout.mjs b/src/layout.mjs
              if(!nativeLogo||!x.rect||!/(?:foamtec|international|wilshire|cleaning\s+critical\s+surfaces)/iu.test(x.text))return true;
              const a=rect(nativeLogo.anchor),cx=x.rect.x+x.rect.w/2,cy=x.rect.y+x.rect.h/2;
              return cx<a.x||cx>a.x+a.w||cy<a.y||cy>a.y+a.h;
-@@ -439,8 +455,17 @@
+@@ -439,8 +474,17 @@
              const box=position(x.rect), eligible=originals.filter(([l,b,r,t])=>l<=box[0]+1&&b<=box[1]+1&&r>=box[2]-1&&t>=box[3]-1);
              return eligible.length===1?{...x,box,figure:eligible[0]}:x;
            });
@@ -45,7 +71,7 @@ diff --git a/src/layout.mjs b/src/layout.mjs
 +          let reviewedSourceComplete;
 +          if(hasReviewedMissedImageGroup(edition,index,page.rotate??0)){
 +            const placements=namedUprightRasterPlacements(await page.getOperatorList(),pdfjs.OPS);
-+            const recovered=await recoverReviewedMissedImageSources({edition,page:index,rotation:page.rotate??0,placements,labels,toPdfBox:position,toViewRect:rect,readPixels:p=>rasterWordmarkPixels(page,p,artwork)});
++            const recovered=await recoverReviewedMissedImageSources({edition,page:index,rotation:page.rotate??0,placements,labels,toPdfBox:position,toViewRect:rect,readPixels:p=>readReviewedOwner(page,p,artwork,edition,index,page.rotate??0)});
 +            if(artwork.stopped())break;
 +            labels=applyReviewedMissedImageRecovery(labels,recovered);
 +            reviewedSourceComplete=reviewedMissedImageGroupSatisfied(edition,index,page.rotate??0,labels,recovered);
@@ -56,12 +82,12 @@ diff --git a/src/layout.mjs b/src/layout.mjs
          }
        }finally{canvas.width=canvas.height=0;page.cleanup();}
      }
-@@ -684,7 +709,7 @@
+@@ -684,7 +728,7 @@
    const prepareBodyNativeSave=()=>warmOffers.body();
    const prepareReadyNativeSave=()=>warmOffers.ready();
    const publicManual=recognizePublic?await identifyReviewedPdf(sourcePages):null;
 -  return {sections,publicManual,publicFigurePages,rasterAt:p=>imageGeometry.get(p)?.raster,prepareReviewedRotatedRasterSlot,scanIllustrations,openIllustrationSession,renderComparison,closeComparison,cancelNativeWorkerReview,prepareBodyNativeSave,prepareReadyNativeSave,regionCanvas,snapshotPageContent,hasEnglish,illustratedPages,scannedPages:missing,notes:(missing.length?'有 '+missing.length+' 頁沒有文字層，會辨識可讀的圖中文字並另列繁中對照。 ':'')+'保留原 PDF 頁面、圖片與圖號，在原文字位置覆蓋中文。圖字只在確認能安全原位回填時覆蓋中文；未能驗證的位置、非水平文字或無法在合理字級放入的行會保留原圖，另列待校清單。',async export(ocrNotes=[],repairs=[],previewPage=null,directCanvases=null,artworkControl={}){
-+  return {sections,publicManual,publicFigurePages,rasterAt:p=>imageGeometry.get(p)?.raster,prepareReviewedRotatedRasterSlot,revalidateMissedImageSourcePage,scanIllustrations,openIllustrationSession,renderComparison,closeComparison,cancelNativeWorkerReview,prepareBodyNativeSave,prepareReadyNativeSave,regionCanvas,snapshotPageContent,hasEnglish,illustratedPages,scannedPages:missing,notes:(missing.length?'有 '+missing.length+' 頁沒有文字層，會辨識可讀的圖中文字並另列繁中對照。 ':'')+'保留原 PDF 頁面、圖片與圖號，在原文字位置覆蓋中文。圖字只在確認能安全原位回填時覆蓋中文；未能驗證的位置、非水平文字或無法在合理字級放入的行會保留原圖，另列待校清單。',async export(ocrNotes=[],repairs=[],previewPage=null,directCanvases=null,artworkControl={}){
++  return {sections,publicManual,publicFigurePages,rasterAt:p=>imageGeometry.get(p)?.raster,prepareReviewedRotatedRasterSlot,revalidateMissedImageSourcePage,reviewedImageOwnerProofSummary,scanIllustrations,openIllustrationSession,renderComparison,closeComparison,cancelNativeWorkerReview,prepareBodyNativeSave,prepareReadyNativeSave,regionCanvas,snapshotPageContent,hasEnglish,illustratedPages,scannedPages:missing,notes:(missing.length?'有 '+missing.length+' 頁沒有文字層，會辨識可讀的圖中文字並另列繁中對照。 ':'')+'保留原 PDF 頁面、圖片與圖號，在原文字位置覆蓋中文。圖字只在確認能安全原位回填時覆蓋中文；未能驗證的位置、非水平文字或無法在合理字級放入的行會保留原圖，另列待校清單。',async export(ocrNotes=[],repairs=[],previewPage=null,directCanvases=null,artworkControl={}){
      const lowOnly=nativeReplacementProducer?.lowCoreOnly===true;
      const lowIdle=artworkControl.nativeLowCoreIdle;
      const lowSave=lowOnly&&previewPage===null&&directCanvases===null&&artworkControl.nativeExplicitSave===true&&typeof lowIdle==='function'&&lowIdle()===true;
@@ -239,7 +265,7 @@ diff --git a/src/reviewed-missed-image-source.mjs b/src/reviewed-missed-image-so
 new file mode 100644
 --- /dev/null
 +++ b/src/reviewed-missed-image-source.mjs
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,80 @@
 +import {FOAMTEC_WIPER_SOURCE_GROUP} from './reviewed-foamtec-wiper-image-source.mjs';
 +// Three owner-reviewed printed image source omissions, exact original bitmap owner.
 +// A source reading is not a paint candidate or memory authority.
@@ -249,6 +275,10 @@ new file mode 100644
 +const area=q=>Math.max(0,q[2]-q[0])*Math.max(0,q[3]-q[1]);
 +const overlap=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
 +const near=(a,b)=>Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&area(a)>0&&overlap(a,b)>=Math.min(area(a),area(b))*.45&&overlap(a,b)>=area(b)*.30;
++export function reviewedImageOwnerClaims(edition){
++ const claims=GROUPS.filter(g=>g.edition===edition).map(g=>({page:g.page,rotation:g.rotation,operatorIndex:g.operatorIndex,anchor:g.anchor.slice(),width:g.width,height:g.height,rgbaSHA:g.rgbaSHA}));
++ return claims.filter((x,i)=>claims.findIndex(y=>y.page===x.page&&y.rotation===x.rotation&&y.operatorIndex===x.operatorIndex&&sameRect(y.anchor,x.anchor)&&y.rgbaSHA===x.rgbaSHA)===i);
++}
 +export function hasReviewedMissedImageGroup(edition,page,rotation){return GROUPS.some(g=>g.edition===edition&&g.page===page&&g.rotation===rotation);}
 +export function readBoundMissedImageSource(entry){const reading=bound.get(entry);return reading&&entry.text===reading.source&&entry.kind==='label'&&entry.readingOnly===true&&!entry.box&&!entry.figure?reading.target:null;}
 +// Persist only a source-only identity from a currently bound row. It is
@@ -323,3 +353,112 @@ new file mode 100644
 @@ -0,0 +1,2 @@
 +// Exact owner-reviewed visible material label. No other partial or protected photo text included.
 +export const FOAMTEC_WIPER_SOURCE_GROUP = {"edition":"e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf","page":5,"rotation":0,"operatorIndex":109,"anchor":[121.08,135.78,321.66,294.18],"width":613,"height":484,"rgbaSHA":"644dbc8599893c02c4280843e44c075f6717fc052134d17306d14add9ee8802e","sourceContext":"Photographed UltraSOLV Wiper packaging label; explicit material type, not a procedure or obscured product number.","rows":[{"source":"UltraSOLV® Wiper","target":"UltraSOLV® 無塵泡棉擦拭片","sourceReadingBox":[229.4,217.2,267,231.2]}]};
+diff --git a/src/reviewed-image-owner-canonical.mjs b/src/reviewed-image-owner-canonical.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/reviewed-image-owner-canonical.mjs
+@@ -0,0 +1,34 @@
++import {reviewedImageOwnerClaims} from './reviewed-missed-image-source.mjs';
++import {namedUprightRasterPlacements,sameUprightRasterPlacement} from './pdf-image-bounds.mjs';
++import {createOptionalPdfArtworkWait} from './pdf-optional-artwork.mjs';
++const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
++export function exactReviewedImageOwnerClaim(a,b){return a?.page===b?.page&&a?.rotation===b?.rotation&&sameUprightRasterPlacement(a,b)&&a?.rgbaSHA===b?.rgbaSHA;}
++export async function readCanonicalReviewedImageOwnerBatch({source,edition,open,OPS}={}){
++ const claims=reviewedImageOwnerClaims(edition);
++ if(!claims.length||claims.length>16||!(source instanceof Uint8Array)||!source.length||source.length>60*1024*1024||typeof open!=='function'||!OPS||await hash(source)!==edition)return [];
++ const task=open(source.slice(),{isOffscreenCanvasSupported:false,isImageDecoderSupported:false}),proved=[];
++ try{
++  const doc=await task.promise;
++  for(const page of [...new Set(claims.map(x=>x.page))]){
++   const pg=await doc.getPage(page),artwork=createOptionalPdfArtworkWait();
++   try{
++    const positions=namedUprightRasterPlacements(await pg.getOperatorList(),OPS);
++    for(const expected of claims.filter(x=>x.page===page)){
++     if(pg.rotate!==expected.rotation)continue;
++     const hits=positions.filter(x=>sameUprightRasterPlacement(x,expected));
++     if(hits.length!==1)continue;
++     const x=hits[0],image=await artwork.read(x.name.startsWith('g_')?pg.commonObjs:pg.objs,x.name),count=x.width*x.height;
++     if(!image||image.bitmap||image.width!==x.width||image.height!==x.height||!Number.isSafeInteger(count)||count<=0||count>2_000_000)continue;
++     let pixels;
++     if(image.data?.length===count*4)pixels=image.data;
++     else if(image.data?.length===count*3){pixels=new Uint8Array(count*4);for(let i=0;i<count;i++){pixels.set(image.data.subarray(i*3,i*3+3),i*4);pixels[i*4+3]=255;}}
++     else continue;
++     let opaque=true;for(let i=3;i<pixels.length;i+=4)if(pixels[i]!==255){opaque=false;break;}
++     if(!opaque||await hash(pixels)!==expected.rgbaSHA)continue;
++     proved.push({...expected,anchor:expected.anchor.slice()});
++    }
++   }finally{pg.cleanup();}
++  }
++  return proved;
++ }finally{await task.destroy();}
++}
+diff --git a/src/reviewed-image-owner-worker-client.mjs b/src/reviewed-image-owner-worker-client.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/reviewed-image-owner-worker-client.mjs
+@@ -0,0 +1,30 @@
++import {reviewedImageOwnerClaims} from './reviewed-missed-image-source.mjs';
++import {exactReviewedImageOwnerClaim} from './reviewed-image-owner-canonical.mjs';
++// Reuse the existing embedded native worker payload in a fresh one-shot
++// realm, never the already initialized renderer or the user's OCR worker.
++export async function readReviewedImageOwnersInFreshWorker(source,edition,{signal,shouldStop}={}){
++ const claims=reviewedImageOwnerClaims(edition),version=typeof __NATIVE_PDF_WORKER_VERSION__==='string'?__NATIVE_PDF_WORKER_VERSION__:'';
++ const item=globalThis.document?.querySelector('script[data-native-pdf-worker]');
++ if(!claims.length||claims.length>16||!version||item?.dataset.nativePdfWorker!==version||!item.textContent||!(source instanceof Uint8Array)||!source.length||source.length>60*1024*1024||typeof Worker!=='function'||typeof MessageChannel!=='function'||signal?.aborted||shouldStop?.())return [];
++ const url=URL.createObjectURL(new Blob([item.textContent],{type:'text/javascript'}));
++ let worker,pair;
++ try{
++  worker=new Worker(url);pair=new MessageChannel();
++  const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''),data=source.slice();
++  return await new Promise(resolve=>{
++   let done=false,timer,poll;
++   const end=value=>{if(done)return;done=true;clearTimeout(timer);clearInterval(poll);signal?.removeEventListener('abort',abort);resolve(value);};
++   const abort=()=>end([]);
++   pair.port1.onmessage=({data:m})=>{
++    if(m?.kind!=='reviewed-source-owner-proof'||m.version!==version||m.nonce!==nonce||m.edition!==edition||!Array.isArray(m.proved)||m.proved.length>claims.length)return end([]);
++    const used=new Set(),result=[];
++    for(const x of m.proved){const i=claims.findIndex(c=>exactReviewedImageOwnerClaim(c,x));if(i<0||used.has(i))return end([]);used.add(i);result.push(claims[i]);}
++    end(result);
++   };
++   pair.port1.onmessageerror=worker.onerror=worker.onmessageerror=abort;
++   signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)return abort();
++   timer=setTimeout(abort,12_000);if(shouldStop)poll=setInterval(()=>{if(shouldStop())abort();},100);
++   try{worker.postMessage({kind:'reviewed-source-owner',version,nonce,edition,source:data,replyPort:pair.port2},[data.buffer,pair.port2]);}catch{return abort();}
++  });
++ }catch{return [];}finally{try{pair?.port1.close();pair?.port2.close();}catch{}worker?.terminate();URL.revokeObjectURL(url);}
++}
+diff --git a/src/pdf-native-worker.mjs b/src/pdf-native-worker.mjs
+--- a/src/pdf-native-worker.mjs
++++ b/src/pdf-native-worker.mjs
+@@ -1,3 +1,4 @@
++import {readCanonicalReviewedImageOwnerBatch} from './reviewed-image-owner-canonical.mjs';
+ import {verifyNativeContextualWorkerTargets} from './native-contextual-worker-proof.mjs';
+ import {createNativeOwnershipChild,serveNativeOwnershipChild} from './pdf-native-ownership-parallel.mjs';
+ import {provePdfInkScalePartition} from './pdf-native-paint-oracle.mjs';
+@@ -36,6 +37,15 @@
+ let accepted=false;
+ self.onmessage=async({data,ports})=>{
+  if(!Array.isArray(ports))return;
++ if(data?.kind==='reviewed-source-owner'&&data.version===build&&ports.length===1&&
++    data.replyPort instanceof MessagePort&&data.replyPort===ports[0]){
++  const channel=ports[0];if(accepted){channel.close();return;}accepted=true;
++  const nonce=typeof data.nonce==='string'&&/^[0-9a-f]{32}$/u.test(data.nonce)?data.nonce:null;
++  let proved=[];
++  try{if(nonce)proved=await readCanonicalReviewedImageOwnerBatch({source:data.source,edition:data.edition,open,OPS:pdfjs.OPS});}catch{/* no source authority on failure */}
++  try{channel.postMessage({kind:'reviewed-source-owner-proof',version:build,nonce,edition:data.edition,proved});}finally{channel.close();}
++  return;
++ }
+  if(data?.kind==='native-omission-child-channel'&&data.version===build&&ports.length===1&&
+     data.port instanceof MessagePort&&data.port===ports[0]){
+   if(accepted){ports[0].close();return;}
+diff --git a/build.mjs b/build.mjs
+--- a/build.mjs
++++ b/build.mjs
+@@ -18,6 +18,7 @@
+ const nativeWorkerFiles=['build.mjs','package-lock.json','src/layout.mjs','src/native-page-text.mjs','src/pdf-grouping.mjs','src/pdf-interleaved-bom.mjs','src/pdf-interleaved-supply-rows.mjs','src/native-contextual-heading.mjs','src/cleaning-context.mjs','src/native-contextual-worker-proof.mjs','src/native-artwork-source.mjs','src/rotated-native-frame.mjs','src/display-neighbor-fence.mjs','src/pdf-native-display-replacement.mjs','src/private-contextual-reviewed-batch.mjs','src/translation-quality.mjs','src/approved-consumable-brands.mjs','src/etch-equipment-terms.mjs','src/private-reviewed-source-association.mjs','src/read.mjs','src/pdf-style.mjs','src/pdf-legacy-counted-bom.mjs','src/pdf-particle-caption.mjs',
+  'src/pdf-image-bounds.mjs','src/rotated-raster-ocr-frame.mjs','src/rotated-raster-glyph-mask.mjs','src/private-reviewed-raster-association.mjs',
+  'src/verified-maintenance-phrases.mjs','src/supply-labels.mjs','src/pdf-local-codecs.mjs',
++ 'src/reviewed-missed-image-source.mjs','src/reviewed-foamtec-wiper-image-source.mjs','src/reviewed-image-owner-canonical.mjs','src/reviewed-image-owner-worker-client.mjs',
+  ...['row-provenance','row-span-pilot','reopen-bridge','browser-readback','browser-transcript','browser-worker-client','worker-boundary','worker','normal-witness','worker-canvas','review-budget','raster-stripes','local-provider','layout-plan',
+  'final-review','fractional-crop','fractional-region','transitive-scale','source-raster-cache','group-stage','owned-group','resource-witness','chinese-carrier','paint-oracle','ownership-parallel','opaque-paper','scoped-layout','scoped-literals','scoped-omission','scoped-replacement'].map(x=>'src/pdf-native-'+x+'.mjs')];
+ const nativeWorkerVersion=nativeWorkerBuild?createHash('sha256').update(nativeOpaqueReview?'opaque-review':'standard-review').update(JSON.stringify(await Promise.all(nativeWorkerFiles.map(async f=>
