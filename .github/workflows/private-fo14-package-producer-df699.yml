@@ -1,0 +1,125 @@
+name: Private exact Fo14 diagnostic package-only producer
+on:
+  push:
+    branches: [review/private-fo14-package-producer-df699]
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+  PATCHED_TREE: df6997382dd990d6477371e7b2e6830563b3d9f7
+  PATCH_SHA: f23853819a487f532b4ff82492f1039678be55074e50c0e758b27e676ee48fad
+  PACKAGE_HTML_SHA: 984cb6b60ea029c2d46b7f2e036acb0e5c1462f75d1b0628757218a28cec4790
+  PACKAGE_MODULE_SHA: 2e3ddd5e0cb98023750d102d74e49f7e9525141a3070bc0090e1bcce2a496306
+jobs:
+  exact-package-only:
+    name: Build exact private diagnostic package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ci/fo14-title-fresh-composition-reviewed.patch
+            ci/package_reuse.py
+            ci/test_package_reuse.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact package source identity
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true && test "$PRIVATE_REPO_ID" = 1509056338
+          test ! -e fixtures && test ! -e ci/owner-reviewed-fo14-title-pack-8.json
+          test "$(sha256sum ci/fo14-title-fresh-composition-reviewed.patch|cut -d' ' -f1)" = "$PATCH_SHA"
+          test "$(sha256sum ci/package_reuse.py|cut -d' ' -f1)" = 4d15f19fe609d622cf4f9ac2e7d2024a13da57944be0591cc27ef4242097d00e
+          test "$(sha256sum ci/test_package_reuse.py|cut -d' ' -f1)" = 425ebf7a140a6517e17009f47f318217ac5cddaf7540d883a7078021e953ec71
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness apply --index ../ci/fo14-title-fresh-composition-reviewed.patch
+          test "$(git -C harness write-tree)" = "$PATCHED_TREE"
+      - name: Locked dependencies and package custody regression
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          (cd ci && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q test_package_reuse.py)
+          (cd harness && npm ci --ignore-scripts)
+      - uses: actions/cache@v4
+        with:
+          path: harness/model-cache
+          key: embedded-model-v2-${{ hashFiles('harness/assets.sha256.json', 'harness/scripts/fetch-model.sh', 'harness/scripts/fetch-ocr.sh') }}
+      - name: Exact hash-pinned public model and OCR assets
+        working-directory: harness
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          echo 'package_asset_stage=start'
+          bash scripts/fetch-model.sh
+          echo 'package_asset_stage=verified'
+      - name: Actual build and verify package
+        working-directory: harness
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          echo 'package_build_stage=start'
+          npm run build
+          (cd dist && sha256sum 維修手冊_離線翻譯.html 維修手冊_輕量翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          node scripts/verify-dist.mjs
+          actual_html="$(sha256sum dist/維修手冊_離線翻譯.html|cut -d' ' -f1)"
+          actual_module="$(sha256sum dist/sop-contextual-session-v1.mjs|cut -d' ' -f1)"
+          printf 'package_html_expected=%s actual=%s\npackage_module_expected=%s actual=%s\n' "$PACKAGE_HTML_SHA" "$actual_html" "$PACKAGE_MODULE_SHA" "$actual_module"
+          test "$actual_html" = "$PACKAGE_HTML_SHA"
+          test "$actual_module" = "$PACKAGE_MODULE_SHA"
+          echo 'package_build_stage=verified_exact_prior_product_bytes'
+      - name: Prepare immutable package receipt
+        timeout-minutes: 1
+        env:
+          PACKAGE_DIR: ${{ runner.temp }}/fo14-package-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true && test "$PRIVATE_REPO_ID" = 1509056338
+          mkdir -m 700 "$PACKAGE_DIR"
+          mkdir -m 700 "$PACKAGE_DIR/dist"
+          install -m 600 harness/dist/維修手冊_離線翻譯.html "$PACKAGE_DIR/dist/維修手冊_離線翻譯.html"
+          install -m 600 harness/dist/sop-contextual-session-v1.mjs "$PACKAGE_DIR/dist/sop-contextual-session-v1.mjs"
+          (cd "$PACKAGE_DIR/dist" && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS && chmod 600 SHA256SUMS)
+          PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$GITHUB_WORKSPACE/ci" python3 - <<'PY'
+          import os,hashlib,json,pathlib
+          from package_reuse import producer_receipt
+          e=os.environ;root=pathlib.Path(e['PACKAGE_DIR'])
+          identity={'repo':e['GITHUB_REPOSITORY'],'repoId':int(e['PRIVATE_REPO_ID']),'producerRun':int(e['GITHUB_RUN_ID']),'producerAttempt':int(e['GITHUB_RUN_ATTEMPT']),'producerHead':e['GITHUB_SHA'],'producerWorkflow':'.github/workflows/private-fo14-package-producer-df699.yml','sourceCommit':e['HARNESS_COMMIT'],'sourceTree':e['HARNESS_TREE'],'productTree':e['PATCHED_TREE'],'patchSHA':e['PATCH_SHA']}
+          b=producer_receipt(identity,root/'dist')
+          r=json.loads(b)
+          assert [x['sha256'] for x in r['files']]==[e['PACKAGE_HTML_SHA'],e['PACKAGE_MODULE_SHA']]
+          p=root/'package-receipt.json'
+          with p.open('xb') as f:f.write(b)
+          p.chmod(0o600)
+          assert p.read_bytes()==b
+          print('package_receipt_sha='+hashlib.sha256(b).hexdigest())
+          PY
+      - name: Upload exact package artifact
+        uses: actions/upload-artifact@v4
+        timeout-minutes: 2
+        with:
+          name: fo14-diagnostic-package-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/fo14-package-${{ github.run_id }}-${{ github.run_attempt }}/dist/維修手冊_離線翻譯.html
+            ${{ runner.temp }}/fo14-package-${{ github.run_id }}-${{ github.run_attempt }}/dist/sop-contextual-session-v1.mjs
+            ${{ runner.temp }}/fo14-package-${{ github.run_id }}-${{ github.run_attempt }}/dist/SHA256SUMS
+            ${{ runner.temp }}/fo14-package-${{ github.run_id }}-${{ github.run_attempt }}/package-receipt.json
+          retention-days: 1
+          if-no-files-found: error
+      - name: Scope
+        if: always()
+        run: echo 'Exact private package-only producer; no fixture, owner pack, raw document, browser Save, current PR or production release acceptance.' >> "$GITHUB_STEP_SUMMARY"
