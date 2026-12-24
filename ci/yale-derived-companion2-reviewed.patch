@@ -1,0 +1,30 @@
+diff --git a/src/approved-domain-relations.mjs b/src/approved-domain-relations.mjs
+--- a/src/approved-domain-relations.mjs
++++ b/src/approved-domain-relations.mjs
+@@ -1,3 +1,4 @@
++import {readExactDerivedYaleCompanion} from './approved-derived-yale-companion-relations.mjs';
+ import {readExactDerivedNativeSource} from './approved-derived-native-source-relations.mjs';
+ import {renderRobotAxisHomeClearance,renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+ import {readInterleavedSupplyRole} from './pdf-interleaved-supply-rows.mjs';
+@@ -119,6 +120,7 @@
+ }
+ export function readApprovedDomainRelation(source,lines,context={}){
+  if(typeof source!=='string')return null;
++ const yaleCompanion=readExactDerivedYaleCompanion(source,lines,context);if(yaleCompanion!==null)return yaleCompanion;
+  const derived=readExactDerivedNativeSource(source,lines,context);if(derived!==null)return derived;
+  const fo04Caption=readFo04CaptionContext(source,lines,context);if(fo04Caption!==null)return fo04Caption;
+  const fo10Recovery=readFo10RecoveryContext(source,lines,context);if(fo10Recovery!==null)return fo10Recovery;
+diff --git a/src/approved-derived-yale-companion-relations.mjs b/src/approved-derived-yale-companion-relations.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/approved-derived-yale-companion-relations.mjs
+@@ -0,0 +1,9 @@
++// Exact source context after independently verified bitmap button capture. No paint or memory authority.
++const edition='74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c';
++const sequence=['step height will update on the left side of the screen.','3. Press STATS','to view any parameters checked in the recipe dialogue.','a. Press CALC','to update STATS after the cursors have been moved.','4. To save your data, use the “File” menu to save the scan to the computer. The file cannot'];
++const rows=[{index:20,target:'查看配方對話框所勾選的任何參數。'},{index:22,target:'在游標移動後更新統計（STATS）。'}];
++export function readExactDerivedYaleCompanion(source,lines,context={}) {
++ if(context.documentDigest!==edition||context.sourcePage!==7||!Array.isArray(lines)||!lines.every(v=>typeof v==='string')||sequence.some((v,i)=>lines[18+i]!==v)||sequence.some(v=>lines.filter(s=>s===v).length!==1))return null;
++ const row=rows.find(r=>lines[r.index]===source);
++ return row?.target??null;
++}
