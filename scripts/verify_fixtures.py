@@ -65,9 +65,15 @@ expected={'.gitattributes','.github/workflows/private-combined-390-package.yml',
 expected.update({'ci/owner-reviewed-foamtec-priority15.json', 'ci/owner-reviewed-foamtec-priority15-anchor.json', 'ci/private-foamtec-priority15.test.mjs', '.github/workflows/private-foamtec-priority15.yml', 'ci/private-foamtec-priority15-run.mjs', 'ci/foamtec-priority15-reviewed.patch'})
 expected.update({'ci/private-foamtec-fo10-source-run.mjs', '.github/workflows/private-foamtec-fo10-source.yml', 'ci/private-foamtec-fo10-browser.mjs', 'ci/foamtec-fo10-reviewed.patch', 'ci/private-foamtec-fo10-browser-entry.mjs', 'ci/private-foamtec-fo10-native.mjs'})
 expected.update({'.github/workflows/private-sop-v4-parent.yml', 'ci/sop-v4-parent-reviewed.patch', 'ci/private-sop-v4-current-scope.mjs', 'ci/private-sop-v4-parent-browser.mjs', 'ci/stage-sop-v4-candidate.py'})
+expected.update({'ci/private-foamtec-image-ocr-source.test.mjs', 'ci/private-foamtec-image-ocr-source-run.mjs', '.github/workflows/private-foamtec-image-ocr-source.yml', 'ci/foamtec-image-ocr-source-plan.json'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/private-foamtec-image-ocr-source.yml':'894b9b738e2f85487dfd9e5559fa732125b5a55fbbe8e9b9056af4f199b73cce',
+    'ci/foamtec-image-ocr-source-plan.json':'b6cfb785919a9f0a2a25419c2340245355d193d106abc2ea72df8976c8eca14a',
+    'ci/private-foamtec-image-ocr-source-run.mjs':'43a839128554d0091eedad77de3b195f3e6c430fd778a575b932c946a5b28d9a',
+    'ci/private-foamtec-image-ocr-source.test.mjs':'94f4f064bf89c3ffb5aea379f319f80bbe5fd1a18bc15c5ab959060cd32b9dbe',
+
     'ci/sop-v4-parent-reviewed.patch':'37761c39ce47b9d85a0e96b1b518ec1a9a2c1467fd0ee9fbd5113b2ce6726134',
     'ci/stage-sop-v4-candidate.py':'b9071b17224b88600e6196c82b8d1649422fb0d12e314125c91e5cfbbae36bc1',
     'ci/private-sop-v4-parent-browser.mjs':'2d11d2404482d7052b7cbd3c45e152f9a27dfe81b537037927ab78017e6b91d1',

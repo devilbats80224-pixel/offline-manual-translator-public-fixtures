@@ -1,0 +1,207 @@
+{
+  "schema": "owner-foamtec-image-ocr-source-observation-plan-v1",
+  "sourceCropProofSHA": "9597f50a158f942c46acebaecad0711f126c09b8c25b5d31952888be882fa178",
+  "sourceOwnerProofSHA": "e1350af6d7bf8250d5b4da6caff8c2299499ea90b16f0d2270c852038f1a67ef",
+  "sourceFixtureManifestSHA": "18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5",
+  "frozenActualSource": "756926c054c51902ede2166b6d3574e0cc12c6d7",
+  "scope": "Actual ordinary image OCR exactly three owner-pinned original pages, five bounded source readings in three image owners. Partial glyph and protected literal distinct; no model, source change, visual paint or external transport.",
+  "shards": [
+    [
+      "foamtec-06",
+      "foamtec-10",
+      "foamtec-29"
+    ]
+  ],
+  "rows": [
+    {
+      "index": 0,
+      "doc": "foamtec-06",
+      "edition": "40328dda117a2b4d8c16b962d95bfd19b81482e5a6d7b556da4692ab63972589",
+      "page": 2,
+      "box": [
+        299.0,
+        232.0,
+        321.4,
+        238.6
+      ],
+      "priorCropSHA": "ae5f250fc54e47ad2991fa5a2ae0ff4e29fbedaf8f9bb85e74f8e9985fb2f8dd",
+      "directCropSHA": "58baa4b6d25578c122d9d370bb1d54034c1fd6f24a80f17e590ca2c1c7705e2c",
+      "originalRotation": 0,
+      "source": "WATER",
+      "sourceSHA": "556728f7f45600acafc8914a6b4f1d2bfb607385b1fe49e2c74e7ef657171dee",
+      "role": "fragment-needs-full-original-group",
+      "owner": {
+        "anchor": [
+          141.78,
+          78.9,
+          463.26,
+          277.32
+        ],
+        "width": 982,
+        "height": 606,
+        "operatorIndex": 231,
+        "kind": 2,
+        "dataSha": "f5b413add064433ef8281c82368bb93ed1135b82eeee822a0e658e1f7960b509",
+        "sourcePixelBox": [
+          443,
+          4,
+          554,
+          182
+        ]
+      },
+      "sourceNote": "Upper bottle word only partially visible DE-IONIS…; adjacent current native procedure DI water remains separate, do not infer missing print."
+    },
+    {
+      "index": 1,
+      "doc": "foamtec-10",
+      "edition": "e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf",
+      "page": 5,
+      "box": [
+        229.4,
+        217.2,
+        267.0,
+        231.2
+      ],
+      "priorCropSHA": "9daa32134813c3e2f077bf6a914ec6892ae722b96ed88870e744335a28e0a0b2",
+      "directCropSHA": "403dfaf7d0df8d914f531d31c1a5571cfab660861c1492eca4ee946569428bf3",
+      "originalRotation": 0,
+      "source": "UltraSOLV® Wiper",
+      "sourceSHA": "6e6eccd3c487bae3ab521e071c61369b7880574f4819952f463007aab294ca29",
+      "role": "diagram-prose",
+      "owner": {
+        "anchor": [
+          121.08,
+          135.78,
+          321.66,
+          294.18
+        ],
+        "width": 613,
+        "height": 484,
+        "operatorIndex": 109,
+        "kind": 2,
+        "dataSha": "d2b2d8281308744272a0d243e5357086c2a13ce30f3004c287165137234add1a",
+        "sourcePixelBox": [
+          57,
+          46,
+          550,
+          371
+        ]
+      },
+      "sourceNote": "Other tiny product data/part numbers blurred/occluded. Native source uses Sponge elsewhere but this photographed package explicitly Wiper; no cross-assignment."
+    },
+    {
+      "index": 2,
+      "doc": "foamtec-10",
+      "edition": "e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf",
+      "page": 5,
+      "box": [
+        149.8,
+        199.0,
+        172.8,
+        210.8
+      ],
+      "priorCropSHA": "9daa32134813c3e2f077bf6a914ec6892ae722b96ed88870e744335a28e0a0b2",
+      "directCropSHA": "403dfaf7d0df8d914f531d31c1a5571cfab660861c1492eca4ee946569428bf3",
+      "originalRotation": 0,
+      "source": "Foamex ASIA",
+      "sourceSHA": "9c7e4f5e88bc03cf09a0996520ff6e3396ac0eac8b74f729cc4b88085aff9720",
+      "role": "protected-brand-literal",
+      "owner": {
+        "anchor": [
+          121.08,
+          135.78,
+          321.66,
+          294.18
+        ],
+        "width": 613,
+        "height": 484,
+        "operatorIndex": 109,
+        "kind": 2,
+        "dataSha": "d2b2d8281308744272a0d243e5357086c2a13ce30f3004c287165137234add1a",
+        "sourcePixelBox": [
+          57,
+          46,
+          550,
+          371
+        ]
+      },
+      "sourceNote": "Actual photo brand identity, not technical procedure."
+    },
+    {
+      "index": 3,
+      "doc": "foamtec-10",
+      "edition": "e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf",
+      "page": 5,
+      "box": [
+        147.8,
+        235.8,
+        199.8,
+        253.2
+      ],
+      "priorCropSHA": "9daa32134813c3e2f077bf6a914ec6892ae722b96ed88870e744335a28e0a0b2",
+      "directCropSHA": "403dfaf7d0df8d914f531d31c1a5571cfab660861c1492eca4ee946569428bf3",
+      "originalRotation": 0,
+      "source": "MiraWIPE® W",
+      "sourceSHA": "d71ecf79adbd679fe700ebadd43c36e8a65a42e70d6cf38a11c5d36c045b0a91",
+      "role": "fragment-needs-full-original-group",
+      "owner": {
+        "anchor": [
+          121.08,
+          135.78,
+          321.66,
+          294.18
+        ],
+        "width": 613,
+        "height": 484,
+        "operatorIndex": 109,
+        "kind": 2,
+        "dataSha": "d2b2d8281308744272a0d243e5357086c2a13ce30f3004c287165137234add1a",
+        "sourcePixelBox": [
+          57,
+          46,
+          550,
+          371
+        ]
+      },
+      "sourceNote": "Trailing content occluded by another package. Never reconstruct."
+    },
+    {
+      "index": 4,
+      "doc": "foamtec-29",
+      "edition": "91eb5db343ef5edb6a86c3f819850d2d954cc346af6355730a68e53f92c68cb4",
+      "page": 8,
+      "box": [
+        191.4,
+        475.2,
+        232.2,
+        483.2
+      ],
+      "priorCropSHA": "1d16f2ff5edc772462b2c20ac576464a7583115830275e2108f5f0a77841ccb5",
+      "directCropSHA": "675e0947677511c0dcb57c21d23d3b7a88cd7ae2373618a56426cb25773d75c9",
+      "originalRotation": 0,
+      "source": "FEB 28 2007",
+      "sourceSHA": "da27243b2de4fcc3ff7939e1c5933ce298f0d7719454636ee056aa686c26dfa6",
+      "role": "protected-camera-date",
+      "owner": {
+        "anchor": [
+          35.46,
+          463.08,
+          237.48000000000002,
+          635.88
+        ],
+        "width": 617,
+        "height": 528,
+        "operatorIndex": 406,
+        "kind": 2,
+        "dataSha": "3145d0d2c3524dcc98835b9802fcef96084ed5fcfe1b9cc36658adab29f38df7",
+        "sourcePixelBox": [
+          462,
+          445,
+          616,
+          507
+        ]
+      },
+      "sourceNote": "Actual date stamp identity, not procedure. Adjacent other photo date partly clipped and never inferred."
+    }
+  ]
+}
