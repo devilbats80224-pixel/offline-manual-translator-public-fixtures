@@ -1,0 +1,135 @@
+diff --git a/src/approved-domain-relations.mjs b/src/approved-domain-relations.mjs
+index b9d7368..b999708 100644
+--- a/src/approved-domain-relations.mjs
++++ b/src/approved-domain-relations.mjs
+@@ -1,3 +1,4 @@
++import {readFo11Fo12OriginalSource} from './publisher-fo11-fo12-original-source.mjs';
+ import {renderRobotAxisHomeClearance,renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+ import {readInterleavedSupplyRole} from './pdf-interleaved-supply-rows.mjs';
+ import {readPublisherCoaterCleaning} from './publisher-coater-cleaning-relations.mjs';
+@@ -118,6 +119,7 @@ export function withApprovedDomainTerms(source,terms,lines){
+ }
+ export function readApprovedDomainRelation(source,lines,context={}){
+  if(typeof source!=='string')return null;
++ const recovered=readFo11Fo12OriginalSource(source,lines,context);if(recovered!==null)return recovered;
+  const fo04Caption=readFo04CaptionContext(source,lines,context);if(fo04Caption!==null)return fo04Caption;
+  const fo10Recovery=readFo10RecoveryContext(source,lines,context);if(fo10Recovery!==null)return fo10Recovery;
+  const home=renderRobotAxisHomeClearance(source);
+diff --git a/src/layout.mjs b/src/layout.mjs
+index a37953b..4464495 100644
+--- a/src/layout.mjs
++++ b/src/layout.mjs
+@@ -1,3 +1,4 @@
++import {fo11Fo12ExactSourceCandidate} from './publisher-fo11-fo12-original-source.mjs';
+ import {fo04PublicEdition,fo04CaptionEditionCandidate,lowCoreCaptionScope,lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
+ import {readReviewedContextualNative,clearReviewedContextualNative} from './private-reviewed-source-association.mjs';
+ import {extractNativePdfPageText} from './native-page-text.mjs';
+@@ -257,7 +258,8 @@ async function pdf(buffer,progress,allowOcr,identify,digest,reviewedReplacement,
+       const view=pg.getViewport({scale:1});
+       const raw=await pg.getTextContent();
+       if(recognizePublic)sourcePages.push(normalizeSourcePage({view:pg.view,rotate:pg.rotate,items:raw.items}));
+-      const extracted=await extractNativePdfPageText({pg,raw,view,p,OPS:pdfjs.OPS}),section=extracted.section;
++      const documentDigest=fo11Fo12ExactSourceCandidate(raw.items,p,pg.rotate??0)&&digest?await digest:null;
++      const extracted=await extractNativePdfPageText({pg,raw,view,p,OPS:pdfjs.OPS,documentDigest}),section=extracted.section;
+       for(const unit of section.units){const put=unit.put.bind(unit);unit.put=v=>{clearReviewedContextualNative(unit);put(v);};}
+       let operatorList=extracted.operatorList;
+       if(!raw.items.some(x=>x.str?.trim()))missing.push(p);
+diff --git a/src/native-page-text.mjs b/src/native-page-text.mjs
+index 6d99213..8d9acda 100644
+--- a/src/native-page-text.mjs
++++ b/src/native-page-text.mjs
+@@ -1,8 +1,9 @@
++import {recoverFo11Fo12OriginalSource} from './publisher-fo11-fo12-original-source.mjs';
+ import {mayHaveNativeInterleavedBomRows,nativeRepeatedBomGlyphs,recoverNativeInterleavedBomRows} from './pdf-interleaved-bom.mjs';
+ import {mayHaveInterleavedSupplyReads,recoverInterleavedSupplyReads} from './pdf-interleaved-supply-rows.mjs';
+ import {isPdfSuperscriptOrdinal,isPdfRaisedTrademark,isPdfRaisedUnitExponent,pdfRaisedUnitExponentText,isPdfWrappedReference,isPdfFigureTail,isPdfCaptionContinuation,isPdfStackedMaintenanceLabel,isPdfStackedDiamondGritLabel,isPdfMaintenanceTimeRow,isPdfContentsRow,hasPdfColumnBreak,sharesPdfAlignment,isPdfJustifiedWordGap,canJoinPdfSupplyRows,joinPdfDiWaterPlacement,isPdfNumberedContinuation,isPdfRestrictionContinuation,isPdfTechnicalPhraseContinuation,isPdfEliminationContinuation,blocksPdfCrossColumnElimination,isPdfUnfinishedClauseContinuation,recognizesPdfDowntimeContinuation,isPdfCenteredDowntimeObjectiveContinuation,startsPdfIndependentRow} from './pdf-grouping.mjs';
+ const latin=t=>/[A-Za-z]/u.test(t);
+-export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
++export async function extractNativePdfPageText({pg,raw,view,p,OPS,documentDigest}={}){
+  if(!pg||!raw?.items||!view||!Number.isSafeInteger(p))return null;
+  const rotatedPage=(pg.rotate??0)!==0;
+  const unsupportedRun=k=>rotatedPage||Math.abs(k.transform[1])>0.2||k.transform[0]<0;
+@@ -44,6 +45,8 @@ export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
+           provedRows=[...graded,...supplies];
+         }catch{/* Original native stream remains the fallback when operator proof cannot be read. */}
+       }
++      const exactSource=recoverFo11Fo12OriginalSource(raw.items,{documentDigest,page:p,rotation:pg.rotate??0});
++      if(exactSource.length&&!exactSource.some(r=>provedRows.some(old=>old.indices.some(i=>r.indices.includes(i)))))provedRows=[...provedRows,...exactSource];
+       const provedStarts=new Map(provedRows.map(r=>[r.indices[0],r]));
+       const provedIndices=new Set(provedRows.flatMap(r=>r.indices));
+       const runs=raw.items.flatMap((k,i)=>{
+@@ -61,7 +64,7 @@ export async function extractNativePdfPageText({pg,raw,view,p,OPS}={}){
+           // untouched until each overlap and its nearby graphics can be
+           // independently cleared at the actual output coordinates.
+           units.push({text:r.text,orig:r.text,x:r.x,y:r.y,w:right-r.x,h:height,
+-           noOverlay:true,...(r.kind==='source-only-supply'?{recoveredSupply:true}:{recoveredBom:true}),proof:{sourceItemIndices:r.indices,duplicateOperators:r.duplicates.map(x=>x.operatorIndices),duplicateGlyphs:r.duplicates.map(({char,x,y,width})=>({char,x,y,width}))},styleRuns:[],tr:null,put(s){this.tr=s;}});
++           noOverlay:true,...(r.kind==='source-only-fo11-degree'?{recoveredDegreeSource:true}:r.kind==='source-only-fo12-fields'?{recoveredFieldSource:true}:r.kind==='source-only-supply'?{recoveredSupply:true}:{recoveredBom:true}),proof:{sourceItemIndices:r.indices,duplicateOperators:r.duplicates.map(x=>x.operatorIndices),duplicateGlyphs:r.duplicates.map(({char,x,y,width})=>({char,x,y,width}))},styleRuns:[],tr:null,put(s){this.tr=s;}});
+           continue;
+         }
+         if(typeof k.str!=='string')continue;
+diff --git a/src/publisher-fo11-fo12-original-source.mjs b/src/publisher-fo11-fo12-original-source.mjs
+new file mode 100644
+index 0000000..d4e6f31
+--- /dev/null
++++ b/src/publisher-fo11-fo12-original-source.mjs
+@@ -0,0 +1,23 @@
++// Owner fixed original p1 source geometry for two independent publisher rows.
++// Source only, no paint. All physical text geometry and neighbors must match.
++// No general superscript conversion or column sorting.
++const candidates=[{"edition":"055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39","name":"source-only-fo11-degree","shapes":[{"i":30,"text":"Procedure:","m":[12,0,0,12,90.0,425],"w":65.853,"h":12,"eol":false},{"i":31,"text":" ","m":[12,0,0,12,155.853,425],"w":7.264,"h":0,"eol":false},{"i":32,"text":"The tech should mix and match the UltraSOLV","m":[12,0,0,12,163.117,425],"w":245.018,"h":12,"eol":false},{"i":33,"text":"®","m":[7.98,0,0,7.98,408.033,430.52],"w":7.4134,"h":7.98,"eol":false},{"i":34,"text":" ","m":[7.98,0,0,7.98,415.4464,430.52],"w":3.7306,"h":0,"eol":false},{"i":35,"text":"HT4536D-10 diamond-","m":[12,0,0,12,419.177,425],"w":120.613,"h":12,"eol":true},{"i":36,"text":"based ScrubPAD with an UltraSOLV","m":[12,0,0,12,90.0,410.612],"w":186.97,"h":12,"eol":false},{"i":37,"text":"®","m":[7.98,0,0,7.98,276.868,416.132],"w":7.4134,"h":7.98,"eol":false},{"i":38,"text":" ","m":[7.98,0,0,7.98,284.2814,416.132],"w":3.7306,"h":0,"eol":false},{"i":39,"text":"HT4540S-10 SIC-based, slitted ScrubPAD to clean","m":[12,0,0,12,288.012,410.612],"w":263.587,"h":12,"eol":true},{"i":40,"text":"the lid, lip and walls of the chamber.","m":[12,0,0,12,90.0,396.224],"w":193.6,"h":12,"eol":false},{"i":41,"text":" ","m":[12,0,0,12,283.6,396.224],"w":7.527,"h":0,"eol":false},{"i":42,"text":"Since the chamber is normally cleaned at 65","m":[12,0,0,12,291.127,396.224],"w":234.401,"h":12,"eol":false},{"i":43,"text":"o","m":[7.98,0,0,7.98,525.452,401.744],"w":4.3331,"h":7.98,"eol":false},{"i":44,"text":"C,","m":[12,0,0,12,529.772,396.224],"w":10.859,"h":12,"eol":true},{"i":45,"text":"then it is best to immediately wipe the recently scrubbed areas with the back of the","m":[12,0,0,12,90.0,382.318],"w":442.92,"h":12,"eol":true},{"i":46,"text":"ScrubPAD or an UltraSOLV","m":[12,0,0,12,90.0,367.448],"w":140.467,"h":12,"eol":false},{"i":47,"text":"®","m":[7.98,0,0,7.98,230.398,372.968],"w":7.4134,"h":7.98,"eol":false},{"i":48,"text":" ","m":[7.98,0,0,7.98,237.8114,372.968],"w":3.7306,"h":0,"eol":false},{"i":49,"text":"HT4790 Wiper, as to prevent re-adhesion to the chamber.","m":[12,0,0,12,241.542,367.448],"w":307.611,"h":12,"eol":true},{"i":50,"text":"DI H","m":[12,0,0,12,90,353.542],"w":24.539,"h":12,"eol":false},{"i":51,"text":"2","m":[7.98,0,0,7.98,114.541,352.042],"w":4.3571,"h":7.98,"eol":false},{"i":52,"text":"O is the desired solvent for this wet clean.","m":[12,0,0,12,118.859,353.542],"w":223.32,"h":12,"eol":true}],"rows":[{"ids":[32,33,34,35,36,37,38,39,40],"source":"The tech should mix and match the UltraSOLV® HT4536D-10 diamond-based ScrubPAD with an UltraSOLV® HT4540S-10 SIC-based, slitted ScrubPAD to clean the lid, lip and walls of the chamber.","target":"技術人員應搭配使用 UltraSOLV® HT4536D-10 鑽石研磨墊（ScrubPAD）與 UltraSOLV® HT4540S-10 SIC 碳化矽開槽式清潔研磨墊（ScrubPAD），清潔 Chamber 上蓋、唇緣及內壁。","x":90,"y":396.224},{"ids":[42,43,44,45,46,47,48,49],"source":"Since the chamber is normally cleaned at 65°C, then it is best to immediately wipe the recently scrubbed areas with the back of the ScrubPAD or an UltraSOLV® HT4790 Wiper, as to prevent re-adhesion to the chamber.","target":"由於 Chamber 通常在 65°C 下清潔，建議立即用 ScrubPAD 清潔研磨墊背面或 UltraSOLV® HT4790 無塵泡棉擦拭片擦拭剛刷洗過的區域，以防殘留物重新附著於 Chamber。","x":90,"y":367.448}],"nativeIndex":9,"before":"Procedure:","after":"DI H2O is the desired solvent for this wet clean."},{"edition":"1d868d583cf795292b20658601aab07d0e36960c072ca77d3ed3755e3b4338f4","name":"source-only-fo12-fields","shapes":[{"i":33,"text":"Surface Build-up:","m":[12,0,0,12,67.5,424.14],"w":117.084,"h":12,"eol":true},{"i":34,"text":"Tool:","m":[12,0,0,12,67.5,409.56],"w":33.564,"h":12,"eol":false},{"i":36,"text":"Tool Parts","m":[12,0,0,12,67.5,394.98],"w":68.2032,"h":12,"eol":false},{"i":37,"text":":","m":[12,0,0,12,135.72,394.98],"w":5.448,"h":12,"eol":false},{"i":39,"text":"Old Procedure:","m":[12,0,0,12,67.5,380.4],"w":100.53,"h":12,"eol":true},{"i":47,"text":"Aluminum Fluoride","m":[12,0,0,12,234,424.14],"w":113.222,"h":12,"eol":true},{"i":48,"text":"Applied Materials","m":[12,0,0,12,234,409.258],"w":103.016,"h":12,"eol":false},{"i":49,"text":"®","m":[12,0,0,12,337.021,409.258],"w":12,"h":12,"eol":false},{"i":50,"text":" ","m":[12,0,0,12,349.021,409.258],"w":4.21,"h":0,"eol":false},{"i":51,"text":"Producer","m":[12,0,0,12,353.231,409.258],"w":53.2629,"h":12,"eol":false},{"i":52,"text":"®","m":[7.98,0,0,7.98,406.487,414.778],"w":7.6927,"h":7.98,"eol":false},{"i":53,"text":" ","m":[7.98,0,0,7.98,414.1797,414.778],"w":4.2513,"h":0,"eol":false},{"i":54,"text":"HARP","m":[12,0,0,12,418.431,409.258],"w":32.814,"h":12,"eol":false},{"i":55,"text":"™","m":[12,0,0,12,451.251,409.258],"w":11.568,"h":12,"eol":false},{"i":57,"text":"Heat","m":[12,0,0,12,234.036,394.96],"w":28.053,"h":12,"eol":false},{"i":58,"text":" ","m":[12,0,0,12,262.089,394.96],"w":16.439,"h":0,"eol":false},{"i":59,"text":"Assem","m":[12,0,0,12,278.528,394.96],"w":39.628,"h":12,"eol":false},{"i":60,"text":"er","m":[12,0,0,12,262.146,394.96],"w":12.259,"h":12,"eol":false},{"i":61,"text":" ","m":[12,0,0,12,274.405,394.96],"w":43.786,"h":0,"eol":false},{"i":62,"text":"bly","m":[12,0,0,12,318.191,394.96],"w":17.876,"h":12,"eol":true},{"i":63,"text":"None Developed – Some Customers Cleaning With","m":[12,0,0,12,234.0,380.37],"w":305.574,"h":12,"eol":true},{"i":64,"text":"Scotch","m":[12,0,0,12,234.0,365.78],"w":40.315,"h":12,"eol":false},{"i":65,"text":"-","m":[12,0,0,12,274.314,365.78],"w":5.448,"h":12,"eol":false},{"i":66,"text":"Brite","m":[12,0,0,12,279.761,365.78],"w":28.52,"h":12,"eol":false},{"i":67,"text":"™","m":[12,0,0,12,308.267,365.78],"w":11.724,"h":12,"eol":false}],"rows":[{"ids":[47],"source":"Aluminum Fluoride","target":"氟化鋁","x":234,"y":424.14},{"ids":[48,49,50,51,52,53,54,55],"source":"Applied Materials® Producer® HARP™","target":"Applied Materials® Producer® HARP™","x":234,"y":409.258},{"ids":[57,58,59,60,61,62],"source":"Heater Assembly","target":"加熱器總成","x":234.036,"y":394.96}],"nativeIndex":16,"before":"Interval:","after":"None Developed – Some Customers Cleaning With Scotch-Brite™"}];
++const close=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<.08;
++const match=(a,e)=>a?.str===e.text&&a.dir==='ltr'&&a.hasEOL===e.eol&&a.transform?.length===6&&a.transform.every((v,i)=>close(v,e.m[i]))&&close(a.width,e.w)&&close(a.height,e.h);
++const proves=(rows,items)=>Array.isArray(items)&&rows.every(e=>match(items[e.i],e)&&items.filter(r=>match(r,e)).length===1);
++export function fo11Fo12ExactSourceCandidate(items,page,rotation){
++ return page===1&&rotation===0&&candidates.filter(c=>proves(c.shapes,items)).length===1;
++}
++export function recoverFo11Fo12OriginalSource(items,{documentDigest,page,rotation}={}){
++ if(page!==1||rotation!==0)return [];
++ const matches=candidates.filter(c=>documentDigest===c.edition&&proves(c.shapes,items));
++ return matches.length===1?matches[0].rows.map(r=>({kind:matches[0].name,text:r.source,indices:r.ids,x:r.x,y:r.y,duplicates:[]})):[];
++}
++export function readFo11Fo12OriginalSource(source,lines,{documentDigest,sourcePage}={}){
++ if(sourcePage!==1||!Array.isArray(lines))return null;
++ const family=candidates.find(c=>c.edition===documentDigest);if(!family)return null;
++ const r=family.rows.find(r=>r.source===source);if(!r)return null;
++ const sources=family.rows.map(r=>r.source),i=lines.indexOf(sources[0]);
++ if(i!==family.nativeIndex||lines[i-1]!==family.before||lines[i+sources.length]!==family.after||sources.some((s,j)=>lines[i+j]!==s||lines.indexOf(s)!==lines.lastIndexOf(s)))return null;
++ return r.target;
++}
+diff --git a/test/fo11-fo12-original-source.test.mjs b/test/fo11-fo12-original-source.test.mjs
+new file mode 100644
+index 0000000..3acb17a
+--- /dev/null
++++ b/test/fo11-fo12-original-source.test.mjs
+@@ -0,0 +1,31 @@
++import test from 'node:test';import assert from 'node:assert/strict';
++import {extractNativePdfPageText} from '../src/native-page-text.mjs';import {contextualPageDigest} from '../src/private-contextual-reviewed-batch.mjs';import{renderText,verifySavedProcedure}from'../src/core.mjs';
++import{fo11Fo12ExactSourceCandidate,recoverFo11Fo12OriginalSource,readFo11Fo12OriginalSource}from'../src/publisher-fo11-fo12-original-source.mjs';
++const cases=[{"edition":"055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39","document":"foamtec-11","items":[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{"str":"Procedure:","transform":[12,0,0,12,90.00000000000006,425],"width":65.853,"height":12,"fontName":"g_d0_f2","dir":"ltr","hasEOL":false},{"str":" ","transform":[12,0,0,12,155.85300000000007,425],"width":7.26400000000001,"height":0,"fontName":"g_d0_f2","dir":"ltr","hasEOL":false},{"str":"The tech should mix and match the UltraSOLV","transform":[12,0,0,12,163.11700000000008,425],"width":245.018,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":"®","transform":[7.98,0,0,7.98,408.0330000000001,430.52],"width":7.413420000000001,"height":7.98,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":" ","transform":[7.98,0,0,7.98,415.44642000000005,430.52],"width":3.7305800000000318,"height":0,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":"HT4536D-10 diamond-","transform":[12,0,0,12,419.1770000000001,425],"width":120.613,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":true},{"str":"based ScrubPAD with an UltraSOLV","transform":[12,0,0,12,90.00000000000006,410.612],"width":186.96999999999994,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":"®","transform":[7.98,0,0,7.98,276.86800000000005,416.132],"width":7.413420000000001,"height":7.98,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":" ","transform":[7.98,0,0,7.98,284.28142,416.132],"width":3.7305800000000318,"height":0,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":"HT4540S-10 SIC-based, slitted ScrubPAD to clean","transform":[12,0,0,12,288.01200000000006,410.612],"width":263.5869999999998,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":true},{"str":"the lid, lip and walls of the chamber.","transform":[12,0,0,12,90.00000000000006,396.22400000000005],"width":193.6000000000001,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":" ","transform":[12,0,0,12,283.60000000000014,396.22400000000005],"width":7.52699999999993,"height":0,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":"Since the chamber is normally cleaned at 65","transform":[12,0,0,12,291.12700000000007,396.22400000000005],"width":234.4009999999998,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":"o","transform":[7.98,0,0,7.98,525.452,401.744],"width":4.33314,"height":7.98,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":"C,","transform":[12,0,0,12,529.772,396.22400000000005],"width":10.858999999999966,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":true},{"str":"then it is best to immediately wipe the recently scrubbed areas with the back of the","transform":[12,0,0,12,90.00000000000006,382.31800000000004],"width":442.9200000000001,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":true},{"str":"ScrubPAD or an UltraSOLV","transform":[12,0,0,12,90.00000000000006,367.44800000000004],"width":140.466996,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":"®","transform":[7.98,0,0,7.98,230.39800000000005,372.968],"width":7.413420000000001,"height":7.98,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":" ","transform":[7.98,0,0,7.98,237.81142000000006,372.968],"width":3.7305800000000033,"height":0,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":"HT4790 Wiper, as to prevent re-adhesion to the chamber.","transform":[12,0,0,12,241.54200000000006,367.44800000000004],"width":307.61099999999965,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":true},{"str":"DI H","transform":[12,0,0,12,90,353.54200000000003],"width":24.539000000000016,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":"2","transform":[7.98,0,0,7.98,114.54100000000001,352.042],"width":4.357080000000001,"height":7.98,"fontName":"g_d0_f3","dir":"ltr","hasEOL":false},{"str":"O is the desired solvent for this wet clean.","transform":[12,0,0,12,118.85900000000001,353.542],"width":223.320004,"height":12,"fontName":"g_d0_f3","dir":"ltr","hasEOL":true}]},{"edition":"1d868d583cf795292b20658601aab07d0e36960c072ca77d3ed3755e3b4338f4","document":"foamtec-12","items":[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{"str":"Surface Build-up:","transform":[12,0,0,12,67.5,424.14],"width":117.08399999999993,"height":12,"fontName":"g_d1_f3","dir":"ltr","hasEOL":true},{"str":"Tool:","transform":[12,0,0,12,67.49999999999999,409.56],"width":33.56400000000002,"height":12,"fontName":"g_d1_f3","dir":"ltr","hasEOL":false},{},{"str":"Tool Parts","transform":[12,0,0,12,67.5,394.98],"width":68.20320000000004,"height":12,"fontName":"g_d1_f3","dir":"ltr","hasEOL":false},{"str":":","transform":[12,0,0,12,135.72,394.98],"width":5.448,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":false},{},{"str":"Old Procedure:","transform":[12,0,0,12,67.5,380.40000000000003],"width":100.52999999999994,"height":12,"fontName":"g_d1_f3","dir":"ltr","hasEOL":true},{},{},{},{},{},{},{},{"str":"Aluminum Fluoride","transform":[12,0,0,12,234,424.14],"width":113.22200000000001,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":true},{"str":"Applied Materials","transform":[12,0,0,12,234,409.258],"width":103.01599999999989,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":false},{"str":"®","transform":[12,0,0,12,337.02099999999996,409.258],"width":12,"height":12,"fontName":"g_d1_f11","dir":"ltr","hasEOL":false},{"str":" ","transform":[12,0,0,12,349.02099999999996,409.258],"width":4.2099999999999795,"height":0,"fontName":"g_d1_f11","dir":"ltr","hasEOL":false},{"str":"Producer","transform":[12,0,0,12,353.23099999999994,409.258],"width":53.262895999999984,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":false},{"str":"®","transform":[7.98,0,0,7.98,406.48699999999997,414.77799999999996],"width":7.692720000000001,"height":7.98,"fontName":"g_d1_f3","dir":"ltr","hasEOL":false},{"str":" ","transform":[7.98,0,0,7.98,414.17972,414.77799999999996],"width":4.251280000000008,"height":0,"fontName":"g_d1_f3","dir":"ltr","hasEOL":false},{"str":"HARP","transform":[12,0,0,12,418.431,409.258],"width":32.813999999999915,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":false},{"str":"™","transform":[12,0,0,12,451.25099999999986,409.258],"width":11.568,"height":12,"fontName":"g_d1_f3","dir":"ltr","hasEOL":false},{},{"str":"Heat","transform":[12,0,0,12,234.03599999999997,394.96],"width":28.05300000000001,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":false},{"str":" ","transform":[12,0,0,12,262.089,394.96],"width":16.43900000000002,"height":0,"fontName":"g_d1_f5","dir":"ltr","hasEOL":false},{"str":"Assem","transform":[12,0,0,12,278.528,394.96],"width":39.627999999999965,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":false},{"str":"er","transform":[12,0,0,12,262.146,394.96],"width":12.259000000000004,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":false},{"str":" ","transform":[12,0,0,12,274.40500000000003,394.96],"width":43.786,"height":0,"fontName":"g_d1_f5","dir":"ltr","hasEOL":false},{"str":"bly","transform":[12,0,0,12,318.19100000000003,394.96],"width":17.87599999999998,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":true},{"str":"None Developed – Some Customers Cleaning With","transform":[12,0,0,12,234.00000000000003,380.37],"width":305.5739999999998,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":true},{"str":"Scotch","transform":[12,0,0,12,234.00000000000003,365.78000000000003],"width":40.31500000000004,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":false},{"str":"-","transform":[12,0,0,12,274.3140000000001,365.78000000000003],"width":5.448,"height":12,"fontName":"g_d1_f11","dir":"ltr","hasEOL":false},{"str":"Brite","transform":[12,0,0,12,279.7610000000001,365.78000000000003],"width":28.520000000000095,"height":12,"fontName":"g_d1_f5","dir":"ltr","hasEOL":false},{"str":"™","transform":[12,0,0,12,308.26700000000005,365.78000000000003],"width":11.724,"height":12,"fontName":"g_d1_f11","dir":"ltr","hasEOL":false}]}];const anchor=(c,source)=>c.document==='foamtec-11'?[...Array(8).fill('prior fixture row'),'Procedure:',...source,'DI H2O is the desired solvent for this wet clean.']:[...Array(15).fill('prior fixture row'),'Interval:',...source,'None Developed – Some Customers Cleaning With Scotch-Brite™'];const no=()=>assert.fail('exact source group invoked model');
++test('actual source shape repairs Fo11 complete two sentences and 65°C only once, Fo12 independent three field rows',async()=>{
++ for(const c of cases){const expected=recoverFo11Fo12OriginalSource(c.items,{documentDigest:c.edition,page:1,rotation:0});assert.equal(expected.length,c.document==='foamtec-11'?2:3);
++  const got=await extractNativePdfPageText({pg:{rotate:0},raw:{items:c.items},view:{rotation:0},p:1,documentDigest:c.edition}),lines=got.section.units.map(u=>u.text);for(const r of expected){const us=got.section.units.filter(u=>u.text===r.text);assert.equal(us.length,1);assert(us[0].boxes.every(b=>b.noOverlay));const o={documentDigest:c.edition,sourcePage:1,nativePageLines:anchor(c,expected.map(r=>r.text))},target=readFo11Fo12OriginalSource(r.text,o.nativePageLines,o);assert(target);const a=await renderText(r.text,new Map(),no,o);assert.equal(a.text,target);if(/\p{Script=Han}/u.test(target))assert(await verifySavedProcedure(r.text,target,new Map(),o));}
++  if(c.document==='foamtec-11'){assert.equal((lines.join(' ').match(/65°C/g)??[]).length,1);assert(!lines.includes('o'));assert(!lines.includes('C,'));}
++  else {assert(lines.includes('Aluminum Fluoride'));assert(lines.includes('Applied Materials® Producer® HARP™'));assert(lines.includes('Heater Assembly'));assert(!lines.includes('er'));assert(!lines.includes('bly'));}
++ }
++});
++test('both exact geometry families fail closed for missing or duplicate glyph, moved geometry, foreign source/page/rotation and partial source groups',()=>{
++ for(const c of cases){const opt={documentDigest:c.edition,page:1,rotation:0},found=recoverFo11Fo12OriginalSource(c.items,opt),first=found[0].indices[0];
++ assert(fo11Fo12ExactSourceCandidate(c.items,1,0));assert.equal(recoverFo11Fo12OriginalSource(c.items,{...opt,documentDigest:'f'.repeat(64)}).length,0);assert.equal(recoverFo11Fo12OriginalSource(c.items,{...opt,page:2}).length,0);assert.equal(recoverFo11Fo12OriginalSource(c.items,{...opt,rotation:90}).length,0);
++ const missing=structuredClone(c.items);missing[first]={};assert.equal(recoverFo11Fo12OriginalSource(missing,opt).length,0);
++ const moved=structuredClone(c.items);moved[first].transform[4]+=1;assert.equal(recoverFo11Fo12OriginalSource(moved,opt).length,0);
++ assert.equal(recoverFo11Fo12OriginalSource([...c.items,c.items[first]],opt).length,0);
++ const lines=found.map(x=>x.text),full=anchor(c,lines),o={documentDigest:c.edition,sourcePage:1};assert(readFo11Fo12OriginalSource(lines[0],full,o));assert.equal(readFo11Fo12OriginalSource(lines[0],['shifted',...full],o),null);assert.equal(readFo11Fo12OriginalSource(lines[0],[...full.slice(0,-1),'wrong trailing row'],o),null);assert.equal(readFo11Fo12OriginalSource(lines[0],[lines[0]],o),null);assert.equal(readFo11Fo12OriginalSource(lines[0],[...lines,lines[0]],o),null);assert.equal(readFo11Fo12OriginalSource(lines[0],lines,{...o,documentDigest:'f'.repeat(64)}),null);
++ }
++});
++
++test('worker native read without owner edition cannot recover these source-only groups or match their page digest',async()=>{
++ for(const c of cases){const ordinary=await extractNativePdfPageText({pg:{rotate:0},raw:{items:c.items},view:{rotation:0},p:1,documentDigest:c.edition}),worker=await extractNativePdfPageText({pg:{rotate:0},raw:{items:c.items},view:{rotation:0},p:1});const expected=recoverFo11Fo12OriginalSource(c.items,{documentDigest:c.edition,page:1,rotation:0});
++ assert.notDeepEqual(ordinary.section.units.map(u=>u.text),worker.section.units.map(u=>u.text));
++ assert.notEqual(await contextualPageDigest(ordinary.section,3),await contextualPageDigest(worker.section,3));
++ // Old worker route cannot match at least the fractured group, so the
++ // existing exact page/source gate cannot authorize an overlay for it.
++ assert(expected.some(r=>!worker.section.units.some(u=>u.text===r.text)));
++ assert(ordinary.section.units.filter(u=>expected.some(r=>r.text===u.text)).every(u=>u.boxes.every(b=>b.noOverlay)));
++ }
++});
