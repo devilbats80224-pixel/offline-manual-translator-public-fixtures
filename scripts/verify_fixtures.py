@@ -68,6 +68,7 @@ expected.update({'.github/workflows/private-sop-v4-parent.yml', 'ci/sop-v4-paren
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/private-yale-bitmap2.yml':'9dde984eb2cdd15579de7b31a16b49885ca5b2ccc9a3f2ef8c94d2e1eaf50710',
     '.github/workflows/private-foamtec-fo04-p1-source.yml':'8044a8a67c75abb42473bda8a9142a4d6d87ecbf18177464ce8f1a103ca9645f',
     '.github/workflows/private-foamtec-fo11-fo12-source.yml':'78c25194528327e640e00f1f3343db0ec811c14247b2d14171023b4dfd790ef6',
     '.github/workflows/private-foamtec-fo18-source.yml':'c942dd9a75edd79f6cb73d2478bef4a71d5ca33f3b2acd61a378806d2bdbb0a4',

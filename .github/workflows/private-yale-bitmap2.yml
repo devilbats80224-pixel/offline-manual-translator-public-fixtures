@@ -55,11 +55,13 @@ jobs:
           test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
           test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
           cp ci/private-yale-bitmap2-source-run.mjs ci/private-yale-bitmap2-browser.mjs harness/test/
-      - name: Existing locked source parser and approved CI browser dependencies
+      - name: Existing locked source parser dependencies
         working-directory: harness
-        run: |
-          npm ci --ignore-scripts
-          npx playwright install --with-deps chromium webkit
+        run: npm ci --ignore-scripts
+      - name: Existing approved CI browser dependencies for actual reader tests
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: npx playwright install --with-deps chromium webkit
       - name: Actual ordinary reader red source omitted bitmap label before candidate
         if: github.event_name != 'pull_request'
         working-directory: harness
@@ -81,8 +83,33 @@ jobs:
       - name: Actual original native source two labels, one unchanged superscript and negatives
         working-directory: harness
         run: |
+          set -euo pipefail
+          if test "$GITHUB_EVENT_NAME" = pull_request; then
+            export PLAYWRIGHT_BROWSERS_PATH="$(mktemp -d "$RUNNER_TEMP/yale-static-browser-empty.XXXXXX")"
+            guard="$RUNNER_TEMP/yale-static-no-browser-import-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.mjs"
+            test ! -e "$guard"
+            cat > "$guard" <<'JS'
+          import {registerHooks} from 'node:module';
+          registerHooks({resolve(specifier, context, nextResolve) {
+            if (/^(?:@playwright\/test|playwright(?:-core)?)(?:\/|$)/u.test(specifier))
+              throw new Error('static-source-browser-import-forbidden');
+            const resolved = nextResolve(specifier, context);
+            if (/\/node_modules\/(?:@playwright\/test|playwright(?:-core)?)(?:\/|$)/u.test(resolved.url))
+              throw new Error('static-source-browser-import-forbidden');
+            return resolved;
+          }});
+          JS
+            export NODE_OPTIONS="${NODE_OPTIONS:-} --import=file://$guard"
+            test -z "$(find "$PLAYWRIGHT_BROWSERS_PATH" -mindepth 1 -print -quit)"
+          fi
           node test/private-yale-bitmap2-source-run.mjs
           node --test test/approved-domain-relations.test.mjs test/private-contextual-reviewed-batch.test.mjs test/private-reviewed-source-association.test.mjs test/sop-contextual-session.test.mjs
+          if test "$GITHUB_EVENT_NAME" = pull_request; then
+            test -z "$(find "$PLAYWRIGHT_BROWSERS_PATH" -mindepth 1 -print -quit)"
+            rmdir "$PLAYWRIGHT_BROWSERS_PATH"
+            rm "$guard"
+            echo 'PR static source checks passed without browser imports or installed browser binaries.'
+          fi
       - name: Actual Chromium and WebKit ordinary reader exact source-label candidate
         if: github.event_name != 'pull_request'
         working-directory: harness
