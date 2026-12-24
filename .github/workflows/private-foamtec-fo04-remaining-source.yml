@@ -1,0 +1,77 @@
+name: Private exact original Foamtec-04 seven rotated source recovery
+on:
+  push:
+    branches: [review/private-fo04-remaining-5d4629b]
+  pull_request:
+    paths:
+      - '.github/workflows/private-foamtec-fo04-remaining-source.yml'
+      - 'ci/foamtec-fo04-remaining-rotated-source-reviewed.patch'
+      - 'ci/private-foamtec-fo04-remaining-source.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source:
+    name: Actual rotated original source seven caption/title and trademark groups red green
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner-private source and reviewed patch identity
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum fixtures/foamtec-04.pdf|cut -d' ' -f1)" = d321224692b53902043c190366a761ac219177a4acf0c178db9c4462c36efc9c
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test "$(sha256sum ci/foamtec-fo04-remaining-rotated-source-reviewed.patch|cut -d' ' -f1)" = f41456f351ea1b483f6ab864428b2271dfe1a0cff7cb685da55e0b9d3274a504
+          test "$(sha256sum ci/private-foamtec-fo04-remaining-source.mjs|cut -d' ' -f1)" = 66b2a6dbfc4f80575d35a4b615bba37fe7e083fc4c3ef8fbd106f7e89bd902fc
+          cp ci/private-foamtec-fo04-remaining-source.mjs harness/test/
+      - name: Existing locked source parser dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Baseline actual rotated original fragmented captions red
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          FO04_EXPECT_RED: '1'
+        run: node test/private-foamtec-fo04-remaining-source.mjs
+      - name: Apply exact source candidate patch
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/foamtec-fo04-remaining-rotated-source-reviewed.patch
+          git apply ../ci/foamtec-fo04-remaining-rotated-source-reviewed.patch
+          test "$(sha256sum src/layout.mjs|cut -d' ' -f1)" = 3412f8c1d881def7bd79d8e17f2e35e890b3a53e63857ffea24cbd2da5086695
+          test "$(sha256sum src/native-page-text.mjs|cut -d' ' -f1)" = 783cd174b55428d4a8c566693b640bc1b4aa633a46bfba9f68850608ca528c81
+          test "$(sha256sum src/approved-domain-relations.mjs|cut -d' ' -f1)" = d916d0f362d1cffa64627aadaa7d6b32af22bc54c4d0c3cba606f29fd1e4128d
+          test "$(sha256sum src/publisher-fo04-remaining-rotated-source.mjs|cut -d' ' -f1)" = 55350d15401f101ac49c5f683207f925a82c6e4582cb7a19fd272152360088e2
+          test "$(sha256sum test/fo04-remaining-rotated-source.test.mjs|cut -d' ' -f1)" = 6f532d1d7390446cbd79a5385f47d635565dc6124c2c749fda680d6aa0abe891
+      - name: Exact scope and original source matrix regression
+        working-directory: harness
+        run: node --test test/fo04-remaining-rotated-source.test.mjs test/approved-domain-relations.test.mjs
+      - name: Actual current rotated original complete separate source groups
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: node test/private-foamtec-fo04-remaining-source.mjs
+      - name: Status without raw source output
+        if: always()
+        run: |
+          echo 'Exact seven original rotated source pages; distinct captions, seven protected titles, eight footers, geometry and saved semantic checked. No model number added. No generic numeric whitelist, device import, model, browser or visual acceptance.' >> "$GITHUB_STEP_SUMMARY"
