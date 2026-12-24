@@ -72,8 +72,17 @@ expected.update({'ci/foamtec-owner-held3-fo08.patch', 'ci/private-foamtec-owner-
 expected.update({'ci/reviewed-image-missed4-source.patch', 'ci/reviewed-image-missed4-source.test.mjs', 'ci/private-reviewed-image-missed4-browser.mjs', 'ci/reviewed-image-missed4-source-anchor.json', '.github/workflows/private-reviewed-image-missed4.yml', 'ci/reviewed-foamtec-wiper-image-source.test.mjs'})
 expected.update({'.github/workflows/private-concrete-five-source.yml', 'ci/concrete-five-source-qa-reviewed.patch', 'ci/private-concrete-five-source-run.mjs'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
+expected.update({'ci/graphic-negative-pass.test.mjs', 'ci/graphic-negative-artifact.py', 'ci/graphic-negative-pass.mjs', 'ci/current-product-qa-graphics.mjs', 'ci/graphic-negative-artifact.test.py', 'ci/graphic-negative-pass-plan.json', 'ci/graphic-negative-pass-run.mjs', '.github/workflows/graphic-negative-five.yml'})
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/graphic-negative-five.yml': '43c61e05767fc51f4650ee225088a403433c744d4c7f289b6da7fb284cd9add8',
+    'ci/current-product-qa-graphics.mjs': '97ebd1efd52d5d1db6bbd01f435d3a52b7a576d2fe075b1416f716dc761428ef',
+    'ci/graphic-negative-artifact.py': '31de9f7da1d179f43262da40f00d045238c7b6c107ae7f26433d80eb751727d1',
+    'ci/graphic-negative-artifact.test.py': '4155ec8064bd2f6cba8fd8b5156e0b8c55f56706b95b64c7489722fcda09cc00',
+    'ci/graphic-negative-pass-plan.json': '6cead8df1666341a2fbcf8c837badc5c53669dcd6381712a3f74f91d43b28dfe',
+    'ci/graphic-negative-pass-run.mjs': '4c0220ad4696172f9cf18c7f03829b7fdd56ff687c06e757f055ec0f90e612cb',
+    'ci/graphic-negative-pass.mjs': '55668aa4a8eb497a749428750a8e797aff3479c41a1bb26214ccd86bbef273bb',
+    'ci/graphic-negative-pass.test.mjs': '67f5d7c5c7dcee1c9126d037af54042fa701492169cedbf89b572af3f6f8f804',
     '.github/workflows/private-reviewed-image-missed4.yml':'3c0302275e8caf899bf76fa614c5e900435a912de985f7d2ee714be191fe4d84',
     'ci/private-reviewed-image-missed4-browser.mjs':'e8bca914cffc701317367eb1225a4f73f891ed5561e66b123f9f657a3c697314',
     'ci/reviewed-foamtec-wiper-image-source.test.mjs':'dcd77b662f47ec9c678e14627712b47b3cfc72512ba9379f0a51014c6dac8bf1',
