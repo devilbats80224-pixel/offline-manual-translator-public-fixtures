@@ -46,3 +46,33 @@ test('reclassification requires actual typed native or visual source witness, no
  for(const bad of [{},{...visual,confidence:84},{...visual,confidence:101},{...visual,box:[2,4,2,14]},{...visual,box:[2,4,Infinity,14]},{...visual,foreign:true}]){v.visualWitness=bad;assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');}
  a.ocr=a.body;a.body=null;a.observation=await observePrivatePage({page:1,sourceSha:a.edition,ocr:a.ocr,native:[it],visualSourceLines:[{text:source,box:[2,4,22,14],confidence:95}]});const o=a.observation.rows[0];o.visualWitness=null;o.nativeWitness=valid;assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');
 });
+
+test('the current corpus QA uses the shared product literal decision without asserting uncertain identity or numeric translation',async()=>{
+ const make=async source=>{const a=args();a.body={source:[source],target:[source]};a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[{text:source,x:2,y:4,w:20,h:10,upright:true}]});return a;};
+ for(const x of ['RIT SMFL','WWW.example.test','40 nm','LAM 2300']){const a=await make(x),p=projectCurrentPageQA(a);assert.equal(p.rows[0].category,'approvedLiteral');assert.equal(p.counts.approvedLiteral,1);assert.equal(p.visualAcceptance,'unknown');}
+ for(const x of ['HT999999','HT5790S']){const a=await make(x),p=projectCurrentPageQA(a);assert.equal(p.rows[0].category,'other');assert.equal(p.counts.approvedLiteral,0);assert.ok(p.rows[0].qaFlags.includes('printed-identity-role-review'));}
+ const a=await make('Read https://example.test');assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');
+ const n=projectCurrentPageQA(await make('N'));assert.equal(n.rows[0].category,'other');assert.ok(n.rows[0].qaFlags.includes('printed-symbol-role-review'));
+ for(const bad of ['https:///example.test','https://example.test/a\0b','https://example.test/a\x7fb'])assert.equal(projectCurrentPageQA(await make(bad)).rows[0].category,'definiteTextUntranslated');
+ const {screenPair}=await import('./current-product-qa-screen.mjs');assert.ok(screenPair('Wait 15 seconds','等待 15 分鐘','actual-displayed-pair').flags.includes('printed-numeric-order-screen'));assert.equal(screenPair('Wait 15 seconds','等待 15 秒','actual-displayed-pair').flags.length,0);
+ for(const [s,t] of [['Keep ≤ .25 µm','保持 > .25 µm'],['Use -2.50 V','使用 2.50 V'],['Use 2 V and 5 V','使用 5 V 與 2 V'],['Use 12 nm','使用 12 mm']])assert.ok(screenPair(s,t,'actual-displayed-pair').flags.includes('printed-numeric-order-screen'));
+});
+
+test('contextual filename role is only admitted from complete native body evidence',async()=>{
+ const a=args(),f='LAM 2300 POLY ETCH Wet Scrub PM 20261224.docx',prose='Chamber PM procedure';a.body={source:[f,prose],target:[f,prose]};
+ const item=(text,y)=>({text,x:0,y,w:100,h:10,upright:true});a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[item(f,100),item(prose,50)]});
+ assert.equal(projectCurrentPageQA(a).rows[0].category,'approvedLiteral');assert.equal(projectCurrentPageQA(a).rows[1].category,'definiteTextUntranslated');
+ a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[item(f,100)]});assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');
+});
+
+test('legacy contextual-table or normalized-equal approval never bypasses current complete identity and shared role',async()=>{
+ const make=async(source,target,native)=>{const a=args();a.body={source,target};a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native});return a;};
+ const item=(text,y)=>({text,x:0,y,w:100,h:10,upright:true}),table=['Required Supplies:','1 ea.','HT1234','UltraSOLV® Sponge'];
+ const partial=await make(table,table,[item(table[1],100)]);assert.equal(partial.observation.rows[1].category,'approvedLiteral');assert.equal(partial.observation.rows[1].literalReason,'package-bound-literal-table');
+ const held=projectCurrentPageQA(partial);assert.equal(held.rows[1].category,'other');assert.ok(held.rows[1].qaFlags.includes('legacy-approved-literal-unconfirmed'));assert.equal(partial.observation.rows[1].category,'approvedLiteral');assert.equal(held.counts.approvedLiteral,0);
+ const full=await make(table,table,table.map((s,i)=>item(s,100-i*20)));assert.equal(projectCurrentPageQA(full).rows[1].category,'approvedLiteral');
+ const drift=await make(['40 nm'],['40  nm'],[item('40 nm',100)]);assert.equal(drift.observation.rows[0].category,'approvedLiteral');const changed=projectCurrentPageQA(drift);assert.equal(changed.rows[0].category,'other');assert.ok(changed.rows[0].qaFlags.includes('printed-literal-source-target-drift'));
+ const exact=await make(['40 nm'],['40 nm'],[item('40 nm',100)]);assert.equal(projectCurrentPageQA(exact).rows[0].category,'approvedLiteral');
+ const mixed=await make(['Use 40 nm'],['Use 40 nm'],[item('Use 40 nm',100)]);assert.equal(projectCurrentPageQA(mixed).rows[0].category,'definiteTextUntranslated');
+ const legacy=await make(['Chamber'],['Chamber'],[item('Chamber',100)]);assert.equal(legacy.observation.rows[0].category,'approvedLiteral');assert.equal(projectCurrentPageQA(legacy).rows[0].category,'other');
+});

@@ -3,7 +3,8 @@
 // Never serialize raw text, snippets, rendered PDFs, or correction contents.
 import {createHash} from 'node:crypto';
 import {screenPair} from './current-product-qa-screen.mjs';
-import {safeLabels} from '../src/core.mjs';
+import {printedLiteralPolicy} from '../src/printed-literal-policy.mjs';
+import {maintenanceContext} from '../src/translation-quality.mjs';
 import {projectGraphicObservation} from './current-product-qa-graphics.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -45,22 +46,32 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
  const total=(p.bodyPaired?body.source.length:0)+(p.ocrPaired?ocr.source.length:0);
  need(categories.reduce((n,k)=>n+p.counts[k],0)===total&&placements.reduce((n,k)=>n+p.counts[k],0)===total&&p.rows.length+p.omittedRows===total,'incomplete observer counts');
  const seen=new Set(),rows=[],count=countsOf(counters);
- let standaloneUrlLiterals=0;
+ const delta=countsOf(categories),bodyRows=p.rows.filter(r=>r.kind==='body');
+ const nativePageLines=p.bodyPaired&&p.omittedRows===0&&bodyRows.length===body.source.length&&bodyRows.every(r=>Number.isSafeInteger(r.ordinal)&&r.ordinal>0&&r.ordinal<=body.source.length&&sha(body.source[r.ordinal-1])===r.sourceSha&&!!r.nativeWitness&&sourceWitness(r,p))?body.source:null;
+ const maintenance=!!nativePageLines&&maintenanceContext(nativePageLines);
  for(const r of p.rows){
   const pair=r.kind==='body'?body:r.kind==='ocr'?ocr:null,key=r.kind+':'+r.ordinal;
   need(pairValid(pair)&&Number.isSafeInteger(r.ordinal)&&r.ordinal>0&&r.ordinal<=pair.source.length&&!seen.has(key)&&categories.includes(r.category)&&placements.includes(r.placement)&&typeof r.procedureRelation==='boolean','invalid or duplicate current row');
   const s=pair.source[r.ordinal-1],t=pair.target[r.ordinal-1];need(sha(s)===r.sourceSha&&sha(t)===r.targetSha,'current displayed pair changed');
   seen.add(key);count[r.category]++;count[r.placement]++;count.verifiedProcedureRelation+=Number(r.procedureRelation);
-  // Only reclassify an exact observed source-bound unchanged URL. The
-  // original observer totals and spatial/visual acceptance remain independent.
-  const unchangedUrl=p.omittedRows===0&&r.category==='definiteTextUntranslated'&&sourceWitness(r,p)&&s===t&&/^(?:https?:\/\/|www\.)[^\s]+$/iu.test(s.trim())&&safeLabels(s)===s;
-  const category=unchangedUrl?'approvedLiteral':r.category;
-  if(unchangedUrl)standaloneUrlLiterals++;
-  rows.push({kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSha,targetSHA:r.targetSha,sourceAnchorSHA:r.nativeWitness?sha(JSON.stringify(r.nativeWitness)):null,visualAnchorSHA:r.visualWitness?sha(JSON.stringify(r.visualWitness)):null,category,placement:r.placement,procedureRelation:r.procedureRelation,qaFlags:screenPair(s,t,'actual-displayed-pair').flags});
+  // The original observer is a historical witness, not literal authority.
+  // Both previously approved and definite unchanged rows must earn the exact
+  // current shared role; normalized equality or incomplete table data cannot.
+  let category=r.category;const flags=screenPair(s,t,'actual-displayed-pair').flags;
+  const exactBound=p.omittedRows===0&&sourceWitness(r,p)&&s===t;
+  const policy=exactBound?printedLiteralPolicy(s,{maintenanceContext:r.kind==='body'&&maintenance,nativePageLines:r.kind==='body'?nativePageLines:null}):null;
+  if(r.category==='approvedLiteral'&&!policy?.approved){
+   category='other';flags.push('legacy-approved-literal-unconfirmed');
+   flags.push(s!==t?'printed-literal-source-target-drift':policy?.role==='part-number-form'?'printed-identity-role-review':'printed-literal-role-review');
+  }else if(r.category==='definiteTextUntranslated'&&policy?.approved)category='approvedLiteral';
+  else if(r.category==='definiteTextUntranslated'&&policy?.role==='part-number-form'){category='other';flags.push('printed-identity-role-review');}
+  else if(r.category==='definiteTextUntranslated'&&policy?.role==='unscoped-symbol'){category='other';flags.push('printed-symbol-role-review');}
+  if(category!==r.category){delta[r.category]--;delta[category]++;}
+  rows.push({kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSha,targetSHA:r.targetSha,sourceAnchorSHA:r.nativeWitness?sha(JSON.stringify(r.nativeWitness)):null,visualAnchorSHA:r.visualWitness?sha(JSON.stringify(r.visualWitness)):null,category,placement:r.placement,procedureRelation:r.procedureRelation,qaFlags:[...new Set(flags)].sort()});
  }
  for(const k of counters)need(count[k]<=p.counts[k]&&(p.omittedRows>0||count[k]===p.counts[k]),'observer row totals mismatch');
  const projectedCounts=Object.fromEntries(counters.map(k=>[k,p.counts[k]]));
- projectedCounts.definiteTextUntranslated-=standaloneUrlLiterals;projectedCounts.approvedLiteral+=standaloneUrlLiterals;
+ for(const k of categories)projectedCounts[k]+=delta[k];
  const v=p.visible;need(v&&typeof v.status==='string'&&Array.isArray(v.rows)&&v.rows.length<=1200,'invalid independent visual result');
  const visualRows=v.rows.map(r=>{need(r.kind==='independent-visible-unchanged-english'&&hex(r.sourceSha)&&hex(r.targetSha),'invalid independent residual identity');return {sourceSHA:r.sourceSha,targetSHA:r.targetSha,sourceBoxSHA:sha(JSON.stringify(r.sourceBox)),targetBoxSHA:sha(JSON.stringify(r.targetBox))};});
  const visualStatus=['not-observed','geometry-mismatch','independent-ocr-and-raster-observed','output-geometry-or-output-unavailable','independent-ocr-or-raster-held'].includes(v.status)?v.status:'unknown';
