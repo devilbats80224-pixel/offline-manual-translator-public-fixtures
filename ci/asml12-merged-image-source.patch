@@ -119,7 +119,7 @@ diff --git a/src/reviewed-missed-image-source.mjs b/src/reviewed-missed-image-so
 new file mode 100644
 --- /dev/null
 +++ b/src/reviewed-missed-image-source.mjs
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,189 @@
 +import {ASML_MERGED_SOURCE_GROUPS} from './reviewed-asml-merged-image-source.mjs';
 +import {FOAMTEC_WIPER_SOURCE_GROUP} from './reviewed-foamtec-wiper-image-source.mjs';
 +// Three owner-reviewed printed image source omissions, exact original bitmap owner.
@@ -150,6 +150,16 @@ new file mode 100644
 +  detail?.candidateSHA==='c6002d86949d05199f917d2d464ef0e3048b77a256c4539880c8c751c3da34f9'&&detail.expectedSHA==='2a78025de6aae5e7ff88e5a951bb3a78ddd67388913529cf9e2dd9653e62b02d'&&
 +  detail.boxSHA==='94c24b3eb71f46a578069fd2b888e9b2f0f65faf761d00996b02aa76a0cacf76'&&detail.ownerExact===true&&detail.knownBadGeometry===true&&detail.knownBadText===false&&detail.groupIndex===0&&detail.memberIndex===0&&detail.memberOverlapPermille===506&&detail.candidateOverlapPermille===921;
 +}
++// Exact observed p4 merged OCR line. The candidate digest was matched from
++// the independently retained public source group, all four printed labels
++// in order, with only OCR separator differences. No extra text is removed.
++const asml61ObservedLine='Mark Prev) Next ) Select : 1 - PM';
++export function exactObservedAsml61MergedVariant({edition,page,rotation,groupId,operatorIndex,ownerSHA,candidateText,candidateSHA,boxSHA,ownerExact,memberSources,memberNear}={}){
++ return edition==='4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f'&&page===4&&rotation===0&&groupId==='asml61'&&operatorIndex===545&&ownerSHA==='ba3c8185e8d4552132180fdd3d4278f33dce88f6c48226dc9a461fdf5e4974d8'&&
++  candidateText===asml61ObservedLine&&candidateSHA==='df3897fc4845295212f5765e8ed1c69248dd9478093056ceb99bb5f2c28c6c5e'&&boxSHA==='8f358f5aa9ae886c1b2cac6aab30882072dafbd36590e21fa33fe66c336f6c61'&&
++  ownerExact===true&&Array.isArray(memberSources)&&memberSources.length===4&&['Mark','Prev','Next','Select : 1 - PM'].every((v,i)=>memberSources[i]===v)&&
++  Array.isArray(memberNear)&&memberNear.length===4&&[0,1,2,3].every(i=>Object.hasOwn(memberNear,i)&&memberNear[i]===true);
++}
 +// Variant-only live input custody. Retain exact refs and numeric geometry
 +// before the first owner/digest await; no caller can inject a trusted snapshot.
 +export function captureAsml31LiveOcrState(labels,placements,toPdfBox){
@@ -175,7 +185,7 @@ new file mode 100644
 + const held=(reason,detail)=>{if(typeof onHeld==='function')onHeld(reason,detail);return [];};
 + const groups=GROUPS.filter(x=>x.edition===edition&&x.page===page&&x.rotation===rotation);
 + if(!groups.length||!Array.isArray(placements)||!Array.isArray(labels)||typeof toPdfBox!=='function'||typeof toViewRect!=='function'||typeof readPixels!=='function')return held('source-input-held');
-+ const variantCurrent=groups.some(g=>g.id==='asml31')?captureAsml31LiveOcrState(labels,placements,toPdfBox):null;let variantUsed=false;
++ const variantCurrent=groups.some(g=>g.id==='asml31'||g.id==='asml61')?captureAsml31LiveOcrState(labels,placements,toPdfBox):null;let variantUsed=false;
 + const old=labels.map(l=>({entry:l,text:l.text,box:l.box??(l.rect?toPdfBox(l.rect):null)}));
 + const additions=[],replace=[],knownBad=new Set(),owners=new Set();
 + const ownedBy=(l,g)=>{
@@ -198,6 +208,21 @@ new file mode 100644
 +   if(found.length===1&&(knownBad.has(found[0].entry)||!ownedBy(found[0],g)))return held('known-bad-owner-held');
 +   if(found.length)knownBad.add(found[0].entry);
 +  }
++ }
++ // An exact new merged-line variant is consumed once as a complete group,
++ // never once per overlapping member. All other neighbor checks stay live.
++ for(const g of groups.filter(x=>x.id==='asml61')){
++  const matches=old.filter(l=>!knownBad.has(l.entry)&&l.text===asml61ObservedLine&&g.rows.some(r=>near(l.box,r.sourceReadingBox)));
++  if(matches.length>1)return held('merged-variant-cardinality-held');
++  if(!matches.length)continue;
++  if(!variantCurrent?.())return held('spatial-variant-live-held');
++  const item=matches[0];
++  const memberSources=g.rows.map(r=>r.source),memberNear=g.rows.map(r=>near(item.box,r.sourceReadingBox)),ownerExact=ownedBy(item,g);
++  let candidateSHA,boxSHA;
++  try{const sha=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),x=>x.toString(16).padStart(2,'0')).join('');[candidateSHA,boxSHA]=await Promise.all([sha(item.text),sha(JSON.stringify(item.box))]);}catch{return held('merged-variant-proof-held');}
++  if(!variantCurrent())return held('spatial-variant-live-held');
++  if(!exactObservedAsml61MergedVariant({edition,page,rotation,groupId:g.id,operatorIndex:g.operatorIndex,ownerSHA:g.rgbaSHA,candidateText:item.text,candidateSHA,boxSHA,ownerExact,memberSources,memberNear}))return held('merged-variant-proof-held',{candidateSHA,boxSHA,ownerExact,memberNear});
++  knownBad.add(item.entry);variantUsed=true;
 + }
 + replace.push(...knownBad);
 + for(const g of groups)for(const r of g.rows){

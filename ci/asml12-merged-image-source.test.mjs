@@ -1,6 +1,6 @@
 import test from 'node:test';import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';import {join} from 'node:path';import assert from 'node:assert/strict';
 import {ASML_MERGED_SOURCE_GROUPS as groups} from '../src/reviewed-asml-merged-image-source.mjs';
-import {recoverReviewedMissedImageSources,applyReviewedMissedImageRecovery,readBoundMissedImageSource,reviewedMissedImageGroupSatisfied,mergeBoundMissedImageSourceSection,boundMissedImageSourceReceipt,reviewedImageOwnerClaims,exactObservedAsml31OcrVariant,captureAsml31LiveOcrState} from '../src/reviewed-missed-image-source.mjs';
+import {recoverReviewedMissedImageSources,applyReviewedMissedImageRecovery,readBoundMissedImageSource,reviewedMissedImageGroupSatisfied,mergeBoundMissedImageSourceSection,boundMissedImageSourceReceipt,reviewedImageOwnerClaims,exactObservedAsml31OcrVariant,captureAsml31LiveOcrState,exactObservedAsml61MergedVariant} from '../src/reviewed-missed-image-source.mjs';
 import {readReceipt} from '../src/workspace.mjs';
 const pages=[...new Set(groups.map(g=>g.page))];
 test('actual known incorrect OCR 12 groups / 38 printed members in ten exact source pages, unrelated retained',async()=>{
@@ -99,4 +99,28 @@ test('variant live custody denies deferred same-object source, box or owner drif
   const duplicate=make();duplicate[key].push(duplicate[key][0]);assert(!captureAsml31LiveOcrState(duplicate.labels,duplicate.placements,toPdfBox)());
   const live=make(),before=captureAsml31LiveOcrState(live.labels,live.placements,toPdfBox);assert(before());live[key].push(live[key][0]);assert(!before());
  }
+});
+
+test('actual p4 merged OCR text hash contains exactly four original reviewed members in order',async()=>{
+ const g=groups.find(x=>x.id==='asml61');
+ const candidateText='Mark Prev) Next ) Select : 1 - PM',sha=x=>createHash('sha256').update(x).digest('hex');
+ const candidateSHA=sha(candidateText);assert.equal(candidateSHA,'df3897fc4845295212f5765e8ed1c69248dd9478093056ceb99bb5f2c28c6c5e');
+ // Actual box digest is retained from the genuine failed browser. All four
+ // live overlaps are still required in the hosted source route; no invented box.
+ const memberSources=g.rows.map(r=>r.source),scope={edition:g.edition,page:g.page,rotation:g.rotation,groupId:g.id,operatorIndex:g.operatorIndex,ownerSHA:g.rgbaSHA,candidateText,candidateSHA,boxSHA:'8f358f5aa9ae886c1b2cac6aab30882072dafbd36590e21fa33fe66c336f6c61',ownerExact:true,memberSources,memberNear:[true,true,true,true]};
+ assert(exactObservedAsml61MergedVariant(scope));
+ for(const change of [{candidateText:candidateText+' extra'},{candidateText:'Mark Prev Next'},{candidateSHA:'0'.repeat(64)},{boxSHA:'0'.repeat(64)},{ownerExact:false},{edition:'0'.repeat(64)},{page:2},{rotation:90},{groupId:'asml31'},{operatorIndex:546},{ownerSHA:'0'.repeat(64)},{memberSources:[...memberSources,'extra']},{memberSources:memberSources.slice(0,3)},{memberSources:memberSources.slice().reverse()},{memberNear:[true,true,true,false]},{memberNear:[true,true,true]},{memberNear:[true,true,,true]}])assert(!exactObservedAsml61MergedVariant({...scope,...change}));
+ // Real recovery must refuse the same correct merged OCR text with a
+ // different historical position even when the original owner is valid.
+ const placement={anchor:g.anchor,operatorIndex:g.operatorIndex,width:g.width,height:g.height,rgbaSHA:g.rgbaSHA};
+ const labels=[{text:candidateText,box:g.badCandidates[0].box,figure:g.anchor}];
+ const held=[];const denied=await recoverReviewedMissedImageSources({edition:g.edition,page:4,rotation:0,placements:[placement],labels,toPdfBox:q=>q.box,toViewRect:([l,b,r,t])=>({x:l,y:b,w:r-l,h:t-b}),readPixels:async p=>({digest:p.rgbaSHA,width:p.width,height:p.height}),onHeld:(reason,detail)=>held.push({reason,detail})});
+ assert.equal(denied.length,0);assert.equal(held[0].reason,'merged-variant-proof-held');assert.equal(applyReviewedMissedImageRecovery(labels,denied),labels);
+});
+test('batch actual page reader continues diagnostics but never treats held pages as successful',async()=>{
+ const src=await readFile(join(process.env.PRIVATE_FIXTURE_ROOT,'ci','private-asml12-source-browser.mjs'),'utf8'),start=src.indexOf('async function collectScopePages('),end=src.indexOf("let stage='identity'",start);
+ assert(start>=0&&end>start);const collect=new Function(src.slice(start,end)+';return collectScopePages;')();
+ const visited=[],held=[];const got=await collect([2,4,8,10],async p=>{visited.push(p);if(p===4||p===10)throw Error('held');return {page:p};},async p=>held.push(p));
+ assert.deepEqual(visited,[2,4,8,10]);assert.deepEqual(held,[4,10]);assert.deepEqual(got,{results:[{page:2},{page:8}],heldPages:[4,10]});
+ assert(src.indexOf("if(heldPages.length)")<src.indexOf("const report={schema:'owner-asml12-genuine-original-source-browser-proof-v1'"));
 });

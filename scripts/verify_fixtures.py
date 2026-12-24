@@ -77,11 +77,11 @@ need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
     '.github/workflows/verify-fixtures.yml':'7f19ad39497626bdda9d0c0d15f7d58eb00c5ef8b2039460d209403e775c1cfd',
     'scripts/test_fixture_visibility_guard.py':'d5715037993cab987e8324312683c132daa491d1a394fcfe34d906640088c2ce',
-    '.github/workflows/private-asml12-merged-source.yml':'af8f0dcaa8bb89cf4d3b5c3d29aa140dd8eae52c27e85a5e06c08938ed5d14b5',
+    '.github/workflows/private-asml12-merged-source.yml':'8943948bf3ea787c90140aa0a742c9b8190e359ddabad99f42d60bffe4b0e0ed',
     'ci/asml12-merged-image-source-plan.json':'8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043',
-    'ci/asml12-merged-image-source.patch':'afb17a03136e2d9219ec5791abd39cf0b7745752abcc7eef07179915364d020f',
-    'ci/asml12-merged-image-source.test.mjs':'d8929d700ba69b9141d53290b4b4d07bcae1f0824984eb60b3c9d46f92abc48e',
-    'ci/private-asml12-source-browser.mjs':'1643ababb211c6c5dab073177d14712edc4cdf20b58c75d30dadf0679140a293',
+    'ci/asml12-merged-image-source.patch':'0ae2fc82e45416fa2bb80436daa2c600593e6172aa64b82b64f73111e10f4063',
+    'ci/asml12-merged-image-source.test.mjs':'93073cbdc0441bb07438fc4fd6ad2ae2ead2ea204a4ebdfd54089f6deb7f2372',
+    'ci/private-asml12-source-browser.mjs':'943869f381cacb7b74930b5ad14ecff8ab2d6536ad117fd485119ad3f2327cf2',
 
     '.github/workflows/private-reviewed-image-missed4.yml':'3c0302275e8caf899bf76fa614c5e900435a912de985f7d2ee714be191fe4d84',
     'ci/private-reviewed-image-missed4-browser.mjs':'e8bca914cffc701317367eb1225a4f73f891ed5561e66b123f9f657a3c697314',
