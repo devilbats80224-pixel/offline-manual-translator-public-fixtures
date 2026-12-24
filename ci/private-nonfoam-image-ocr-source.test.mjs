@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';import {join} from 'node:path';
+const h=b=>createHash('sha256').update(b).digest('hex'),root=process.env.PRIVATE_FIXTURE_ROOT;
+test('all exact 69 regions across 34 source owners, 28 target pages, 9 docs, no new transport or broad scan selection',async()=>{
+const b=await readFile(join(root,'ci','nonfoam-image-ocr-source-plan.json'));assert.equal(h(b),'3e76d0b2c0cc1b7d0bde656aafdea219d4c61fff10d598255708ac75898c9568');const p=JSON.parse(b),r=p.rows;assert.equal(r.length,69);assert.equal(new Set(r.map(x=>x.owner.dataSha)).size,34);assert.equal(new Set(r.map(x=>x.doc+':'+x.page)).size,28);assert.equal(new Set(r.map(x=>x.doc)).size,9);assert.deepEqual(p.shards.map(s=>r.filter(x=>s.includes(x.doc)).length),[41,20,8]);assert.equal(new Set(p.shards.flat()).size,9);
+assert(r.every(x=>x.originalRotation===0&&x.sourceSHA===h(x.source)&&x.owner.dataSha.length===64&&x.box.length===4&&x.box[0]>=x.owner.anchor[0]-.3&&x.box[1]>=x.owner.anchor[1]-.3&&x.box[2]<=x.owner.anchor[2]+.3&&x.box[3]<=x.owner.anchor[3]+.3));
+assert.deepEqual(r.filter(x=>x.role==='fragment-needs-full-original-group').map(x=>x.index),[1,21]);assert.deepEqual(r.filter(x=>x.role==='vendor-wordmark-phrase').map(x=>x.index),[22,23,25,26]);assert.equal(r[31].source,'Select');assert.notEqual(r[31].sourceSHA,r[31].historicSourceSHA);
+});

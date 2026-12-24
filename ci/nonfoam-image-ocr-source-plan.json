@@ -1,0 +1,2557 @@
+{
+  "schema": "owner-nonfoam-image-ocr-source-observation-plan-v1",
+  "sourceCropProofSHA": "62efd6bcf42776dd71a67d746f60b309490f5eccd748410ff247ae633b513b76",
+  "sourceOwnerProofSHA": "3e3999c9a2e4c04d2237473ba80a9ae682aa2235b4afde881225123afe21bb31",
+  "sourceFixtureManifestSHA": "18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5",
+  "frozenActualSource": "756926c054c51902ede2166b6d3574e0cc12c6d7",
+  "scope": "source OCR actual ordinary reader targeted 28 pages, 34 owner images, 69 printed regions. No model, no paint, no new transport. Fragments and wordmark separate.",
+  "shards": [
+    [
+      "asml-cornell-job-programming"
+    ],
+    [
+      "yale-kla-p7",
+      "uic-kla-p7"
+    ],
+    [
+      "amat-p5000-arizona-pecvd",
+      "amat-wxp-wxz-correct",
+      "asml-cornell-stepper-training",
+      "tel-lithius-pm",
+      "tel-rie-pc",
+      "tel-unity-drm"
+    ]
+  ],
+  "rows": [
+    {
+      "index": 0,
+      "doc": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "page": 2,
+      "box": [
+        223.6,
+        524,
+        350.8,
+        531.2
+      ],
+      "priorCropSHA": "a25a217708960835fe30928db88f0534331281eb32fc16e761c9e6cbd040047e",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Figure 2.16 Contact Scan Stylus Tip",
+      "sourceSHA": "35ac486d693e07dbe3183e06d123adec47125cdbbc152d6689c69cad2ff96d7e",
+      "historicSourceSHA": "35ac486d693e07dbe3183e06d123adec47125cdbbc152d6689c69cad2ff96d7e",
+      "role": "diagram-prose",
+      "owner": {
+        "anchor": [
+          199.5,
+          378.7637489,
+          482.1999891,
+          533.0137329
+        ],
+        "name": "img_p1_3",
+        "width": 460,
+        "height": 251,
+        "operatorIndex": 666,
+        "dataSha": "822c8f418424664051609c6ff7f0ec5cda15e880f6346dc5be164291408dcbb0",
+        "kind": 3,
+        "decodedWidth": 460,
+        "decodedHeight": 251,
+        "dataBytes": 461840
+      }
+    },
+    {
+      "index": 1,
+      "doc": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "page": 2,
+      "box": [
+        205.6,
+        436,
+        250.4,
+        443.2
+      ],
+      "priorCropSHA": "d146c397a69c7940db31255192210fd7a84208ca9ba36477875d30f10aac4f65",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Bevel Height is",
+      "sourceSHA": "6f34f6554e2839ad9c2f1ab13ef80f60eedd102d9bb2e109021e80dd763c1b6e",
+      "historicSourceSHA": "6f34f6554e2839ad9c2f1ab13ef80f60eedd102d9bb2e109021e80dd763c1b6e",
+      "role": "fragment-needs-full-original-group",
+      "owner": {
+        "anchor": [
+          199.5,
+          378.7637489,
+          482.1999891,
+          533.0137329
+        ],
+        "name": "img_p1_3",
+        "width": 460,
+        "height": 251,
+        "operatorIndex": 666,
+        "dataSha": "822c8f418424664051609c6ff7f0ec5cda15e880f6346dc5be164291408dcbb0",
+        "kind": 3,
+        "decodedWidth": 460,
+        "decodedHeight": 251,
+        "dataBytes": 461840
+      }
+    },
+    {
+      "index": 2,
+      "doc": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "page": 2,
+      "box": [
+        274.8,
+        262,
+        371.6,
+        272.4
+      ],
+      "priorCropSHA": "b4c119ff2c7f6d01b5c7ac70760942acee9ea87b7587480e10c687b5fec51290",
+      "nativeExactElsewhere": [
+        17
+      ],
+      "originalRotation": 0,
+      "source": "Stage control screen",
+      "sourceSHA": "a0892718e2c41cf315665c4fb2275dd5f1975d6fc62444d596f746671ab3e7b6",
+      "historicSourceSHA": "a0892718e2c41cf315665c4fb2275dd5f1975d6fc62444d596f746671ab3e7b6",
+      "role": "diagram-prose",
+      "owner": {
+        "anchor": [
+          220.2499847,
+          136.2092125,
+          427.5681154,
+          278.6592102
+        ],
+        "name": "img_p1_4",
+        "width": 633,
+        "height": 436,
+        "operatorIndex": 688,
+        "dataSha": "7d5c6da72f8d4769b69b6fd7bcdc017f10f047af4320908b8c4a6bbb063050b1",
+        "kind": 3,
+        "decodedWidth": 633,
+        "decodedHeight": 436,
+        "dataBytes": 1103952
+      }
+    },
+    {
+      "index": 3,
+      "doc": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "page": 4,
+      "box": [
+        167.2,
+        500.8,
+        290,
+        511.2
+      ],
+      "priorCropSHA": "01bfc5696f36be2551432628a175bad1e2b881f30f781792455515fb0571372f",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Stage in the scan position",
+      "sourceSHA": "0d309908c4e945a9f612f882df3c2a626751395767ecc8abd14187b3a718eb9c",
+      "historicSourceSHA": "0d309908c4e945a9f612f882df3c2a626751395767ecc8abd14187b3a718eb9c",
+      "role": "diagram-prose",
+      "owner": {
+        "anchor": [
+          126,
+          375.0622094,
+          557.9999583,
+          517.5122071
+        ],
+        "name": "img_p3_8",
+        "width": 1319,
+        "height": 436,
+        "operatorIndex": 586,
+        "dataSha": "03a0121c2b1365821c5759ce6c818d91dd7e346dad0a02613bf39205c189dc21",
+        "kind": 3,
+        "decodedWidth": 1319,
+        "decodedHeight": 436,
+        "dataBytes": 2300336
+      }
+    },
+    {
+      "index": 4,
+      "doc": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "page": 4,
+      "box": [
+        386.4,
+        500.8,
+        523.2,
+        511.2
+      ],
+      "priorCropSHA": "c4373bbd3e0a460905e31120bcbee92eba26a1164bf7ac5f2d48f0c39f404074",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Stage in the loading position",
+      "sourceSHA": "d6bf9954f9344b5d54d1c4fa51473771aee1ace6399caedf436bb1b23817aa04",
+      "historicSourceSHA": "d6bf9954f9344b5d54d1c4fa51473771aee1ace6399caedf436bb1b23817aa04",
+      "role": "diagram-prose",
+      "owner": {
+        "anchor": [
+          126,
+          375.0622094,
+          557.9999583,
+          517.5122071
+        ],
+        "name": "img_p3_8",
+        "width": 1319,
+        "height": 436,
+        "operatorIndex": 586,
+        "dataSha": "03a0121c2b1365821c5759ce6c818d91dd7e346dad0a02613bf39205c189dc21",
+        "kind": 3,
+        "decodedWidth": 1319,
+        "decodedHeight": 436,
+        "dataBytes": 2300336
+      }
+    },
+    {
+      "index": 5,
+      "doc": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "page": 4,
+      "box": [
+        156.8,
+        270.4,
+        301.2,
+        280.8
+      ],
+      "priorCropSHA": "b36a2d4df0cd203ee5bc88a51eebdbb3d8d5fcd9137b6b355e9097dfe63537ff",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Load the sample to the center",
+      "sourceSHA": "cca519ae54a7dc60eb42cb4a90abe17953554df6be8c06e028a0220393a08fd8",
+      "historicSourceSHA": "cca519ae54a7dc60eb42cb4a90abe17953554df6be8c06e028a0220393a08fd8",
+      "role": "diagram-prose",
+      "owner": {
+        "anchor": [
+          125.9999924,
+          131.5549984,
+          557.9999507,
+          287.05499269999996
+        ],
+        "name": "img_p3_9",
+        "width": 1319,
+        "height": 476,
+        "operatorIndex": 601,
+        "dataSha": "a5187cb5c2fa9e4e4041f929fc1a4996a74e44f2460e0812863cbf105d1f9ef2",
+        "kind": 3,
+        "decodedWidth": 1319,
+        "decodedHeight": 476,
+        "dataBytes": 2511376
+      }
+    },
+    {
+      "index": 6,
+      "doc": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "page": 4,
+      "box": [
+        364.4,
+        270.8,
+        545.2,
+        280.8
+      ],
+      "priorCropSHA": "9def61a69f16634e32f285ee635d0c60e1a65d06ae80fa361212d370fb64c687",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Turn the vacuum switch on, if desired",
+      "sourceSHA": "b8b87af7d9241409a1f63208cab4232047f4af45948905b16ae32c54bc6c6445",
+      "historicSourceSHA": "b8b87af7d9241409a1f63208cab4232047f4af45948905b16ae32c54bc6c6445",
+      "role": "diagram-prose",
+      "owner": {
+        "anchor": [
+          125.9999924,
+          131.5549984,
+          557.9999507,
+          287.05499269999996
+        ],
+        "name": "img_p3_9",
+        "width": 1319,
+        "height": 476,
+        "operatorIndex": 601,
+        "dataSha": "a5187cb5c2fa9e4e4041f929fc1a4996a74e44f2460e0812863cbf105d1f9ef2",
+        "kind": 3,
+        "decodedWidth": 1319,
+        "decodedHeight": 476,
+        "dataBytes": 2511376
+      }
+    },
+    {
+      "index": 7,
+      "doc": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "page": 5,
+      "box": [
+        229.6,
+        566,
+        418.8,
+        576.8
+      ],
+      "priorCropSHA": "9c110e6e907548cd992226855c31873d2f5d3dc5eb94d2eb59fe13f1b68c0371",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Ensure that the tip is positioned above",
+      "sourceSHA": "fb68a62985b2089ce39089586681753755d300203253ad0049a41f9581cb50a0",
+      "historicSourceSHA": "fb68a62985b2089ce39089586681753755d300203253ad0049a41f9581cb50a0",
+      "role": "diagram-prose",
+      "owner": {
+        "anchor": [
+          219.25,
+          428.5183705,
+          428.7277117,
+          583.3183594
+        ],
+        "name": "img_p4_4",
+        "width": 643,
+        "height": 475,
+        "operatorIndex": 549,
+        "dataSha": "4c838d47bc50f505a0c7262559f54880a2a7a1f3c480e4a28f90a3ec1b803a6f",
+        "kind": 3,
+        "decodedWidth": 643,
+        "decodedHeight": 475,
+        "dataBytes": 1221700
+      }
+    },
+    {
+      "index": 8,
+      "doc": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "page": 5,
+      "box": [
+        252.4,
+        551.6,
+        395.2,
+        562.4
+      ],
+      "priorCropSHA": "3f1c14d87b92e581bf989657231607f0ad9d5a9acbf615f7bff5a61dce78a4d7",
+      "nativeExactElsewhere": [
+        14
+      ],
+      "originalRotation": 0,
+      "source": "the tallest part of the sample",
+      "sourceSHA": "11e95fceaf726e0af6d0a49a0791dae090043542c4d2c49401e9227afd555058",
+      "historicSourceSHA": "11e95fceaf726e0af6d0a49a0791dae090043542c4d2c49401e9227afd555058",
+      "role": "diagram-prose",
+      "owner": {
+        "anchor": [
+          219.25,
+          428.5183705,
+          428.7277117,
+          583.3183594
+        ],
+        "name": "img_p4_4",
+        "width": 643,
+        "height": 475,
+        "operatorIndex": 549,
+        "dataSha": "4c838d47bc50f505a0c7262559f54880a2a7a1f3c480e4a28f90a3ec1b803a6f",
+        "kind": 3,
+        "decodedWidth": 643,
+        "decodedHeight": 475,
+        "dataBytes": 1221700
+      }
+    },
+    {
+      "index": 9,
+      "doc": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "page": 5,
+      "box": [
+        234,
+        366,
+        414.8,
+        377.2
+      ],
+      "priorCropSHA": "0adb48de5baec4cf3d18df31bbd3ce612537d53e1b75082b49e3b424e8569e00",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Navigate to the sample location for",
+      "sourceSHA": "81bc1c1e1f2851a631f6b0eb61cf537fb0886008489ab1a5af806ff22092af69",
+      "historicSourceSHA": "81bc1c1e1f2851a631f6b0eb61cf537fb0886008489ab1a5af806ff22092af69",
+      "role": "diagram-prose",
+      "owner": {
+        "anchor": [
+          213.9999847,
+          174.633175,
+          433.9692705,
+          383.9831543
+        ],
+        "name": "img_p4_6",
+        "width": 673,
+        "height": 641,
+        "operatorIndex": 576,
+        "dataSha": "e25d04a062565fb48f6dd488ca80a81cd0018ebfbc49abb41e6d7b39deb1041c",
+        "kind": 3,
+        "decodedWidth": 673,
+        "decodedHeight": 641,
+        "dataBytes": 1725572
+      }
+    },
+    {
+      "index": 10,
+      "doc": "yale-kla-p7",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "page": 5,
+      "box": [
+        286.8,
+        353.2,
+        361.2,
+        361.2
+      ],
+      "priorCropSHA": "35ae7380ece41da23ebe834faa9220c2c4b3cc391efb425f80a0d2d4f35223bc",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "measurement.",
+      "sourceSHA": "e374c4f8fc348eecefab455ae43308d02949629657ad817855da9c9b5b9fea62",
+      "historicSourceSHA": "e374c4f8fc348eecefab455ae43308d02949629657ad817855da9c9b5b9fea62",
+      "role": "diagram-prose",
+      "owner": {
+        "anchor": [
+          213.9999847,
+          174.633175,
+          433.9692705,
+          383.9831543
+        ],
+        "name": "img_p4_6",
+        "width": 673,
+        "height": 641,
+        "operatorIndex": 576,
+        "dataSha": "e25d04a062565fb48f6dd488ca80a81cd0018ebfbc49abb41e6d7b39deb1041c",
+        "kind": 3,
+        "decodedWidth": 673,
+        "decodedHeight": 641,
+        "dataBytes": 1725572
+      }
+    },
+    {
+      "index": 11,
+      "doc": "uic-kla-p7",
+      "edition": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "page": 2,
+      "box": [
+        137.2,
+        611.2,
+        158.4,
+        616.8
+      ],
+      "priorCropSHA": "a224e9b55948bfdf6028ac4605dcffc733ec30c9eba8238df662f0f6589e58dc",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Feature",
+      "sourceSHA": "3d377ae910dce03ac324d1f4391c0d4d175825e630baf9c5b93d414d7106cfd8",
+      "historicSourceSHA": "3d377ae910dce03ac324d1f4391c0d4d175825e630baf9c5b93d414d7106cfd8",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          108,
+          325.71,
+          491.96,
+          699.8599999999999
+        ],
+        "name": "img_p1_2",
+        "width": 633,
+        "height": 616,
+        "operatorIndex": 422,
+        "dataSha": "f2858f45051b50acdcffb312759542048135a9a241b1948d79ef7101684c8491",
+        "kind": 2,
+        "decodedWidth": 633,
+        "decodedHeight": 616,
+        "dataBytes": 1169784
+      }
+    },
+    {
+      "index": 12,
+      "doc": "uic-kla-p7",
+      "edition": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "page": 2,
+      "box": [
+        131.2,
+        443.6,
+        164.4,
+        448.8
+      ],
+      "priorCropSHA": "f0fbbfc74747a91425c60bebe6d4d62bc60b9d2337c877d1c6b8f3c42f33a3cb",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Peak Count",
+      "sourceSHA": "5cc07c67426938e4cbf8c0b62917c42d4ea16d19fef0b4d3767eba39fc3ed516",
+      "historicSourceSHA": "5cc07c67426938e4cbf8c0b62917c42d4ea16d19fef0b4d3767eba39fc3ed516",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          108,
+          325.71,
+          491.96,
+          699.8599999999999
+        ],
+        "name": "img_p1_2",
+        "width": 633,
+        "height": 616,
+        "operatorIndex": 422,
+        "dataSha": "f2858f45051b50acdcffb312759542048135a9a241b1948d79ef7101684c8491",
+        "kind": 2,
+        "decodedWidth": 633,
+        "decodedHeight": 616,
+        "dataBytes": 1169784
+      }
+    },
+    {
+      "index": 13,
+      "doc": "uic-kla-p7",
+      "edition": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "page": 2,
+      "box": [
+        133.6,
+        396.8,
+        161.2,
+        403.2
+      ],
+      "priorCropSHA": "a2ec7d34503a3a588d882ed8bcf64d503c552fdd920ac7660ea4d808bcad1369",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Histogram",
+      "sourceSHA": "b32dc489fba87a9abf012d67bb7453a685c9332a3420ff42081c34a968ee6f44",
+      "historicSourceSHA": "b32dc489fba87a9abf012d67bb7453a685c9332a3420ff42081c34a968ee6f44",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          108,
+          325.71,
+          491.96,
+          699.8599999999999
+        ],
+        "name": "img_p1_2",
+        "width": 633,
+        "height": 616,
+        "operatorIndex": 422,
+        "dataSha": "f2858f45051b50acdcffb312759542048135a9a241b1948d79ef7101684c8491",
+        "kind": 2,
+        "decodedWidth": 633,
+        "decodedHeight": 616,
+        "dataBytes": 1169784
+      }
+    },
+    {
+      "index": 14,
+      "doc": "uic-kla-p7",
+      "edition": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "page": 2,
+      "box": [
+        136,
+        336,
+        158.8,
+        342.8
+      ],
+      "priorCropSHA": "7d4c16780fcd5c8e67c1863cde904e42c48332dd3f037bc7806ff67739de2f06",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Analysis",
+      "sourceSHA": "e70d8eb9050021ad51462409f6024d4133e0d9706eb1d0d29100984370ae3d70",
+      "historicSourceSHA": "e70d8eb9050021ad51462409f6024d4133e0d9706eb1d0d29100984370ae3d70",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          108,
+          325.71,
+          491.96,
+          699.8599999999999
+        ],
+        "name": "img_p1_2",
+        "width": 633,
+        "height": 616,
+        "operatorIndex": 422,
+        "dataSha": "f2858f45051b50acdcffb312759542048135a9a241b1948d79ef7101684c8491",
+        "kind": 2,
+        "decodedWidth": 633,
+        "decodedHeight": 616,
+        "dataBytes": 1169784
+      }
+    },
+    {
+      "index": 15,
+      "doc": "uic-kla-p7",
+      "edition": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "page": 4,
+      "box": [
+        276.8,
+        522.5333333333333,
+        308.26666666666665,
+        530.9333333333334
+      ],
+      "priorCropSHA": "a790d8eb0e486e91aaddb469afccf5c61866b3307c7381841bc3fb76d39e5923",
+      "nativeExactElsewhere": [
+        0
+      ],
+      "originalRotation": 0,
+      "source": "STAGE VAC",
+      "sourceSHA": "78dbe4d8a7c70f03bbbca9dd40bca7d0ed2b7cbd24433fa6a35dec4e8bc0ba76",
+      "historicSourceSHA": "78dbe4d8a7c70f03bbbca9dd40bca7d0ed2b7cbd24433fa6a35dec4e8bc0ba76",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          271.5,
+          487.22,
+          376.46,
+          553.1700000000001
+        ],
+        "name": "img_p3_3",
+        "width": 324,
+        "height": 203,
+        "operatorIndex": 1228,
+        "dataSha": "68c091d56e4446c12ea382b4ca0dece8d161345e1bb0c1d4c423d7c2e3d14b2b",
+        "kind": 2,
+        "decodedWidth": 324,
+        "decodedHeight": 203,
+        "dataBytes": 197316
+      }
+    },
+    {
+      "index": 16,
+      "doc": "uic-kla-p7",
+      "edition": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "page": 4,
+      "box": [
+        285.8666666666666,
+        508.66666666666663,
+        298.8,
+        517.3333333333334
+      ],
+      "priorCropSHA": "5377b48de506010ef2f3c023a7409d32ee1f5956838526d74809c37be7c45b31",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "OFF",
+      "sourceSHA": "38cca6bea010af8adaf4be7d270456fa9adef8c0252db91f2767c607d077319b",
+      "historicSourceSHA": "38cca6bea010af8adaf4be7d270456fa9adef8c0252db91f2767c607d077319b",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          271.5,
+          487.22,
+          376.46,
+          553.1700000000001
+        ],
+        "name": "img_p3_3",
+        "width": 324,
+        "height": 203,
+        "operatorIndex": 1228,
+        "dataSha": "68c091d56e4446c12ea382b4ca0dece8d161345e1bb0c1d4c423d7c2e3d14b2b",
+        "kind": 2,
+        "decodedWidth": 324,
+        "decodedHeight": 203,
+        "dataBytes": 197316
+      }
+    },
+    {
+      "index": 17,
+      "doc": "uic-kla-p7",
+      "edition": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "page": 5,
+      "box": [
+        310,
+        532.8,
+        341.2,
+        540.8
+      ],
+      "priorCropSHA": "4f909acfd5f8dbd6f93e1abcd9d98759a99f893d5e3812457a230427eb10afe8",
+      "nativeExactElsewhere": [
+        0
+      ],
+      "originalRotation": 0,
+      "source": "START",
+      "sourceSHA": "39f17ec6ebcf3cec37a06d85dc61882be3898d7573f284b7b41222087b6b6a2c",
+      "historicSourceSHA": "39f17ec6ebcf3cec37a06d85dc61882be3898d7573f284b7b41222087b6b6a2c",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          300.75,
+          522.92,
+          347,
+          550.9509999999999
+        ],
+        "name": "img_p4_2",
+        "width": 45,
+        "height": 28,
+        "operatorIndex": 1043,
+        "dataSha": "0ca3c231fdf52ff18979894383dc5415d099d1e118e34aee092d46fad5be4563",
+        "kind": 2,
+        "decodedWidth": 45,
+        "decodedHeight": 28,
+        "dataBytes": 3780
+      }
+    },
+    {
+      "index": 18,
+      "doc": "uic-kla-p7",
+      "edition": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "page": 5,
+      "box": [
+        312,
+        242.8,
+        334.4,
+        248.8
+      ],
+      "priorCropSHA": "22bed79a7624aec2221fc7f89be7590e675c277e71ce741892677052f560dd33",
+      "nativeExactElsewhere": [
+        3,
+        5
+      ],
+      "originalRotation": 0,
+      "source": "LEVEL",
+      "sourceSHA": "d81674b2bdd5e6040532eea9bf30c4e1813f87db874078284dd00cfa198e47fc",
+      "historicSourceSHA": "d81674b2bdd5e6040532eea9bf30c4e1813f87db874078284dd00cfa198e47fc",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          310.5,
+          234.1,
+          336.95,
+          256.063
+        ],
+        "name": "img_p4_4",
+        "width": 34,
+        "height": 28,
+        "operatorIndex": 1061,
+        "dataSha": "d2ecff4a6522fca465c2db9f2b8bd31cb7d1ef283cd48d03f087ae318fcb1ccd",
+        "kind": 2,
+        "decodedWidth": 34,
+        "decodedHeight": 28,
+        "dataBytes": 2856
+      }
+    },
+    {
+      "index": 19,
+      "doc": "uic-kla-p7",
+      "edition": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "page": 6,
+      "box": [
+        313.2,
+        623.6,
+        334.8,
+        630
+      ],
+      "priorCropSHA": "af38deacd82777ad0c68f515522cf973abe04cf691109da323ef73b38b46a295",
+      "nativeExactElsewhere": [
+        2
+      ],
+      "originalRotation": 0,
+      "source": "STATS",
+      "sourceSHA": "d05e492820f48cdfc3768ed85bd1171068fbb6fb40bb205d5f2cab0f354d0f06",
+      "historicSourceSHA": "d05e492820f48cdfc3768ed85bd1171068fbb6fb40bb205d5f2cab0f354d0f06",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          309.68,
+          617.66,
+          338.314,
+          635.91
+        ],
+        "name": "img_p5_2",
+        "width": 38,
+        "height": 24,
+        "operatorIndex": 2125,
+        "dataSha": "1f18a6f696fca1a1bee4e3318581042ba592bd10a395bb71a34df14b4e2a9d83",
+        "kind": 2,
+        "decodedWidth": 38,
+        "decodedHeight": 24,
+        "dataBytes": 2736
+      }
+    },
+    {
+      "index": 20,
+      "doc": "amat-p5000-arizona-pecvd",
+      "edition": "817bba0448a2bbb7a20093f96de575a743fc02c0f862f9fad0420417475dbbbc",
+      "page": 1,
+      "box": [
+        179.94285714285715,
+        271.42857142857144,
+        219.25714285714284,
+        275.65714285714284
+      ],
+      "priorCropSHA": "9cf7689ec8d41d044e3b21718088ea13d0e9f38fed849e40b4661028b5a2100e",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Loadlock Chamber",
+      "sourceSHA": "4f81859e0efec2585dcba240b2179de6adda17b2f428a08aa690e0a87b8d917f",
+      "historicSourceSHA": "4f81859e0efec2585dcba240b2179de6adda17b2f428a08aa690e0a87b8d917f",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          56.7,
+          176,
+          376.4,
+          356
+        ],
+        "name": "img_p0_2",
+        "width": 1331,
+        "height": 749,
+        "operatorIndex": 156,
+        "dataSha": "18cccff21e7310de9e1b76c43aab0a437ed5c9a382c052a9b72a5015b7ee42e9",
+        "kind": 2,
+        "decodedWidth": 1331,
+        "decodedHeight": 749,
+        "dataBytes": 2990757
+      }
+    },
+    {
+      "index": 21,
+      "doc": "amat-p5000-arizona-pecvd",
+      "edition": "817bba0448a2bbb7a20093f96de575a743fc02c0f862f9fad0420417475dbbbc",
+      "page": 4,
+      "box": [
+        231.34153846153845,
+        469.1815384615384,
+        251.44615384615383,
+        478.1538461538461
+      ],
+      "priorCropSHA": "a3fa969d121dec56c44aca5bab300460724efa30b0ca16be003815d728412e43",
+      "nativeExactElsewhere": [
+        0
+      ],
+      "originalRotation": 0,
+      "source": "Load",
+      "sourceSHA": "8a6bdb6b18da586fe7f2acbd8f1055533f2cd97a3681b3652bcd712224df45c3",
+      "historicSourceSHA": "8a6bdb6b18da586fe7f2acbd8f1055533f2cd97a3681b3652bcd712224df45c3",
+      "role": "fragment-needs-full-original-group",
+      "owner": {
+        "anchor": [
+          56.7,
+          343.45,
+          376.4,
+          523.45
+        ],
+        "name": "img_p3_2",
+        "width": 1331,
+        "height": 749,
+        "operatorIndex": 33,
+        "dataSha": "90fa6012f14d0307c9609790f108471b8704ffced7444a33a2232497e63c1f0e",
+        "kind": 2,
+        "decodedWidth": 1331,
+        "decodedHeight": 749,
+        "dataBytes": 2990757
+      }
+    },
+    {
+      "index": 22,
+      "doc": "tel-lithius-pm",
+      "edition": "1e08aa896827a0c5a06e2613b4bb6e219e44bd714dcf86987429a4cc84d64122",
+      "page": 1,
+      "box": [
+        214.66666666666663,
+        628.1333333333333,
+        386,
+        650.4
+      ],
+      "priorCropSHA": "e2808e2c1f177380a0db66d26fa62585da28420312d3da21f835bddcfe4f7d6e",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "cleaning critical surfaces",
+      "sourceSHA": "d1f69ca1a6985412f41b637886f9fd716f78efc938d50986fdd4ec452e358466",
+      "historicSourceSHA": "d1f69ca1a6985412f41b637886f9fd716f78efc938d50986fdd4ec452e358466",
+      "role": "vendor-wordmark-phrase",
+      "owner": {
+        "anchor": [
+          211.92,
+          626.16,
+          390.96,
+          750.72
+        ],
+        "name": "img_p0_2",
+        "width": 746,
+        "height": 519,
+        "operatorIndex": 985,
+        "dataSha": "60ccbaff04aa0e4a942dc02c74c2f31c15f36d7f4ed624ea24dbf66f5a8717d0",
+        "kind": 3,
+        "decodedWidth": 746,
+        "decodedHeight": 519,
+        "dataBytes": 1548696
+      }
+    },
+    {
+      "index": 23,
+      "doc": "tel-unity-drm",
+      "edition": "5f4259f3ac252a76195ab765034c46370c07c71a645c0828a7129cd0d799f630",
+      "page": 1,
+      "box": [
+        216,
+        636.8,
+        399.6,
+        653.2
+      ],
+      "priorCropSHA": "761095fcf1f0977c5b04c16e1ca88a9b34249e374e2c2bf151416c1f31bd7dc9",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "cleaning critical surfaces",
+      "sourceSHA": "d1f69ca1a6985412f41b637886f9fd716f78efc938d50986fdd4ec452e358466",
+      "historicSourceSHA": "d1f69ca1a6985412f41b637886f9fd716f78efc938d50986fdd4ec452e358466",
+      "role": "vendor-wordmark-phrase",
+      "owner": {
+        "anchor": [
+          213.3,
+          635.88,
+          405.6,
+          729.48
+        ],
+        "name": "img_p0_1",
+        "width": 588,
+        "height": 286,
+        "operatorIndex": 601,
+        "dataSha": "7382da8cecd582605c3bcc3ae4b1f6a18636802aba1386179b5bc543ac550f90",
+        "kind": 2,
+        "decodedWidth": 588,
+        "decodedHeight": 286,
+        "dataBytes": 504504
+      }
+    },
+    {
+      "index": 24,
+      "doc": "tel-rie-pc",
+      "edition": "288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3",
+      "page": 1,
+      "box": [
+        458.4,
+        729.2,
+        478.9333333333333,
+        735.4666666666667
+      ],
+      "priorCropSHA": "b11f9903d3a8d2715e1d2043f2a855fc900d2fa4ec162c00e2334ab56e5e0ae5",
+      "nativeExactElsewhere": [
+        30
+      ],
+      "originalRotation": 0,
+      "source": "AFTER",
+      "sourceSHA": "94c3f1415d2061d05e4cce4d33e43e26a5ad7ebcf6e89acace6e8b84240a629c",
+      "historicSourceSHA": "94c3f1415d2061d05e4cce4d33e43e26a5ad7ebcf6e89acace6e8b84240a629c",
+      "role": "source-caption",
+      "owner": {
+        "anchor": [
+          414.42,
+          615.48,
+          586.56,
+          745.08
+        ],
+        "name": "img_p0_2",
+        "width": 476,
+        "height": 359,
+        "operatorIndex": 60,
+        "dataSha": "63d128cc2002242d68b86205f20a709aa1bd357e1a3811659c6bc5af869f921f",
+        "kind": 2,
+        "decodedWidth": 476,
+        "decodedHeight": 359,
+        "dataBytes": 512652
+      }
+    },
+    {
+      "index": 25,
+      "doc": "tel-rie-pc",
+      "edition": "288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3",
+      "page": 1,
+      "box": [
+        221.46666666666664,
+        635.3333333333334,
+        393.4666666666667,
+        651.6
+      ],
+      "priorCropSHA": "8fb25b378b0bc340dc28cd914ad00bb2de83f7d7979f92f4f9811731f3bee655",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "cleaning critical surfaces",
+      "sourceSHA": "d1f69ca1a6985412f41b637886f9fd716f78efc938d50986fdd4ec452e358466",
+      "historicSourceSHA": "d1f69ca1a6985412f41b637886f9fd716f78efc938d50986fdd4ec452e358466",
+      "role": "vendor-wordmark-phrase",
+      "owner": {
+        "anchor": [
+          217.92,
+          634.32,
+          398.88,
+          725.0400000000001
+        ],
+        "name": "img_p0_5",
+        "width": 378,
+        "height": 190,
+        "operatorIndex": 538,
+        "dataSha": "80ddd12ce85555a10e780682b7cfa55d4cbb6048c0c421cd99c780a7d54bf7b5",
+        "kind": 3,
+        "decodedWidth": 378,
+        "decodedHeight": 190,
+        "dataBytes": 287280
+      }
+    },
+    {
+      "index": 26,
+      "doc": "amat-wxp-wxz-correct",
+      "edition": "c3282c495a90aff9f9ef0e6d472a6d5ef61a4e5c272e3e3e30b8fd5284609fb3",
+      "page": 1,
+      "box": [
+        228.8,
+        638,
+        390.5333333333333,
+        652.6666666666666
+      ],
+      "priorCropSHA": "78cc4a1c4851ce119504fc14535cb9b26f611b669ec6ea04b6a1e140cd49308c",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "cleaning critical surfaces",
+      "sourceSHA": "d1f69ca1a6985412f41b637886f9fd716f78efc938d50986fdd4ec452e358466",
+      "historicSourceSHA": "d1f69ca1a6985412f41b637886f9fd716f78efc938d50986fdd4ec452e358466",
+      "role": "vendor-wordmark-phrase",
+      "owner": {
+        "anchor": [
+          226.32,
+          637.02,
+          395.4,
+          719.9399999999999
+        ],
+        "name": "img_p0_3",
+        "width": 517,
+        "height": 253,
+        "operatorIndex": 490,
+        "dataSha": "ef74778f905a7fbc99b497f23ead3b39684cf5539ab68f810c8e482e71795ef9",
+        "kind": 2,
+        "decodedWidth": 517,
+        "decodedHeight": 253,
+        "dataBytes": 392403
+      }
+    },
+    {
+      "index": 27,
+      "doc": "asml-cornell-stepper-training",
+      "edition": "00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042",
+      "page": 9,
+      "box": [
+        159.2,
+        681.2,
+        262.8,
+        686.4
+      ],
+      "priorCropSHA": "02a732f378067172853d2873077576ced7f403394a95dc4df976b6cc989d32ac",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "PM-mark on combi 4X reticle",
+      "sourceSHA": "82a72b6922313a5de80712b2fa3ecad1994d2f2232ac4cd85197d65c3576ed74",
+      "historicSourceSHA": "82a72b6922313a5de80712b2fa3ecad1994d2f2232ac4cd85197d65c3576ed74",
+      "role": "source-caption",
+      "owner": {
+        "anchor": [
+          150.4250183,
+          472.9785032,
+          461.56354710000005,
+          691.4865112
+        ],
+        "name": "img_p8_1",
+        "width": 416,
+        "height": 292,
+        "operatorIndex": 244,
+        "dataSha": "061cae914023b039d03f14eadde029d36d6d6e58fa62df1f09f03f28e31effff",
+        "kind": 3,
+        "decodedWidth": 416,
+        "decodedHeight": 292,
+        "dataBytes": 485888
+      }
+    },
+    {
+      "index": 28,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 1,
+      "box": [
+        286.8,
+        533.2,
+        322.4,
+        538
+      ],
+      "priorCropSHA": "3c4e11dc4b72ab53fbc92d0133a8f82930dd5633fa4a24fa0d57ed1cd837cf12",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Main Menu",
+      "sourceSHA": "35f9896e9461c34ecced23977e78fc90b58447df64c5d30eeb4dadfd4bf44805",
+      "historicSourceSHA": "35f9896e9461c34ecced23977e78fc90b58447df64c5d30eeb4dadfd4bf44805",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.4999847,
+          259.8923547,
+          470.4999706,
+          631.3671265
+        ],
+        "name": "img_p0_1",
+        "width": 732,
+        "height": 826,
+        "operatorIndex": 106,
+        "dataSha": "3ed11b165a5d3587b77d8527564e7ba8a8322e516ea4de98f4edf8b507ff61aa",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 826,
+        "dataBytes": 1813896
+      }
+    },
+    {
+      "index": 29,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 2,
+      "box": [
+        145.2,
+        623.6,
+        184.8,
+        629.6
+      ],
+      "priorCropSHA": "a5414bb067abb192626614c56306ad00bfedea134986cf8558c16656c77c4788",
+      "nativeExactElsewhere": [
+        0
+      ],
+      "originalRotation": 0,
+      "source": "Modify Job",
+      "sourceSHA": "bcc122ee735eef855bf1f1b6378e3fcdb3eb1ef7aff551d840f51ae3316d742d",
+      "historicSourceSHA": "bcc122ee735eef855bf1f1b6378e3fcdb3eb1ef7aff551d840f51ae3316d742d",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          452.8648917,
+          469.7789658,
+          667.8148803
+        ],
+        "name": "img_p1_1",
+        "width": 731,
+        "height": 479,
+        "operatorIndex": 296,
+        "dataSha": "07b10450c5d6dd2a529ec75fb442bd957918ff0b9497245a910b70b82dff9eb7",
+        "kind": 2,
+        "decodedWidth": 731,
+        "decodedHeight": 479,
+        "dataBytes": 1050447
+      }
+    },
+    {
+      "index": 30,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 2,
+      "box": [
+        145.2,
+        608,
+        217.2,
+        614
+      ],
+      "priorCropSHA": "61facf24f091c2330a6c2486eb6e5094b948f420dbb7ddb2f629bfc4745fa3fd",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Job Name : example",
+      "sourceSHA": "227deb241df5aa73c5b7419e81028555093bf01fd1fa4b172594139ecaa92bb3",
+      "historicSourceSHA": "227deb241df5aa73c5b7419e81028555093bf01fd1fa4b172594139ecaa92bb3",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          452.8648917,
+          469.7789658,
+          667.8148803
+        ],
+        "name": "img_p1_1",
+        "width": 731,
+        "height": 479,
+        "operatorIndex": 296,
+        "dataSha": "07b10450c5d6dd2a529ec75fb442bd957918ff0b9497245a910b70b82dff9eb7",
+        "kind": 2,
+        "decodedWidth": 731,
+        "decodedHeight": 479,
+        "dataBytes": 1050447
+      }
+    },
+    {
+      "index": 31,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 2,
+      "box": [
+        150,
+        601.6,
+        178.4,
+        606.4
+      ],
+      "priorCropSHA": "a11b27e41d58cc34f13f170ae555f4c85195d77c5d17d52fc31e94b89f67a722",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Select",
+      "sourceSHA": "2a78025de6aae5e7ff88e5a951bb3a78ddd67388913529cf9e2dd9653e62b02d",
+      "historicSourceSHA": "60d6cdeb663db5f74b12ff7bd8a62d5f47b3e9b5d65f496d979cba27463e2027",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          452.8648917,
+          469.7789658,
+          667.8148803
+        ],
+        "name": "img_p1_1",
+        "width": 731,
+        "height": 479,
+        "operatorIndex": 296,
+        "dataSha": "07b10450c5d6dd2a529ec75fb442bd957918ff0b9497245a910b70b82dff9eb7",
+        "kind": 2,
+        "decodedWidth": 731,
+        "decodedHeight": 479,
+        "dataBytes": 1050447
+      }
+    },
+    {
+      "index": 32,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 2,
+      "box": [
+        145.2,
+        585.2,
+        229.2,
+        591.2
+      ],
+      "priorCropSHA": "174493429b86605c9e33788b9827b8f4d29fd5970ce0fc10c885053d01f291b3",
+      "nativeExactElsewhere": [
+        2
+      ],
+      "originalRotation": 0,
+      "source": "Machine Configuration",
+      "sourceSHA": "a4ca648f21fae7193490bc08e3a7eab602df32f478e4e1c3c17c6c900422ea62",
+      "historicSourceSHA": "a4ca648f21fae7193490bc08e3a7eab602df32f478e4e1c3c17c6c900422ea62",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          452.8648917,
+          469.7789658,
+          667.8148803
+        ],
+        "name": "img_p1_1",
+        "width": 731,
+        "height": 479,
+        "operatorIndex": 296,
+        "dataSha": "07b10450c5d6dd2a529ec75fb442bd957918ff0b9497245a910b70b82dff9eb7",
+        "kind": 2,
+        "decodedWidth": 731,
+        "decodedHeight": 479,
+        "dataBytes": 1050447
+      }
+    },
+    {
+      "index": 33,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 2,
+      "box": [
+        145.2,
+        547.2,
+        192.8,
+        553.2
+      ],
+      "priorCropSHA": "8eb89fac25a589e1e0e9b0aad0f2143bd1e1e06aefbca23fcedd56d8921ce48d",
+      "nativeExactElsewhere": [
+        3
+      ],
+      "originalRotation": 0,
+      "source": "wafer Layout",
+      "sourceSHA": "88be9f439b967319028421fa291e9a4971987459ef2ecd541115f88ccaef7ef2",
+      "historicSourceSHA": "88be9f439b967319028421fa291e9a4971987459ef2ecd541115f88ccaef7ef2",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          452.8648917,
+          469.7789658,
+          667.8148803
+        ],
+        "name": "img_p1_1",
+        "width": 731,
+        "height": 479,
+        "operatorIndex": 296,
+        "dataSha": "07b10450c5d6dd2a529ec75fb442bd957918ff0b9497245a910b70b82dff9eb7",
+        "kind": 2,
+        "decodedWidth": 731,
+        "decodedHeight": 479,
+        "dataBytes": 1050447
+      }
+    },
+    {
+      "index": 34,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 3,
+      "box": [
+        145.2,
+        624.4,
+        200.8,
+        629.6
+      ],
+      "priorCropSHA": "fbfd80c42ae4574ccbd01f6044e92d0c273520ab72a9ceaa9a257e7841b00730",
+      "nativeExactElsewhere": [
+        1
+      ],
+      "originalRotation": 0,
+      "source": "Cell Structure",
+      "sourceSHA": "693dd6c7d3447de746ad7f2ae00c63723e9b9e12fc5af0b0cc7302d96c5ecea4",
+      "historicSourceSHA": "693dd6c7d3447de746ad7f2ae00c63723e9b9e12fc5af0b0cc7302d96c5ecea4",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          430.9648938,
+          470.0284013,
+          667.8148804
+        ],
+        "name": "img_p2_1",
+        "width": 732,
+        "height": 528,
+        "operatorIndex": 280,
+        "dataSha": "4b693bcf1cf82330993b83fee18c92e2e5a089a249a53af1c5fcbaf3947490e4",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 528,
+        "dataBytes": 1159488
+      }
+    },
+    {
+      "index": 35,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 3,
+      "box": [
+        145.2,
+        609.2,
+        184.8,
+        614
+      ],
+      "priorCropSHA": "70ab74fc715f4a7e96a272658dd22f248e32ae1b6e2ae97e385fb4d3b9ee3ba5",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Dimensions",
+      "sourceSHA": "914182d5e25f69e140a41e919664e5d16d3a9f67414c8cb1494b8ead668cd906",
+      "historicSourceSHA": "914182d5e25f69e140a41e919664e5d16d3a9f67414c8cb1494b8ead668cd906",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          430.9648938,
+          470.0284013,
+          667.8148804
+        ],
+        "name": "img_p2_1",
+        "width": 732,
+        "height": 528,
+        "operatorIndex": 280,
+        "dataSha": "4b693bcf1cf82330993b83fee18c92e2e5a089a249a53af1c5fcbaf3947490e4",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 528,
+        "dataBytes": 1159488
+      }
+    },
+    {
+      "index": 36,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 3,
+      "box": [
+        145.2,
+        570.8,
+        200.8,
+        576
+      ],
+      "priorCropSHA": "98007af05e06dfe4ff7209f2be882b46ca12d3b7ff4f3e130e3f5e072f95dacf",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Die Definition",
+      "sourceSHA": "cf7c757c4a6e70312b7e40d36501cf2fd2540f935c8f7f3494868e9bbdf60586",
+      "historicSourceSHA": "cf7c757c4a6e70312b7e40d36501cf2fd2540f935c8f7f3494868e9bbdf60586",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          430.9648938,
+          470.0284013,
+          667.8148804
+        ],
+        "name": "img_p2_1",
+        "width": 732,
+        "height": 528,
+        "operatorIndex": 280,
+        "dataSha": "4b693bcf1cf82330993b83fee18c92e2e5a089a249a53af1c5fcbaf3947490e4",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 528,
+        "dataBytes": 1159488
+      }
+    },
+    {
+      "index": 37,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 3,
+      "box": [
+        145.2,
+        540.4,
+        188.8,
+        545.2
+      ],
+      "priorCropSHA": "25aa7d1f0e9be8c77861de0c3e64f2e86f2fa9f5c2e6c352b3954abdc13c7be2",
+      "nativeExactElsewhere": [
+        4
+      ],
+      "originalRotation": 0,
+      "source": "Cell Matrix",
+      "sourceSHA": "db129f4d4654eed2e1ff4e3ccdbec4568348326c56018516282bde895c01eee3",
+      "historicSourceSHA": "db129f4d4654eed2e1ff4e3ccdbec4568348326c56018516282bde895c01eee3",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          430.9648938,
+          470.0284013,
+          667.8148804
+        ],
+        "name": "img_p2_1",
+        "width": 732,
+        "height": 528,
+        "operatorIndex": 280,
+        "dataSha": "4b693bcf1cf82330993b83fee18c92e2e5a089a249a53af1c5fcbaf3947490e4",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 528,
+        "dataBytes": 1159488
+      }
+    },
+    {
+      "index": 38,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 5,
+      "box": [
+        145.2,
+        628.8,
+        217.2,
+        634.8
+      ],
+      "priorCropSHA": "db3301efd6d17a77adc8556a274f6a30637bf67250cb42a0f9709280736115d6",
+      "nativeExactElsewhere": [
+        0,
+        1,
+        2
+      ],
+      "originalRotation": 0,
+      "source": "Alignment Strategy",
+      "sourceSHA": "35025d28c578c8b652be78f0201f8eecc33ea00c2c575a1df6e8ec7536e0f576",
+      "historicSourceSHA": "35025d28c578c8b652be78f0201f8eecc33ea00c2c575a1df6e8ec7536e0f576",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          446.3182843,
+          470.0499766,
+          673.1044922
+        ],
+        "name": "img_p4_1",
+        "width": 732,
+        "height": 505,
+        "operatorIndex": 196,
+        "dataSha": "86ad9203e218daeb0b5a96bf789bacfc0a6b73e421d1991c2c7e79daebf75e06",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 505,
+        "dataBytes": 1108980
+      }
+    },
+    {
+      "index": 39,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 5,
+      "box": [
+        145.2,
+        598,
+        257.2,
+        604
+      ],
+      "priorCropSHA": "509f20cf8344b3940d1f922535e36d9be775c3038aa519d1f329e4a3b61e2412",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "wafer Alignment Method : TTL",
+      "sourceSHA": "50b71b33528ee11dd144e4df9f6dd0bcea5964d8e17ec4dc61af5273e9892589",
+      "historicSourceSHA": "50b71b33528ee11dd144e4df9f6dd0bcea5964d8e17ec4dc61af5273e9892589",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          446.3182843,
+          470.0499766,
+          673.1044922
+        ],
+        "name": "img_p4_1",
+        "width": 732,
+        "height": 505,
+        "operatorIndex": 196,
+        "dataSha": "86ad9203e218daeb0b5a96bf789bacfc0a6b73e421d1991c2c7e79daebf75e06",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 505,
+        "dataBytes": 1108980
+      }
+    },
+    {
+      "index": 40,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 7,
+      "box": [
+        92.8,
+        380.4,
+        246.8,
+        385.2
+      ],
+      "priorCropSHA": "21764c87a2c4ba8003da66337168e12e4df5c74ca796c4b107a288776a990619",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Specify a logical image identification string.",
+      "sourceSHA": "34a44916903294e5baa910e50d841040c44b1d1256f76eda434a3b310f435582",
+      "historicSourceSHA": "34a44916903294e5baa910e50d841040c44b1d1256f76eda434a3b310f435582",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          89.9999924,
+          363.5045065,
+          521.9999581,
+          673.1044922
+        ],
+        "name": "img_p6_1",
+        "width": 1152,
+        "height": 826,
+        "operatorIndex": 365,
+        "dataSha": "c01cc873c167bbd186bb34ee8dc134061810ef84d718930caf378aeeb719287c",
+        "kind": 2,
+        "decodedWidth": 1152,
+        "decodedHeight": 826,
+        "dataBytes": 2854656
+      }
+    },
+    {
+      "index": 41,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 7,
+      "box": [
+        96.8,
+        366.4,
+        226.4,
+        371.6
+      ],
+      "priorCropSHA": "b37a3123049397ada2860c7d92ee2f428079a90052363c8f37f55f7843dc845a",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Image does not fit within largest lens.",
+      "sourceSHA": "2d0ac09d81fe6e6a40c341da51ad361132a6580e1770ed3a522eb7b4dab7f600",
+      "historicSourceSHA": "2d0ac09d81fe6e6a40c341da51ad361132a6580e1770ed3a522eb7b4dab7f600",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          89.9999924,
+          363.5045065,
+          521.9999581,
+          673.1044922
+        ],
+        "name": "img_p6_1",
+        "width": 1152,
+        "height": 826,
+        "operatorIndex": 365,
+        "dataSha": "c01cc873c167bbd186bb34ee8dc134061810ef84d718930caf378aeeb719287c",
+        "kind": 2,
+        "decodedWidth": 1152,
+        "decodedHeight": 826,
+        "dataBytes": 2854656
+      }
+    },
+    {
+      "index": 42,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 8,
+      "box": [
+        147.6,
+        469.6,
+        231.6,
+        474.8
+      ],
+      "priorCropSHA": "f11f08189f4c701710806c7dde7de613a4f8d8527a3877f7a60a9993d35131ad",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Modify Instance Image IDs",
+      "sourceSHA": "79cf6a3fa31cc5bf846b203077a1a88c0ef9fcdea5529c4419ecf61f65066025",
+      "historicSourceSHA": "79cf6a3fa31cc5bf846b203077a1a88c0ef9fcdea5529c4419ecf61f65066025",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          89.9999924,
+          363.5045065,
+          521.9999581,
+          673.1044922
+        ],
+        "name": "img_p7_1",
+        "width": 1152,
+        "height": 826,
+        "operatorIndex": 184,
+        "dataSha": "e843d0a6109ba010c62b799b1fa150b5300fee976f375a083cd25f8c078ce8d7",
+        "kind": 2,
+        "decodedWidth": 1152,
+        "decodedHeight": 826,
+        "dataBytes": 2854656
+      }
+    },
+    {
+      "index": 43,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 9,
+      "box": [
+        145.6,
+        592,
+        209.2,
+        598
+      ],
+      "priorCropSHA": "7e8cbd8bdb575fa86de5bdd4f0804d3c87d182a5bf0f8cb2f0d3ae059a0a752d",
+      "nativeExactElsewhere": [
+        1
+      ],
+      "originalRotation": 0,
+      "source": "Layer Definition",
+      "sourceSHA": "a943f6169dd9e7ee9059527a811ba79b3284a92164f71dfc3e367e44ce414759",
+      "historicSourceSHA": "a943f6169dd9e7ee9059527a811ba79b3284a92164f71dfc3e367e44ce414759",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          405.5568064,
+          470.04155,
+          636.6567993
+        ],
+        "name": "img_p8_1",
+        "width": 730,
+        "height": 513,
+        "operatorIndex": 243,
+        "dataSha": "52154fea99ed629ee8804ab8891d02c6883e86f7af16c38fcc6571839c754113",
+        "kind": 2,
+        "decodedWidth": 730,
+        "decodedHeight": 513,
+        "dataBytes": 1123470
+      }
+    },
+    {
+      "index": 44,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 9,
+      "box": [
+        145.2,
+        576,
+        261.6,
+        582.8
+      ],
+      "priorCropSHA": "34b8650171668c469c3e1b5819f7e2f37c71f3467dce8820fc2278a359b06374",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Number of Device Layers : 4",
+      "sourceSHA": "2252742185efe03dbbdc79b69b3c36565b020eb0c33665758c6cb41ae8fe4c4e",
+      "historicSourceSHA": "2252742185efe03dbbdc79b69b3c36565b020eb0c33665758c6cb41ae8fe4c4e",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          405.5568064,
+          470.04155,
+          636.6567993
+        ],
+        "name": "img_p8_1",
+        "width": 730,
+        "height": 513,
+        "operatorIndex": 243,
+        "dataSha": "52154fea99ed629ee8804ab8891d02c6883e86f7af16c38fcc6571839c754113",
+        "kind": 2,
+        "decodedWidth": 730,
+        "decodedHeight": 513,
+        "dataBytes": 1123470
+      }
+    },
+    {
+      "index": 45,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 9,
+      "box": [
+        145.2,
+        561.6,
+        217.2,
+        567.6
+      ],
+      "priorCropSHA": "dd20f59c50a2218004fa74ca1f96a363c1b715a779d976ef7f30224962afc7ae",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Modification Layer",
+      "sourceSHA": "6b781c7ee937aa88db1b04721b91327c0ad9d1700c7a26c0f0a67b4d6c4084f4",
+      "historicSourceSHA": "6b781c7ee937aa88db1b04721b91327c0ad9d1700c7a26c0f0a67b4d6c4084f4",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          405.5568064,
+          470.04155,
+          636.6567993
+        ],
+        "name": "img_p8_1",
+        "width": 730,
+        "height": 513,
+        "operatorIndex": 243,
+        "dataSha": "52154fea99ed629ee8804ab8891d02c6883e86f7af16c38fcc6571839c754113",
+        "kind": 2,
+        "decodedWidth": 730,
+        "decodedHeight": 513,
+        "dataBytes": 1123470
+      }
+    },
+    {
+      "index": 46,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 10,
+      "box": [
+        400.4,
+        646.4,
+        486.8,
+        651.2
+      ],
+      "priorCropSHA": "a37d55206ae2df6ee7a5904336498f57570c909893c8d53f6c3d131579f12121",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Marks to be selected for Exposure",
+      "sourceSHA": "ad4ec8331a8475ae387b84739050893340568aad89271c108050182be5b25e83",
+      "historicSourceSHA": "ad4ec8331a8475ae387b84739050893340568aad89271c108050182be5b25e83",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          90,
+          342.6545055,
+          521.9607582,
+          673.1044922000001
+        ],
+        "name": "img_p9_1",
+        "width": 1152,
+        "height": 881,
+        "operatorIndex": 229,
+        "dataSha": "c2955856a1f152822e21571b2fb37b1e0a6c832f8725e88be30034192c4e81ce",
+        "kind": 2,
+        "decodedWidth": 1152,
+        "decodedHeight": 881,
+        "dataBytes": 3044736
+      }
+    },
+    {
+      "index": 47,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 11,
+      "box": [
+        92.8,
+        635.2,
+        129.6,
+        640.4
+      ],
+      "priorCropSHA": "26ba549900ec04b67b66e177e3b9bbbce42c94aa9f433fe8c74a1f2189e36b99",
+      "nativeExactElsewhere": [
+        0
+      ],
+      "originalRotation": 0,
+      "source": "Single Mark",
+      "sourceSHA": "578004458a88cbe3f4e30add743f0d4d443d408ec879de02da48b029ca92e5f9",
+      "historicSourceSHA": "578004458a88cbe3f4e30add743f0d4d443d408ec879de02da48b029ca92e5f9",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          89.9999924,
+          362.8045019,
+          521.9721145999999,
+          673.1044922
+        ],
+        "name": "img_p10_1",
+        "width": 1152,
+        "height": 827,
+        "operatorIndex": 220,
+        "dataSha": "620639c1bb79af7b528b297f664a624f999f32b0cbb0896e45f1f40e22226e5f",
+        "kind": 2,
+        "decodedWidth": 1152,
+        "decodedHeight": 827,
+        "dataBytes": 2858112
+      }
+    },
+    {
+      "index": 48,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 11,
+      "box": [
+        92.8,
+        540.4,
+        136,
+        544.4
+      ],
+      "priorCropSHA": "ef491d68aab388a886eaf8b6d2726f507f0bc7cae691bace00bc50a98d5d32c1",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Mark Position",
+      "sourceSHA": "cace5ea2a593c6dd5259b91f37bac5add644d18f53aba50fdf2f4acba310410c",
+      "historicSourceSHA": "cace5ea2a593c6dd5259b91f37bac5add644d18f53aba50fdf2f4acba310410c",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          89.9999924,
+          362.8045019,
+          521.9721145999999,
+          673.1044922
+        ],
+        "name": "img_p10_1",
+        "width": 1152,
+        "height": 827,
+        "operatorIndex": 220,
+        "dataSha": "620639c1bb79af7b528b297f664a624f999f32b0cbb0896e45f1f40e22226e5f",
+        "kind": 2,
+        "decodedWidth": 1152,
+        "decodedHeight": 827,
+        "dataBytes": 2858112
+      }
+    },
+    {
+      "index": 49,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 11,
+      "box": [
+        93.2,
+        380.4,
+        156,
+        384.8
+      ],
+      "priorCropSHA": "2bfd205e1a8dc1421719774505ed7f6e23483cfe42018f440fdaf7c1c1cb7d47",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Enter Y(es) or N(o)",
+      "sourceSHA": "92fc8fcc3812f59e8ba9e1fbe84304a9b1cca2742ac4b0f91993e2c9ed89fbf3",
+      "historicSourceSHA": "92fc8fcc3812f59e8ba9e1fbe84304a9b1cca2742ac4b0f91993e2c9ed89fbf3",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          89.9999924,
+          362.8045019,
+          521.9721145999999,
+          673.1044922
+        ],
+        "name": "img_p10_1",
+        "width": 1152,
+        "height": 827,
+        "operatorIndex": 220,
+        "dataSha": "620639c1bb79af7b528b297f664a624f999f32b0cbb0896e45f1f40e22226e5f",
+        "kind": 2,
+        "decodedWidth": 1152,
+        "decodedHeight": 827,
+        "dataBytes": 2858112
+      }
+    },
+    {
+      "index": 50,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 11,
+      "box": [
+        93.6,
+        622.4571428571429,
+        109.25714285714287,
+        626.8
+      ],
+      "priorCropSHA": "35d9cf9aede208e2d03700bcc4ade45bab216a349b25e7b335ad7a184f5aaa1d",
+      "nativeExactElsewhere": [
+        2,
+        3
+      ],
+      "originalRotation": 0,
+      "source": "Layer",
+      "sourceSHA": "ac9ffcb2bf47f9992ebd972f147f2264a054f4ff2d8e7219dba1e85be68b86ef",
+      "historicSourceSHA": "ac9ffcb2bf47f9992ebd972f147f2264a054f4ff2d8e7219dba1e85be68b86ef",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          89.9999924,
+          362.8045019,
+          521.9721145999999,
+          673.1044922
+        ],
+        "name": "img_p10_1",
+        "width": 1152,
+        "height": 827,
+        "operatorIndex": 220,
+        "dataSha": "620639c1bb79af7b528b297f664a624f999f32b0cbb0896e45f1f40e22226e5f",
+        "kind": 2,
+        "decodedWidth": 1152,
+        "decodedHeight": 827,
+        "dataBytes": 2858112
+      }
+    },
+    {
+      "index": 51,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 12,
+      "box": [
+        145.2,
+        628.8,
+        217.2,
+        634.8
+      ],
+      "priorCropSHA": "d97f8801af0318be1e8179f6051fbb8b5aa55e67b3001ff1de46e946a5517721",
+      "nativeExactElsewhere": [
+        0
+      ],
+      "originalRotation": 0,
+      "source": "Strategy Selection",
+      "sourceSHA": "9f0ce07eaead1b36a668e2947e11a82f54f7266558bcbebd899af5339a1580b3",
+      "historicSourceSHA": "9f0ce07eaead1b36a668e2947e11a82f54f7266558bcbebd899af5339a1580b3",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          454.957813,
+          470.0499766,
+          673.1044922
+        ],
+        "name": "img_p11_1",
+        "width": 732,
+        "height": 486,
+        "operatorIndex": 182,
+        "dataSha": "d4e5c5fd8425a006b9fa1f3b9ab8748ee4a967a0b92ceff14d803f0732a92c84",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 486,
+        "dataBytes": 1067256
+      }
+    },
+    {
+      "index": 52,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 12,
+      "box": [
+        145.2,
+        598,
+        241.2,
+        604
+      ],
+      "priorCropSHA": "9082bc7c39678952c3c5f1c89be2fe66eaff9b52b3f1db8d00f828d0766e13f2",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Alignment Strategy Usage",
+      "sourceSHA": "497356faaed774ab99c2beab3b93d723190e60c23280539592c85819c7bd5c16",
+      "historicSourceSHA": "497356faaed774ab99c2beab3b93d723190e60c23280539592c85819c7bd5c16",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          454.957813,
+          470.0499766,
+          673.1044922
+        ],
+        "name": "img_p11_1",
+        "width": 732,
+        "height": 486,
+        "operatorIndex": 182,
+        "dataSha": "d4e5c5fd8425a006b9fa1f3b9ab8748ee4a967a0b92ceff14d803f0732a92c84",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 486,
+        "dataBytes": 1067256
+      }
+    },
+    {
+      "index": 53,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 12,
+      "box": [
+        145.2,
+        538,
+        261.6,
+        542.8
+      ],
+      "priorCropSHA": "a15ccf14ca8e6fc60827ebd611b32949dce3a44fc95665cb0e2d6f37440dd80f",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Close Green Laser Shutter : N",
+      "sourceSHA": "afb387a3321db67c2747e1344f7e1456b1cd08f0411bb0a67932d2ec0ba8efd7",
+      "historicSourceSHA": "afb387a3321db67c2747e1344f7e1456b1cd08f0411bb0a67932d2ec0ba8efd7",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          454.957813,
+          470.0499766,
+          673.1044922
+        ],
+        "name": "img_p11_1",
+        "width": 732,
+        "height": 486,
+        "operatorIndex": 182,
+        "dataSha": "d4e5c5fd8425a006b9fa1f3b9ab8748ee4a967a0b92ceff14d803f0732a92c84",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 486,
+        "dataBytes": 1067256
+      }
+    },
+    {
+      "index": 54,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 12,
+      "box": [
+        145.2,
+        521.6,
+        269.6,
+        527.6
+      ],
+      "priorCropSHA": "58cdc857dcf9343c0f63ec1868788f9dd402bf157eae87fa9aa310ee05c46ad7",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Reticle Alignment Method : TTL",
+      "sourceSHA": "799b7f706d319e0ecfa338961ee4e3bdcc67c409cdb2ef3b2abb60382af8b02a",
+      "historicSourceSHA": "799b7f706d319e0ecfa338961ee4e3bdcc67c409cdb2ef3b2abb60382af8b02a",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          454.957813,
+          470.0499766,
+          673.1044922
+        ],
+        "name": "img_p11_1",
+        "width": 732,
+        "height": 486,
+        "operatorIndex": 182,
+        "dataSha": "d4e5c5fd8425a006b9fa1f3b9ab8748ee4a967a0b92ceff14d803f0732a92c84",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 486,
+        "dataBytes": 1067256
+      }
+    },
+    {
+      "index": 55,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 13,
+      "box": [
+        145.2,
+        629.6,
+        193.2,
+        634.4
+      ],
+      "priorCropSHA": "df7b579c013b78f781ad9193a15165112577f4db24cba00e78256293044fdfe6",
+      "nativeExactElsewhere": [
+        0
+      ],
+      "originalRotation": 0,
+      "source": "Process Data",
+      "sourceSHA": "72566578f9ac658b5763fca808a0d1fb4ae5d6c7c9020fdaac7b448da1e96da5",
+      "historicSourceSHA": "72566578f9ac658b5763fca808a0d1fb4ae5d6c7c9020fdaac7b448da1e96da5",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          394.5045002,
+          470.0228165,
+          673.1044922
+        ],
+        "name": "img_p12_1",
+        "width": 732,
+        "height": 621,
+        "operatorIndex": 269,
+        "dataSha": "6976fceacb9e292e654669f1e2e96e15c243f2d66852e5aaa25851e7411b71a7",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 621,
+        "dataBytes": 1363716
+      }
+    },
+    {
+      "index": 56,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 13,
+      "box": [
+        145.2,
+        552.4,
+        200.8,
+        558.4
+      ],
+      "priorCropSHA": "be43865bd35b69b7051b3fcf27226f6b6be635bd483607072b4749bc4f015913",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Alignment Mode",
+      "sourceSHA": "d42f49a669495eec159f43552a56107e01aac04a9fc3a4143a39a7207e91d6da",
+      "historicSourceSHA": "d42f49a669495eec159f43552a56107e01aac04a9fc3a4143a39a7207e91d6da",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          394.5045002,
+          470.0228165,
+          673.1044922
+        ],
+        "name": "img_p12_1",
+        "width": 732,
+        "height": 621,
+        "operatorIndex": 269,
+        "dataSha": "6976fceacb9e292e654669f1e2e96e15c243f2d66852e5aaa25851e7411b71a7",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 621,
+        "dataBytes": 1363716
+      }
+    },
+    {
+      "index": 57,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 14,
+      "box": [
+        145.2,
+        628.4,
+        193.2,
+        633.6
+      ],
+      "priorCropSHA": "6869a52e6ac95005bf99d1b1f6ad21d260f541e78a15855b03146731b36e605e",
+      "nativeExactElsewhere": [
+        0
+      ],
+      "originalRotation": 0,
+      "source": "Reticle Data",
+      "sourceSHA": "dd02165c07f3db8004c4c4ae2f034fe4a5d4f6f155594b62d3f9271f08cffeda",
+      "historicSourceSHA": "dd02165c07f3db8004c4c4ae2f034fe4a5d4f6f155594b62d3f9271f08cffeda",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.4999847,
+          301.6296594,
+          470.4999706,
+          673.1044311999999
+        ],
+        "name": "img_p13_1",
+        "width": 732,
+        "height": 826,
+        "operatorIndex": 325,
+        "dataSha": "39f48e69e1984ac29195bc3bcf1384d17ea45754bad6d9d458bd20efb6927013",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 826,
+        "dataBytes": 1813896
+      }
+    },
+    {
+      "index": 58,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 14,
+      "box": [
+        145.2,
+        322.8,
+        260.8,
+        327.6
+      ],
+      "priorCropSHA": "b9224c00e515dec5dcaf532964b720aeb543ac466a840e9df39c2e41ac3ad251",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Press F11 to activate Button.",
+      "sourceSHA": "f1dba9c2ec38eb272901c1ea75cefab4c460ba4183c33280f21c3aadf5892d10",
+      "historicSourceSHA": "f1dba9c2ec38eb272901c1ea75cefab4c460ba4183c33280f21c3aadf5892d10",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.4999847,
+          301.6296594,
+          470.4999706,
+          673.1044311999999
+        ],
+        "name": "img_p13_1",
+        "width": 732,
+        "height": 826,
+        "operatorIndex": 325,
+        "dataSha": "39f48e69e1984ac29195bc3bcf1384d17ea45754bad6d9d458bd20efb6927013",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 826,
+        "dataBytes": 1813896
+      }
+    },
+    {
+      "index": 59,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 15,
+      "box": [
+        145.6,
+        654.4,
+        197.2,
+        660.4
+      ],
+      "priorCropSHA": "35081ee06befaa71cd1f14b5f9052873837d9421d4e423a9897d35f4c86befe6",
+      "nativeExactElsewhere": [
+        0
+      ],
+      "originalRotation": 0,
+      "source": "Leveling Data",
+      "sourceSHA": "5891c00a3c17f09e377ca7026c81705e2ce6dec45d8aed2490904de44f1103cb",
+      "historicSourceSHA": "5891c00a3c17f09e377ca7026c81705e2ce6dec45d8aed2490904de44f1103cb",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          477.226696,
+          470.0499766,
+          698.9731446000001
+        ],
+        "name": "img_p14_1",
+        "width": 732,
+        "height": 494,
+        "operatorIndex": 191,
+        "dataSha": "0028b1339e4a4d2abe19fdaec4b4c9ee01f0930c600b4674bbb459e8e24491cf",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 494,
+        "dataBytes": 1084824
+      }
+    },
+    {
+      "index": 60,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 15,
+      "box": [
+        318,
+        139.2,
+        332.4,
+        144.4
+      ],
+      "priorCropSHA": "cea1f2f4d1cf2740b1cb257af168847b7ebedcb9804bec417812ce41dff6807f",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "List",
+      "sourceSHA": "6f202f54a7b2d8fe42aa804eabe48ef900cdf73a74c570a47fd1b1a4920a051d",
+      "historicSourceSHA": "6f202f54a7b2d8fe42aa804eabe48ef900cdf73a74c570a47fd1b1a4920a051d",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          56.8069159,
+          470.0499766,
+          236.7959595
+        ],
+        "name": "img_p14_2",
+        "width": 732,
+        "height": 401,
+        "operatorIndex": 203,
+        "dataSha": "f933b9599890b1886b3569b0f2a759e8c90b1ba06cae6f21ac13d4fcba374522",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 401,
+        "dataBytes": 880596
+      }
+    },
+    {
+      "index": 61,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 4,
+      "box": [
+        225.47368504788386,
+        438.4000001753279,
+        284.142856190462,
+        445.6000001753279
+      ],
+      "priorCropSHA": "8444086860a827965d0b4da6fdbe692ef7a83b5fd63de3993bc1eeeca7b436e2",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Select : 1 - PM",
+      "sourceSHA": "0d52cca03c1131267dd850ec59511bf26414e82cafc425cc157f08c2ccc41c3e",
+      "historicSourceSHA": "0d52cca03c1131267dd850ec59511bf26414e82cafc425cc157f08c2ccc41c3e",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          89.9999924,
+          409.5730956,
+          521.9402671,
+          698.9730835
+        ],
+        "name": "img_p3_1",
+        "width": 1406,
+        "height": 942,
+        "operatorIndex": 545,
+        "dataSha": "91ca7a64ecc11b706270216977b5cb3108fdee47954c09d29ae1ea122be3863b",
+        "kind": 2,
+        "decodedWidth": 1406,
+        "decodedHeight": 942,
+        "dataBytes": 3973356
+      }
+    },
+    {
+      "index": 62,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 9,
+      "box": [
+        348.56390985359883,
+        476.3999998462693,
+        416.43609002938007,
+        483.5999998462693
+      ],
+      "priorCropSHA": "df03a391495fa5a8fe9417dbf12eecd7bb78cde2f4a291fa953d84d2192cee81",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Select : 2 - UR",
+      "sourceSHA": "386c2c275ba2ee298289d32e11e98319497bc96a7011501c0e199a321a06dfbe",
+      "historicSourceSHA": "386c2c275ba2ee298289d32e11e98319497bc96a7011501c0e199a321a06dfbe",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          405.5568064,
+          470.04155,
+          636.6567993
+        ],
+        "name": "img_p8_1",
+        "width": 730,
+        "height": 513,
+        "operatorIndex": 243,
+        "dataSha": "52154fea99ed629ee8804ab8891d02c6883e86f7af16c38fcc6571839c754113",
+        "kind": 2,
+        "decodedWidth": 730,
+        "decodedHeight": 513,
+        "dataBytes": 1123470
+      }
+    },
+    {
+      "index": 63,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 11,
+      "box": [
+        219.7218066397101,
+        468.40000016401484,
+        282.992479247132,
+        475.6000001640148
+      ],
+      "priorCropSHA": "63514311c71e9cb8f285f999f2d57653e6622661831a96b312e8392a0101120f",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Select : LEFT - PM",
+      "sourceSHA": "2302ae2dffc3dfa20fc5861dd54e4844fb727d36708aad15a610becd3bdb8758",
+      "historicSourceSHA": "2302ae2dffc3dfa20fc5861dd54e4844fb727d36708aad15a610becd3bdb8758",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          89.9999924,
+          362.8045019,
+          521.9721145999999,
+          673.1044922
+        ],
+        "name": "img_p10_1",
+        "width": 1152,
+        "height": 827,
+        "operatorIndex": 220,
+        "dataSha": "620639c1bb79af7b528b297f664a624f999f32b0cbb0896e45f1f40e22226e5f",
+        "kind": 2,
+        "decodedWidth": 1152,
+        "decodedHeight": 827,
+        "dataBytes": 2858112
+      }
+    },
+    {
+      "index": 64,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 11,
+      "box": [
+        232.37593992878683,
+        454.7093021629792,
+        300.2481201045681,
+        461.61627924427813
+      ],
+      "priorCropSHA": "78f64192ba48967bc5e42b59f13e311fcecb053011a485e424c16880d5de4b57",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Select : 0 - MARKS",
+      "sourceSHA": "5914e53f5229d8e2d27e5ad122b06eeb27afabfb9fa7674e50eb269b7ed336c8",
+      "historicSourceSHA": "5914e53f5229d8e2d27e5ad122b06eeb27afabfb9fa7674e50eb269b7ed336c8",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          89.9999924,
+          362.8045019,
+          521.9721145999999,
+          673.1044922
+        ],
+        "name": "img_p10_1",
+        "width": 1152,
+        "height": 827,
+        "operatorIndex": 220,
+        "dataSha": "620639c1bb79af7b528b297f664a624f999f32b0cbb0896e45f1f40e22226e5f",
+        "kind": 2,
+        "decodedWidth": 1152,
+        "decodedHeight": 827,
+        "dataBytes": 2858112
+      }
+    },
+    {
+      "index": 65,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 12,
+      "box": [
+        309.4511291366325,
+        482.337209176716,
+        376.172930894445,
+        490.39999985664764
+      ],
+      "priorCropSHA": "b9fe5efdbd9783d3a9e3927ae4d5eafcb180b6e5ed8432dc6748a37e75019bbb",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Select : 2 - UR",
+      "sourceSHA": "386c2c275ba2ee298289d32e11e98319497bc96a7011501c0e199a321a06dfbe",
+      "historicSourceSHA": "386c2c275ba2ee298289d32e11e98319497bc96a7011501c0e199a321a06dfbe",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          454.957813,
+          470.0499766,
+          673.1044922
+        ],
+        "name": "img_p11_1",
+        "width": 732,
+        "height": 486,
+        "operatorIndex": 182,
+        "dataSha": "d4e5c5fd8425a006b9fa1f3b9ab8748ee4a967a0b92ceff14d803f0732a92c84",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 486,
+        "dataBytes": 1067256
+      }
+    },
+    {
+      "index": 66,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 13,
+      "box": [
+        320.95488852904214,
+        437.4418603036078,
+        387.67669028685464,
+        444.4000001046332
+      ],
+      "priorCropSHA": "a8e915a5cb09ff759834151a9abf49a6cd286f0371f800191137b01da49287a7",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Select : 2 - UR",
+      "sourceSHA": "386c2c275ba2ee298289d32e11e98319497bc96a7011501c0e199a321a06dfbe",
+      "historicSourceSHA": "386c2c275ba2ee298289d32e11e98319497bc96a7011501c0e199a321a06dfbe",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          394.5045002,
+          470.0228165,
+          673.1044922
+        ],
+        "name": "img_p12_1",
+        "width": 732,
+        "height": 621,
+        "operatorIndex": 269,
+        "dataSha": "6976fceacb9e292e654669f1e2e96e15c243f2d66852e5aaa25851e7411b71a7",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 621,
+        "dataBytes": 1363716
+      }
+    },
+    {
+      "index": 67,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 14,
+      "box": [
+        312.90225709252235,
+        367.2000001343023,
+        379.62405885033485,
+        375.2790696533453
+      ],
+      "priorCropSHA": "eb415e2761130e190322b45a25d389bc0ae9281c21b0f57e480611b085a2dd65",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Select : 1 - UL",
+      "sourceSHA": "8f2a9dc9f3d11edb7b0084c8fb570e041965ee522efcb530950debe0eff6422d",
+      "historicSourceSHA": "8f2a9dc9f3d11edb7b0084c8fb570e041965ee522efcb530950debe0eff6422d",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.4999847,
+          301.6296594,
+          470.4999706,
+          673.1044311999999
+        ],
+        "name": "img_p13_1",
+        "width": 732,
+        "height": 826,
+        "operatorIndex": 325,
+        "dataSha": "39f48e69e1984ac29195bc3bcf1384d17ea45754bad6d9d458bd20efb6927013",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 826,
+        "dataBytes": 1813896
+      }
+    },
+    {
+      "index": 68,
+      "doc": "asml-cornell-job-programming",
+      "edition": "4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f",
+      "page": 15,
+      "box": [
+        312.9022569550561,
+        508.79999992667354,
+        379.62405871286853,
+        515.7209304076305
+      ],
+      "priorCropSHA": "317410fffc6fefb460e7b36ef0501e4e30e56e3906b0d589021a09576e25acca",
+      "nativeExactElsewhere": [],
+      "originalRotation": 0,
+      "source": "Select : 1 - UL",
+      "sourceSHA": "8f2a9dc9f3d11edb7b0084c8fb570e041965ee522efcb530950debe0eff6422d",
+      "historicSourceSHA": "8f2a9dc9f3d11edb7b0084c8fb570e041965ee522efcb530950debe0eff6422d",
+      "role": "ui-label",
+      "owner": {
+        "anchor": [
+          141.75,
+          477.226696,
+          470.0499766,
+          698.9731446000001
+        ],
+        "name": "img_p14_1",
+        "width": 732,
+        "height": 494,
+        "operatorIndex": 191,
+        "dataSha": "0028b1339e4a4d2abe19fdaec4b4c9ee01f0930c600b4674bbb459e8e24491cf",
+        "kind": 2,
+        "decodedWidth": 732,
+        "decodedHeight": 494,
+        "dataBytes": 1084824
+      }
+    }
+  ]
+}
