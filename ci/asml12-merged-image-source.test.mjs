@@ -23,6 +23,13 @@ test('actual known incorrect OCR 12 groups / 38 printed members in ten exact sou
    assert.deepEqual(held,[expectedHeld]);assert.equal(denied.length,0);assert(!reviewedMissedImageGroupSatisfied(g.edition,page,0,labels,denied));
   }
   const observed=[];assert.equal((await recoverReviewedMissedImageSources({...base,onHeld:v=>observed.push(v)})).length,expected.length);assert.deepEqual(observed,[]);
+  if(page===2){
+   const candidate='invented conflicting reading',target=expected[0],conflict={text:candidate,box:target.sourceReadingBox,figure:g.anchor};
+   const reports=[],denied=await recoverReviewedMissedImageSources({...base,labels:[...labels,conflict],onHeld:(reason,detail)=>reports.push([reason,detail])});
+   const sha=v=>createHash('sha256').update(v).digest('hex');
+   assert.equal(denied.length,0);assert.equal(reports.length,1);assert.equal(reports[0][0],'spatial-source-held');assert.deepEqual(reports[0][1],{candidateSHA:sha(candidate),expectedSHA:sha(target.source),boxSHA:sha(JSON.stringify(target.sourceReadingBox)),ownerExact:true,knownBadText:false,knownBadGeometry:g.badCandidates.some(b=>b.box.every((v,i)=>Math.abs(v-target.sourceReadingBox[i])<.000001)),memberOverlapPermille:1000,candidateOverlapPermille:1000,groupIndex:0,memberIndex:0});
+   assert(!JSON.stringify(reports).includes(candidate));assert(!reviewedMissedImageGroupSatisfied(g.edition,page,0,labels,denied));
+  }
 
   if(page===14){const illumination={text:'Illumination Mode : Default',box:[143.69331793933333, 449.2791256597468, 432.27330557161906, 458.68355026227846],figure:g.anchor},inputs=[...labels,illumination],ok=await recoverReviewedMissedImageSources({...base,labels:inputs});assert.equal(ok.length,4);assert(applyReviewedMissedImageRecovery(inputs,ok).includes(illumination));assert(expected.every(r=>r.sourceReadingBox[3]<illumination.box[1]));}
 

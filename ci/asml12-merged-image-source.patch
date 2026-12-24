@@ -68,17 +68,17 @@ diff --git a/src/layout.mjs b/src/layout.mjs
              return eligible.length===1?{...x,box,figure:eligible[0]}:x;
            });
 +          const edition=await digest;
-+          let reviewedSourceComplete,reviewedSourceFailure;
++          let reviewedSourceComplete,reviewedSourceFailure,reviewedSourceFailureDetail;
 +          if(hasReviewedMissedImageGroup(edition,index,page.rotate??0)){
 +            const placements=namedUprightRasterPlacements(await page.getOperatorList(),pdfjs.OPS);
-+            const recovered=await recoverReviewedMissedImageSources({edition,page:index,rotation:page.rotate??0,placements,labels,toPdfBox:position,toViewRect:rect,readPixels:p=>readReviewedOwner(page,p,artwork,edition,index,page.rotate??0),onHeld:reason=>{reviewedSourceFailure=reason;}});
++            const recovered=await recoverReviewedMissedImageSources({edition,page:index,rotation:page.rotate??0,placements,labels,toPdfBox:position,toViewRect:rect,readPixels:p=>readReviewedOwner(page,p,artwork,edition,index,page.rotate??0),onHeld:(reason,detail)=>{reviewedSourceFailure=reason;reviewedSourceFailureDetail=detail;}});
 +            if(artwork.stopped())break;
 +            labels=applyReviewedMissedImageRecovery(labels,recovered);
 +            reviewedSourceComplete=reviewedMissedImageGroupSatisfied(edition,index,page.rotate??0,labels,recovered);
 +          }
            observe?.('ready',index);
 -          await consume(index,{...found,labels,wordmark,imageCount:imageRegions.length});
-+          await consume(index,{...found,labels,wordmark,imageCount:imageRegions.length,...(reviewedSourceComplete===undefined?{}:{reviewedSourceComplete,...(reviewedSourceFailure?{reviewedSourceFailure}:{})})});
++          await consume(index,{...found,labels,wordmark,imageCount:imageRegions.length,...(reviewedSourceComplete===undefined?{}:{reviewedSourceComplete,...(reviewedSourceFailure?{reviewedSourceFailure,...(reviewedSourceFailureDetail?{reviewedSourceFailureDetail}:{})}:{})})});
          }
        }finally{canvas.width=canvas.height=0;page.cleanup();}
      }
@@ -119,7 +119,7 @@ diff --git a/src/reviewed-missed-image-source.mjs b/src/reviewed-missed-image-so
 new file mode 100644
 --- /dev/null
 +++ b/src/reviewed-missed-image-source.mjs
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,131 @@
 +import {ASML_MERGED_SOURCE_GROUPS} from './reviewed-asml-merged-image-source.mjs';
 +import {FOAMTEC_WIPER_SOURCE_GROUP} from './reviewed-foamtec-wiper-image-source.mjs';
 +// Three owner-reviewed printed image source omissions, exact original bitmap owner.
@@ -143,7 +143,7 @@ new file mode 100644
 + return {i,owner:reading.owner,box:reading.box.slice()};
 +}
 +export async function recoverReviewedMissedImageSources({edition,page,rotation,placements,labels,toPdfBox,toViewRect,readPixels,onHeld}={}){
-+ const held=reason=>{if(typeof onHeld==='function')onHeld(reason);return [];};
++ const held=(reason,detail)=>{if(typeof onHeld==='function')onHeld(reason,detail);return [];};
 + const groups=GROUPS.filter(x=>x.edition===edition&&x.page===page&&x.rotation===rotation);
 + if(!groups.length||!Array.isArray(placements)||!Array.isArray(labels)||typeof toPdfBox!=='function'||typeof toViewRect!=='function'||typeof readPixels!=='function')return held('source-input-held');
 + const old=labels.map(l=>({entry:l,text:l.text,box:l.box??(l.rect?toPdfBox(l.rect):null)}));
@@ -172,7 +172,21 @@ new file mode 100644
 + replace.push(...knownBad);
 + for(const g of groups)for(const r of g.rows){
 +  const spatial=old.filter(l=>!knownBad.has(l.entry)&&near(l.box,r.sourceReadingBox));
-+  if(spatial.length){if(spatial.length!==1)return held('spatial-cardinality-held');if(spatial[0].text!==r.source)return held('spatial-source-held');if(replace.includes(spatial[0].entry)||!ownedBy(spatial[0],g))return held('spatial-owner-held');replace.push(spatial[0].entry);}
++  if(spatial.length){if(spatial.length!==1)return held('spatial-cardinality-held');if(spatial[0].text!==r.source){
++    // Diagnostic only: no text, coordinates, raw OCR or image leave this proof.
++    // A differing source remains refused regardless of observed ownership.
++    let detail;
++    if(typeof onHeld==='function'&&typeof spatial[0].text==='string'&&spatial[0].text.length<=4096){
++     try{
++      const item=spatial[0],sha=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),x=>x.toString(16).padStart(2,'0')).join('');
++      const [candidateSHA,expectedSHA,boxSHA]=await Promise.all([sha(item.text),sha(r.source),sha(JSON.stringify(item.box))]);
++      const known=g.badCandidates??[];
++      const ratio=(box,member)=>Math.round(1000*overlap(box,member)/area(member));
++      detail={candidateSHA,expectedSHA,boxSHA,ownerExact:ownedBy(item,g),knownBadText:known.some(b=>item.text===b.text),knownBadGeometry:known.some(b=>sameRect(item.box,b.box)),memberOverlapPermille:ratio(item.box,r.sourceReadingBox),candidateOverlapPermille:ratio(r.sourceReadingBox,item.box),groupIndex:groups.indexOf(g),memberIndex:g.rows.indexOf(r)};
++     }catch{/* A diagnostic failure does not change the original hold. */}
++    }
++    return held('spatial-source-held',detail);
++   }if(replace.includes(spatial[0].entry)||!ownedBy(spatial[0],g))return held('spatial-owner-held');replace.push(spatial[0].entry);}
 +  const rect=toViewRect(r.sourceReadingBox);if(!rect||![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite)||rect.w<=0||rect.h<=0)return held('reading-box-held');
 +  const row={text:r.source,kind:'label',confidence:0,rect,readingOnly:true,sourceReadingBox:r.sourceReadingBox.slice(),sourceReadingOwner:g.rgbaSHA};
 +  bound.set(row,{source:r.source,target:r.target,edition,page,rotation,owner:g.rgbaSHA,box:r.sourceReadingBox.slice()});additions.push(row);
