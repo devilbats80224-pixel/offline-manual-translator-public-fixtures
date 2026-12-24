@@ -70,6 +70,7 @@ expected.update({'.github/workflows/private-foamtec-visual-owner11.yml', 'ci/pri
 expected.update({'ci/private-foamtec-visual-owner11-pixels.mjs'})
 expected.update({'ci/foamtec-owner-held3-fo08.patch', 'ci/private-foamtec-owner-held3-run.mjs', 'ci/foamtec-owner-held3-fo05.patch', '.github/workflows/private-foamtec-owner-held3.yml'})
 expected.update({'ci/reviewed-image-missed4-source.patch', 'ci/reviewed-image-missed4-source.test.mjs', 'ci/private-reviewed-image-missed4-browser.mjs', 'ci/reviewed-image-missed4-source-anchor.json', '.github/workflows/private-reviewed-image-missed4.yml', 'ci/reviewed-foamtec-wiper-image-source.test.mjs'})
+expected.update({'.github/workflows/private-concrete-five-source.yml', 'ci/concrete-five-source-qa-reviewed.patch', 'ci/private-concrete-five-source-run.mjs'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
@@ -220,6 +221,9 @@ for name,pin in {
     'ci/owner-reviewed-fo14-title-pack-8.json':'54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2',
     'ci/private-fo14-title-serial.mjs':'c48dca5a8c6795361028f3cd3a5ec5c751fc31ce325fa29b848670a8b78125ab',
     'ci/private-fo14-title-native-direct.mjs':'d84f01a17c1954f62e2ae7bc5b900d86d7a7a1e7fad6fc7552201d63d6a23c6b',
+    '.github/workflows/private-concrete-five-source.yml':'e2a52b84c5f8eecdcb0214714680ac5314bc93c7d01c6d8771674c3d559785d4',
+    'ci/concrete-five-source-qa-reviewed.patch':'db9932344354ac3d9b6e696130e7f8a4023db47131617eb0505400938eed3808',
+    'ci/private-concrete-five-source-run.mjs':'66acc50d00d45e9765ea489311011b714ca90c035d7c5680388790a19893c0a0',
 }.items():
     file=ROOT/name
     need(file.resolve()==file and file.is_file() and not file.is_symlink(),'regular owner reviewed transport '+name)
