@@ -1,0 +1,113 @@
+name: Graphic source negative ROI second pass (five exact prior shards)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/graphic-negative-five.yml'
+      - 'ci/graphic-negative-*'
+      - 'ci/current-product-qa-graphics.mjs'
+permissions:
+  contents: read
+jobs:
+  exact-negative-source:
+    name: Exact prior negative regions shard ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        shard: [0,1,2,3,5]
+    env:
+      PRIVATE_REPO: ${{ github.event.repository.private }}
+      PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+      REPO_OWNER_ID: ${{ github.event.repository.owner.id }}
+      PR_HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
+      PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+      SHARD: ${{ matrix.shard }}
+      PLAN_SHA: 6cead8df1666341a2fbcf8c837badc5c53669dcd6381712a3f74f91d43b28dfe
+      PUBLIC_COMMIT: b99b683d3b4b2a293c4c2ecc80851984ca22b40a
+      PUBLIC_TREE: b5dba00a062358ef74c702baff0a54b594b864ea
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Require exact same-repository public fixture and immutable source-only code
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = false
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$REPO_OWNER_ID" = 260052141
+          test "$GITHUB_EVENT_NAME" = pull_request
+          test "$PR_HEAD_REPO_ID" = 1509056338
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          test "$(sha256sum ci/graphic-negative-pass-plan.json|cut -d' ' -f1)" = "$PLAN_SHA"
+          test "$(sha256sum ci/graphic-negative-artifact.py|cut -d' ' -f1)" = 31de9f7da1d179f43262da40f00d045238c7b6c107ae7f26433d80eb751727d1
+          test "$(sha256sum ci/graphic-negative-artifact.test.py|cut -d' ' -f1)" = 4155ec8064bd2f6cba8fd8b5156e0b8c55f56706b95b64c7489722fcda09cc00
+          test "$(sha256sum ci/graphic-negative-pass.mjs|cut -d' ' -f1)" = 55668aa4a8eb497a749428750a8e797aff3479c41a1bb26214ccd86bbef273bb
+          test "$(sha256sum ci/graphic-negative-pass.test.mjs|cut -d' ' -f1)" = 67f5d7c5c7dcee1c9126d037af54042fa701492169cedbf89b572af3f6f8f804
+          test "$(sha256sum ci/graphic-negative-pass-run.mjs|cut -d' ' -f1)" = 4c0220ad4696172f9cf18c7f03829b7fdd56ff687c06e757f055ec0f90e612cb
+          test "$(sha256sum ci/current-product-qa-graphics.mjs|cut -d' ' -f1)" = 97ebd1efd52d5d1db6bbd01f435d3a52b7a576d2fe075b1416f716dc761428ef
+          test "$(sha256sum ci/private-fixture-output-observation.mjs|cut -d' ' -f1)" = 1796722edc74d81029aa22115d5294f2c2689844a777b0192fe7f3e1c828439a
+          node --test ci/graphic-negative-pass.test.mjs
+          python3 -B ci/graphic-negative-artifact.test.py
+      - name: Read only the one exact same-repository prior typed artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          d=$(mktemp -d "$RUNNER_TEMP/graphic-negative-five.XXXXXXXX")
+          entry=$(jq -ce --argjson s "$SHARD" '.shards|map(select(.shard==$s))|if length==1 then .[0] else error("scope") end' ci/graphic-negative-pass-plan.json)
+          id=$(jq -r .artifactID <<< "$entry")
+          zipsha=$(jq -r .archiveSHA <<< "$entry")
+          [[ "$id" =~ ^[0-9]+$ && "$zipsha" =~ ^[a-f0-9]{64}$ ]]
+          info=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '[.id,.name,.expired,.digest,.workflow_run.id] | @tsv')
+          expected=$(printf '%s\t%s\tfalse\tsha256:%s\t%s' "$id" "current-product-qa-$SHARD" "$zipsha" "51518008550")
+          test "$info" = "$expected"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$d/prior.zip"
+          python3 -B ci/graphic-negative-artifact.py ci/graphic-negative-pass-plan.json "$PLAN_SHA" "$SHARD" "$d/prior.zip" "$d/receipt.json" > "$d/verified.json"
+          echo "GRAPHIC_NEGATIVE_PRIOR_RECEIPT=$d/receipt.json" >> "$GITHUB_ENV"
+          echo "GRAPHIC_NEGATIVE_PRIOR_SHA=$(jq -r .receiptSHA "$d/verified.json")" >> "$GITHUB_ENV"
+          echo "GRAPHIC_NEGATIVE_PACKAGE_SHA=$(jq -r .packageSHA "$d/verified.json")" >> "$GITHUB_ENV"
+          echo "GRAPHIC_NEGATIVE_COUNT=$(jq -r .negativeCount "$d/verified.json")" >> "$GITHUB_ENV"
+          echo "GRAPHIC_NEGATIVE_OUTPUT=$d/followup.json" >> "$GITHUB_ENV"
+      - name: Existing exact public parser dependencies only (no browser or model)
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(sha256sum harness/package-lock.json|cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          cp ci/graphic-negative-pass.mjs ci/graphic-negative-pass-run.mjs ci/current-product-qa-graphics.mjs ci/private-fixture-output-observation.mjs harness/test/
+          cd harness
+          npm ci --ignore-scripts
+          if ! command -v pdftoppm >/dev/null || ! command -v tesseract >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng
+          fi
+          command -v pdftoppm >/dev/null
+          tesseract --list-langs | grep -Fx eng
+      - name: Exact negative source regions only
+        working-directory: harness
+        run: node test/graphic-negative-pass-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: graphic-negative-followup-${{ matrix.shard }}
+          path: ${{ env.GRAPHIC_NEGATIVE_OUTPUT }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Bounded source-only diagnosis
+        if: always()
+        run: |
+          echo 'Only prior exact negative source ROI, no first-pass positives or unscanned ROI; uniform crop proves blank rendered pixels only, all other negatives remain unknown. No provider, raw text, output PDF, or acceptance.' >> "$GITHUB_STEP_SUMMARY"
