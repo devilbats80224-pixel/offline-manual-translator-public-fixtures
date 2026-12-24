@@ -1,0 +1,413 @@
+{
+  "classificationSHA": "647a6fc0c35aca7551104f6a95eee2321aedae23130b43e51a9fc0c6241321cb",
+  "rows": [
+    {
+      "archivePageUnitDigest": "721f8226c16f1bd8665f70fbc5a2ca67bb6bf38b24f2c06e0c9ce86e2594fc44",
+      "context": [
+        {
+          "source": "www.foamtecintlwcc.com",
+          "sourceSHA": "685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74",
+          "uid": "1:1"
+        },
+        {
+          "source": "The Document For Reference Only",
+          "sourceSHA": "5dfbd75be304ec803fe2a4498042de4622be624dc73e7fd9a2db193a16704764",
+          "uid": "1:2"
+        },
+        {
+          "source": "AMAT WxP Chamber PM 022511.docx",
+          "sourceSHA": "4b65f0105fce475b594bc437d0ee9465298163e7761aa5fe940ed59f4f894ae4",
+          "uid": "1:3"
+        },
+        {
+          "source": "VACUUM CHAMBER PM TECHNIQUE",
+          "sourceSHA": "125aaea27d9f12b3325b3f81d0643ebd552d1689a07dd620eea4cbb699c4193a",
+          "uid": "1:4"
+        },
+        {
+          "source": "AMAT WXZ/WXP",
+          "sourceSHA": "164cddc4993f450088b10b58eb518a54c581c46bc000218acf03e699c760024b",
+          "uid": "1:5"
+        }
+      ],
+      "document": "amat-wxp-wxz-correct",
+      "edition": "c3282c495a90aff9f9ef0e6d472a6d5ef61a4e5c272e3e3e30b8fd5284609fb3",
+      "expectedLiteral": "AMAT WxP Chamber PM 022511.docx",
+      "expectedLiteralSHA": "4b65f0105fce475b594bc437d0ee9465298163e7761aa5fe940ed59f4f894ae4",
+      "notTranslationOmission": true,
+      "page": 1,
+      "role": "filename-literal-should-not-call-model",
+      "runtimeAccepted": false,
+      "source": "AMAT WxP Chamber PM 022511.docx",
+      "sourceArchiveSHA": "11dce972239aeb1d76d59748b0a048ffc7ce1433fbfe43202690198d3026bf2b",
+      "sourceBoxes": [
+        [
+          54,
+          37.8,
+          138.71793599999992,
+          7.98
+        ]
+      ],
+      "sourceBoxesSHA": "a95b2346799250c7c33b1ada05f363ff6a7ae96fcfffb46604f5959596ce4d83",
+      "sourceSHA": "4b65f0105fce475b594bc437d0ee9465298163e7761aa5fe940ed59f4f894ae4",
+      "uid": "1:3",
+      "visualAccepted": false
+    },
+    {
+      "archivePageUnitDigest": "699c8b6c3b2fc7d9a04acda014d5f5da4b2858b9f470d731333ff00bc076e971",
+      "context": [
+        {
+          "source": "Originator",
+          "sourceSHA": "e24e7917d4fcaf79095539ac23af9f6d5c80ea8b0d95c9cd860152bff8fdab17",
+          "uid": "7:19"
+        },
+        {
+          "source": "Description of Changes",
+          "sourceSHA": "7032fe547593dac66d3e79d2df09614903c78272cbfd553244cff83f97506659",
+          "uid": "7:20"
+        },
+        {
+          "source": "19 May 2010 Sam Bell",
+          "sourceSHA": "20cb9d012d38ee908a005401df2b6234e5a73ae75c99d59748e2143e10a8b232",
+          "uid": "7:21"
+        },
+        {
+          "source": "Figure 6, Scan Window",
+          "sourceSHA": "3115f466f5e5f45c97a3393f7f6d05f605ae271165ec9b963b0297f4b8b76ce2",
+          "uid": "7:22"
+        },
+        {
+          "source": "Recipe",
+          "sourceSHA": "aec69352b5b97ce21b850a7bc1f33d93054b531e13b116f1f4ca193a33c13cbd",
+          "uid": "7:23"
+        }
+      ],
+      "document": "kla-tencor-utah",
+      "edition": "f534328bd2d1f3bbb1f85bcb0f025110e3f38e5dc238742ef100488ecfe1a793",
+      "expectedLiteral": "19 May 2010 Sam Bell",
+      "expectedLiteralSHA": "20cb9d012d38ee908a005401df2b6234e5a73ae75c99d59748e2143e10a8b232",
+      "notTranslationOmission": true,
+      "page": 7,
+      "role": "revision-person-date-literal-should-not-call-model",
+      "runtimeAccepted": false,
+      "source": "19 May 2010 Sam Bell",
+      "sourceArchiveSHA": "ed0023638a7972c3222c34ac117410dc786e60e3f6eee9611eddeee8e7b7bcda",
+      "sourceBoxes": [
+        [
+          100.44,
+          106.6201,
+          125.82960000000006,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "438eb6c143a7aa4b71fba8259a7a612b4ce19fcf212ab0d438550aec4022d470",
+      "sourceSHA": "20cb9d012d38ee908a005401df2b6234e5a73ae75c99d59748e2143e10a8b232",
+      "uid": "7:21",
+      "visualAccepted": false
+    },
+    {
+      "archivePageUnitDigest": "62a38609e5a95f680424c070afb8ad2a70a13ecbaa6c412fc4a29176465afa17",
+      "context": [
+        {
+          "source": "Rev/Date",
+          "sourceSHA": "a068276f226f72258302b3689d87259d1db5b151c5de40134bdc420d974f2fa5",
+          "uid": "11:11"
+        },
+        {
+          "source": "Original Issue",
+          "sourceSHA": "893fba59e9c6d60a2355f1244b353b522be6d227c5aa581aba5976177e4a772e",
+          "uid": "11:12"
+        },
+        {
+          "source": "Sean O’Brien A-07/20/2010",
+          "sourceSHA": "db0e19aa38b74eeab0c35c2e27e8e7c481e5c5a7fc18dbe9e07005509e4d4654",
+          "uid": "11:13"
+        },
+        {
+          "source": "Clarified some of the instructions",
+          "sourceSHA": "324cd063fb7e09b633a0a4614db41853b565f8dd43074391ca367572cc047a5d",
+          "uid": "11:14"
+        },
+        {
+          "source": "Sean O’Brien B-12/21/2010",
+          "sourceSHA": "49cbacdbe178b28b50a64eae0d251e4372bca17492c6334ea41cad2bd0260e37",
+          "uid": "11:15"
+        }
+      ],
+      "document": "rit-asml",
+      "edition": "311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9",
+      "expectedLiteral": "Sean O’Brien A-07/20/2010",
+      "expectedLiteralSHA": "db0e19aa38b74eeab0c35c2e27e8e7c481e5c5a7fc18dbe9e07005509e4d4654",
+      "notTranslationOmission": true,
+      "page": 11,
+      "role": "revision-person-date-literal-should-not-call-model",
+      "runtimeAccepted": false,
+      "source": "Sean O’Brien A-07/20/2010",
+      "sourceArchiveSHA": "ccbdcbb85f39c2909839e7b1af611fad5750c449b17ae4299099240a3118d35f",
+      "sourceBoxes": [
+        [
+          410.64028940781856,
+          611.519755392,
+          144.46857368585364,
+          11.9999952
+        ]
+      ],
+      "sourceBoxesSHA": "9428e2ec74645d37b301f6b163edb2c81b1cd7bc458b6ab2ef70988e3d22909c",
+      "sourceSHA": "db0e19aa38b74eeab0c35c2e27e8e7c481e5c5a7fc18dbe9e07005509e4d4654",
+      "uid": "11:13",
+      "visualAccepted": false
+    },
+    {
+      "archivePageUnitDigest": "62a38609e5a95f680424c070afb8ad2a70a13ecbaa6c412fc4a29176465afa17",
+      "context": [
+        {
+          "source": "Sean O’Brien B-12/21/2010",
+          "sourceSHA": "49cbacdbe178b28b50a64eae0d251e4372bca17492c6334ea41cad2bd0260e37",
+          "uid": "11:15"
+        },
+        {
+          "source": "Improved format and clarified some sections, added 6.4.11",
+          "sourceSHA": "db718f5a233a778ee82e2fe9e2591c8032d025b27e4b06e9627929418171b085",
+          "uid": "11:16"
+        },
+        {
+          "source": "O’Brien/Meller C-04/20/2020",
+          "sourceSHA": "02680759b650db1b75b3bcecaee144af7376ddde048393d32ab3976f206679e9",
+          "uid": "11:17"
+        },
+        {
+          "source": "Clarified shutdown/ startup procedure",
+          "sourceSHA": "9021eca1c8d163c643464f70a0e5aa2aaab10fc2451619e900ad7fb80a8cec2c",
+          "uid": "11:18"
+        },
+        {
+          "source": "O’Brien",
+          "sourceSHA": "8ebd51f8414d40f6e65bd4a8ce66c06cb74e810592481e654ce1acc6cd81ea5d",
+          "uid": "11:19"
+        }
+      ],
+      "document": "rit-asml",
+      "edition": "311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9",
+      "expectedLiteral": "O’Brien/Meller C-04/20/2020",
+      "expectedLiteralSHA": "02680759b650db1b75b3bcecaee144af7376ddde048393d32ab3976f206679e9",
+      "notTranslationOmission": true,
+      "page": 11,
+      "role": "revision-person-date-literal-should-not-call-model",
+      "runtimeAccepted": false,
+      "source": "O’Brien/Meller C-04/20/2020",
+      "sourceArchiveSHA": "ccbdcbb85f39c2909839e7b1af611fad5750c449b17ae4299099240a3118d35f",
+      "sourceBoxes": [
+        [
+          406.07983825800585,
+          581.759767296,
+          148.4286005032797,
+          11.9999952
+        ]
+      ],
+      "sourceBoxesSHA": "f1f3b43a2fccd23a78a35cabc2dcced1183389f68e03dfaaf6d5661273a597dc",
+      "sourceSHA": "02680759b650db1b75b3bcecaee144af7376ddde048393d32ab3976f206679e9",
+      "uid": "11:17",
+      "visualAccepted": false
+    },
+    {
+      "archivePageUnitDigest": "62a38609e5a95f680424c070afb8ad2a70a13ecbaa6c412fc4a29176465afa17",
+      "context": [
+        {
+          "source": "Clarified shutdown/ startup procedure",
+          "sourceSHA": "9021eca1c8d163c643464f70a0e5aa2aaab10fc2451619e900ad7fb80a8cec2c",
+          "uid": "11:18"
+        },
+        {
+          "source": "O’Brien",
+          "sourceSHA": "8ebd51f8414d40f6e65bd4a8ce66c06cb74e810592481e654ce1acc6cd81ea5d",
+          "uid": "11:19"
+        },
+        {
+          "source": "D-05/23/2022",
+          "sourceSHA": "d4e4eca3ffad3446d3aa8a0e17c46b553be9912d0c8358d16dd008eb6fe19166",
+          "uid": "11:20"
+        }
+      ],
+      "document": "rit-asml",
+      "edition": "311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9",
+      "expectedLiteral": "D-05/23/2022",
+      "expectedLiteralSHA": "d4e4eca3ffad3446d3aa8a0e17c46b553be9912d0c8358d16dd008eb6fe19166",
+      "notTranslationOmission": true,
+      "page": 11,
+      "role": "revision-person-date-literal-should-not-call-model",
+      "runtimeAccepted": false,
+      "source": "D-05/23/2022",
+      "sourceArchiveSHA": "ccbdcbb85f39c2909839e7b1af611fad5750c449b17ae4299099240a3118d35f",
+      "sourceBoxes": [
+        [
+          494.6399722597242,
+          566.879773248,
+          67.30804716278948,
+          11.9999952
+        ]
+      ],
+      "sourceBoxesSHA": "3379c9c1db7574aa229d2494bcf8ff7c2aea6054d342159f8e33917baa70f85b",
+      "sourceSHA": "d4e4eca3ffad3446d3aa8a0e17c46b553be9912d0c8358d16dd008eb6fe19166",
+      "uid": "11:20",
+      "visualAccepted": false
+    },
+    {
+      "archivePageUnitDigest": "bb5f695e5ef994e35afe0c2742a09bffe7ffc205e6b75dfa9852634b173925e0",
+      "context": [
+        {
+          "source": "www.foamtecintlwcc.com",
+          "sourceSHA": "685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74",
+          "uid": "1:1"
+        },
+        {
+          "source": "This Document For Reference Only",
+          "sourceSHA": "f8b7eea9419d4bc49d3a77489aea2b65ed362202ce4e7a861a88021c17a03583",
+          "uid": "1:2"
+        },
+        {
+          "source": "TEL RIE Clean PM 121908.Docx",
+          "sourceSHA": "470d7bd592cef73803e32511620f72b6cf582e6baf1efd286f8c0fec11a53dc2",
+          "uid": "1:3"
+        },
+        {
+          "source": "VACUUM CHAMBER PM TECHNIQUE",
+          "sourceSHA": "125aaea27d9f12b3325b3f81d0643ebd552d1689a07dd620eea4cbb699c4193a",
+          "uid": "1:4"
+        },
+        {
+          "source": "TFT-LCD G5 TEL RIE-PC CHAMBER",
+          "sourceSHA": "d4dc9d2091209611072bf75f20838e7522972363de6fa8226bb0e37847bbe601",
+          "uid": "1:5"
+        }
+      ],
+      "document": "tel-rie-pc",
+      "edition": "288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3",
+      "expectedLiteral": "TEL RIE Clean PM 121908.Docx",
+      "expectedLiteralSHA": "470d7bd592cef73803e32511620f72b6cf582e6baf1efd286f8c0fec11a53dc2",
+      "notTranslationOmission": true,
+      "page": 1,
+      "role": "filename-literal-should-not-call-model",
+      "runtimeAccepted": false,
+      "source": "TEL RIE Clean PM 121908.Docx",
+      "sourceArchiveSHA": "de5e90f0970357b60ca6d797f9922c8ea7df83f2ce3ee4a7d41fcc4b8d075390",
+      "sourceBoxes": [
+        [
+          90,
+          38.76,
+          135.53716615000013,
+          12
+        ]
+      ],
+      "sourceBoxesSHA": "e32770acfb3d24303de3890421525b99c8151d124347700721dcd80302681c01",
+      "sourceSHA": "470d7bd592cef73803e32511620f72b6cf582e6baf1efd286f8c0fec11a53dc2",
+      "uid": "1:3",
+      "visualAccepted": false
+    },
+    {
+      "archivePageUnitDigest": "68009a25e75369106451c9cc6bfbb2c480c077ea7d7a23de2e28f58699010185",
+      "context": [
+        {
+          "source": "This Document For Reference Only",
+          "sourceSHA": "f8b7eea9419d4bc49d3a77489aea2b65ed362202ce4e7a861a88021c17a03583",
+          "uid": "3:2"
+        },
+        {
+          "source": "TFT-LCD G5 TEL RIE-PC CHAMBER PLATE & WALL CLEAN PM PROCEDURE (CONT’D):",
+          "sourceSHA": "2b8f907bf73ac345e91fbcbb3803f60e0fcc22c6f16254f6aed1bc11133513f0",
+          "uid": "3:3"
+        },
+        {
+          "source": "TEL RIE Clean PM 121908.docx",
+          "sourceSHA": "91f6fcf349c7326506133a34097a7d5bd8baadd77ddc39285f31dadc14b91eae",
+          "uid": "3:4"
+        },
+        {
+          "source": "CHAMBER PLATE & WALL ASSEMBLY PM",
+          "sourceSHA": "ba2af84f4ef9b09c3ee68b435137a202b151aea0995c7343dc28e4ef3517cc5c",
+          "uid": "3:5"
+        },
+        {
+          "source": "Step 1:",
+          "sourceSHA": "e21f0c2d445ca8dbe770b14cac70617d3f0697f36f9bb7bcee8ef3a048e278df",
+          "uid": "3:6"
+        }
+      ],
+      "document": "tel-rie-pc",
+      "edition": "288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3",
+      "expectedLiteral": "TEL RIE Clean PM 121908.docx",
+      "expectedLiteralSHA": "91f6fcf349c7326506133a34097a7d5bd8baadd77ddc39285f31dadc14b91eae",
+      "notTranslationOmission": true,
+      "page": 3,
+      "role": "filename-literal-should-not-call-model",
+      "runtimeAccepted": false,
+      "source": "TEL RIE Clean PM 121908.docx",
+      "sourceArchiveSHA": "de5e90f0970357b60ca6d797f9922c8ea7df83f2ce3ee4a7d41fcc4b8d075390",
+      "sourceBoxes": [
+        [
+          36,
+          37.8,
+          115.59189599999996,
+          7.98
+        ]
+      ],
+      "sourceBoxesSHA": "99f3e6d3b44adb9c10c024ce983e55420cf09feedaa1882524f511a96ba696e6",
+      "sourceSHA": "91f6fcf349c7326506133a34097a7d5bd8baadd77ddc39285f31dadc14b91eae",
+      "uid": "3:4",
+      "visualAccepted": false
+    },
+    {
+      "archivePageUnitDigest": "4cc623674d1d3f89955799917f82edb2e43a54c451343c541bfd724a37abe2e6",
+      "context": [
+        {
+          "source": "www.foamtecintlwcc.com",
+          "sourceSHA": "685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74",
+          "uid": "1:1"
+        },
+        {
+          "source": "This Document For Reference Only",
+          "sourceSHA": "f8b7eea9419d4bc49d3a77489aea2b65ed362202ce4e7a861a88021c17a03583",
+          "uid": "1:2"
+        },
+        {
+          "source": "TEL Unity 2 DRM Chamber PM 110310.docx",
+          "sourceSHA": "2b08e135a7b2341712acdc36456ffb98e4d53e7485403a61d1b3f3a362864523",
+          "uid": "1:3"
+        },
+        {
+          "source": "VACUUM CHAMBER PM TECHNIQUE",
+          "sourceSHA": "125aaea27d9f12b3325b3f81d0643ebd552d1689a07dd620eea4cbb699c4193a",
+          "uid": "1:4"
+        },
+        {
+          "source": "TEL UNITY 2 DRM CHAMBER",
+          "sourceSHA": "f123964cfc3e253ca94b6cbbfcda0b06de194621f1c775aefcb684b2f9b8c6d3",
+          "uid": "1:5"
+        }
+      ],
+      "document": "tel-unity-drm",
+      "edition": "5f4259f3ac252a76195ab765034c46370c07c71a645c0828a7129cd0d799f630",
+      "expectedLiteral": "TEL Unity 2 DRM Chamber PM 110310.docx",
+      "expectedLiteralSHA": "2b08e135a7b2341712acdc36456ffb98e4d53e7485403a61d1b3f3a362864523",
+      "notTranslationOmission": true,
+      "page": 1,
+      "role": "filename-literal-should-not-call-model",
+      "runtimeAccepted": false,
+      "source": "TEL Unity 2 DRM Chamber PM 110310.docx",
+      "sourceArchiveSHA": "3024a61f32d9602f3b20acac124091e4c0d3c424fb5fd6c04ef6cee55ce0ddeb",
+      "sourceBoxes": [
+        [
+          90,
+          37.86,
+          130.95100200000005,
+          7.98
+        ]
+      ],
+      "sourceBoxesSHA": "48cac7baa1787f42542d1d49c41d5e787b6610dbdb12e4e712c2a9259c56c466",
+      "sourceSHA": "2b08e135a7b2341712acdc36456ffb98e4d53e7485403a61d1b3f3a362864523",
+      "uid": "1:3",
+      "visualAccepted": false
+    }
+  ],
+  "schema": "owner-exact-literal-misclassification8",
+  "scope": "review exact source header file names and author/revision/date cells only, preserve original literal; not broad English exemption"
+}
