@@ -1,0 +1,106 @@
+name: Private exact Fo14 chooser from verified package artifact
+on:
+  push:
+    branches: [review/private-fo14-chooser-reuse-df699]
+permissions:
+  contents: read
+  actions: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+  PATCHED_TREE: df6997382dd990d6477371e7b2e6830563b3d9f7
+  PATCH_SHA: f23853819a487f532b4ff82492f1039678be55074e50c0e758b27e676ee48fad
+jobs:
+  exact-chooser-reuse:
+    name: Actual same-package private chooser readiness, no Save
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            fixtures/foamtec-14.pdf
+            ci/owner-reviewed-fo14-title-pack-8.json
+            ci/fo14-title-fresh-composition-reviewed.patch
+            ci/private-fo14-title-fresh-composition-browser.mjs
+            ci/package_reuse.py
+            ci/test_package_reuse.py
+            ci/consume_package.py
+            ci/test_consume_package.py
+            ci/fo14-diagnostic-package-pins.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.19.0'
+      - name: Exact current private owner, source, runner and producer metadata pins
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true && test "$PRIVATE_REPO_ID" = 1509056338
+          test "$RUNNER_OS" = macOS && test "$RUNNER_ARCH" = X64
+          test "$(node --version)" = v24.19.0
+          test "$(shasum -a 256 fixtures/foamtec-14.pdf|cut -d' ' -f1)" = 6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7
+          test "$(shasum -a 256 ci/owner-reviewed-fo14-title-pack-8.json|cut -d' ' -f1)" = 54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2
+          test "$(shasum -a 256 ci/fo14-title-fresh-composition-reviewed.patch|cut -d' ' -f1)" = "$PATCH_SHA"
+          test "$(shasum -a 256 ci/private-fo14-title-fresh-composition-browser.mjs|cut -d' ' -f1)" = a41a4e67cf92974a89425353bde920c9c11537ef9c388f994941c557d9f70471
+          test "$(shasum -a 256 ci/package_reuse.py|cut -d' ' -f1)" = 4d15f19fe609d622cf4f9ac2e7d2024a13da57944be0591cc27ef4242097d00e
+          test "$(shasum -a 256 ci/test_package_reuse.py|cut -d' ' -f1)" = 425ebf7a140a6517e17009f47f318217ac5cddaf7540d883a7078021e953ec71
+          test "$(shasum -a 256 ci/consume_package.py|cut -d' ' -f1)" = fe862b84fc948b6d4a5378e76ed651955ddd75d0d56ce64960ad8684e296ad17
+          test "$(shasum -a 256 ci/test_consume_package.py|cut -d' ' -f1)" = a5b1971cf80b31887419ca9ccf4951ac9bb38808a36b779f5346f07585b89f94
+          test "$(shasum -a 256 ci/fo14-diagnostic-package-pins.json|cut -d' ' -f1)" = 656ea93674a4a69b5e9aff5ebf1b55c6e2249f9f5cbd7c95452648710183df3e
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness apply --index ../ci/fo14-title-fresh-composition-reviewed.patch
+          test "$(git -C harness write-tree)" = "$PATCHED_TREE"
+          test ! -e harness/dist && test ! -e harness/model-cache
+          cp ci/private-fo14-title-fresh-composition-browser.mjs harness/test/
+      - name: Locked consumer dependencies and custody regression only
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          (cd ci && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q test_package_reuse.py test_consume_package.py)
+          (cd harness && npm ci --ignore-scripts)
+      - name: Exact existing private package artifact readback, no rebuild
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$GITHUB_WORKSPACE/ci" python3 - <<'PY'
+          import os,hashlib,json,pathlib
+          from package_reuse import strict_json
+          from consume_package import consume
+          pins=strict_json(pathlib.Path('ci/fo14-diagnostic-package-pins.json').read_bytes())
+          e=os.environ
+          assert pins['sourceCommit']==e['HARNESS_COMMIT'] and pins['sourceTree']==e['HARNESS_TREE'] and pins['productTree']==e['PATCHED_TREE'] and pins['patchSHA']==e['PATCH_SHA']
+          try:
+              result=consume(pins,pathlib.Path('harness/dist'))
+          except Exception:
+              print('{"stage":"private-package-consume","actual":"held","reason":"exact-artifact-or-custody-refused"}')
+              raise SystemExit(1)
+          print(json.dumps({"stage":"private-package-consume","verified":result['verified'],"diagnosticOnly":result['diagnosticOnly'],"producerOverall":result['producerOverall'],"producerBuild":result['producerBuild'],"sourceCommit":result['sourceCommit'],"productTree":result['productTree'],"files":result['files'],"receiptSHA":result['postCopyReceiptSHA'],"artifactId":pins['producerArtifactId'],"rebuilt":False},ensure_ascii=False))
+          PY
+          test ! -e harness/model-cache
+      - name: Separate bounded actual Playwright Chromium setup
+        timeout-minutes: 3
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          echo 'browser_setup_stage=start'
+          npx playwright install chromium
+          echo 'browser_setup_stage=ready'
+      - name: Actual chooser readiness stages, no Save dispatched
+        timeout-minutes: 10
+        working-directory: harness
+        run: node test/private-fo14-title-fresh-composition-browser.mjs ../fixtures/foamtec-14.pdf ../ci/owner-reviewed-fo14-title-pack-8.json
+      - name: Scope
+        if: always()
+        run: echo 'Exact previous successful immutable private product package; current real same-source chooser readiness only. No source build, model fetch, PDF Save, native paint, raw artifact, release or deployment claim.' >> "$GITHUB_STEP_SUMMARY"
