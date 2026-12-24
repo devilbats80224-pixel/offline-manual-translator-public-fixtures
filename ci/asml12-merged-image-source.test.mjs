@@ -1,6 +1,6 @@
 import test from 'node:test';import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';import {join} from 'node:path';import assert from 'node:assert/strict';
 import {ASML_MERGED_SOURCE_GROUPS as groups} from '../src/reviewed-asml-merged-image-source.mjs';
-import {recoverReviewedMissedImageSources,applyReviewedMissedImageRecovery,readBoundMissedImageSource,reviewedMissedImageGroupSatisfied,mergeBoundMissedImageSourceSection,boundMissedImageSourceReceipt,reviewedImageOwnerClaims,exactObservedAsml31OcrVariant,captureAsml31LiveOcrState,exactObservedAsml61MergedVariant} from '../src/reviewed-missed-image-source.mjs';
+import {recoverReviewedMissedImageSources,applyReviewedMissedImageRecovery,readBoundMissedImageSource,readReviewedAsml50AxisLiteral,reviewedMissedImageGroupSatisfied,mergeBoundMissedImageSourceSection,boundMissedImageSourceReceipt,reviewedImageOwnerClaims,exactObservedAsml31OcrVariant,captureAsml31LiveOcrState,exactObservedAsml61MergedVariant} from '../src/reviewed-missed-image-source.mjs';
 import {readReceipt} from '../src/workspace.mjs';
 const pages=[...new Set(groups.map(g=>g.page))];
 test('actual known incorrect OCR 12 groups / 38 printed members in ten exact source pages, unrelated retained',async()=>{
@@ -144,4 +144,35 @@ test('actual page11 asml50 OCR candidate repairs only reviewed label and preserv
  const duplicate=[foreign,...old,make(),make(),neighbor];assert.equal((await recoverReviewedMissedImageSources({...base,labels:duplicate})).length,0);
  const changed=make(),drift=[foreign,...old,changed,neighbor];const pending=recoverReviewedMissedImageSources({...base,labels:drift,readPixels:async p=>{await Promise.resolve();changed.text+=' changed';return prove(p);}});assert.equal((await pending).length,0);
  const changedAfter=make(),after=[foreign,...old,changedAfter,neighbor],bound=await recoverReviewedMissedImageSources({...base,labels:after});assert.equal(bound.length,11);changedAfter.box[0]+=.2;assert.equal(applyReviewedMissedImageRecovery(after,bound),after);assert(!reviewedMissedImageGroupSatisfied(g.edition,11,0,after,bound));
+});
+
+// Exact all-overlap diagnostic 51520080673 and retained original public
+// axis glyph proof85c9c45a: merged OCR contains one genuine neighboring 2.
+test('actual p11 merged OCR splits approved left label and preserves exact literal axis 2 reading-only',async()=>{
+ const G=groups.filter(x=>x.page===11),g=G.find(x=>x.id==='asml50'),target=g.rows[2],candidateText='Layer ID(s) © MARKS 2',candidateBox=[100.10840861709521,609.7173036831133,377.9963863794302,614.8633773453788],axisBox=[375.9243970942857,610.9621864502652,377.9814072,614.2544940396551],sha=x=>createHash('sha256').update(x).digest('hex');
+ assert.equal(sha(candidateText),'e86f8924c677ac82b3ace6b21c16478dc73f5b4cd63339d2d630b6f50a42fe59');assert.equal(sha(JSON.stringify(candidateBox)),'d2b79fc4a330cf50a00d646e9ed09619d69637c5c8d487d37557607278e75a93');assert.equal(sha(target.source),'c1efc2fa8e1c0ce9ea926f3cce47787489bcdaf2c346d58b9f9cb365257cb983');
+ const P=[...new Map(G.map(q=>[q.operatorIndex,{anchor:q.anchor,operatorIndex:q.operatorIndex,width:q.width,height:q.height,rgbaSHA:q.rgbaSHA}])).values()];
+ const prior=G.flatMap(q=>q.badCandidates.map(b=>({text:b.text,box:b.box.slice(),figure:q.anchor.slice()})));
+ const make1=()=>({text:'Layer Nr E: 0',box:[100,614,217.2,622.4],figure:g.anchor.slice()});
+ const make2=()=>({text:candidateText,box:candidateBox.slice(),figure:g.anchor.slice()});
+ const foreign={text:'unrelated existing source',box:[1,2,3,4]},rect=([l,b,r,t])=>({x:l,y:b,w:r-l,h:t-b});
+ const prove=async p=>({digest:p.rgbaSHA,width:p.width,height:p.height});
+ const base={edition:g.edition,page:11,rotation:0,placements:P,toPdfBox:q=>q.box,toViewRect:rect,readPixels:prove};
+ const input=(c=make2(),extra=[])=>[foreign,...prior,make1(),c,...extra];
+ const labels=input(),recovered=await recoverReviewedMissedImageSources({...base,labels}),merged=applyReviewedMissedImageRecovery(labels,recovered);
+ assert.equal(recovered.length,11,'all 11 exact approved source members must recover');assert(reviewedMissedImageGroupSatisfied(g.edition,11,0,merged,recovered));assert.equal(merged[0],foreign);assert.equal(merged.length,13);
+ const literal=merged.find(x=>x.text==='2');assert(literal&&literal.readingOnly===true&&!literal.box&&!literal.figure);assert.equal(readBoundMissedImageSource(literal),null);assert(readReviewedAsml50AxisLiteral(literal));assert.deepEqual(literal.rect,rect(axisBox));assert.equal(merged.filter(x=>x.text==='2').length,1);assert.equal(merged[merged.indexOf(literal)-1].text,target.source);
+ const originalTick={text:'2',kind:'label',readingOnly:true,box:axisBox.slice(),figure:g.anchor.slice(),rect:rect(axisBox)};
+ const already=input(make2(),[originalTick]),r0=await recoverReviewedMissedImageSources({...base,labels:already}),m0=applyReviewedMissedImageRecovery(already,r0);assert.equal(r0.length,11);assert.equal(m0.filter(x=>x.text==='2').length,1);assert(m0.includes(originalTick));assert(reviewedMissedImageGroupSatisfied(g.edition,11,0,m0,r0));assert(readReviewedAsml50AxisLiteral(originalTick));
+ const existingLiteral={...originalTick,readingOnly:false,box:axisBox.slice(),figure:g.anchor.slice()},existingInput=input(make2(),[existingLiteral]),existingRec=await recoverReviewedMissedImageSources({...base,labels:existingInput}),existingMerged=applyReviewedMissedImageRecovery(existingInput,existingRec);assert.equal(existingRec.length,11);assert(existingMerged.includes(existingLiteral));assert.equal(existingMerged.filter(x=>x.text==='2').length,1);assert.equal(existingLiteral.readingOnly,false);assert(readReviewedAsml50AxisLiteral(existingLiteral));
+ for(const change of [{text:candidateText.replace(/ 2$/u,'')},{text:candidateText.replace(/ 2$/u,' 3')},{text:candidateText+' extra'},{box:[100.2,...candidateBox.slice(1)]},{figure:[0,0,999,999]}]){
+  const bad=input({...make2(),...change}),r=await recoverReviewedMissedImageSources({...base,labels:bad});assert.equal(r.length,0);assert.equal(applyReviewedMissedImageRecovery(bad,r),bad);
+ }
+ for(const extras of [[originalTick,{...originalTick,box:axisBox.slice()}],[{...originalTick,text:'3'}],[{...originalTick,figure:[0,0,999,999]}]]){
+  const bad=input(make2(),extras);assert.equal((await recoverReviewedMissedImageSources({...base,labels:bad})).length,0);
+ }
+ const saved={label:'PDF 第 11 頁 · 圖片辨識待校（'+(prior.length+1)+' 段）',lines:['2',...prior.map(x=>x.text)],result:['2',...prior.map(()=> '既有錯誤辨識草稿')],review:true,caution:false,imageReview:{images:P.length,labels:prior.length+1,uncertain:0,untranslated:0},labelBoxes:[{i:0,box:axisBox,figure:g.anchor},...prior.map((x,i)=>({i:i+1,box:x.box,figure:x.figure}))]};
+ const reread=await recoverReviewedMissedImageSources({...base,labels:[]}),savedOut=mergeBoundMissedImageSourceSection(saved,reread,g.edition,11,0);assert(savedOut);assert.equal(savedOut.lines[0],'2');assert.equal(savedOut.result[0],'2');assert.deepEqual(savedOut.labelBoxes[0],saved.labelBoxes[0]);assert(!savedOut.imageSourceReadings.some(x=>x.i===0));assert.equal(savedOut.lines.length,12);
+ const drift=make2(),live=input(drift);const pending=recoverReviewedMissedImageSources({...base,labels:live,readPixels:async p=>{await Promise.resolve();drift.text+=' changed';return prove(p);}});assert.equal((await pending).length,0);
+ const later=make2(),after=input(later),r=await recoverReviewedMissedImageSources({...base,labels:after});assert.equal(r.length,11);later.box[1]+=.2;assert.equal(applyReviewedMissedImageRecovery(after,r),after);assert(!reviewedMissedImageGroupSatisfied(g.edition,11,0,after,r));
 });

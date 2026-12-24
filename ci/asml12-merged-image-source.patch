@@ -119,7 +119,7 @@ diff --git a/src/reviewed-missed-image-source.mjs b/src/reviewed-missed-image-so
 new file mode 100644
 --- /dev/null
 +++ b/src/reviewed-missed-image-source.mjs
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,229 @@
 +import {ASML_MERGED_SOURCE_GROUPS} from './reviewed-asml-merged-image-source.mjs';
 +import {FOAMTEC_WIPER_SOURCE_GROUP} from './reviewed-foamtec-wiper-image-source.mjs';
 +// Three owner-reviewed printed image source omissions, exact original bitmap owner.
@@ -158,6 +158,21 @@ new file mode 100644
 +  detail?.candidateSHA==='250f312a5ffc86faabf27b8e22c84ff4ca51910104f80c83bb934379950296bd'&&detail.expectedSHA==='45b677bd4bfce9e7832eadf5631c321c7ab6d67bea50a22d4158c07a64be0f7f'&&
 +  detail.boxSHA==='5f4bae27e82954065f3b382976275cbc4828f6b3ece2ee23fbb2b3af546d5f9e'&&detail.ownerExact===true&&detail.knownBadGeometry===false&&detail.knownBadText===false&&detail.groupIndex===0&&detail.memberIndex===1&&detail.memberOverlapPermille===945&&detail.candidateOverlapPermille===872;
 +}
++// Public source visual evidence 85c9c45ac66c2f4a1d01d59b7832880830eba2e7da9025bac9ba304a121bba87:
++// original context bf2457ae5c52f78dd70cf3f970fe76814cb8ef06c27b6ec40341934711744624; crop 16a07ff90196b1cb53f0eced1069372d35d61fb5abaa0598d6e83e6b56105d4a contains genuine axis tick 2 inside the actual
++// OCR merged box. The approximate reading box is never a paint location.
++const asml50AxisBox=Object.freeze([375.9243970942857,610.9621864502652,377.9814072,614.2544940396551]);
++const axisLiteralEvidence=new WeakMap();
++function exactObservedAsml50AxisSplit({edition,page,rotation,groupId,operatorIndex,ownerSHA,candidateText,otherMemberNear,detail}={}){
++ return edition==='4f74d88ed8030adbb936d67c044069529dcc050c03f96acb92bef320d00b4e5f'&&page===11&&rotation===0&&groupId==='asml50'&&operatorIndex===220&&ownerSHA==='28b943fe4e89d39ad0b8a0f90b4a94eac21ffcbbb893b8e646877157cd04e8b6'&&candidateText==='Layer ID(s) © MARKS 2'&&otherMemberNear===false&&
++  detail?.candidateSHA==='e86f8924c677ac82b3ace6b21c16478dc73f5b4cd63339d2d630b6f50a42fe59'&&detail.expectedSHA==='c1efc2fa8e1c0ce9ea926f3cce47787489bcdaf2c346d58b9f9cb365257cb983'&&
++  detail.boxSHA==='d2b79fc4a330cf50a00d646e9ed09619d69637c5c8d487d37557607278e75a93'&&detail.ownerExact===true&&detail.knownBadGeometry===false&&detail.knownBadText===false&&detail.groupIndex===0&&detail.memberIndex===2&&detail.memberOverlapPermille===585&&detail.candidateOverlapPermille===448;
++}
++// This witness is only for checking that a literal neighboring reading
++// survives the recovered source list, never an approved semantic relation.
++export function readReviewedAsml50AxisLiteral(entry){
++ const p=axisLiteralEvidence.get(entry);return Boolean(p&&p.current()&&entry.text==='2'&&entry.kind==='label'&&readBoundMissedImageSource(entry)===null&&(p.existing||entry.readingOnly===true&&!entry.box&&!entry.figure&&entry.rect===p.rect&&[entry.rect.x,entry.rect.y,entry.rect.w,entry.rect.h].every((v,i)=>Object.is(v,p.values[i]))));
++}
 +// Exact observed p4 merged OCR line. The candidate digest was matched from
 +// the independently retained public source group, all four printed labels
 +// in order, with only OCR separator differences. No extra text is removed.
@@ -195,7 +210,7 @@ new file mode 100644
 + if(!groups.length||!Array.isArray(placements)||!Array.isArray(labels)||typeof toPdfBox!=='function'||typeof toViewRect!=='function'||typeof readPixels!=='function')return held('source-input-held');
 + const variantCurrent=groups.some(g=>g.id==='asml31'||g.id==='asml50'||g.id==='asml61')?captureAsml31LiveOcrState(labels,placements,toPdfBox):null;let variantUsed=false;
 + const old=labels.map(l=>({entry:l,text:l.text,box:l.box??(l.rect?toPdfBox(l.rect):null)}));
-+ const additions=[],replace=[],knownBad=new Set(),owners=new Set();
++ const additions=[],replace=[],knownBad=new Set(),owners=new Set(),literalProof=[];
 + const ownedBy=(l,g)=>{
 +  if(l.entry.figure!==undefined&&l.entry.figure!==null)return sameRect(l.entry.figure,g.anchor);
 +  // Unplaced OCR source is usable only when its actual position identifies
@@ -234,6 +249,7 @@ new file mode 100644
 + }
 + replace.push(...knownBad);
 + for(const g of groups)for(const r of g.rows){
++  let axisLiteral=null;
 +  const spatial=old.filter(l=>!knownBad.has(l.entry)&&near(l.box,r.sourceReadingBox));
 +  if(spatial.length){if(spatial.length!==1)return held('spatial-cardinality-held');if(spatial[0].text!==r.source){
 +    // Only one previously observed, exactly owner-bound OCR variant may be
@@ -251,20 +267,33 @@ new file mode 100644
 +    }
 +    const exactScope={edition,page,rotation,groupId:g.id,operatorIndex:g.operatorIndex,ownerSHA:g.rgbaSHA,detail};
 +    const otherMemberNear=groups.some(q=>q.rows.some(v=>v!==r&&near(spatial[0].box,v.sourceReadingBox)));
-+    if(!exactObservedAsml31OcrVariant(exactScope)&&!exactObservedAsml50OcrVariant({...exactScope,candidateText:spatial[0].text,otherMemberNear}))return held('spatial-source-held',detail);
++    const asml50Scope={...exactScope,candidateText:spatial[0].text,otherMemberNear},axisSplit=exactObservedAsml50AxisSplit(asml50Scope);
++    if(!exactObservedAsml31OcrVariant(exactScope)&&!exactObservedAsml50OcrVariant(asml50Scope)&&!axisSplit)return held('spatial-source-held',detail);
++    if(axisSplit){
++     // The additional 2 in the merged OCR is real original artwork. Keep
++     // exactly one existing safe literal at that glyph, or add a reading-only
++     // literal with approximate context position and no overlay/source grant.
++     const hits=old.filter(l=>l.entry!==spatial[0].entry&&!knownBad.has(l.entry)&&near(l.box,asml50AxisBox));
++     if(hits.length>1||hits.length===1&&(hits[0].text!=='2'||hits[0].entry.kind!=='label'||!ownedBy(hits[0],g)||replace.includes(hits[0].entry)))return held('axis-literal-held');
++     if(hits.length===1)axisLiteral={entry:hits[0].entry,existing:true};
++     else{const rect=toViewRect(asml50AxisBox);if(!rect||![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite)||rect.w<=0||rect.h<=0)return held('reading-box-held');axisLiteral={entry:{text:'2',kind:'label',confidence:0,rect,readingOnly:true},existing:false,rect,values:[rect.x,rect.y,rect.w,rect.h]};}
++    }
 +    if(!variantCurrent?.())return held('spatial-variant-live-held');variantUsed=true;
 +   }if(replace.includes(spatial[0].entry)||!ownedBy(spatial[0],g))return held('spatial-owner-held');replace.push(spatial[0].entry);}
 +  const rect=toViewRect(r.sourceReadingBox);if(!rect||![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite)||rect.w<=0||rect.h<=0)return held('reading-box-held');
 +  const row={text:r.source,kind:'label',confidence:0,rect,readingOnly:true,sourceReadingBox:r.sourceReadingBox.slice(),sourceReadingOwner:g.rgbaSHA};
-+  bound.set(row,{source:r.source,target:r.target,edition,page,rotation,owner:g.rgbaSHA,box:r.sourceReadingBox.slice()});additions.push(row);
++  bound.set(row,{source:r.source,target:r.target,edition,page,rotation,owner:g.rgbaSHA,box:r.sourceReadingBox.slice()});additions.push(row);if(axisLiteral)literalProof.push({...axisLiteral,after:row});
 + }
 + if(variantUsed&&!variantCurrent())return held('spatial-variant-live-held');
-+ recoveryProof.set(additions,{edition,page,rotation,owners:[...owners],replace,inputs:labels,...(variantUsed?{variantCurrent}:{})});return additions;
++ if(literalProof.some(p=>p.existing&&replace.includes(p.entry)))return held('axis-literal-held');
++ for(const p of literalProof)axisLiteralEvidence.set(p.entry,{...p,current:variantCurrent});
++ recoveryProof.set(additions,{edition,page,rotation,owners:[...owners],replace,inputs:labels,...(variantUsed?{variantCurrent}:{}),...(literalProof.length?{literalProof}:{})});return additions;
 +}
 +
 +export function applyReviewedMissedImageRecovery(labels,recovered){
 + const proof=recoveryProof.get(recovered);if(!proof||proof.inputs!==labels||proof.replace.some(x=>!labels.includes(x))||proof.variantCurrent&&!proof.variantCurrent())return labels;
-+ return labels.filter(x=>!proof.replace.includes(x)).concat(recovered);
++ if(proof.literalProof?.some(p=>!readReviewedAsml50AxisLiteral(p.entry)))return labels;
++ return labels.filter(x=>!proof.replace.includes(x)).concat(proof.literalProof?recovered.flatMap(row=>[row,...proof.literalProof.filter(p=>!p.existing&&p.after===row).map(p=>p.entry)]):recovered);
 +}
 +// Revalidate only the exact affected saved page using newly bound original owner
 +// readings. Preserve all unrelated lines, existing placements and valid pairs.
@@ -317,6 +346,7 @@ new file mode 100644
 + const groups=GROUPS.filter(x=>x.edition===edition&&x.page===page&&x.rotation===rotation);if(!groups.length)return true;
 + const proof=recoveryProof.get(recovered);
 + if(!proof||proof.edition!==edition||proof.page!==page||proof.rotation!==rotation||groups.some(g=>!proof.owners.includes(g.rgbaSHA))||proof.variantCurrent&&!proof.variantCurrent())return false;
++ if(proof.literalProof?.some(p=>!readReviewedAsml50AxisLiteral(p.entry)||labels.filter(l=>l===p.entry).length!==1||!p.existing&&labels[labels.indexOf(p.entry)-1]!==p.after))return false;
 + return groups.every(g=>g.rows.every(r=>labels.filter(l=>recovered.includes(l)&&l.text===r.source&&readBoundMissedImageSource(l)===r.target&&bound.get(l)?.owner===g.rgbaSHA&&sameRect(bound.get(l)?.box,r.sourceReadingBox)).length===1));
 +}
 diff --git a/src/reviewed-foamtec-wiper-image-source.mjs b/src/reviewed-foamtec-wiper-image-source.mjs
