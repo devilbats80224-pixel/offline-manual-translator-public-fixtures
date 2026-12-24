@@ -13,6 +13,17 @@ test('actual known incorrect OCR 12 groups / 38 printed members in ten exact sou
   const rec=await recoverReviewedMissedImageSources(base),merged=applyReviewedMissedImageRecovery(labels,rec);assert.equal(merged.length,expected.length+1);assert.equal(merged[0],foreign);assert.equal(rec.length,expected.length);assert(reviewedMissedImageGroupSatisfied(g.edition,page,0,merged,rec));assert(!bad.some(b=>merged.includes(b)));
   for(const [i,x]of rec.entries()){assert.equal(x.text,expected[i].source);assert.equal(readBoundMissedImageSource(x),expected[i].target);assert.deepEqual(boundMissedImageSourceReceipt(x,i),{i,owner:expected[i].owner,box:expected[i].sourceReadingBox});assert(!x.box&&!x.figure&&x.readingOnly);}
   count+=rec.length;
+  // Diagnostic is a bounded enum only; no source, geometry or owner leaves.
+  for(const [change,expectedHeld] of [
+   [{placements:P.map(x=>({...x,operatorIndex:x.operatorIndex+1}))},'owner-placement-held'],
+   [{readPixels:async p=>({digest:'0'.repeat(64),width:p.width,height:p.height})},'owner-digest-held'],
+   [{labels:[...labels,bad[0]]},'known-bad-duplicate-held']
+  ]){
+   const held=[];const denied=await recoverReviewedMissedImageSources({...base,...change,onHeld:v=>held.push(v)});
+   assert.deepEqual(held,[expectedHeld]);assert.equal(denied.length,0);assert(!reviewedMissedImageGroupSatisfied(g.edition,page,0,labels,denied));
+  }
+  const observed=[];assert.equal((await recoverReviewedMissedImageSources({...base,onHeld:v=>observed.push(v)})).length,expected.length);assert.deepEqual(observed,[]);
+
   if(page===14){const illumination={text:'Illumination Mode : Default',box:[143.69331793933333, 449.2791256597468, 432.27330557161906, 458.68355026227846],figure:g.anchor},inputs=[...labels,illumination],ok=await recoverReviewedMissedImageSources({...base,labels:inputs});assert.equal(ok.length,4);assert(applyReviewedMissedImageRecovery(inputs,ok).includes(illumination));assert(expected.every(r=>r.sourceReadingBox[3]<illumination.box[1]));}
 
   for(const change of [{edition:'0'.repeat(64)},{rotation:90},{placements:P.map(x=>({...x,operatorIndex:x.operatorIndex+1}))},{readPixels:async p=>({digest:'0'.repeat(64),width:p.width,height:p.height})},{labels:[...labels,bad[0]]},{labels:[...labels,{text:'unrecognized new context',box:expected[0].sourceReadingBox}]}]){

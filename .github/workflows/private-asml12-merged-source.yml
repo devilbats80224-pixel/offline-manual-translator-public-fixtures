@@ -47,9 +47,9 @@ jobs:
           esac
           # END EXACT PUBLIC FIXTURE IDENTITY
           test "$(sha256sum ci/asml12-merged-image-source-plan.json|cut -d' ' -f1)" = 8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043
-          test "$(sha256sum ci/asml12-merged-image-source.patch|cut -d' ' -f1)" = acc0e8e5bb8574d55c5f2cd98c1470e6265c54aebb086919313f053693226a74
-          test "$(sha256sum ci/asml12-merged-image-source.test.mjs|cut -d' ' -f1)" = 9274f7e96a1f5bf6916455b3cf84276334404520fc9cf8a83b0e3668e394feaa
-          test "$(sha256sum ci/private-asml12-source-browser.mjs|cut -d' ' -f1)" = 97f45f91b0ca8f2572b1c029ead35f54e6d6705029ada11d6dafdf3b99e9cac2
+          test "$(sha256sum ci/asml12-merged-image-source.patch|cut -d' ' -f1)" = 1c87a09f7e4b2855db6fb6567e4568b4ee98da325853ba9bd0dd49b888e3573f
+          test "$(sha256sum ci/asml12-merged-image-source.test.mjs|cut -d' ' -f1)" = 96bf8365701b1ebd1cd3b0de041d0f6d0ab1069e95499f7389a5a3969075edb4
+          test "$(sha256sum ci/private-asml12-source-browser.mjs|cut -d' ' -f1)" = 439bb42ba642ec130a900461b216b943d9de7aea886c3a4c689289523dbc2431
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness
           git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
