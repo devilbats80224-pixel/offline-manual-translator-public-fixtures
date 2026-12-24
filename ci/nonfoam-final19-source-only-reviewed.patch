@@ -1,0 +1,64 @@
+diff --git a/src/core.mjs b/src/core.mjs
+--- a/src/core.mjs
++++ b/src/core.mjs
+@@ -1,3 +1,4 @@
++import {applyExactNonfoamFinalSourceOnlyWording} from './nonfoam-final-source-only-roles.mjs';
+ import {domainCandidateIndex,isBoundDomainCandidate,markDomainCandidateIndex,approvedDomainIndexPairs,approvedMechanicalTerm,withReviewedMechanicalTerms,hasReviewedMechanicalAtom} from './domain-candidate-admission.mjs';
+ import {approvedDomainTerm,withApprovedDomainTerms,readApprovedDomainRelation,canonicalMiraWipeReading,hasMiraWipeSubtypeSource,completeMiraWipeSubtypeDraft} from './approved-domain-relations.mjs';
+ import {readRpsMaintenanceBody} from './rps-maintenance-body.mjs';
+@@ -415,7 +416,7 @@
+  }
+  if(result.untranslated)return result;
+  const text=canonicalMiraWipeReading(source,result.text);
+- return text===result.text?result:{...result,text};
++ return applyExactNonfoamFinalSourceOnlyWording(source,text===result.text?result:{...result,text},options);
+ }
+ async function renderTextInternal(source,terms,call,{maintenanceContext:fromPage=false,documentMaintenanceContext=false,allowSentenceRetry=true,allowInstructionRetry=true,chamberScope=null,cassetteFeedContext=null,verifiedFailedAnchorRetry=null,contextualRetry=null,documentScope=null,nativePageLines=null,nativeDocumentLines=null,documentDigest=null,sourcePage=null,nativeAdjacentPageLines=null}={}) {
+   const reviewedDomain=readApprovedDomainRelation(source,nativePageLines,{documentDigest,sourcePage,nativeAdjacentPageLines,documentScope});
+diff --git a/src/approved-domain-relations.mjs b/src/approved-domain-relations.mjs
+--- a/src/approved-domain-relations.mjs
++++ b/src/approved-domain-relations.mjs
+@@ -1,3 +1,4 @@
++import {readExactNonfoamSplitCaption} from './nonfoam-final-source-only-roles.mjs';
+ import {renderRobotAxisHomeClearance,renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+ import {readInterleavedSupplyRole} from './pdf-interleaved-supply-rows.mjs';
+ import {readPublisherCoaterCleaning} from './publisher-coater-cleaning-relations.mjs';
+@@ -118,6 +119,7 @@
+ }
+ export function readApprovedDomainRelation(source,lines,context={}){
+  if(typeof source!=='string')return null;
++ const splitCaption=readExactNonfoamSplitCaption(source,lines,context);if(splitCaption!==null)return splitCaption;
+  const fo04Caption=readFo04CaptionContext(source,lines,context);if(fo04Caption!==null)return fo04Caption;
+  const fo10Recovery=readFo10RecoveryContext(source,lines,context);if(fo10Recovery!==null)return fo10Recovery;
+  const home=renderRobotAxisHomeClearance(source);
+diff --git a/src/nonfoam-final-source-only-roles.mjs b/src/nonfoam-final-source-only-roles.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/nonfoam-final-source-only-roles.mjs
+@@ -0,0 +1,26 @@
++// Exact original source groups only; no new memory authority or generic literal bypass.
++import {translationIssues} from './translation-quality.mjs';
++import {admitsDomainSentence} from './domain-candidate-admission.mjs';
++const ROWS=[{"edition":"5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7","page":5,"index":17,"source":"Panel and Chamber A. The TEOS level should be close to 100%.","oldCanonical":"面板（Monitor Remote Panel）與腔室 A。TEOS 液位應接近 100%。","target":"面板（Monitor Remote Panel）及 Chamber A。TEOS 液位應接近 100%。","sourceGroup":[{"page":5,"index":14,"source":"6.5.4 Make sure that the TEOS temperature is 38"},{"page":5,"index":15,"source":"o"},{"page":5,"index":16,"source":"C. Go to System, Monitor Remote"},{"page":5,"index":17,"source":"Panel and Chamber A. The TEOS level should be close to 100%."}],"neighbors":["C. Go to System, Monitor Remote","6.5.5 Make sure that the system is in Manual Mode. Next to System State, it should say"],"role":"degree-source-only"},{"edition":"5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7","page":6,"index":14,"source":"6.9.1 The standard chamber temperature is 390","oldCanonical":"6.9.1 標準腔室溫度為 390","target":"6.9.1 標準 Chamber 溫度為 390","sourceGroup":[{"page":6,"index":14,"source":"6.9.1 The standard chamber temperature is 390"},{"page":6,"index":15,"source":"o"},{"page":6,"index":16,"source":"C. Warning! Do not energize lamps before"},{"page":6,"index":17,"source":"chamber is pumped down!"}],"neighbors":["Start the Lamps","o"],"role":"degree-source-only"},{"edition":"5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7","page":6,"index":17,"source":"chamber is pumped down!","oldCanonical":"腔室完成抽真空！","target":"Chamber 完成抽真空！","sourceGroup":[{"page":6,"index":14,"source":"6.9.1 The standard chamber temperature is 390"},{"page":6,"index":15,"source":"o"},{"page":6,"index":16,"source":"C. Warning! Do not energize lamps before"},{"page":6,"index":17,"source":"chamber is pumped down!"}],"neighbors":["C. Warning! Do not energize lamps before","6.9.2 Go to Chamber A (on top of the screen), Chamber Service and view the lamps temperature. The left number is the set point and the fight number is readout."],"role":"degree-source-only"},{"edition":"5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7","page":6,"index":21,"source":"C, select = and start the chamber heating.","oldCanonical":"C，選取 = 並開始加熱腔室。","target":"C，選取 = 並開始加熱 Chamber。","sourceGroup":[{"page":6,"index":19,"source":"6.9.3 Change the lamp temperature to 390"},{"page":6,"index":20,"source":"o"},{"page":6,"index":21,"source":"C, select = and start the chamber heating."}],"neighbors":["o","6.9.4 Wait about an hour for the chamber lamps to heat up and stabilize. The deposition"],"role":"degree-source-only"},{"edition":"288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3","page":3,"index":14,"source":"Fig 8: Dampen UltraSOLV® Sponge and Diamond ScrubPAD with DI","oldCanonical":"圖 8：用去離子水沾濕 UltraSOLV® 無塵清潔海綿與鑽石研磨墊（Diamond ScrubPAD）。","target":"圖 8：沾濕 UltraSOLV® 無塵清潔海綿與鑽石研磨墊（Diamond ScrubPAD），使用去離子","sourceGroup":[{"page":3,"index":14,"source":"Fig 8: Dampen UltraSOLV® Sponge and Diamond ScrubPAD with DI"},{"page":3,"index":15,"source":"water"}],"neighbors":["Keep the Diamond ScrubPAD slightly moist with DI water","water"],"role":"prior-readonly-source-only"},{"edition":"288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3","page":3,"index":15,"source":"water","oldCanonical":null,"target":"水。","sourceGroup":[{"page":3,"index":14,"source":"Fig 8: Dampen UltraSOLV® Sponge and Diamond ScrubPAD with DI"},{"page":3,"index":15,"source":"water"}],"neighbors":["Fig 8: Dampen UltraSOLV® Sponge and Diamond ScrubPAD with DI","Fig 9 & 10: UltraSOLV® Sponge wiping chamber plate & wall"],"role":"prior-readonly-source-only"},{"edition":"5f4259f3ac252a76195ab765034c46370c07c71a645c0828a7129cd0d799f630","page":1,"index":6,"source":"TO EFFECTIVELY REMOVE POLYMER ON ESC AND OXIDE RESIDUES ON CHAMBER WALL IN A TIMELY MANNER WHILE MINIMIZING PARTICLE ISSUES AND IMPROVING TOOL","oldCanonical":"及時有效去除 ESC 上的聚合物與腔室壁面上的氧化物殘留，並盡量減少粒子問題及提升機台","target":"及時有效去除 ESC 上的聚合物與腔室壁面上的氧化物殘留，並盡量減少微粒問題及提升機台","sourceGroup":[{"page":1,"index":6,"source":"TO EFFECTIVELY REMOVE POLYMER ON ESC AND OXIDE RESIDUES ON CHAMBER WALL IN A TIMELY MANNER WHILE MINIMIZING PARTICLE ISSUES AND IMPROVING TOOL"},{"page":1,"index":7,"source":"PERFORMANCE"}],"neighbors":["OBJECTIVE:","PERFORMANCE"],"role":"prior-readonly-source-only"}];
++function exactRow(source,lines,context={}){
++ const r=ROWS.find(x=>x.edition===context.documentDigest&&x.page===context.sourcePage&&x.source===source);
++ if(!r||!Array.isArray(lines)||lines[r.index]!==source||lines.filter(x=>x===source).length!==1)return null;
++ const prior=context.nativeAdjacentPageLines?.prev,next=context.nativeAdjacentPageLines?.next;
++ const before=lines[r.index-1]??(r.index===0&&prior?.page===r.page-1?prior.lines?.at(-1):null),after=lines[r.index+1]??(r.index===lines.length-1&&next?.page===r.page+1?next.lines?.[0]:null);
++ if(before!==r.neighbors[0]||after!==r.neighbors[1]||!r.sourceGroup.every(g=>g.page===r.page&&lines[g.index]===g.source))return null;
++ return r;
++}
++// The original caption DI / water is an exact context-specific split. No
++// generic water substitution, and no new memory relationship is imported.
++export function readExactNonfoamSplitCaption(source,lines,context={}){
++ const r=exactRow(source,lines,context);if(!r||r.role!=='prior-readonly-source-only'||!r.sourceGroup.some(x=>x.source==='water'))return null;
++ const members=r.sourceGroup.map(x=>ROWS.find(t=>t.edition===r.edition&&t.page===x.page&&t.index===x.index&&t.source===x.source));if(members.some(x=>!x))return null;
++ const groupSource=members.map(x=>x.source).join(' '),groupTarget=members.map(x=>x.target).join('');
++ if(translationIssues(groupSource,groupTarget,true).length||!admitsDomainSentence(groupSource,groupTarget)||translationIssues(source,r.target,true).length||!admitsDomainSentence(source,r.target))return null;
++ return r.target;
++}
++export function applyExactNonfoamFinalSourceOnlyWording(source,result,options={}){
++ const r=exactRow(source,options.nativePageLines,options);if(!r||!result||result.verifiedProcedure!==true||result.review||result.untranslated||result.text!==r.oldCanonical)return result;
++ if(translationIssues(source,r.target,true).length||!admitsDomainSentence(source,r.target))return result;
++ return {...result,text:r.target};
++}

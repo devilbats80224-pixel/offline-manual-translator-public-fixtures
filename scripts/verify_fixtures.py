@@ -65,9 +65,16 @@ expected={'.gitattributes','.github/workflows/private-combined-390-package.yml',
 expected.update({'ci/owner-reviewed-foamtec-priority15.json', 'ci/owner-reviewed-foamtec-priority15-anchor.json', 'ci/private-foamtec-priority15.test.mjs', '.github/workflows/private-foamtec-priority15.yml', 'ci/private-foamtec-priority15-run.mjs', 'ci/foamtec-priority15-reviewed.patch'})
 expected.update({'ci/private-foamtec-fo10-source-run.mjs', '.github/workflows/private-foamtec-fo10-source.yml', 'ci/private-foamtec-fo10-browser.mjs', 'ci/foamtec-fo10-reviewed.patch', 'ci/private-foamtec-fo10-browser-entry.mjs', 'ci/private-foamtec-fo10-native.mjs'})
 expected.update({'.github/workflows/private-sop-v4-parent.yml', 'ci/sop-v4-parent-reviewed.patch', 'ci/private-sop-v4-current-scope.mjs', 'ci/private-sop-v4-parent-browser.mjs', 'ci/stage-sop-v4-candidate.py'})
+expected.update({'ci/private-nonfoam-final19-source-only.test.mjs', 'ci/nonfoam-final19-source-only-reviewed.patch', 'ci/private-nonfoam-final19-source-only-run.mjs', 'ci/nonfoam-final19-source-only-anchor.json', '.github/workflows/private-nonfoam-final19-source-only.yml'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/private-nonfoam-final19-source-only.yml':'fd68c3af6dd592b66bf40d94c13dc0781b63892fe9a749e8640aacf980648075',
+    'ci/nonfoam-final19-source-only-anchor.json':'84cb0bebc008966a837bff42eedd9ea6d4412b4d2e8c67be190cf785f47f7e34',
+    'ci/nonfoam-final19-source-only-reviewed.patch':'e64793c2856f95ecfb98bfe75d9ef77f21174f4f6a7707bb95a990559eade9c0',
+    'ci/private-nonfoam-final19-source-only-run.mjs':'0f47fedfa70a05d10f624d464db0a6d3fb6a23b4d5ecf32368196f63963a6e36',
+    'ci/private-nonfoam-final19-source-only.test.mjs':'ac749d3286d1a87064b43465d9b7a7072169c444974044d71acd317ec0b6b547',
+
     '.github/workflows/private-yale-bitmap2.yml':'9dde984eb2cdd15579de7b31a16b49885ca5b2ccc9a3f2ef8c94d2e1eaf50710',
     '.github/workflows/private-foamtec-fo04-p1-source.yml':'8044a8a67c75abb42473bda8a9142a4d6d87ecbf18177464ce8f1a103ca9645f',
     '.github/workflows/private-foamtec-fo11-fo12-source.yml':'78c25194528327e640e00f1f3343db0ec811c14247b2d14171023b4dfd790ef6',
