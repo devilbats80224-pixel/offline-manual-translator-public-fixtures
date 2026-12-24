@@ -68,8 +68,8 @@ need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
     'ci/nonclean-unity6-reviewed.patch':'ea12a6ce545fcad8d00438fac71665e138e84b42687578049b830a0fb6e65661',
     'ci/nonclean6-owner-source-proof.json':'2948a31ff9b34abb2fe71b1ea6e00ab08c6cfec5c2107cd0e11f0e3f6e6a3ed7',
-    'ci/owner-reviewed-nonclean-unity5-anchor.json':'596f39ac83e07f161c7413e06cba94891cc526b28abd53c5af0f59613eef472c',
-    'ci/owner-reviewed-nonclean-unity5.json':'5966d8121a7b3439204498a2e3a977bb310f3723dba98abad745620654748f81',
+    'ci/owner-reviewed-nonclean-unity5-anchor.json':'cea4d9429643df0b21d701d9cf4cb41f399b5731c64417a6a4ab4a8ab48f7240',
+    'ci/owner-reviewed-nonclean-unity5.json':'067bd19d24bcf317ae715b5336ec95a0658515b020338da94cb1ce2ddaba87cc',
     'ci/unity7-current-native-source-proof.json':'b4f91b3d139a0fa7efffca83f43459b7db5e1d2abf7ab9b1f006670cfba30091',
     '.github/workflows/private-foamtec-priority15.yml':'41c989d9ab8e701b549c8ea31b5803bc33c9a3665d6fe2a251d3f961eb5dd1f2',
     'ci/private-foamtec-priority15-run.mjs':'eb9c4940a406ad339804287b4196df5ae6b50929c7c517ec899864733a457593',

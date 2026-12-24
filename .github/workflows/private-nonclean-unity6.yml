@@ -47,8 +47,8 @@ jobs:
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
           test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
-          test "$(sha256sum ci/owner-reviewed-nonclean-unity5.json|cut -d' ' -f1)" = 5966d8121a7b3439204498a2e3a977bb310f3723dba98abad745620654748f81
-          test "$(sha256sum ci/owner-reviewed-nonclean-unity5-anchor.json|cut -d' ' -f1)" = 596f39ac83e07f161c7413e06cba94891cc526b28abd53c5af0f59613eef472c
+          test "$(sha256sum ci/owner-reviewed-nonclean-unity5.json|cut -d' ' -f1)" = 067bd19d24bcf317ae715b5336ec95a0658515b020338da94cb1ce2ddaba87cc
+          test "$(sha256sum ci/owner-reviewed-nonclean-unity5-anchor.json|cut -d' ' -f1)" = cea4d9429643df0b21d701d9cf4cb41f399b5731c64417a6a4ab4a8ab48f7240
           test "$(sha256sum ci/nonclean-unity6-reviewed.patch|cut -d' ' -f1)" = ea12a6ce545fcad8d00438fac71665e138e84b42687578049b830a0fb6e65661
           cp ci/private-nonclean-unity6-run.mjs ci/private-nonclean-unity6.test.mjs ci/private-contextual-proof-identity.mjs harness/test/
       - name: Existing locked source parser packages only
