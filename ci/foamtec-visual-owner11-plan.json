@@ -1,0 +1,1102 @@
+{
+  "schema": "owner-first11-exact-native-visual-owner-preflight-plan-v1",
+  "sourceManifestSHA": "18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e498a5",
+  "sourceLedgerSHA": "85ba7efe641fb59ba4397653b3103a14b2f03a944524d5f7a6f2603f034d0601",
+  "nativeBoxProofSHA": "a6d53e1ddd57a604c51dfaa715077a70e0dba10af003ada7e17d9038df8001b4",
+  "sourceHarnessCommit": "756926c054c51902ede2166b6d3574e0cc12c6d7",
+  "scope": "Eleven source rows on ten exact original pages, four shards. Independent native source omission/owner preflight only, not translated paint. Source noOverlay false but prior semantic proof paintBlocked; no admission relaxation. All output bytes held in process, no original/output upload.",
+  "rows": [
+    {
+      "document": "foamtec-05",
+      "edition": "165a2166ea9a43845734524ad03aeea8474becbdb2cded4d0d540d30cae1e48b",
+      "page": 5,
+      "rotation": 0,
+      "nativeIndex": 2,
+      "sourceSHA": "e5d8a241f15d147e36302a0d50d06002b14cef31faae76f5f6091a7120125781",
+      "targetSHA": "ac9532b4c6d98c1072f632374b9d4671350820bfc210ff400ea11c43067daf70",
+      "source": "FS206 ScrubCLEAN® Sponge",
+      "boxes": [
+        {
+          "text": "FS206 ScrubCLEAN® Sponge",
+          "x": 216.7428,
+          "y": 609.36,
+          "w": 190.4616000000002,
+          "h": 13.499999999999982,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "FS206 ScrubCLEAN",
+              "x": 216.7428,
+              "y": 609.36,
+              "w": 128.61720000000003,
+              "fontName": "g_d0_f3"
+            },
+            {
+              "text": "Sponge",
+              "x": 357.18240000000003,
+              "y": 609.36,
+              "w": 50.02200000000015,
+              "fontName": "g_d0_f3"
+            }
+          ]
+        }
+      ],
+      "target": "FS206 ScrubCLEAN® 清潔海綿",
+      "pageSHA": "24f970d3173d37451ecf25acfa207c1dc1971597c4a7a87e4b11d243bf380711",
+      "priorProofSHA": "5c07ab8233fa4f821e86e4657a6b304392a6f2fc6716757676e5573c39faef32",
+      "shard": 0,
+      "sourceOnlyPrior": true
+    },
+    {
+      "document": "foamtec-06",
+      "edition": "40328dda117a2b4d8c16b962d95bfd19b81482e5a6d7b556da4692ab63972589",
+      "page": 1,
+      "rotation": 0,
+      "nativeIndex": 26,
+      "sourceSHA": "34e200a81e1050b9cc797913260a139e16e00748fc1e489da304ca58d95ef711",
+      "targetSHA": "3dd7e22e922be3ba2381676d4f6bb9b92b8b4aeaf4955eb4d3cbaa1ca568f6d4",
+      "source": "• (1) HT4513PDC3-1 1350 Grit Diamond ScrubDISK®, 3.5” Disc, backed with loop",
+      "boxes": [
+        {
+          "text": "• (1) HT4513PDC3-1 1350 Grit Diamond ScrubDISK®, 3.5” Disc, backed with loop",
+          "x": 54,
+          "y": 119.64,
+          "w": 448.2035999999995,
+          "h": 13.499999999999996,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "(1)",
+              "x": 72,
+              "y": 119.64,
+              "w": 15.777600000000007,
+              "fontName": "g_d1_f8"
+            },
+            {
+              "text": "HT4513PDC3-1",
+              "x": 95.28,
+              "y": 119.64,
+              "w": 80.68560000000004,
+              "fontName": "g_d1_f8"
+            },
+            {
+              "text": "1350 Grit Diamond ScrubDISK",
+              "x": 183.5352,
+              "y": 119.64,
+              "w": 159.84479999999994,
+              "fontName": "g_d1_f8"
+            },
+            {
+              "text": ", 3.5” Disc, backed with loop",
+              "x": 350.82,
+              "y": 119.64,
+              "w": 151.3835999999995,
+              "fontName": "g_d1_f8"
+            }
+          ]
+        }
+      ],
+      "target": "• (1) HT4513PDC3-1 1350 Grit 鑽石研磨盤（Diamond ScrubDISK®），3.5” 圓盤，背面附黏扣環面",
+      "pageSHA": "a648eadd9cf5735bdf6f09ca3970611685c5e34c477e3d81f3b3e1eead7b9b10",
+      "priorProofSHA": "5c07ab8233fa4f821e86e4657a6b304392a6f2fc6716757676e5573c39faef32",
+      "shard": 0,
+      "sourceOnlyPrior": true
+    },
+    {
+      "document": "foamtec-08",
+      "edition": "bff1e8332c9d8b8d0adb7d3edeb743a56c362498d70a094d9d7c8c846f9b6b67",
+      "page": 10,
+      "rotation": 0,
+      "nativeIndex": 6,
+      "sourceSHA": "df40d68e481fd3b7069bd19034ac9e7ef9d1572b6321a10e1068d95ac92df22a",
+      "targetSHA": "6713694da16f43519da0329f426f60790c288a112a747c2c29b19ea87af72f88",
+      "source": "Put HT4536DW-1 360 Grit Diamond ScrubBELT® onto the FTPEN-1 ScrubWRIGHT™ Pen and, using the same technique as diamond ScrubPAD, scrub the edges and tight corners throughout the Degas Chamber (See Fig 37, 38 & 39)",
+      "boxes": [
+        {
+          "text": "Put HT4536DW-1 360 Grit Diamond ScrubBELT® onto the FTPEN-1",
+          "x": 126,
+          "y": 456.78,
+          "w": 431.93280000000004,
+          "h": 13.500000000000039,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "Put",
+              "x": 126,
+              "y": 456.78,
+              "w": 17.328000000000003,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "HT4536DW",
+              "x": 156.72,
+              "y": 456.78,
+              "w": 60.25920000000005,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "-1",
+              "x": 216.96,
+              "y": 456.78,
+              "w": 10.90679999999999,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "360",
+              "x": 241.28159999999997,
+              "y": 456.78,
+              "w": 19.653599999999976,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "Grit",
+              "x": 274.34999999999997,
+              "y": 456.78,
+              "w": 19.076400000000053,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "Diamond",
+              "x": 306.8412,
+              "y": 456.78,
+              "w": 47.10480000000011,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "ScrubBELT",
+              "x": 367.3608000000002,
+              "y": 456.78,
+              "w": 56.65919999999972,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "onto",
+              "x": 444.846,
+              "y": 456.78,
+              "w": 23.70479999999993,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "the",
+              "x": 481.8984,
+              "y": 456.78,
+              "w": 17.035199999999957,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "FTPEN",
+              "x": 512.3399999999999,
+              "y": 456.78,
+              "w": 34.62960000000015,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "-1",
+              "x": 546.96,
+              "y": 456.78,
+              "w": 10.97279999999999,
+              "fontName": "g_d2_f5"
+            }
+          ]
+        },
+        {
+          "text": "ScrubWRIGHT™ Pen and, using the same technique as diamond ScrubPAD,",
+          "x": 126.00000000000006,
+          "y": 443.82,
+          "w": 432.0864000000004,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "ScrubWRIGHT™",
+              "x": 126.00000000000006,
+              "y": 443.82,
+              "w": 86.25720000000011,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "Pen",
+              "x": 219.51240000000018,
+              "y": 443.82,
+              "w": 19.622400000000024,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "and,",
+              "x": 246.3900000000002,
+              "y": 443.82,
+              "w": 23.271599999999978,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "using",
+              "x": 276.91680000000025,
+              "y": 443.82,
+              "w": 28.13279999999994,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "the",
+              "x": 312.3048000000002,
+              "y": 443.82,
+              "w": 17.018399999999968,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "same technique",
+              "x": 336.5784000000002,
+              "y": 443.82,
+              "w": 86.95079999999982,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "as",
+              "x": 430.80360000000013,
+              "y": 443.82,
+              "w": 11.660399999999996,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "diamond",
+              "x": 449.7384000000001,
+              "y": 443.82,
+              "w": 45.63839999999997,
+              "fontName": "g_d2_f5"
+            },
+            {
+              "text": "ScrubPAD,",
+              "x": 502.6512000000002,
+              "y": 443.82,
+              "w": 55.4352000000003,
+              "fontName": "g_d2_f5"
+            }
+          ]
+        },
+        {
+          "text": "scrub the edges and tight corners throughout the Degas Chamber (See Fig 37,",
+          "x": 126.00000000000006,
+          "y": 430.86,
+          "w": 431.93999999999977,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "scrub the edges and tight corners throughout the Degas Chamber (See Fig 37,",
+              "x": 126.00000000000006,
+              "y": 430.86,
+              "w": 431.9399999999997,
+              "fontName": "g_d2_f5"
+            }
+          ]
+        },
+        {
+          "text": "38 & 39)",
+          "x": 126.00000000000009,
+          "y": 417.90000000000003,
+          "w": 46.42799999999994,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "38 & 39)",
+              "x": 126.00000000000009,
+              "y": 417.90000000000003,
+              "w": 46.42799999999995,
+              "fontName": "g_d2_f5"
+            }
+          ]
+        }
+      ],
+      "target": "將 HT4536DW-1 360 Grit 鑽石研磨帶（Diamond ScrubBELT®）裝在 FTPEN-1 腔室細部清潔工具（ScrubWRIGHT™ Pen 研磨筆）上，使用與 Diamond ScrubPAD 鑽石研磨墊相同的方法，刷洗除氣腔室（Degas Chamber）各處的邊緣及狹窄角落（見圖 37、38、39）。",
+      "pageSHA": "a9780dc0618c6d4e8295c2278c79d7bcd84eff4eda604c67f0dd4e086e6a5b70",
+      "priorProofSHA": "5c07ab8233fa4f821e86e4657a6b304392a6f2fc6716757676e5573c39faef32",
+      "shard": 2,
+      "sourceOnlyPrior": true
+    },
+    {
+      "document": "foamtec-08",
+      "edition": "bff1e8332c9d8b8d0adb7d3edeb743a56c362498d70a094d9d7c8c846f9b6b67",
+      "page": 16,
+      "rotation": 0,
+      "nativeIndex": 6,
+      "sourceSHA": "ebd2d0b0a974fc03b7512bc34f1a7c8745fea6b8d05929299610759f0a43a488",
+      "targetSHA": "5e1eabc6a418b8d82e9d246fc9d89f72921e9bdd1827411943c64f1bff3b36c7",
+      "source": "Place an IPA saturated MiraWIPE® underneath the heater, then remove the HT4536DW-1 ScrubBELT® from the FTPEN-1 ScrubWRIGHT™ Pen and using the pen as a tool on top of the MiraWIPE®, wipe underneath the Degas Heater the best you can (See Fig 67 & 68)",
+      "boxes": [
+        {
+          "text": "Place an IPA saturated MiraWIPE® underneath the heater, then remove the",
+          "x": 126.012,
+          "y": 366.12,
+          "w": 432.05519999999905,
+          "h": 13.499999999999982,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "Place an IPA saturated MiraWIPE",
+              "x": 126.012,
+              "y": 366.12,
+              "w": 187.60799999999983,
+              "fontName": "g_d3_f5"
+            },
+            {
+              "text": "underneath the heater, then remove the",
+              "x": 327.9552,
+              "y": 366.12,
+              "w": 230.1119999999991,
+              "fontName": "g_d3_f5"
+            }
+          ]
+        },
+        {
+          "text": "HT4536DW-1 ScrubBELT® from the FTPEN-1 ScrubWRIGHT™ Pen and using the",
+          "x": 126,
+          "y": 353.16,
+          "w": 432.13199999999983,
+          "h": 13.499999999999982,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "HT4536DW",
+              "x": 126,
+              "y": 353.16,
+              "w": 60.25920000000005,
+              "fontName": "g_d3_f5"
+            },
+            {
+              "text": "-1 ScrubBELT",
+              "x": 186.3,
+              "y": 353.16,
+              "w": 71.94000000000001,
+              "fontName": "g_d3_f5"
+            },
+            {
+              "text": "from the",
+              "x": 270.00600000000003,
+              "y": 353.16,
+              "w": 45.994799999999955,
+              "fontName": "g_d3_f5"
+            },
+            {
+              "text": "FTPEN",
+              "x": 320.3316,
+              "y": 353.16,
+              "w": 34.57440000000002,
+              "fontName": "g_d3_f5"
+            },
+            {
+              "text": "-1",
+              "x": 354.9,
+              "y": 353.16,
+              "w": 10.928399999999996,
+              "fontName": "g_d3_f5"
+            },
+            {
+              "text": "ScrubWRIGHT™ Pen and using the",
+              "x": 370.14,
+              "y": 353.16,
+              "w": 187.99199999999985,
+              "fontName": "g_d3_f5"
+            }
+          ]
+        },
+        {
+          "text": "pen as a tool on top of the MiraWIPE®, wipe underneath the Degas Heater the",
+          "x": 126,
+          "y": 340.20000000000005,
+          "w": 431.9676000000002,
+          "h": 13.499999999999982,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "pen as a tool on top of the MiraWIPE",
+              "x": 126,
+              "y": 340.20000000000005,
+              "w": 204.71999999999986,
+              "fontName": "g_d3_f5"
+            },
+            {
+              "text": ", wipe underneath the Degas Heater the",
+              "x": 338.16,
+              "y": 340.2,
+              "w": 219.80760000000012,
+              "fontName": "g_d3_f5"
+            }
+          ]
+        },
+        {
+          "text": "best you can (See Fig 67 & 68)",
+          "x": 126.00000000000003,
+          "y": 327.3,
+          "w": 164.81159999999986,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "best you can (See Fig 67 & 68)",
+              "x": 126.00000000000003,
+              "y": 327.3,
+              "w": 164.81159999999983,
+              "fontName": "g_d3_f5"
+            }
+          ]
+        }
+      ],
+      "target": "將以 IPA 浸透的 MiraWIPE® 高纖無塵布放在加熱器下方，再將 HT4536DW-1 ScrubBELT® 清潔研磨帶從 FTPEN-1 腔室細部清潔工具（ScrubWRIGHT™ Pen 研磨筆）拆下。使用筆身在 MiraWIPE® 高纖無塵布上方帶動布料，盡可能擦拭除氣加熱器下方（見圖 67、68）。",
+      "pageSHA": "58b020eb0489591e8e7ac2e1c7aa6248c0cae08f56bd27dd70a7e0b0286244dd",
+      "priorProofSHA": "5c07ab8233fa4f821e86e4657a6b304392a6f2fc6716757676e5573c39faef32",
+      "shard": 2,
+      "sourceOnlyPrior": true
+    },
+    {
+      "document": "foamtec-24",
+      "edition": "1bf30f9d194cda0d8a5fc50c148cb735560b0ff50e4353f53737cfd8c7002b82",
+      "page": 3,
+      "rotation": 0,
+      "nativeIndex": 14,
+      "sourceSHA": "1d77bae38ac7a9772e99d23a7362c46c50bee2a3eee823a85f2221560192e860",
+      "targetSHA": "980186736c5d70ab7699b030463d7f047747b4946114c4eb65b3242f47fc5b24",
+      "source": "After completely scrubbing entire front side of the graphite electrode with the 140 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 280 Grit Diamond ScrubPAD",
+      "boxes": [
+        {
+          "text": "After completely scrubbing entire front side of the graphite electrode with the",
+          "x": 126.006,
+          "y": 192.84,
+          "w": 423.0167999999999,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "After completely scrubbing entire front side of the graphite electrode with the",
+              "x": 126.006,
+              "y": 192.84,
+              "w": 423.0167999999999,
+              "fontName": "g_d4_f5"
+            }
+          ]
+        },
+        {
+          "text": "140 Grit Diamond ScrubPAD, using the same technique described above,",
+          "x": 126.00000000000006,
+          "y": 179.88,
+          "w": 423.0660000000001,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "140",
+              "x": 126.00000000000006,
+              "y": 179.88,
+              "w": 19.653599999999976,
+              "fontName": "g_d4_f5"
+            },
+            {
+              "text": "Grit",
+              "x": 153.5544,
+              "y": 179.88,
+              "w": 19.07639999999997,
+              "fontName": "g_d4_f5"
+            },
+            {
+              "text": "Diamond",
+              "x": 180.5315999999999,
+              "y": 179.88,
+              "w": 47.104799999999926,
+              "fontName": "g_d4_f5"
+            },
+            {
+              "text": "ScrubPAD,",
+              "x": 235.5371999999998,
+              "y": 179.88,
+              "w": 55.44240000000006,
+              "fontName": "g_d4_f5"
+            },
+            {
+              "text": "using",
+              "x": 298.88039999999995,
+              "y": 179.88,
+              "w": 28.123200000000068,
+              "fontName": "g_d4_f5"
+            },
+            {
+              "text": "the",
+              "x": 334.90440000000007,
+              "y": 179.88,
+              "w": 17.013600000000032,
+              "fontName": "g_d4_f5"
+            },
+            {
+              "text": "same",
+              "x": 359.7492000000001,
+              "y": 179.88,
+              "w": 28.058399999999963,
+              "fontName": "g_d4_f5"
+            },
+            {
+              "text": "technique",
+              "x": 395.7228,
+              "y": 179.88,
+              "w": 51.674399999999906,
+              "fontName": "g_d4_f5"
+            },
+            {
+              "text": "described",
+              "x": 455.31239999999997,
+              "y": 179.88,
+              "w": 50.438399999999916,
+              "fontName": "g_d4_f5"
+            },
+            {
+              "text": "above,",
+              "x": 513.6659999999999,
+              "y": 179.88,
+              "w": 35.40000000000023,
+              "fontName": "g_d4_f5"
+            }
+          ]
+        },
+        {
+          "text": "repeat steps 3 – 7 using the 280 Grit Diamond ScrubPAD",
+          "x": 126.00000000000006,
+          "y": 166.92,
+          "w": 301.6175999999999,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "repeat steps 3 – 7 using the 280 Grit Diamond ScrubPAD",
+              "x": 126.00000000000006,
+              "y": 166.92,
+              "w": 301.6175999999999,
+              "fontName": "g_d4_f5"
+            }
+          ]
+        }
+      ],
+      "target": "使用 140 Grit 鑽石研磨墊（Diamond ScrubPAD）完成石墨電極整個正面刷洗後，依上述相同技術重複步驟 3 – 7，改用 280 Grit 鑽石研磨墊（Diamond ScrubPAD）。",
+      "pageSHA": "74540c837251c221f45f5f76be91d76cc74426bb78f011d061fce7c1864d3aa5",
+      "priorProofSHA": "5c07ab8233fa4f821e86e4657a6b304392a6f2fc6716757676e5573c39faef32",
+      "shard": 3,
+      "sourceOnlyPrior": true
+    },
+    {
+      "document": "foamtec-24",
+      "edition": "1bf30f9d194cda0d8a5fc50c148cb735560b0ff50e4353f53737cfd8c7002b82",
+      "page": 3,
+      "rotation": 0,
+      "nativeIndex": 16,
+      "sourceSHA": "4574e1163d4dfd01b4d712f91419560f8db02c799fff8600187be0e9361de912",
+      "targetSHA": "a342c7741378eee37385c464b3e364e2f466f90d0ee75a79adeb57dc97beb0c6",
+      "source": "After scrubbing entire front side of the graphite electrode with the 280 Grit Diamond ScrubPAD, using the same technique described above, repeat steps 3 – 7 using the 360 Grit Diamond ScrubPAD",
+      "boxes": [
+        {
+          "text": "After scrubbing entire front side of the graphite electrode with the 280 Grit",
+          "x": 126.00600000000006,
+          "y": 115.13999999999996,
+          "w": 422.96399999999994,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "After scrubbing entire front side of the graphite electrode with the 280 Grit",
+              "x": 126.00600000000006,
+              "y": 115.13999999999996,
+              "w": 422.96399999999994,
+              "fontName": "g_d4_f5"
+            }
+          ]
+        },
+        {
+          "text": "Diamond ScrubPAD, using the same technique described above, repeat steps 3",
+          "x": 126.00000000000009,
+          "y": 102.17999999999995,
+          "w": 423.0036000000001,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "Diamond ScrubPAD, using the same technique described above, repeat steps 3",
+              "x": 126.00000000000009,
+              "y": 102.17999999999995,
+              "w": 423.0036000000001,
+              "fontName": "g_d4_f5"
+            }
+          ]
+        },
+        {
+          "text": "– 7 using the 360 Grit Diamond ScrubPAD",
+          "x": 126.00000000000011,
+          "y": 89.21999999999994,
+          "w": 222.13200000000035,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "– 7 using the 360 Grit Diamond ScrubPAD",
+              "x": 126.00000000000011,
+              "y": 89.21999999999994,
+              "w": 222.13200000000035,
+              "fontName": "g_d4_f5"
+            }
+          ]
+        }
+      ],
+      "target": "使用 280 Grit 鑽石研磨墊（Diamond ScrubPAD）刷洗石墨電極整個正面後，依上述相同技術重複步驟 3 – 7，改用 360 Grit 鑽石研磨墊（Diamond ScrubPAD）。",
+      "pageSHA": "74540c837251c221f45f5f76be91d76cc74426bb78f011d061fce7c1864d3aa5",
+      "priorProofSHA": "5c07ab8233fa4f821e86e4657a6b304392a6f2fc6716757676e5573c39faef32",
+      "shard": 3,
+      "sourceOnlyPrior": true
+    },
+    {
+      "document": "foamtec-33",
+      "edition": "59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a",
+      "page": 3,
+      "rotation": 0,
+      "nativeIndex": 7,
+      "sourceSHA": "a5a8e8aff391404c54148db9d911827eb8e9eddbb5e48a37970316e5587f0cd1",
+      "targetSHA": "c5c83648a24798c571761c8b31dc1907887609fb2518b7ef9a6fc730f5903047",
+      "source": "Take FT831 handle and attach one of the rounded heads with hook to the end of the handle and attach a set of UltraSOLV® Foam Wipes to the head (See Fig 6 & 7)",
+      "boxes": [
+        {
+          "text": "Take FT831 handle and attach one of the rounded heads with hook to the end of",
+          "x": 126.00599999999994,
+          "y": 482.57999999999976,
+          "w": 432.0107999999998,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "Take FT831 handle and attach one of the rounded heads with hook to the end of",
+              "x": 126.00599999999994,
+              "y": 482.57999999999976,
+              "w": 432.01079999999985,
+              "fontName": "g_d5_f3"
+            }
+          ]
+        },
+        {
+          "text": "the handle and attach a set of UltraSOLV® Foam Wipes to the head (See Fig 6 &",
+          "x": 126,
+          "y": 469.6199999999998,
+          "w": 432.03480000000013,
+          "h": 13.50000000000021,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "the handle and attach a set of UltraSOLV",
+              "x": 126,
+              "y": 469.6199999999998,
+              "w": 219.24,
+              "fontName": "g_d5_f3"
+            },
+            {
+              "text": "Foam Wipes to the head (See Fig 6 &",
+              "x": 356.766,
+              "y": 469.62,
+              "w": 201.26880000000006,
+              "fontName": "g_d5_f3"
+            }
+          ]
+        },
+        {
+          "text": "7)",
+          "x": 126.00000000000006,
+          "y": 456.72,
+          "w": 11.15639999999999,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "7)",
+              "x": 126.00000000000006,
+              "y": 456.72,
+              "w": 11.156399999999996,
+              "fontName": "g_d5_f3"
+            }
+          ]
+        }
+      ],
+      "target": "取 FT831 握柄，將其中一個帶黏扣鉤面的圓頭裝在握柄末端，再將一組 UltraSOLV® 無塵泡棉擦拭片裝在圓頭上（見圖 6、7）。",
+      "pageSHA": "99bd22ab2a0c1e0a17208790849065c278dd5c0ec7f31703eb3486ebd5b70581",
+      "priorProofSHA": "5c07ab8233fa4f821e86e4657a6b304392a6f2fc6716757676e5573c39faef32",
+      "shard": 3,
+      "sourceOnlyPrior": true
+    },
+    {
+      "document": "foamtec-33",
+      "edition": "59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a",
+      "page": 13,
+      "rotation": 0,
+      "nativeIndex": 5,
+      "sourceSHA": "3d35c0bc88f9efe4cf7a91bb51b1aa6172608764edf95909612f9307aa8833a1",
+      "targetSHA": "2a594ca043f8dd611fcba527207b552d185657f977d693e29c9d36cc71fb4653",
+      "source": "Continue to wipe out VAT valve by wrapping a clean HT5790S MiraWIPE® around circular head at the end of the FT831 handle. Then moisten w/IPA and reach into VAT valve to continue wiping all internal structures of VAT valve",
+      "boxes": [
+        {
+          "text": "Continue to wipe out VAT valve by wrapping a clean HT5790S MiraWIPE®",
+          "x": 126,
+          "y": 663.9,
+          "w": 431.91332,
+          "h": 13.499999999999982,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "Continue",
+              "x": 126,
+              "y": 663.9,
+              "w": 46.878000000000014,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "to",
+              "x": 180.32999999999998,
+              "y": 663.9,
+              "w": 10.469999999999999,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "wipe",
+              "x": 198.26999999999998,
+              "y": 663.9,
+              "w": 24.618,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "out",
+              "x": 230.33999999999997,
+              "y": 663.9,
+              "w": 17.232000000000003,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "VAT",
+              "x": 255.02399999999997,
+              "y": 663.9,
+              "w": 21.383999999999943,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "valve",
+              "x": 283.8599999999999,
+              "y": 663.9,
+              "w": 27.33599999999989,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "by",
+              "x": 318.6479999999998,
+              "y": 663.9,
+              "w": 12.617999999999972,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "wrapping",
+              "x": 338.7179999999998,
+              "y": 663.9,
+              "w": 48.9179999999998,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "a",
+              "x": 395.0879999999997,
+              "y": 663.9,
+              "w": 6.300000000000001,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "clean",
+              "x": 408.8399999999997,
+              "y": 663.9,
+              "w": 27.611999999999888,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "HT5790S",
+              "x": 443.82,
+              "y": 663.9,
+              "w": 47.96400000000017,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "MiraWIPE",
+              "x": 499.20590000000004,
+              "y": 663.9,
+              "w": 51.29400000000009,
+              "fontName": "g_d6_f4"
+            }
+          ]
+        },
+        {
+          "text": "around circular head at the end of the FT831 handle. Then moisten w/IPA and",
+          "x": 125.99990000000003,
+          "y": 650.9399999999999,
+          "w": 432.0912000000005,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "around circular head at the end of the FT831 handle.",
+              "x": 125.99990000000003,
+              "y": 650.9399999999999,
+              "w": 289.10519999999997,
+              "fontName": "g_d6_f4"
+            },
+            {
+              "text": "Then moisten w/IPA and",
+              "x": 424.34870000000035,
+              "y": 650.9399999999999,
+              "w": 133.74240000000026,
+              "fontName": "g_d6_f4"
+            }
+          ]
+        },
+        {
+          "text": "reach into VAT valve to continue wiping all internal structures of VAT valve",
+          "x": 125.9999,
+          "y": 637.9799999999999,
+          "w": 396.3636000000007,
+          "h": 12,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "reach into VAT valve to continue wiping all internal structures of VAT valve",
+              "x": 125.9999,
+              "y": 637.9799999999999,
+              "w": 396.3636000000007,
+              "fontName": "g_d6_f4"
+            }
+          ]
+        }
+      ],
+      "target": "繼續擦拭 VAT 閥，將乾淨的 HT5790S MiraWIPE® 高纖無塵布包覆在 FT831 握柄末端的圓頭上。接著使用 IPA 沾濕布料，伸入 VAT 閥內，繼續擦拭所有內部結構。",
+      "pageSHA": "e43c88a6272c865c36af22f78dd261ff64493eb0233a00ba282d95a164796474",
+      "priorProofSHA": "5c07ab8233fa4f821e86e4657a6b304392a6f2fc6716757676e5573c39faef32",
+      "shard": 3,
+      "sourceOnlyPrior": true
+    },
+    {
+      "document": "foamtec-26",
+      "edition": "dc6fb99874c296f7c1da9aec8709c98fc355fa925f63466d8fbe76a14b5aac7b",
+      "page": 3,
+      "rotation": 0,
+      "nativeIndex": 12,
+      "sourceSHA": "a037550e882c4b4a1a8a13a8ee8aad7f1f59131337d442e54249d726312c54eb",
+      "targetSHA": "a78c61cca646e9ab09e376dbe13865da1e6ec5282b3b036c558da65d8a1a4621",
+      "source": "Fig 4: 360 Grit Diamond ScrubPAD Scrubbing chamber wall",
+      "boxes": [
+        {
+          "text": "Fig 4: 360 Grit Diamond",
+          "x": 371.76,
+          "y": 196.6801,
+          "w": 128.2150680000001,
+          "h": 10.02,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "Fig 4:",
+              "x": 371.76,
+              "y": 196.6801,
+              "w": 31.508040000000022,
+              "fontName": "g_d7_f5"
+            },
+            {
+              "text": "360 Grit Diamond",
+              "x": 410.34817200000003,
+              "y": 196.6801,
+              "w": 89.62689600000004,
+              "fontName": "g_d7_f6"
+            }
+          ]
+        },
+        {
+          "text": "ScrubPAD Scrubbing",
+          "x": 371.76015,
+          "y": 184.49978800000002,
+          "w": 103.48054799999971,
+          "h": 10.02,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "ScrubPAD Scrubbing",
+              "x": 371.76015,
+              "y": 184.49978800000002,
+              "w": 103.4805479999997,
+              "fontName": "g_d7_f6"
+            }
+          ]
+        },
+        {
+          "text": "chamber wall",
+          "x": 371.76015,
+          "y": 172.37959600000002,
+          "w": 66.99071399999974,
+          "h": 10.02,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "chamber wall",
+              "x": 371.76015,
+              "y": 172.37959600000002,
+              "w": 66.99071399999976,
+              "fontName": "g_d7_f6"
+            }
+          ]
+        }
+      ],
+      "target": "圖 4：用 360 Grit 鑽石研磨墊（Diamond ScrubPAD）刷洗 Chamber 內壁。",
+      "pageSHA": "141c1d28d46cb340b838d91fc72f468a4de967c0efbf337eb1a357a6ee2716cf",
+      "priorProofSHA": "bd64fc252394a9e18b5673192ee88224bf754f85a4100d872a92d166f4d2b710",
+      "shard": 1,
+      "sourceOnlyPrior": true
+    },
+    {
+      "document": "foamtec-27",
+      "edition": "9c0cd91bef50a834fa9d6a4d501840527ef10d81ce1041571d9ec88535e9c784",
+      "page": 3,
+      "rotation": 0,
+      "nativeIndex": 12,
+      "sourceSHA": "2f0f4669c1cd56c41d84ea29c2a6e9ba5af6ff1181cd0e5c0c767b9b0dcd4e90",
+      "targetSHA": "1241c05417fb6de161b4e8324c9927163ee5c462d64068927a8d6f87a9dfadf0",
+      "source": "Fig 5: 360 Grit Diamond ScrubPAD scrubbing bottom of e-chuck",
+      "boxes": [
+        {
+          "text": "Fig 5: 360 Grit Diamond",
+          "x": 365.88,
+          "y": 200.7001,
+          "w": 128.2150680000001,
+          "h": 10.02,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "Fig 5:",
+              "x": 365.88,
+              "y": 200.7001,
+              "w": 31.508040000000022,
+              "fontName": "g_d8_f6"
+            },
+            {
+              "text": "360 Grit Diamond",
+              "x": 404.46817200000004,
+              "y": 200.7001,
+              "w": 89.62689600000004,
+              "fontName": "g_d8_f7"
+            }
+          ]
+        },
+        {
+          "text": "ScrubPAD scrubbing bottom",
+          "x": 365.88015,
+          "y": 188.519788,
+          "w": 141.2399159999996,
+          "h": 10.02,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "ScrubPAD scrubbing bottom",
+              "x": 365.88015,
+              "y": 188.519788,
+              "w": 141.23991599999957,
+              "fontName": "g_d8_f7"
+            }
+          ]
+        },
+        {
+          "text": "of e-chuck",
+          "x": 365.88015,
+          "y": 176.399596,
+          "w": 52.63606200000004,
+          "h": 10.02,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "of e-chuck",
+              "x": 365.88015,
+              "y": 176.399596,
+              "w": 52.63606200000003,
+              "fontName": "g_d8_f7"
+            }
+          ]
+        }
+      ],
+      "target": "圖 5：用 360 Grit 鑽石研磨墊（Diamond ScrubPAD）刷洗靜電吸盤底部。",
+      "pageSHA": "273174a9e3fe2bc6eeac5653fa8adb5de798a5f081cbe2dc8beb5997a6ef3447",
+      "priorProofSHA": "bd64fc252394a9e18b5673192ee88224bf754f85a4100d872a92d166f4d2b710",
+      "shard": 1,
+      "sourceOnlyPrior": true
+    },
+    {
+      "document": "foamtec-35",
+      "edition": "fc1db5e63dbbd88707c247779d1a218aec441c8764069e7e9646553e3f3d0e1f",
+      "page": 2,
+      "rotation": 0,
+      "nativeIndex": 17,
+      "sourceSHA": "ac2655ad8bc359573765ed535932066a4103bcd8c60d6f74fadbcf5730ff389e",
+      "targetSHA": "5f214e338750e1e4ec112f0102d0c3f393030f22cf2a7ef25c06c25b2de9b797",
+      "source": "Fig 1: ScrubPAD loaded with deposition water",
+      "boxes": [
+        {
+          "text": "Fig 1: ScrubPAD",
+          "x": 81.18,
+          "y": 330.06,
+          "w": 79.9983183,
+          "h": 9.427,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "Fig 1",
+              "x": 81.18,
+              "y": 330.06,
+              "w": 25.857318299999992,
+              "fontName": "g_d9_f5"
+            },
+            {
+              "text": ": ScrubPAD",
+              "x": 107.04,
+              "y": 330.06,
+              "w": 54.13831829999999,
+              "fontName": "g_d9_f6"
+            }
+          ]
+        },
+        {
+          "text": "loaded with",
+          "x": 81.1798536,
+          "y": 318.6599289,
+          "w": 54.48994540000001,
+          "h": 9.427,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "loaded with",
+              "x": 81.1798536,
+              "y": 318.6599289,
+              "w": 54.48994540000002,
+              "fontName": "g_d9_f6"
+            }
+          ]
+        },
+        {
+          "text": "deposition water",
+          "x": 81.1798536,
+          "y": 307.1401349,
+          "w": 78.51465490000001,
+          "h": 9.427,
+          "noOverlay": false,
+          "styleRuns": [
+            {
+              "text": "deposition water",
+              "x": 81.1798536,
+              "y": 307.1401349,
+              "w": 78.51465490000001,
+              "fontName": "g_d9_f6"
+            }
+          ]
+        }
+      ],
+      "target": "圖 1：沾有沉積物及水分的清潔研磨墊（ScrubPAD）。",
+      "pageSHA": "3b6459d6da1949092b703af4441b19a6259f2862a19d5462cfaeb80c6536a580",
+      "priorProofSHA": "cc186dee37323d25188aebe4910f873e863507f95d475a7ca64d472952bc51ff",
+      "shard": 0,
+      "sourceOnlyPrior": true
+    }
+  ]
+}
