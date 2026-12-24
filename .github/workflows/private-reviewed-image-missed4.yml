@@ -1,0 +1,86 @@
+name: Private fixed reviewed image missed4 actual source revalidation
+on:
+  push:
+    branches: [review/private-reviewed-image-missed4-current]
+  pull_request:
+    paths:
+      - '.github/workflows/private-reviewed-image-missed4.yml'
+      - 'ci/reviewed-image-missed4-source-anchor.json'
+      - 'ci/reviewed-image-missed4-source.patch'
+      - 'ci/private-reviewed-image-missed4-browser.mjs'
+      - 'ci/reviewed-image-missed4-source.test.mjs'
+      - 'ci/reviewed-foamtec-wiper-image-source.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source:
+    name: Actual image missed4 packaged source reading fresh saved reopen and SOP focus
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Require owner-private exact prior actual red and frozen source candidate
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum ci/reviewed-image-missed4-source-anchor.json|cut -d' ' -f1)" = dcb3c1d220834c0e7698ea89333484118ba037bf35686d15aa74ccc08e031865
+          test "$(sha256sum ci/reviewed-image-missed4-source.patch|cut -d' ' -f1)" = 8ef31c3c9de3df70fe31ce375b92ed0bc9b71336b6e86167b087db46d521e108
+          test "$(sha256sum ci/private-reviewed-image-missed4-browser.mjs|cut -d' ' -f1)" = e8bca914cffc701317367eb1225a4f73f891ed5561e66b123f9f657a3c697314
+          test "$(sha256sum ci/reviewed-image-missed4-source.test.mjs|cut -d' ' -f1)" = 5b72221bfb5af219b41031ad0a559a5782aa447a36dade6363fc2520ec63d326
+          test "$(sha256sum ci/reviewed-foamtec-wiper-image-source.test.mjs|cut -d' ' -f1)" = dcd77b662f47ec9c678e14627712b47b3cfc72512ba9379f0a51014c6dac8bf1
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness apply --check ../ci/reviewed-image-missed4-source.patch
+          git -C harness apply ../ci/reviewed-image-missed4-source.patch
+          cp ci/private-reviewed-image-missed4-browser.mjs ci/reviewed-image-missed4-source.test.mjs ci/reviewed-foamtec-wiper-image-source.test.mjs harness/test/
+      - name: Exact source owner, same-source no duplicate, saved page and foreign owner guards
+        working-directory: harness
+        run: node --test test/reviewed-image-missed4-source.test.mjs test/reviewed-foamtec-wiper-image-source.test.mjs
+      - name: Existing pinned OCR package assets and Chromium only
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          bash scripts/fetch-ocr.sh
+          npx playwright install --with-deps chromium
+      - name: Actual packaged original three affected pages and saved reopen and SOP focused source
+        if: github.event_name != 'pull_request'
+        id: proof
+        working-directory: harness
+        run: node test/private-reviewed-image-missed4-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.canonical_receipt_ready == 'true'
+        with:
+          name: reviewed-image-canonical-source-${{ github.sha }}
+          path: ${{ steps.proof.outputs.canonical_receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: reviewed-image-missed4-source-${{ github.sha }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Source status
+        if: always()
+        run: echo 'Exact current original source readings four, ordinary source OCR and saved reopen and SOP focus shared source path; prior actual red separately pinned, no model provider, paint, new transport or production claim.' >> "$GITHUB_STEP_SUMMARY"

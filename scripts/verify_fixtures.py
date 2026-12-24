@@ -69,9 +69,17 @@ expected.update({'ci/private-yale-derived-companion2.test.mjs', '.github/workflo
 expected.update({'.github/workflows/private-foamtec-visual-owner11.yml', 'ci/private-foamtec-visual-owner11-run.mjs', 'ci/foamtec-visual-owner11-plan.json', 'ci/private-foamtec-visual-owner11.test.mjs'})
 expected.update({'ci/private-foamtec-visual-owner11-pixels.mjs'})
 expected.update({'ci/foamtec-owner-held3-fo08.patch', 'ci/private-foamtec-owner-held3-run.mjs', 'ci/foamtec-owner-held3-fo05.patch', '.github/workflows/private-foamtec-owner-held3.yml'})
+expected.update({'ci/reviewed-image-missed4-source.patch', 'ci/reviewed-image-missed4-source.test.mjs', 'ci/private-reviewed-image-missed4-browser.mjs', 'ci/reviewed-image-missed4-source-anchor.json', '.github/workflows/private-reviewed-image-missed4.yml', 'ci/reviewed-foamtec-wiper-image-source.test.mjs'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/private-reviewed-image-missed4.yml':'3c0302275e8caf899bf76fa614c5e900435a912de985f7d2ee714be191fe4d84',
+    'ci/private-reviewed-image-missed4-browser.mjs':'e8bca914cffc701317367eb1225a4f73f891ed5561e66b123f9f657a3c697314',
+    'ci/reviewed-foamtec-wiper-image-source.test.mjs':'dcd77b662f47ec9c678e14627712b47b3cfc72512ba9379f0a51014c6dac8bf1',
+    'ci/reviewed-image-missed4-source-anchor.json':'dcb3c1d220834c0e7698ea89333484118ba037bf35686d15aa74ccc08e031865',
+    'ci/reviewed-image-missed4-source.patch':'8ef31c3c9de3df70fe31ce375b92ed0bc9b71336b6e86167b087db46d521e108',
+    'ci/reviewed-image-missed4-source.test.mjs':'5b72221bfb5af219b41031ad0a559a5782aa447a36dade6363fc2520ec63d326',
+
     '.github/workflows/private-foamtec-owner-held3.yml':'89a3d0852f3e64547d66ac2bda0854a370c43aa26908f268a3566fef4b0c3543',
     'ci/private-foamtec-owner-held3-run.mjs':'57951d265bb9a954e316c6fa7170ea43cd38cf81d5601157468378e1c9c865f7',
     'ci/foamtec-owner-held3-fo05.patch':'abaef5ad57820b54ca7183e16b7e3c28d60a5cb95c42167bc16f2dd1866bb816',
