@@ -16,7 +16,7 @@ env:
 jobs:
   exact-package-only:
     name: Build exact private diagnostic package
-    runs-on: ubuntu-24.04
+    runs-on: macos-26-intel
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
@@ -29,17 +29,20 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version: '24.19.0'
       - name: Exact package source identity
         timeout-minutes: 2
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
           test "$PRIVATE_REPO" = true && test "$PRIVATE_REPO_ID" = 1509056338
+          test "$RUNNER_OS" = macOS && test "$RUNNER_ARCH" = X64
+          test "$(node --version)" = v24.19.0
+          printf 'package_runner=%s/%s node=%s\n' "$RUNNER_OS" "$RUNNER_ARCH" "$(node --version)"
           test ! -e fixtures && test ! -e ci/owner-reviewed-fo14-title-pack-8.json
-          test "$(sha256sum ci/fo14-title-fresh-composition-reviewed.patch|cut -d' ' -f1)" = "$PATCH_SHA"
-          test "$(sha256sum ci/package_reuse.py|cut -d' ' -f1)" = 4d15f19fe609d622cf4f9ac2e7d2024a13da57944be0591cc27ef4242097d00e
-          test "$(sha256sum ci/test_package_reuse.py|cut -d' ' -f1)" = 425ebf7a140a6517e17009f47f318217ac5cddaf7540d883a7078021e953ec71
+          test "$(shasum -a 256 ci/fo14-title-fresh-composition-reviewed.patch|cut -d' ' -f1)" = "$PATCH_SHA"
+          test "$(shasum -a 256 ci/package_reuse.py|cut -d' ' -f1)" = 4d15f19fe609d622cf4f9ac2e7d2024a13da57944be0591cc27ef4242097d00e
+          test "$(shasum -a 256 ci/test_package_reuse.py|cut -d' ' -f1)" = 425ebf7a140a6517e17009f47f318217ac5cddaf7540d883a7078021e953ec71
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness
           git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
@@ -74,10 +77,10 @@ jobs:
           echo 'package_build_stage=start'
           npm run build
           npm run build -- --lite
-          (cd dist && sha256sum 維修手冊_離線翻譯.html 維修手冊_輕量翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          (cd dist && shasum -a 256 維修手冊_離線翻譯.html 維修手冊_輕量翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
           node scripts/verify-dist.mjs
-          actual_html="$(sha256sum dist/維修手冊_離線翻譯.html|cut -d' ' -f1)"
-          actual_module="$(sha256sum dist/sop-contextual-session-v1.mjs|cut -d' ' -f1)"
+          actual_html="$(shasum -a 256 dist/維修手冊_離線翻譯.html|cut -d' ' -f1)"
+          actual_module="$(shasum -a 256 dist/sop-contextual-session-v1.mjs|cut -d' ' -f1)"
           printf 'package_html_expected=%s actual=%s\npackage_module_expected=%s actual=%s\n' "$PACKAGE_HTML_SHA" "$actual_html" "$PACKAGE_MODULE_SHA" "$actual_module"
           test "$actual_html" = "$PACKAGE_HTML_SHA"
           test "$actual_module" = "$PACKAGE_MODULE_SHA"
@@ -94,7 +97,7 @@ jobs:
           mkdir -m 700 "$PACKAGE_DIR/dist"
           install -m 600 harness/dist/維修手冊_離線翻譯.html "$PACKAGE_DIR/dist/維修手冊_離線翻譯.html"
           install -m 600 harness/dist/sop-contextual-session-v1.mjs "$PACKAGE_DIR/dist/sop-contextual-session-v1.mjs"
-          (cd "$PACKAGE_DIR/dist" && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS && chmod 600 SHA256SUMS)
+          (cd "$PACKAGE_DIR/dist" && shasum -a 256 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS && chmod 600 SHA256SUMS)
           PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$GITHUB_WORKSPACE/ci" python3 - <<'PY'
           import os,hashlib,json,pathlib
           from package_reuse import producer_receipt
