@@ -1,0 +1,319 @@
+diff --git a/src/layout.mjs b/src/layout.mjs
+--- a/src/layout.mjs
++++ b/src/layout.mjs
+@@ -1,3 +1,4 @@
++import {hasReviewedMissedImageGroup,recoverReviewedMissedImageSources,applyReviewedMissedImageRecovery,reviewedMissedImageGroupSatisfied} from './reviewed-missed-image-source.mjs';
+ import {fo04PublicEdition,fo04CaptionEditionCandidate,lowCoreCaptionScope,lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
+ import {readReviewedContextualNative,clearReviewedContextualNative} from './private-reviewed-source-association.mjs';
+ import {extractNativePdfPageText} from './native-page-text.mjs';
+@@ -344,6 +345,21 @@
+     }finally{c.width=c.height=0;await task.destroy();}
+   }
+ 
++  // Reopen just one affected image owner to refresh an old saved reading.
++  // No OCR/model or output paint is needed; untouched pages remain as saved.
++  async function revalidateMissedImageSourcePage(pageNo){
++    const edition=await digest,rotation=sections[pageNo-1]?.view?.rotation??0;
++    if(!hasReviewedMissedImageGroup(edition,pageNo,rotation))return null;
++    const task=pdfjs.getDocument({...pipePDF(),data:new Uint8Array(documentBuffer.slice(0))});
++    const artwork=createOptionalPdfArtworkWait();
++    try{
++      const pg=await(await task.promise).getPage(pageNo),view=pg.getViewport({scale:1});
++      const rect=([l,b,r,t])=>{const [x,y]=view.convertToViewportPoint(l,t),[X,Y]=view.convertToViewportPoint(r,b);return {x:Math.min(x,X),y:Math.min(y,Y),w:Math.abs(X-x),h:Math.abs(Y-y)};};
++      const pos=r=>{const a=view.convertToPdfPoint(r.x,r.y+r.h),b=view.convertToPdfPoint(r.x+r.w,r.y);return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];};
++      try{return await recoverReviewedMissedImageSources({edition,page:pageNo,rotation:pg.rotate??0,placements:namedUprightRasterPlacements(await pg.getOperatorList(),pdfjs.OPS),labels:[],toPdfBox:pos,toViewRect:rect,readPixels:p=>rasterWordmarkPixels(pg,p,artwork)});}finally{pg.cleanup();}
++    }finally{await task.destroy();}
++  }
++
+   function openIllustrationSession(signal,isCurrent){
+     return createDocumentIllustrationSession(
+       ()=>pdfjs.getDocument({...pipePDF(),data:new Uint8Array(documentBuffer.slice(0))}),
+@@ -430,7 +446,7 @@
+             const a=view.convertToPdfPoint(r.x,r.y+r.h),b=view.convertToPdfPoint(r.x+r.w,r.y);
+             return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
+           };
+-          const labels=found.labels.filter(x=>{
++          let labels=found.labels.filter(x=>{
+             if(!nativeLogo||!x.rect||!/(?:foamtec|international|wilshire|cleaning\s+critical\s+surfaces)/iu.test(x.text))return true;
+             const a=rect(nativeLogo.anchor),cx=x.rect.x+x.rect.w/2,cy=x.rect.y+x.rect.h/2;
+             return cx<a.x||cx>a.x+a.w||cy<a.y||cy>a.y+a.h;
+@@ -439,8 +455,17 @@
+             const box=position(x.rect), eligible=originals.filter(([l,b,r,t])=>l<=box[0]+1&&b<=box[1]+1&&r>=box[2]-1&&t>=box[3]-1);
+             return eligible.length===1?{...x,box,figure:eligible[0]}:x;
+           });
++          const edition=await digest;
++          let reviewedSourceComplete;
++          if(hasReviewedMissedImageGroup(edition,index,page.rotate??0)){
++            const placements=namedUprightRasterPlacements(await page.getOperatorList(),pdfjs.OPS);
++            const recovered=await recoverReviewedMissedImageSources({edition,page:index,rotation:page.rotate??0,placements,labels,toPdfBox:position,toViewRect:rect,readPixels:p=>rasterWordmarkPixels(page,p,artwork)});
++            if(artwork.stopped())break;
++            labels=applyReviewedMissedImageRecovery(labels,recovered);
++            reviewedSourceComplete=reviewedMissedImageGroupSatisfied(edition,index,page.rotate??0,labels,recovered);
++          }
+           observe?.('ready',index);
+-          await consume(index,{...found,labels,wordmark,imageCount:imageRegions.length});
++          await consume(index,{...found,labels,wordmark,imageCount:imageRegions.length,...(reviewedSourceComplete===undefined?{}:{reviewedSourceComplete})});
+         }
+       }finally{canvas.width=canvas.height=0;page.cleanup();}
+     }
+@@ -684,7 +709,7 @@
+   const prepareBodyNativeSave=()=>warmOffers.body();
+   const prepareReadyNativeSave=()=>warmOffers.ready();
+   const publicManual=recognizePublic?await identifyReviewedPdf(sourcePages):null;
+-  return {sections,publicManual,publicFigurePages,rasterAt:p=>imageGeometry.get(p)?.raster,prepareReviewedRotatedRasterSlot,scanIllustrations,openIllustrationSession,renderComparison,closeComparison,cancelNativeWorkerReview,prepareBodyNativeSave,prepareReadyNativeSave,regionCanvas,snapshotPageContent,hasEnglish,illustratedPages,scannedPages:missing,notes:(missing.length?'有 '+missing.length+' 頁沒有文字層，會辨識可讀的圖中文字並另列繁中對照。 ':'')+'保留原 PDF 頁面、圖片與圖號，在原文字位置覆蓋中文。圖字只在確認能安全原位回填時覆蓋中文；未能驗證的位置、非水平文字或無法在合理字級放入的行會保留原圖，另列待校清單。',async export(ocrNotes=[],repairs=[],previewPage=null,directCanvases=null,artworkControl={}){
++  return {sections,publicManual,publicFigurePages,rasterAt:p=>imageGeometry.get(p)?.raster,prepareReviewedRotatedRasterSlot,revalidateMissedImageSourcePage,scanIllustrations,openIllustrationSession,renderComparison,closeComparison,cancelNativeWorkerReview,prepareBodyNativeSave,prepareReadyNativeSave,regionCanvas,snapshotPageContent,hasEnglish,illustratedPages,scannedPages:missing,notes:(missing.length?'有 '+missing.length+' 頁沒有文字層，會辨識可讀的圖中文字並另列繁中對照。 ':'')+'保留原 PDF 頁面、圖片與圖號，在原文字位置覆蓋中文。圖字只在確認能安全原位回填時覆蓋中文；未能驗證的位置、非水平文字或無法在合理字級放入的行會保留原圖，另列待校清單。',async export(ocrNotes=[],repairs=[],previewPage=null,directCanvases=null,artworkControl={}){
+     const lowOnly=nativeReplacementProducer?.lowCoreOnly===true;
+     const lowIdle=artworkControl.nativeLowCoreIdle;
+     const lowSave=lowOnly&&previewPage===null&&directCanvases===null&&artworkControl.nativeExplicitSave===true&&typeof lowIdle==='function'&&lowIdle()===true;
+diff --git a/src/app.mjs b/src/app.mjs
+--- a/src/app.mjs
++++ b/src/app.mjs
+@@ -1,3 +1,4 @@
++import {hasReviewedMissedImageGroup,readBoundMissedImageSource,mergeBoundMissedImageSourceSection,boundMissedImageSourceReceipt} from './reviewed-missed-image-source.mjs';
+ import {pendingCustomPairs,confirmSelectedCustomPairs,readCustomApprovals} from './domain-candidate-admission.mjs';
+ import {lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
+ import {renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+@@ -622,13 +623,13 @@
+ 
+ const totalBytes=()=>jobs.reduce((x,j)=>x+j.file.size,0);
+ const finished=j=>!!j?.doc && !j.error && j.sections.length===j.doc.sections.length;
+-const ocrReady=j=>Boolean(j?.doc?.scanIllustrations && j.imageSections?.length===j.doc.sections.length);
+-const awaitingImages=j=>Boolean(j?.autoOcr&&!ocrReady(j));
++const ocrReady=j=>Boolean(j?.doc?.scanIllustrations && j.imageSections?.length===j.doc.sections.length&&!j.missedImageSourcePending?.size);
++const awaitingImages=j=>Boolean((j?.autoOcr||j?.missedImageSourcePending?.size)&&!ocrReady(j));
+ const hasSourceReviewedRaster=j=>Boolean(j?.doc?.fileDigest&&corrections.some(q=>
+  q.association?.role==='rotated-raster'&&q.association.edition===j.doc.fileDigest));
+ const previewReadyCount=j=>!j?.doc?.renderComparison?0:fullSopOffline||hasSourceReviewedRaster(j)?j.doc.sections.length:
+  j.doc.hasEnglish===false?(j.imageSections?.length??0):j.sections.length;
+-const previewPageWaitingForImages=(j,p)=>Boolean(j?.autoOcr&&j.doc.illustratedPages.includes(p)&&!j.reviewedPhotoOnly?.has(p)&&!j.verifiedFigurePreview?.has(p)&&((j.imageGlossary!==j.glossary)||(j.imageSections?.length??0)<p));
++const previewPageWaitingForImages=(j,p)=>Boolean(j?.autoOcr&&j.doc.illustratedPages.includes(p)&&!j.reviewedPhotoOnly?.has(p)&&!j.verifiedFigurePreview?.has(p)&&((j.imageGlossary!==j.glossary)||(j.imageSections?.length??0)<p||j.missedImageSourcePending?.has(p)));
+ function previewPartial(j,p){
+  if(!finished(j))return '這是目前頁面；其餘頁面尚未全部處理。'+(previewPageWaitingForImages(j,p)?'本頁圖中文字仍在處理，先保留原圖。':'');
+  if(!awaitingImages(j))return '';
+@@ -1747,7 +1748,7 @@
+     j.sections=receipt;
+     if(imageSections.length&&(!j.doc.scanIllustrations||imageSections.length>j.doc.sections.length||imageSections.some((x,i)=>!x.label.startsWith('PDF 第 '+(i+1)+' 頁 · 圖片辨識待校（'))))throw Error('圖片辨識快照頁碼和原檔不一致。');
+     j.imageSections=[];
+-    for(const [i,x] of imageSections.entries())j.imageSections.push({...await refreshConflictImageSection(x,j.doc.sections[i]?.units.map(u=>u.text),j.docConsumables,restoreTerms??termsFor(j,imageGlossary||activeGlossary(j)),y=>translateOnDemand(y)),review:true});
++    for(const [i,x] of imageSections.entries()){const prior={...await refreshConflictImageSection(x,j.doc.sections[i]?.units.map(u=>u.text),j.docConsumables,restoreTerms??termsFor(j,imageGlossary||activeGlossary(j)),y=>translateOnDemand(y)),review:true};j.imageSections.push(await revalidateMissedImageSavedSection(j,i+1,prior));}
+     j.imageGlossary=imageGlossary;
+     if(repairs.length&&!j.doc.regionCanvas)throw Error('框選補譯只支援 PDF。');
+     j.repairs=repairNotes(repairs.length?repairs:j.pageReuse?.repairs??[],j.doc.sections.length);
+@@ -1820,7 +1821,7 @@
+   const selectedAtStart=current;
+   const j=eligible.length===1?eligible[0]:null;
+   const stamp=j&&activeGlossary(j);
+-  const usePrefetch=!__LITE__&&j&&j.doc?.hasEnglish!==false&&!$('page-step').checked&&!finished(j)&&awaitingImages(j);
++  const usePrefetch=!__LITE__&&j&&j.doc?.hasEnglish!==false&&!$('page-step').checked&&!finished(j)&&awaitingImages(j)&&j.imageSections.length<j.doc.sections.length;
+   const first=usePrefetch&&j.imageGlossary===stamp?j.imageSections.length+1:1;
+   if(usePrefetch)j.imageScanned=first-1;
+   const prefetch=usePrefetch?prefetchImagePages((emit,signal)=>withDocumentOCR(j,signal,async(ocr)=>{
+@@ -2422,6 +2423,16 @@
+  try{return await fn(scope);}
+  finally{await scope.close();owned.delete(scope);if(!owned.size)activeDocumentOCR.delete(job);}
+ }
++function isMissedImageSourcePage(j,page){return hasReviewedMissedImageGroup(j.doc?.fileDigest,page,j.doc?.sections[page-1]?.view?.rotation??0);}
++async function revalidateMissedImageSavedSection(j,page,section){
++ if(!isMissedImageSourcePage(j,page))return section;
++ j.missedImageSourcePending??=new Set();
++ try{
++  const entries=await j.doc.revalidateMissedImageSourcePage?.(page),merged=mergeBoundMissedImageSourceSection(section,entries,j.doc.fileDigest,page,j.doc.sections[page-1]?.view?.rotation??0);
++  if(merged){j.missedImageSourcePending.delete(page);return merged;}
++ }catch{/* Keep the existing saved result and mark only the affected page. */}
++ j.missedImageSourcePending.add(page);return section;
++}
+ async function scanImageRange(job,first,last,consume,shouldStop,ocr,lane=0){
+  const stopped=()=>ocr.signal.aborted||shouldStop();
+  const reusable=job.pageReuse?.stamp===activeGlossary(job)&&job.pageReuse.catalog===catalogStamp(job.docConsumables)?job.pageReuse.images:null;
+@@ -2442,16 +2453,16 @@
+  const wordmarks=job.reviewedWordmarks;
+  if(!reusable&&!reviewed?.size&&!wordmarks?.size)return await run(first,last);
+  const savedAt=i=>reusable?.[i-1];
+- const photoOnlyAt=i=>reviewed?.get(i);
++ const photoOnlyAt=i=>isMissedImageSourcePage(job,i)?null:reviewed?.get(i);
+  for(let page=first;page<=last&&!stopped();){
+   const section=savedAt(page);
+   if(section){await consume(page++,{savedSection:section});continue;}
+-  const mark=wordmarks?.get(page);
++  const mark=isMissedImageSourcePage(job,page)?null:wordmarks?.get(page);
+   if(mark){await consume(page++,{labels:[],rejected:{},imageCount:mark.imageCount,wordmark:{...vendorWordmarkCaption,anchor:mark.anchor,verifiedPlacement:true}});continue;}
+   const count=photoOnlyAt(page);
+   if(count){await consume(page++,{labels:[],rejected:{},imageCount:count,reviewedPhotoOnly:true});continue;}
+   const lo=page++;
+-  while(page<=last&&!savedAt(page)&&!photoOnlyAt(page)&&!wordmarks?.has(page))page++;
++  while(page<=last&&!savedAt(page)&&!photoOnlyAt(page)&&(!wordmarks?.has(page)||isMissedImageSourcePage(job,page)))page++;
+   await run(lo,page-1);
+  }
+ }
+@@ -2468,7 +2479,13 @@
+   const stamp=activeGlossary(j);
+   let terms;try{terms=termsFor(j,stamp);}catch(e){status(e.message,true);return;}
+   j.compareExport=null;
+-  if(j.imageGlossary!==stamp){j.imageSections=[];j.imageGlossary=stamp;if(!prefetch)j.imageScanned=0;refreshPdfPreviewProgress(j);}
++  if(j.imageGlossary!==stamp){j.imageSections=[];j.missedImageSourcePending?.clear();j.imageGlossary=stamp;if(!prefetch)j.imageScanned=0;refreshPdfPreviewProgress(j);}
++  if(j.missedImageSourcePending?.size){
++    const pages=[...j.missedImageSourcePending];loading=true;setButtons();
++    try{for(const page of pages)if(j.imageSections[page-1])j.imageSections[page-1]=await revalidateMissedImageSavedSection(j,page,j.imageSections[page-1]);}
++    finally{loading=false;redraw();}
++    if(j.missedImageSourcePending.size){status('第 '+[...j.missedImageSourcePending].join('、')+' 頁有圖中文字尚需原圖核對，已保留原稿。',true);return;}
++  }
+   if(j.imageSections.length===j.doc.sections.length){status('已逐頁辨識，可下載對照。自動辨識仍可能漏字。');return;}
+   cancelled=false;halt=new AbortController();running=j;redraw();
+   try{
+@@ -2486,14 +2503,17 @@
+         if(data.savedSection){
+          $('progress').dataset.reusedImages=String(Number($('progress').dataset.reusedImages??0)+1);
+          const saved=data.savedSection,localLines=j.doc.sections[index-1]?.units.map(u=>u.text);
+-         store(await refreshConflictImageSection(saved,localLines,j.docConsumables,terms,y=>translateOnDemand(y,halt.signal)));
++         store(await revalidateMissedImageSavedSection(j,index,await refreshConflictImageSection(saved,localLines,j.docConsumables,terms,y=>translateOnDemand(y,halt.signal))));
+          return;
+         }
+-        const lines=[],result=[],hints=[],labelBoxes=[];let untranslated=0,unplaced=0,deferred=0;
++        if(isMissedImageSourcePage(j,index)){j.missedImageSourcePending??=new Set();if(data.reviewedSourceComplete===true)j.missedImageSourcePending.delete(index);else j.missedImageSourcePending.add(index);}
++        const lines=[],result=[],hints=[],labelBoxes=[],imageSourceReadings=[];let untranslated=0,unplaced=0,deferred=0;
+         if(data.wordmark){lines.push(data.wordmark.source);result.push(data.wordmark.translation);}
+         for(const x of data.labels){
+           if(data.wordmark&&/wilshire|cleaning critical surfaces|^international$/iu.test(x.text))continue;
+           if(stopped())return;
++          const boundSourceReading=readBoundMissedImageSource(x);
++          const sourceReadingReceipt=boundMissedImageSourceReceipt(x,lines.length);if(sourceReadingReceipt)imageSourceReadings.push(sourceReadingReceipt);
+           const learned=canonicalMiraWipeReading(x.text,findScopedCorrection(corrections,memoryScopeFor(j),x.text));
+           const remembered=acceptsApprovedEtchText(x.text,learned)&&acceptsApprovedBrandText(x.text,learned)?learned:null;
+           const approvedEquipment=approvedBrandTerm(x.text.trim())??approvedEtchEquipmentTerm(x.text.trim());
+@@ -2502,9 +2522,9 @@
+           const conflict=catalogConflict(x.text,j.docConsumables)??scopedLexicalConflict(x.text,terms[lexicalResolutionKey]);
+           const lexicalLabel=exactVerifiedEquipmentLabel(x.text,terms,localLines);
+           const domainReading=readApprovedDomainRelation(x.text,localLines);
+-          const tr=x.kind==='reference'?{text:x.text}:conflict?await readPrintedConflict(x.text,j.docConsumables,terms,y=>translateOnDemand(y,halt.signal),{nativePageLines:localLines,maintenanceContext:maintenanceContext(localLines)}):domainReading!==null?{text:domainReading,verifiedProcedure:true}:approvedEquipment?{text:approvedEquipment}:
++          const tr=boundSourceReading!==null?{text:boundSourceReading,verifiedProcedure:true}:x.kind==='reference'?{text:x.text}:conflict?await readPrintedConflict(x.text,j.docConsumables,terms,y=>translateOnDemand(y,halt.signal),{nativePageLines:localLines,maintenanceContext:maintenanceContext(localLines)}):domainReading!==null?{text:domainReading,verifiedProcedure:true}:approvedEquipment?{text:approvedEquipment}:
+             remembered?{text:remembered}:cursorReading?{text:cursorReading}:lexicalLabel?{text:lexicalLabel}:await renderText(x.text,terms,y=>translateOnDemand(y,halt.signal),{nativePageLines:localLines});
+-          if(!tr.sourceConflict&&$('learning-collect').checked){
++          if(boundSourceReading===null&&!tr.sourceConflict&&$('learning-collect').checked){
+             hints.push(...pendingTermHints(memoryScopeFor(j),x.text,terms));
+             if(tr.untranslated)hints.push({scope:memoryScopeFor(j),kind:'translation',reason:tr.issue??'whole-sentence-unverified',source:x.text});
+           }
+@@ -2527,7 +2547,7 @@
+         if(unsure){lines.push('另有 '+unsure+' 段辨識不確定。');result.push('辨識未確認；已保留原圖。');}
+         if(untranslated){lines.push('另有 '+untranslated+' 段圖中文字尚未譯出。');result.push('圖中文字尚未確認；已保留原圖。');}
+         const imageReview={images:data.imageCount,labels,uncertain:unsure,untranslated,...(unplaced?{unplaced}:{}),...(deferred?{deferred}:{})};
+-        store({label,lines,result,imageReview,review:true,caution:false,...(data.wordmark?.anchor?{imageAnchor:data.wordmark.anchor,verifiedWordmark:data.wordmark.verifiedPlacement===true}:{}),...(labelBoxes.length?{labelBoxes}:{})});
++        store({label,lines,result,imageReview,review:true,caution:false,...(imageSourceReadings.length?{imageSourceReadings,semanticOnly:lines.map((_,i)=>imageSourceReadings.some(x=>x.i===i))}:{}),...(data.wordmark?.anchor?{imageAnchor:data.wordmark.anchor,verifiedWordmark:data.wordmark.verifiedPlacement===true}:{}),...(labelBoxes.length?{labelBoxes}:{})});
+         status('正在處理圖片：已整理 '+j.imageSections.length+' / '+total+' 頁。');
+     };
+     let next=start;
+@@ -2547,7 +2567,8 @@
+     }
+     if(stopped())throw new DOMException('已停止本次圖片辨識','AbortError');
+     if(focus)return focused;
+-    status('已辨識 '+j.imageSections.length+' / '+total+' 頁。已核對位置的圖字可原位顯示；辨識不清的部分保留原圖，仍待核對。');
++    if(j.missedImageSourcePending?.size)status('第 '+[...j.missedImageSourcePending].join('、')+' 頁仍有圖中文字需原圖核對，已保留原圖。',true);
++    else status('已辨識 '+j.imageSections.length+' / '+total+' 頁。已核對位置的圖字可原位顯示；辨識不清的部分保留原圖，仍待核對。');
+    });
+   }catch(e){const interrupted=cancelled||e.name==='AbortError';
+    if(current===j)status(interrupted?'已暫停圖片辨識。可按同一按鈕繼續。':'圖片辨識未完成：'+e.message+'。仍保留已辨識頁。',!interrupted);}
+diff --git a/src/workspace.mjs b/src/workspace.mjs
+--- a/src/workspace.mjs
++++ b/src/workspace.mjs
+@@ -10,7 +10,7 @@
+   return z;
+ }
+ export function workspaceName(s){return clean(s,255).replace(/[<>:"/\\|?*\x00-\x1f]/gu,'_');}
+-const sectionPattern=['label','lines','result','review','caution','imageAnchor','unresolved','semanticOnly','labelBoxes','imageReview'];
++const sectionPattern=['label','lines','result','review','caution','imageAnchor','unresolved','semanticOnly','labelBoxes','imageReview','imageSourceReadings'];
+ export function readReceipt(sections){
+   if(!Array.isArray(sections)||sections.length>6000)throw Error('工作快照的段落格式不符。');
+   return sections.map(q=>{
+@@ -22,7 +22,10 @@
+       new Set(q.labelBoxes.map(a=>a.i)).size!==q.labelBoxes.length))throw Error('快照的圖片文字位置不符。');
+     if(q.unresolved!==undefined&&(!Array.isArray(q.unresolved)||q.unresolved.length!==q.lines.length||!q.unresolved.every(x=>typeof x==='boolean')))throw Error('快照的未翻段落標記不符。');
+     if(q.semanticOnly!==undefined&&(!Array.isArray(q.semanticOnly)||q.semanticOnly.length!==q.lines.length||!q.semanticOnly.every(x=>typeof x==='boolean')))throw Error('快照的待原位核對標記不符。');
+-    return {label:clean(q.label,512),lines:q.lines.map(x=>clean(x)),result:q.result.map(x=>clean(x)),review:!!q.review,caution:!!q.caution,...(q.imageAnchor?{imageAnchor:q.imageAnchor}:{}),...(q.unresolved?{unresolved:q.unresolved}:{}),...(q.semanticOnly?{semanticOnly:q.semanticOnly.slice()}:{}),...(q.labelBoxes?{labelBoxes:q.labelBoxes}:{}),...(q.imageReview===undefined?{}:{imageReview:checkedImageReview(q.imageReview)})};
++    if(q.imageSourceReadings!==undefined&&(!Array.isArray(q.imageSourceReadings)||q.imageSourceReadings.length>q.lines.length||!q.imageSourceReadings.every(a=>
++      a&&Object.keys(a).length===3&&Number.isSafeInteger(a.i)&&a.i>=0&&a.i<q.lines.length&&typeof a.owner==='string'&&/^[0-9a-f]{64}$/u.test(a.owner)&&coord(a.box)&&q.semanticOnly?.[a.i]===true&&!q.labelBoxes?.some(b=>b.i===a.i))||
++      new Set(q.imageSourceReadings.map(a=>a.i)).size!==q.imageSourceReadings.length))throw Error('快照的原圖閱讀來源不符。');
++    return {label:clean(q.label,512),lines:q.lines.map(x=>clean(x)),result:q.result.map(x=>clean(x)),review:!!q.review,caution:!!q.caution,...(q.imageAnchor?{imageAnchor:q.imageAnchor}:{}),...(q.unresolved?{unresolved:q.unresolved}:{}),...(q.semanticOnly?{semanticOnly:q.semanticOnly.slice()}:{}),...(q.labelBoxes?{labelBoxes:q.labelBoxes}:{}),...(q.imageSourceReadings?{imageSourceReadings:q.imageSourceReadings.map(x=>({i:x.i,owner:x.owner,box:x.box.slice()}))}:{}),...(q.imageReview===undefined?{}:{imageReview:checkedImageReview(q.imageReview)})};
+   });
+ }
+ // Length-prefixed JSON followed by original-file bytes, no base64 memory overhead.
+diff --git a/src/reviewed-missed-image-source.mjs b/src/reviewed-missed-image-source.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/reviewed-missed-image-source.mjs
+@@ -0,0 +1,70 @@
++import {FOAMTEC_WIPER_SOURCE_GROUP} from './reviewed-foamtec-wiper-image-source.mjs';
++// Three owner-reviewed printed image source omissions, exact original bitmap owner.
++// A source reading is not a paint candidate or memory authority.
++const GROUPS=[FOAMTEC_WIPER_SOURCE_GROUP,{"edition":"1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51","page":4,"rotation":0,"operatorIndex":1228,"anchor":[271.5,487.22,376.46,553.1700000000001],"width":324,"height":203,"rgbaSHA":"0efa1c18f957113cbff94c358e0251c07b7a7576ba628c77bfebea973b348cc2","sourceContext":"ON / STAGE VAC / OFF physical switch label (state, not instruction)","rows":[{"source":"STAGE VAC","target":"載台真空（STAGE VAC）","sourceReadingBox":[276.8,522.5333333333333,308.26666666666665,530.9333333333334]},{"source":"OFF","target":"關閉（OFF）","sourceReadingBox":[285.8666666666666,508.66666666666663,298.8,517.3333333333334]}]},{"edition":"288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3","page":1,"rotation":0,"operatorIndex":60,"anchor":[414.42,615.48,586.56,745.08],"width":476,"height":359,"rgbaSHA":"c6516350a089c35bf14c0cbb839f93b5096f2f19396a532fea7c5fe8284f3e86","sourceContext":"AFTER cleaning comparison photo label","rows":[{"source":"AFTER","target":"清潔後","sourceReadingBox":[458.4,729.2,478.9333333333333,735.4666666666667]}]}];
++const bound=new WeakMap(),recoveryProof=new WeakMap(),close=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<.000001;
++const sameRect=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===4&&a.every((v,i)=>close(v,b[i]));
++const area=q=>Math.max(0,q[2]-q[0])*Math.max(0,q[3]-q[1]);
++const overlap=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
++const near=(a,b)=>Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&area(a)>0&&overlap(a,b)>=Math.min(area(a),area(b))*.45&&overlap(a,b)>=area(b)*.30;
++export function hasReviewedMissedImageGroup(edition,page,rotation){return GROUPS.some(g=>g.edition===edition&&g.page===page&&g.rotation===rotation);}
++export function readBoundMissedImageSource(entry){const reading=bound.get(entry);return reading&&entry.text===reading.source&&entry.kind==='label'&&entry.readingOnly===true&&!entry.box&&!entry.figure?reading.target:null;}
++// Persist only a source-only identity from a currently bound row. It is
++// evidence to re-check against the original owner, never an authority itself.
++export function boundMissedImageSourceReceipt(entry,i){
++ const reading=bound.get(entry);if(readBoundMissedImageSource(entry)===null||!Number.isSafeInteger(i)||i<0)return null;
++ return {i,owner:reading.owner,box:reading.box.slice()};
++}
++export async function recoverReviewedMissedImageSources({edition,page,rotation,placements,labels,toPdfBox,toViewRect,readPixels}={}){
++ const g=GROUPS.find(x=>x.edition===edition&&x.page===page&&x.rotation===rotation);
++ if(!g||!Array.isArray(placements)||!Array.isArray(labels)||typeof toPdfBox!=='function'||typeof toViewRect!=='function'||typeof readPixels!=='function')return [];
++ const hits=placements.filter(p=>sameRect(p.anchor,g.anchor));
++ if(hits.length!==1||hits[0].operatorIndex!==g.operatorIndex||hits[0].width!==g.width||hits[0].height!==g.height)return [];
++ const asset=await readPixels(hits[0]);if(!asset||asset.width!==g.width||asset.height!==g.height||asset.digest!==g.rgbaSHA)return [];
++ const old=labels.map(l=>({entry:l,text:l.text,box:l.box??(l.rect?toPdfBox(l.rect):null)}));
++ const additions=[],replace=[];
++ for(const r of g.rows){
++  const spatial=old.filter(l=>near(l.box,r.sourceReadingBox));
++  if(spatial.length){if(spatial.length!==1||spatial[0].text!==r.source||replace.includes(spatial[0].entry))return [];replace.push(spatial[0].entry);}
++  const rect=toViewRect(r.sourceReadingBox);if(!rect||![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite)||rect.w<=0||rect.h<=0)return [];
++  const row={text:r.source,kind:'label',confidence:0,rect,readingOnly:true,sourceReadingBox:r.sourceReadingBox.slice(),sourceReadingOwner:g.rgbaSHA};
++  bound.set(row,{source:r.source,target:r.target,edition,page,rotation,owner:g.rgbaSHA,box:r.sourceReadingBox.slice()});additions.push(row);
++ }
++ recoveryProof.set(additions,{edition,page,rotation,owner:g.rgbaSHA,replace,inputs:labels});return additions;
++}
++export function applyReviewedMissedImageRecovery(labels,recovered){
++ const proof=recoveryProof.get(recovered);if(!proof||proof.inputs!==labels||proof.replace.some(x=>!labels.includes(x)))return labels;
++ return labels.filter(x=>!proof.replace.includes(x)).concat(recovered);
++}
++// Revalidate only the exact affected saved page using newly bound original owner
++// readings. Preserve all unrelated lines, existing placements and valid pairs.
++export function mergeBoundMissedImageSourceSection(section,entries,edition,page,rotation){
++ const g=GROUPS.find(x=>x.edition===edition&&x.page===page&&x.rotation===rotation);
++ if(!g)return section;
++ if(!section||!Array.isArray(section.lines)||!Array.isArray(section.result)||section.lines.length!==section.result.length||!Array.isArray(entries)||entries.length!==g.rows.length)return null;
++ for(const r of g.rows){const x=entries.find(e=>e.text===r.source);const b=bound.get(x);if(!x||readBoundMissedImageSource(x)!==r.target||b.edition!==edition||b.page!==page||b.rotation!==rotation||b.owner!==g.rgbaSHA)return null;}
++ const missing=[];
++ for(const r of g.rows){
++  const hits=section.lines.flatMap((s,i)=>s===r.source?[i]:[]);
++  if(hits.length>1)return null;
++  if(hits.length===1){const i=hits[0],markers=section.imageSourceReadings?.filter(x=>x.i===i)??[];
++   if(section.result[i]!==r.target||markers.length!==1||markers[0].owner!==g.rgbaSHA||!sameRect(markers[0].box,r.sourceReadingBox)||section.labelBoxes?.some(x=>x.i===i)||section.semanticOnly?.[i]!==true)return null;
++  }
++  if(!hits.length)missing.push(r);
++ }
++ if(!missing.length)return section;
++ const lines=section.lines.slice(),result=section.result.slice(),unresolved=section.unresolved?.slice(),semanticOnly=section.semanticOnly?.slice()??lines.map(()=>false);
++ const imageSourceReadings=section.imageSourceReadings?.slice()??[];
++ const empty=section.imageReview?.labels===0&&!section.labelBoxes?.length&&lines[0]==='本頁無可確認的圖中文字。';
++ if(empty){if(imageSourceReadings.length)return null;lines.shift();result.shift();unresolved?.shift();semanticOnly.shift();}
++ for(const r of missing){imageSourceReadings.push({i:lines.length,owner:g.rgbaSHA,box:r.sourceReadingBox.slice()});lines.push(r.source);result.push(r.target);unresolved?.push(false);semanticOnly.push(true);}
++ const prior=section.imageReview??{images:1,labels:Number(section.label?.match(/（(\d+) 段）/u)?.[1]??0),uncertain:0,untranslated:0};
++ return {...section,label:section.label.replace(/（\d+ 段）/u,'（'+(prior.labels+missing.length)+' 段）'),lines,result,review:true,semanticOnly,imageSourceReadings,...(unresolved?{unresolved}:{}),imageReview:{...prior,labels:prior.labels+missing.length,unplaced:(prior.unplaced??0)+missing.length}};
++}
++
++export function reviewedMissedImageGroupSatisfied(edition,page,rotation,labels,recovered){
++ const g=GROUPS.find(x=>x.edition===edition&&x.page===page&&x.rotation===rotation);if(!g)return true;
++ const proof=recoveryProof.get(recovered);
++ if(!proof||proof.edition!==edition||proof.page!==page||proof.rotation!==rotation||proof.owner!==g.rgbaSHA)return false;
++ return g.rows.every(r=>labels.filter(l=>recovered.includes(l)&&l.text===r.source&&readBoundMissedImageSource(l)===r.target&&bound.get(l)?.owner===g.rgbaSHA).length===1);
++}
+diff --git a/src/reviewed-foamtec-wiper-image-source.mjs b/src/reviewed-foamtec-wiper-image-source.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/reviewed-foamtec-wiper-image-source.mjs
+@@ -0,0 +1,2 @@
++// Exact owner-reviewed visible material label. No other partial or protected photo text included.
++export const FOAMTEC_WIPER_SOURCE_GROUP = {"edition":"e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf","page":5,"rotation":0,"operatorIndex":109,"anchor":[121.08,135.78,321.66,294.18],"width":613,"height":484,"rgbaSHA":"644dbc8599893c02c4280843e44c075f6717fc052134d17306d14add9ee8802e","sourceContext":"Photographed UltraSOLV Wiper packaging label; explicit material type, not a procedure or obscured product number.","rows":[{"source":"UltraSOLV® Wiper","target":"UltraSOLV® 無塵泡棉擦拭片","sourceReadingBox":[229.4,217.2,267,231.2]}]};

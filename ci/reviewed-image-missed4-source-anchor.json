@@ -1,0 +1,154 @@
+{
+  "schema": "owner-reviewed-image-missed4-source-actual-anchor-v1",
+  "originalRgbProofSHA": "cf2c31cef4b8dfbc3e5d30a3fd7bb5fcb2563eb2267ad8b7f092289c4048d683",
+  "wiperOriginalProofSHA": "a5b9f482bed6687aff50962a4c0912d96933923baf35a4a170d79b4cb5465a3b",
+  "nonfoamPriorActualSHA": [
+    "6b7910cf35503c11cc73bad0c5795e6ed2f869c4d74d14e11c9447d24d7eea0c",
+    "e36fb21ff2c28fc7462a2a8b0075d7de80e787dd97c9ca013b94b75f3eb6accc"
+  ],
+  "wiperPriorActualSHA": "7c8cc0ddfd094a015d814a2c7baa8e83e49a68e120f1b5a3cbdf5f2e989247af",
+  "scope": "Actual initial source OCR misses4, 3 exact original affected pages only, no new memory/paint, prior red separately proved.",
+  "rows": [
+    {
+      "doc": "uic-kla-p7",
+      "page": 4,
+      "edition": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "source": "STAGE VAC",
+      "target": "載台真空（STAGE VAC）",
+      "sourceSHA": "78dbe4d8a7c70f03bbbca9dd40bca7d0ed2b7cbd24433fa6a35dec4e8bc0ba76",
+      "targetSHA": "c58edffccf3ef3cf7dd0dfd50a409cc8a9d66efde7f067bdfba7349596da2ae8",
+      "rgbaSHA": "0efa1c18f957113cbff94c358e0251c07b7a7576ba628c77bfebea973b348cc2",
+      "sourceReadingBox": [
+        276.8,
+        522.5333333333333,
+        308.26666666666665,
+        530.9333333333334
+      ],
+      "priorMiss": {
+        "index": 15,
+        "doc": "uic-kla-p7",
+        "page": 4,
+        "sourceSHA": "78dbe4d8a7c70f03bbbca9dd40bca7d0ed2b7cbd24433fa6a35dec4e8bc0ba76",
+        "ownerSHA": "68c091d56e4446c12ea382b4ca0dece8d161345e1bb0c1d4c423d7c2e3d14b2b",
+        "actualPageScanned": true,
+        "imageCount": 6,
+        "wholeCompleted": 1,
+        "suspectCropCompleted": 0,
+        "imageCropCompleted": 5,
+        "plannedCropTotal": 5,
+        "disposition": "missed-current-accepted-ocr",
+        "acceptedSpatial": [],
+        "rawWholeSpatial": [],
+        "wordmarkMatched": false,
+        "modelCalls": 0,
+        "visualAccepted": 0
+      }
+    },
+    {
+      "doc": "uic-kla-p7",
+      "page": 4,
+      "edition": "1fc24e00b119b576b8fe56a7b13c539096d820d99dc533d3c910b3b56aa44f51",
+      "source": "OFF",
+      "target": "關閉（OFF）",
+      "sourceSHA": "38cca6bea010af8adaf4be7d270456fa9adef8c0252db91f2767c607d077319b",
+      "targetSHA": "f3bb7af66a6b3a3aca05c105424e2865ca6a024f31922057aada587714f079ef",
+      "rgbaSHA": "0efa1c18f957113cbff94c358e0251c07b7a7576ba628c77bfebea973b348cc2",
+      "sourceReadingBox": [
+        285.8666666666666,
+        508.66666666666663,
+        298.8,
+        517.3333333333334
+      ],
+      "priorMiss": {
+        "index": 16,
+        "doc": "uic-kla-p7",
+        "page": 4,
+        "sourceSHA": "38cca6bea010af8adaf4be7d270456fa9adef8c0252db91f2767c607d077319b",
+        "ownerSHA": "68c091d56e4446c12ea382b4ca0dece8d161345e1bb0c1d4c423d7c2e3d14b2b",
+        "actualPageScanned": true,
+        "imageCount": 6,
+        "wholeCompleted": 1,
+        "suspectCropCompleted": 0,
+        "imageCropCompleted": 5,
+        "plannedCropTotal": 5,
+        "disposition": "missed-current-accepted-ocr",
+        "acceptedSpatial": [],
+        "rawWholeSpatial": [],
+        "wordmarkMatched": false,
+        "modelCalls": 0,
+        "visualAccepted": 0
+      }
+    },
+    {
+      "doc": "tel-rie-pc",
+      "page": 1,
+      "edition": "288d7fb5a12303647d36b8100f719010ce415eb258279bc975275d7723ef76b3",
+      "source": "AFTER",
+      "target": "清潔後",
+      "sourceSHA": "94c3f1415d2061d05e4cce4d33e43e26a5ad7ebcf6e89acace6e8b84240a629c",
+      "targetSHA": "3a146d30e34e937e42cd17c908f4cb91a8dffe248f4d7ec061a0f66e46bddbbd",
+      "rgbaSHA": "c6516350a089c35bf14c0cbb839f93b5096f2f19396a532fea7c5fe8284f3e86",
+      "sourceReadingBox": [
+        458.4,
+        729.2,
+        478.9333333333333,
+        735.4666666666667
+      ],
+      "priorMiss": {
+        "index": 24,
+        "doc": "tel-rie-pc",
+        "page": 1,
+        "sourceSHA": "94c3f1415d2061d05e4cce4d33e43e26a5ad7ebcf6e89acace6e8b84240a629c",
+        "ownerSHA": "63d128cc2002242d68b86205f20a709aa1bd357e1a3811659c6bc5af869f921f",
+        "actualPageScanned": true,
+        "imageCount": 22,
+        "wholeCompleted": 1,
+        "suspectCropCompleted": 0,
+        "imageCropCompleted": 7,
+        "plannedCropTotal": 7,
+        "disposition": "missed-current-accepted-ocr",
+        "acceptedSpatial": [],
+        "rawWholeSpatial": [],
+        "wordmarkMatched": false,
+        "modelCalls": 0,
+        "visualAccepted": 0
+      }
+    },
+    {
+      "doc": "foamtec-10",
+      "page": 5,
+      "edition": "e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf",
+      "source": "UltraSOLV® Wiper",
+      "target": "UltraSOLV® 無塵泡棉擦拭片",
+      "sourceSHA": "6e6eccd3c487bae3ab521e071c61369b7880574f4819952f463007aab294ca29",
+      "targetSHA": "f408de3ed27c71be93d02dcf777b94327cdabd800c910624976b0acddc09d5e7",
+      "rgbaSHA": "644dbc8599893c02c4280843e44c075f6717fc052134d17306d14add9ee8802e",
+      "sourceReadingBox": [
+        229.4,
+        217.2,
+        267,
+        231.2
+      ],
+      "priorMiss": {
+        "index": 1,
+        "doc": "foamtec-10",
+        "page": 5,
+        "sourceSHA": "6e6eccd3c487bae3ab521e071c61369b7880574f4819952f463007aab294ca29",
+        "ownerSHA": "d2b2d8281308744272a0d243e5357086c2a13ce30f3004c287165137234add1a",
+        "actualPageScanned": true,
+        "imageCount": 3,
+        "wholeCompleted": 1,
+        "suspectCropCompleted": 2,
+        "imageCropCompleted": 3,
+        "plannedCropTotal": 5,
+        "disposition": "missed-current-accepted-ocr",
+        "role": "diagram-prose",
+        "acceptedSpatial": [],
+        "rawWholeSpatial": [],
+        "wordmarkMatched": false,
+        "modelCalls": 0,
+        "visualAccepted": 0
+      }
+    }
+  ]
+}
