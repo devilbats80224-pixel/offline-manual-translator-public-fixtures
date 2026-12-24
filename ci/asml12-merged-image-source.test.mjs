@@ -122,5 +122,5 @@ test('batch actual page reader continues diagnostics but never treats held pages
  assert(start>=0&&end>start);const collect=new Function(src.slice(start,end)+';return collectScopePages;')();
  const visited=[],held=[];const got=await collect([2,4,8,10],async p=>{visited.push(p);if(p===4||p===10)throw Error('held');return {page:p};},async p=>held.push(p));
  assert.deepEqual(visited,[2,4,8,10]);assert.deepEqual(held,[4,10]);assert.deepEqual(got,{results:[{page:2},{page:8}],heldPages:[4,10]});
- assert(src.indexOf("if(heldPages.length)")<src.indexOf("const report={schema:'owner-asml12-genuine-original-source-browser-proof-v1'"));
+ assert(src.includes("schema:'asml11-pinned-public-ocr-source-diagnostic-only-v1'")&&src.includes("acceptance:false")&&!src.includes("schema:'owner-asml12-genuine-original-source-browser-proof-v1'"));
 });
