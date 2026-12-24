@@ -1,7 +1,7 @@
-name: Private fixed Fo14 ordered Worker session diagnostic
+name: Private fixed Fo14 batched Worker and independent main host diagnostic
 on:
   push:
-    branches: [review/private-fo14-title-worker-seal-96be]
+    branches: [review/private-fo14-title-batch-a171]
 permissions:
   contents: read
 env:
@@ -9,7 +9,7 @@ env:
   PRIVATE_REPO_ID: ${{ github.event.repository.id }}
   HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
   HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
-  PATCHED_TREE: 79208f968c01fd4dd1d4accb3382040246eed2ac
+  PATCHED_TREE: 9f6a154dbe9e11e6e7f9cb2cbe6e5d77783a4f1a
 jobs:
   exact-fo14-seal:
     runs-on: macos-26-intel
@@ -36,8 +36,8 @@ jobs:
           test "$RUNNER_OS" = macOS && test "$RUNNER_ARCH" = X64
           test "$(shasum -a 256 fixtures/foamtec-14.pdf|cut -d' ' -f1)" = 6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7
           test "$(shasum -a 256 ci/owner-reviewed-fo14-title-pack-8.json|cut -d' ' -f1)" = 54629a27166564ddcd0ccb137017c08a54d4ff40354db5f981632adf3c3b9bf2
-          test "$(shasum -a 256 ci/fo14-title-worker-seal-reviewed-code.patch|cut -d' ' -f1)" = ceebfb6b770a81ca7d26562316e02df81ed61bbe45f690cf690468667fa02212
-          test "$(shasum -a 256 ci/private-fo14-title-worker-seal.mjs|cut -d' ' -f1)" = dac698ab148336193f1142bf90414c5885e8363c801df086d05368bdaa55ca2d
+          test "$(shasum -a 256 ci/fo14-title-worker-seal-reviewed-code.patch|cut -d' ' -f1)" = 240952154be57488ed80383feb9dbb26add2361b90690a972e123ef161b3c406
+          test "$(shasum -a 256 ci/private-fo14-title-worker-seal.mjs|cut -d' ' -f1)" = 74d522f33cb3a19a0b8c8d0f20cb5d7936951a884e7a9a84331bcca97f2c7651
           export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
           git init harness
           git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
@@ -52,9 +52,9 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --ignore-scripts
-          FO14_FIXED_SOURCE=../fixtures/foamtec-14.pdf FO14_SERIAL_PACK=../ci/owner-reviewed-fo14-title-pack-8.json node --test test/native-fo14-title-omission.test.mjs test/native-fo14-title-serial-gate.test.mjs test/native-fo14-title-serial-protocol.test.mjs test/native-annotation-custody.test.mjs test/pdf-native-chinese-carrier.test.mjs test/private-reading-cache.test.mjs test/repeat-storage-fence.test.mjs
+          FO14_FIXED_SOURCE=../fixtures/foamtec-14.pdf FO14_SERIAL_PACK=../ci/owner-reviewed-fo14-title-pack-8.json node --test test/native-fo14-title-omission.test.mjs test/native-fo14-title-serial-gate.test.mjs test/native-fo14-title-serial-protocol.test.mjs test/native-annotation-custody.test.mjs test/pdf-native-chinese-carrier.test.mjs test/native-fo14-title-batch-protocol.test.mjs test/private-reading-cache.test.mjs test/repeat-storage-fence.test.mjs
           npx playwright install chromium
-      - name: Actual one bound ordered eight-page Worker and final proof
+      - name: Actual one bound batched eight-page Worker and independent main host final proof
         working-directory: harness
         env:
           FO14_TYPED_CHECKPOINT: ${{ runner.temp }}/fo14-typed-${{ github.run_id }}-${{ github.run_attempt }}.json
@@ -74,8 +74,8 @@ jobs:
           import {readFileSync} from 'node:fs';
           const x=JSON.parse(readFileSync(process.env.FO14_TYPED_CHECKPOINT));
           const keys=(o,s)=>o&&Object.keys(o).sort().join()===s;
-          const names=new Set('seal-source-shape seal-source-digest seal-original-object-closure seal-pdf-open seal-page-source seal-page-digest-held seal-context-slot seal-context-held seal-pdf-close seal-deadline seal-ready seal-exception closure-source-identity-held closure-pdf-load closure-page-count-held closure-object-table closure-object-root-held closure-page-source closure-page-source-held closure-original-proved closure-exception page-original-native page-raw-probe page-native-omission page-native-omission-proved page-foreground page-searchable-carrier page-prior-object-closure page-independent-source-raster page-independent-omission-raster page-independent-visible-raster page-independent-final-raster page-exact-native-proved operation-aborted worker-error worker-message-error port-message-error overall-deadline message-dispatch-held authority-held unexpected-reply phase-deadline whole-seal-deadline complete contract-held phase-proved page-proved whole-proved other'.split(' '));
-          if(!keys(x,'attempt,events,patchedTree,repo,run,schema,sourceSha')||x.schema!==1||x.repo!==1509056338||x.run!==process.env.GITHUB_RUN_ID||x.attempt!==process.env.GITHUB_RUN_ATTEMPT||x.sourceSha!=='6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7'||x.patchedTree!=='79208f968c01fd4dd1d4accb3382040246eed2ac'||!Array.isArray(x.events)||x.events.length<1||x.events.length>300||x.events.some(e=>!['stage','progress','stop','initial','result','held'].includes(e.kind)||!Number.isSafeInteger(e.page)||e.page<0||e.page>8||!Number.isSafeInteger(e.ms)||e.ms<0||e.ms>120000||(['progress','stop'].includes(e.kind)?!keys(e,'kind,ms,name,page,phase')||!names.has(e.name)||!['source-seal','omit','carrier','raster','seal','other'].includes(e.phase):e.kind==='stage'?!keys(e,'kind,ms,name,page')||!names.has(e.name):!keys(e,'kind,ms,page'))))process.exit(1);
+          const names=new Set('seal-source-shape seal-source-digest seal-original-object-closure seal-pdf-open seal-page-source seal-page-digest-held seal-context-slot seal-context-held seal-pdf-close seal-deadline seal-ready seal-exception closure-source-identity-held closure-pdf-load closure-page-count-held closure-object-table closure-object-root-held closure-page-source closure-page-source-held closure-original-proved closure-exception page-original-native page-raw-probe page-native-omission page-native-omission-proved page-foreground page-searchable-carrier page-prior-object-closure page-independent-source-raster page-independent-omission-raster page-independent-visible-raster page-independent-final-raster page-exact-native-proved full-original-closure original-rendered-glyph-transcript raw-slot-probe probe-original-object-closure probe-rendered-transcript numeric-title-omission omission-original-object-closure omission-rendered-transcript native-title-omission-proved batch-page-foreground batch-visible-save batch-page-carrier batch-final-save batch-final-object-closure batch-final-native-proved host-reproof-start host-reproof-complete host-reproof-held operation-aborted worker-error worker-message-error port-message-error overall-deadline message-dispatch-held authority-held unexpected-reply phase-deadline whole-seal-deadline complete contract-held phase-proved page-proved whole-proved other'.split(' '));
+          if(!keys(x,'attempt,events,patchedTree,repo,run,schema,sourceSha')||x.schema!==1||x.repo!==1509056338||x.run!==process.env.GITHUB_RUN_ID||x.attempt!==process.env.GITHUB_RUN_ATTEMPT||x.sourceSha!=='6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7'||x.patchedTree!=='9f6a154dbe9e11e6e7f9cb2cbe6e5d77783a4f1a'||!Array.isArray(x.events)||x.events.length<1||x.events.length>300||x.events.some(e=>!['stage','progress','stop','initial','result','held'].includes(e.kind)||!Number.isSafeInteger(e.page)||e.page<0||e.page>8||!Number.isSafeInteger(e.ms)||e.ms<0||e.ms>120000||(['progress','stop'].includes(e.kind)?!keys(e,'kind,ms,name,page,phase')||!names.has(e.name)||!['source-seal','source-native','probe','omission','visible-first','visible-last','carrier-first','carrier-last','raster','seal','other'].includes(e.phase):e.kind==='stage'?!keys(e,'kind,ms,name,page')||!names.has(e.name):!keys(e,'kind,ms,page'))))process.exit(1);
           JS
       - uses: actions/upload-artifact@v4
         if: always() && steps.typed.outcome == 'success'
@@ -86,4 +86,4 @@ jobs:
           if-no-files-found: error
       - name: Distinct diagnostic scope
         if: always()
-        run: echo 'One exact original, owner pack8 and actual highcore browser Worker ordered eight-page proof. No partial bytes, model, full package, ordinary Save, raw artifact or deployment.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'One exact original, owner pack8 and actual highcore browser Worker batched eight-page proof and independent main host reproof. No partial bytes, model, full package, ordinary Save, raw artifact or deployment.' >> "$GITHUB_STEP_SUMMARY"
