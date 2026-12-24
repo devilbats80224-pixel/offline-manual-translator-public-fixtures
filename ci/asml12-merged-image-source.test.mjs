@@ -1,6 +1,6 @@
 import test from 'node:test';import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';import {join} from 'node:path';import assert from 'node:assert/strict';
 import {ASML_MERGED_SOURCE_GROUPS as groups} from '../src/reviewed-asml-merged-image-source.mjs';
-import {recoverReviewedMissedImageSources,applyReviewedMissedImageRecovery,readBoundMissedImageSource,reviewedMissedImageGroupSatisfied,mergeBoundMissedImageSourceSection,boundMissedImageSourceReceipt,reviewedImageOwnerClaims} from '../src/reviewed-missed-image-source.mjs';
+import {recoverReviewedMissedImageSources,applyReviewedMissedImageRecovery,readBoundMissedImageSource,reviewedMissedImageGroupSatisfied,mergeBoundMissedImageSourceSection,boundMissedImageSourceReceipt,reviewedImageOwnerClaims,exactObservedAsml31OcrVariant,captureAsml31LiveOcrState} from '../src/reviewed-missed-image-source.mjs';
 import {readReceipt} from '../src/workspace.mjs';
 const pages=[...new Set(groups.map(g=>g.page))];
 test('actual known incorrect OCR 12 groups / 38 printed members in ten exact source pages, unrelated retained',async()=>{
@@ -58,3 +58,45 @@ test('actual known incorrect OCR 12 groups / 38 printed members in ten exact sou
 });
 
 test('exact owner source plan has no unrelated group or source membership',async()=>{const b=await readFile(join(process.env.PRIVATE_FIXTURE_ROOT,'ci','asml12-merged-image-source-plan.json'));assert.equal(createHash('sha256').update(b).digest('hex'),'8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043');const plan=JSON.parse(b);assert.equal(plan.rows.length,12);const claims=reviewedImageOwnerClaims(plan.rows[0].edition);assert.equal(claims.length,10);assert.equal(new Set(claims.map(x=>x.page)).size,10);assert.equal(plan.rows.reduce((n,r)=>n+r.sourceMembers.length,0),38);for(const [i,g]of groups.entries()){const r=plan.rows[i];assert.equal(g.rgbaSHA,r.rgbaSHA);assert.equal(g.operatorIndex,r.imageOperator);assert.deepEqual(g.anchor,r.imageAnchor);assert.deepEqual(g.rows,r.sourceMembers.map(x=>({source:x.source,target:x.target,sourceReadingBox:x.sourceBoxApproxForReading})));assert.deepEqual(g.badCandidates,r.currentWrongOCRSpatial.map(x=>({text:x.text,box:x.box})));}});
+
+// Genuine run 51513354796 page-2 typed refusal: exact source/box/owner proof.
+// The fresh OCR candidate raw text was not retained; this verifies the pinned
+// decision predicate only, while the real hosted fresh OCR must prove it.
+test('only actual page2 asml31 typed OCR variant qualifies, not foreign source or owner',()=>{
+ const g=groups.find(g=>g.id==='asml31');
+ const detail={candidateSHA:'c6002d86949d05199f917d2d464ef0e3048b77a256c4539880c8c751c3da34f9',expectedSHA:'2a78025de6aae5e7ff88e5a951bb3a78ddd67388913529cf9e2dd9653e62b02d',boxSHA:'94c24b3eb71f46a578069fd2b888e9b2f0f65faf761d00996b02aa76a0cacf76',ownerExact:true,knownBadText:false,knownBadGeometry:true,memberOverlapPermille:506,candidateOverlapPermille:921,groupIndex:0,memberIndex:0};
+ const sha=x=>createHash('sha256').update(x).digest('hex');
+ assert.equal(detail.expectedSHA,sha(g.rows[0].source));
+ assert.equal(detail.boxSHA,sha(JSON.stringify(g.badCandidates[0].box)));
+ const scope={edition:g.edition,page:g.page,rotation:g.rotation,groupId:g.id,operatorIndex:g.operatorIndex,ownerSHA:g.rgbaSHA,detail};
+ assert(exactObservedAsml31OcrVariant(scope));
+ for(const [key,value] of Object.entries({edition:'0'.repeat(64),page:3,rotation:90,groupId:'asml32',operatorIndex:297,ownerSHA:'0'.repeat(64),detail:null}))assert(!exactObservedAsml31OcrVariant({...scope,[key]:value}));
+ for(const [key,value] of Object.entries({candidateSHA:'0'.repeat(64),expectedSHA:'0'.repeat(64),boxSHA:'0'.repeat(64),ownerExact:false,knownBadText:true,knownBadGeometry:false,memberOverlapPermille:505,candidateOverlapPermille:920,groupIndex:1,memberIndex:1}))assert(!exactObservedAsml31OcrVariant({...scope,detail:{...detail,[key]:value}}));
+});
+
+// The actual observed candidate is hash-only. Exercise the same pure
+// pre-await snapshot/check used inside the real variant path, not a fake
+// OCR admission. All changes below must hold without partial replacement.
+test('variant live custody denies deferred same-object source, box or owner drift',async()=>{
+ const g=groups.find(x=>x.id==='asml31');
+ const make=()=>({labels:[{text:'invented OCR label',kind:'label',readingOnly:false,box:g.badCandidates[0].box.slice(),figure:g.anchor.slice()},{text:'unrelated',box:[1,2,3,4],rect:{x:1,y:2,w:2,h:2}}],placements:[{anchor:g.anchor.slice(),operatorIndex:g.operatorIndex,width:g.width,height:g.height}]});
+ const toPdfBox=r=>[r.x,r.y,r.x+r.w,r.y+r.h];
+ for(const mutate of [
+  x=>{x.labels[0].text+=' changed';},x=>{x.labels[0].box[0]+=.01;},x=>{delete x.labels[0].box[0];},
+  x=>{x.labels[0].box=x.labels[0].box.slice();},x=>{x.labels[0].figure[0]+=.01;},x=>{x.labels[0].figure=x.labels[0].figure.slice();},
+  x=>{x.labels[0]={...x.labels[0]};},x=>{x.labels.reverse();},x=>{x.labels.push({text:'new',box:[1,2,3,4]});},x=>{x.labels[1].text+=' changed';},
+  x=>{x.placements[0].anchor[0]+=.01;},x=>{x.placements[0].anchor=x.placements[0].anchor.slice();},x=>{x.placements[0].operatorIndex++;},x=>{x.placements[0].width++;},x=>{x.placements[0]={...x.placements[0]};},x=>{x.placements.push({...x.placements[0]});}
+ ]){
+  const x=make(),current=captureAsml31LiveOcrState(x.labels,x.placements,toPdfBox);assert(current());
+  await Promise.resolve().then(()=>mutate(x));assert(!current());
+ }
+ const x=make(),current=captureAsml31LiveOcrState(x.labels,x.placements,toPdfBox);await Promise.resolve();assert(current());
+ for(const key of ['labels','placements']){
+  const sparse=make(),row=sparse[key][0];delete sparse[key][0];
+  const denied=captureAsml31LiveOcrState(sparse.labels,sparse.placements,toPdfBox);assert(!denied());
+  await Promise.resolve().then(()=>{sparse[key][0]=row;});assert(!denied());
+  const dense=make(),now=captureAsml31LiveOcrState(dense.labels,dense.placements,toPdfBox);assert(now());delete dense[key][0];assert(!now());
+  const duplicate=make();duplicate[key].push(duplicate[key][0]);assert(!captureAsml31LiveOcrState(duplicate.labels,duplicate.placements,toPdfBox)());
+  const live=make(),before=captureAsml31LiveOcrState(live.labels,live.placements,toPdfBox);assert(before());live[key].push(live[key][0]);assert(!before());
+ }
+});
