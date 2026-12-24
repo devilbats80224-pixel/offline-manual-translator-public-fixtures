@@ -1,0 +1,84 @@
+name: Private fixed-fixture literal-role8 exact native exemption candidate
+on:
+  push:
+    branches: [review/private-literal-role8-a68d4ee, review/private-integrated-evidence-5d4629b]
+  pull_request:
+    paths:
+      - '.github/workflows/private-literal-role8.yml'
+      - 'ci/private-literal-role8-run.mjs'
+      - 'ci/private-literal-role8.test.mjs'
+      - 'ci/owner-native-literal-role8-source-proof.json'
+      - 'ci/native-literal-role8-reviewed.patch'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source-review:
+    name: Actual literal-role8 exact source role and renderer proof (no model)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Require owner-private dataset and exact anonymous public candidate source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum ci/owner-reviewed-corpus-bank-346.json|cut -d' ' -f1)" = 3f8f40f9fe189f36db129968ce8ec92f27577e6bebeab8b30091a3992bc693cf
+          test "$(sha256sum ci/owner-reviewed-corpus-bank-346-custody.json|cut -d' ' -f1)" = 147cf9e2cdeb91ec70cbc7172621f3ed9c9a9e5e2b112ed43b039e99c806575b
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test "$(sha256sum ci/owner-native-literal-role8-source-proof.json|cut -d' ' -f1)" = 99563b758e5953fce83fc16d178536733ae47a1a49cd2b6fbfcbfde81fcba284
+          test "$(sha256sum ci/native-literal-role8-reviewed.patch|cut -d' ' -f1)" = 00a611ff657dd42f06fd1fbe781526ccb57408f27bc43d7df62a8768d415c33a
+          cp ci/private-literal-role8-run.mjs ci/private-literal-role8.test.mjs harness/test/
+      - name: Existing locked source parser packages only
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Baseline red actual source callback stubs, no model
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          LITERAL_EXPECT_RED: '1'
+        run: node test/private-literal-role8-run.mjs
+      - name: Apply reviewed source-bound candidate patch
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/native-literal-role8-reviewed.patch
+          git apply ../ci/native-literal-role8-reviewed.patch
+          test "$(sha256sum src/verified-native-literal-roles.mjs|cut -d' ' -f1)" = 9b709186ee12462b1c3b64f2a335d533c10b3304088488b94400078a5bcf6ff4
+          test "$(sha256sum src/core.mjs|cut -d' ' -f1)" = e151a3a695138c6fc4d91a7e23f22dfb7ec67704223f10d234616a6eb9f2dfdd
+      - name: Exact bank custody and existing contextual runtime regression
+        working-directory: harness
+        run: node --test test/private-literal-role8.test.mjs test/approved-domain-relations.test.mjs test/private-contextual-reviewed-batch.test.mjs test/private-reviewed-source-association.test.mjs test/sop-contextual-session.test.mjs
+      - name: Checked private fixed source bytes, no model or paint, exact candidate route proof
+        if: github.event_name != 'pull_request'
+        id: proof
+        working-directory: harness
+        run: node test/private-literal-role8-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: private-literal-role8-proof-${{ github.sha }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Source/transport status (no source snippets)
+        if: always()
+        run: echo 'Eight exact original native filename/revision/date roles only; actual baseline red callback stubs, candidate verifiedLiteral guard +64 negatives, no procedure approval or Chinese memory import, no provider or visual/production claim.' >> "$GITHUB_STEP_SUMMARY"

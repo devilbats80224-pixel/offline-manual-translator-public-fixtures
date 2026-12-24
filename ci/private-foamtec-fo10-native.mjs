@@ -1,0 +1,6 @@
+import {readFile} from 'node:fs/promises';import {fileURLToPath} from 'node:url';import {getDocument,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';import {prove} from './private-foamtec-fo10-source-run.mjs';
+let stage='exact-private-identity';try{
+ if(process.env.GITHUB_REPOSITORY!=='devilbats80224-pixel/offline-manual-translator-public-fixtures'||process.env.PRIVATE_REPO!=='true'||process.env.PRIVATE_REPO_ID!=='1509056338')throw Error('owner-only');
+ stage='actual-original-native';const source=new Uint8Array(await readFile('../fixtures/foamtec-10.pdf'));const open=data=>getDocument({data:data.slice(),disableFontFace:true,isEvalSupported:false,useSystemFonts:false,useWorkerFetch:false,standardFontDataUrl:fileURLToPath(new URL('../node_modules/pdfjs-dist/standard_fonts/',import.meta.url)),wasmUrl:fileURLToPath(new URL('../node_modules/pdfjs-dist/wasm/',import.meta.url))});
+ console.log(JSON.stringify({stage,...await prove({source,open,OPS,red:process.env.FO10_EXPECT_RED==='1'})}));
+}catch(e){console.error(JSON.stringify({stage,expected:'exact original four complete source groups or exact baseline mixed source',actual:'held',reason:e.message?.match(/^[a-z-]+$/u)?e.message:'typed-stage-held'}));process.exitCode=1;}

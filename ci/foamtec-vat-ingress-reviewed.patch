@@ -1,0 +1,200 @@
+diff --git a/src/app.mjs b/src/app.mjs
+index 209a61f..dc6855e 100644
+--- a/src/app.mjs
++++ b/src/app.mjs
+@@ -1,4 +1,4 @@
+-import {pendingCustomPairs,confirmSelectedCustomPairs,readCustomApprovals} from './domain-candidate-admission.mjs';
++import {pendingCustomPairs,confirmSelectedCustomPairs,readCustomApprovals,vatEquipmentDocument} from './domain-candidate-admission.mjs';
+ import {lowCoreCaptionPages} from './publisher-fo04-caption-context.mjs';
+ import {renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+ import {contextualPackSchema,admitContextualReviewPack,reconfirmStoredContextualRows,hasContextualStoredRows,authorizeContextualFolderRestore} from './private-contextual-reviewed-batch.mjs';
+@@ -673,6 +673,7 @@ const termsFor=(j,stamp=activeGlossary(j))=>{
+  const resolution=resolveScopedLexicalTerms({
+   defaults:parseGlossary(defaultTerms(j.profile)),current:parseGlossaryInput(stamp),
+   approvedCurrent:approvedCustomTerms,catalogueValidated:true,reviewedValidated:true,
++  equipmentHardware:vatEquipmentDocument(j.doc?.sections),
+   catalogue:j.docConsumables,reviewed:j.reviewedTerms,
+   reviewedAuthoritative:!!verifiedPublicSource(j.doc?.fileDigest),
+  });
+diff --git a/src/domain-candidate-admission.mjs b/src/domain-candidate-admission.mjs
+index d853d61..1b5b0e5 100644
+--- a/src/domain-candidate-admission.mjs
++++ b/src/domain-candidate-admission.mjs
+@@ -7,6 +7,25 @@ import {approvedEtchEquipmentTerm,acceptsApprovedEtchText} from './etch-equipmen
+ import {approvedBrandTerm,acceptsApprovedBrandText} from './approved-consumable-brands.mjs';
+ 
+ const equipment=/(?<![A-Za-z0-9])(?:etch(?:ing)?\s+(?:tools?|equipment|machines?)|etchers?)(?![A-Za-z0-9])/iu;
++const explicitVatHardware=/(?<![A-Za-z0-9])VAT\s+valves?(?![A-Za-z0-9])/iu;
++const vatTaxCandidate=/^(?:value[- ]added tax|vat(?:\s+(?:tax(?:es)?|rate|amount|price|exemption|registration(?: number)?|return|number|payable|percentage|\(value[- ]added tax\)))?)$/iu;
++const vatTaxCue=/\b(?:value[- ]added|tax(?:es|able|ation)?|invoice|taxpayer|VAT\s+(?:rate|amount|price|exemption|registration|return|number|payable|percentage))\b/iu;
++const vatMaintenanceCue=/\b(?:maintenance|PM|scrub(?:s|bed|bing)?|clean(?:s|ed|ing)?|wip(?:e|es|ed|ing)|polish(?:es|ed|ing)?)\b/iu;
++// A document-level candidate index is restricted only when an actual
++// source page proves the hardware role. A genuine tax document remains
++// outside this equipment-specific candidate pool.
++export function vatEquipmentDocument(sections){
++ if(!Array.isArray(sections))return false;
++ // Mixed equipment/invoice material needs the nonhardware tax context;
++ // keep the explicit valve identity canonical regardless, but never strip
++ // legitimate financial lexical candidates from that mixed document.
++ if(sections.some(page=>Array.isArray(page?.units)&&page.units.some(unit=>typeof unit?.text==='string'&&vatTaxCue.test(unit.text))))return false;
++ return sections.some(page=>{
++  if(!Array.isArray(page?.units))return false;
++  const lines=page.units.flatMap(unit=>typeof unit?.text==='string'?[unit.text]:[]);
++  return lines.some((line,i)=>explicitVatHardware.test(line)&&lines.slice(Math.max(0,i-2),i+3).some(t=>vatMaintenanceCue.test(t)));
++ });
++}
+ const brand=/(?<![A-Za-z0-9-])Scotch[-‑– ]?Brite[®™]?(?![A-Za-z0-9-])/iu;
+ // Longer catalogue/whole phrase aliases must be positively approved as a
+ // pair or they could consume the shorter licensed atom in longest-match
+@@ -29,7 +48,7 @@ const mechanicalPairs=new Map([
+  ['chamber wall','腔室壁'],['chamber walls','腔室壁'],
+  ['vacuum chamber','真空腔室'],['process chamber','製程腔室'],
+  ['load lock chamber','真空裝載室'],
+- ['vacuum valve','真空閥'],['vacuum pump','真空幫浦'],
++ ['vacuum valve','真空閥'],['vat valve','VAT 閥'],['vat valves','VAT 閥'],['vacuum pump','真空幫浦'],
+  ['deep etch features','深蝕刻結構'],['wafer die locations','晶圓上的晶粒位置'],
+  ['metal etching','金屬蝕刻'],['optical lithography','光學微影'],
+  ['plasma source','電漿源'],['remote plasma source','遠端電漿源'],
+@@ -69,6 +88,11 @@ const mechanicalSynonyms=new Map([
+ ]);
+ export function admitsDomainSentence(source,translation){
+  if(typeof translation!=='string'||!acceptsApprovedEtchText(source,translation)||!acceptsApprovedBrandText(source,translation))return false;
++ // Explicit VAT valve(s) is the hardware name even in an invoice. A
++ // genuine tax amount may appear alongside it, but may never replace
++ // the hardware name with a financial meaning.
++ if(explicitVatHardware.test(source)&&(/(?:增值稅|加值型營業稅|營業稅)\s*閥(?:門)?/u.test(translation)||
++  (!vatTaxCue.test(source)&&/(?:增值稅|加值型營業稅|營業稅)/u.test(translation))))return false;
+  const printedModel=readNativeDowntimeObjectiveModel(source);
+  for(const hit of source.matchAll(mechanicalMatcher)){
+   const [part]=hit,key=normalize(part),canonical=mechanicalPairs.get(key),alternate=mechanicalSynonyms.get(key);
+@@ -98,11 +122,11 @@ export function admittedDomainCandidate(key,value){
+  // silently assign a longer phrase a translation which loses its modifier.
+  return phrases.get(term)===value?value:null;
+ }
+-export function domainCandidateIndex(input,{approved}={}){
++export function domainCandidateIndex(input,{approved,equipmentHardware=false}={}){
+  if(!input)return input;
+  const out=new Map();let changed=false;
+  for(const [key,value] of input){
+-  const canonical=admittedDomainCandidate(key,value);
++  const canonical=equipmentHardware&&vatTaxCandidate.test(normalize(key))?null:admittedDomainCandidate(key,value);
+   const known=isBoundDomainCandidate(key)||/^(?:etch|etching)$/iu.test(key);
+   const admitted=canonical!==null&&(!approved||known||approved.get(key)===canonical)?canonical:null;
+   if(admitted!==null)out.set(key,admitted);
+@@ -111,7 +135,7 @@ export function domainCandidateIndex(input,{approved}={}){
+  if(!changed)return input;
+  if(input.identityBySku instanceof Map)Object.defineProperty(out,'identityBySku',{value:new Map([...input.identityBySku].filter(([k])=>out.has(k)))});
+  for(const name of ['userKeys','canonicalConsumableKeys','conflicts']){
+-  if(input[name] instanceof Set)Object.defineProperty(out,name,{value:new Set([...input[name]].filter(k=>out.has(k)||name==='conflicts'&&!equipment.test(k)&&!brand.test(k)))});
++  if(input[name] instanceof Set)Object.defineProperty(out,name,{value:new Set([...input[name]].filter(k=>out.has(k)||name==='conflicts'&&!equipment.test(k)&&!brand.test(k)&&!(equipmentHardware&&vatTaxCandidate.test(normalize(k)))))});
+  }
+  return out;
+ }
+diff --git a/src/scoped-lexical-resolution.mjs b/src/scoped-lexical-resolution.mjs
+index a7e2978..d352013 100644
+--- a/src/scoped-lexical-resolution.mjs
++++ b/src/scoped-lexical-resolution.mjs
+@@ -5,13 +5,13 @@ import {verifiedLexicalLabels} from './verified-equipment-lexical-labels.mjs';
+ const fixed=new Set(verifiedLexicalLabels.filter(row=>!row[2].endsWith('-context')).map(row=>row[0]));
+ const carrier=new Set(['wafer cassette','wafer cassettes','cassette','cassettes']);
+ const equivalent=(key,a,b)=>a===b||carrier.has(key)&&[a,b].every(x=>/^(?:晶圓匣|晶圓盒)$/u.test(x));
+-export const scopedLexicalRevision='scoped-lexical-precedence-v5';
+-export function resolveScopedLexicalTerms({defaults,current,catalogue,reviewed,reviewedAuthoritative=true,approvedCurrent=new Map(),catalogueValidated=false,reviewedValidated=false}){
+- defaults=domainCandidateIndex(defaults);
++export const scopedLexicalRevision='scoped-lexical-precedence-v6';
++export function resolveScopedLexicalTerms({defaults,current,catalogue,reviewed,reviewedAuthoritative=true,approvedCurrent=new Map(),catalogueValidated=false,reviewedValidated=false,equipmentHardware=false}){
++ defaults=domainCandidateIndex(defaults,{equipmentHardware});
+  const approved=new Map([...current].filter(([k,v])=>defaults.get(k)===v||approvedCurrent.get(k)===v));
+- current=domainCandidateIndex(current,{approved});
+- catalogue=domainCandidateIndex(catalogue,{approved:catalogueValidated?undefined:new Map()});
+- reviewed=domainCandidateIndex(reviewed,{approved:reviewedValidated?undefined:new Map()});
++ current=domainCandidateIndex(current,{approved,equipmentHardware});
++ catalogue=domainCandidateIndex(catalogue,{approved:catalogueValidated?undefined:new Map(),equipmentHardware});
++ reviewed=domainCandidateIndex(reviewed,{approved:reviewedValidated?undefined:new Map(),equipmentHardware});
+  const terms=new Map(current);
+  const conflicts=new Set(),canonicalConsumableKeys=new Set();
+  const contextKeys=[...new Set([...(catalogue?.keys()??[]),...(reviewed?.keys()??[])])];
+diff --git a/test/vat-equipment-candidate-ingress.test.mjs b/test/vat-equipment-candidate-ingress.test.mjs
+new file mode 100644
+index 0000000..02f3098
+--- /dev/null
++++ b/test/vat-equipment-candidate-ingress.test.mjs
+@@ -0,0 +1,78 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {admittedDomainCandidate,admitsDomainSentence,domainCandidateIndex} from '../src/domain-candidate-admission.mjs';
++import * as domain from '../src/domain-candidate-admission.mjs';
++import {resolveScopedLexicalTerms} from '../src/scoped-lexical-resolution.mjs';
++import {withApprovedDomainTerms} from '../src/approved-domain-relations.mjs';
++
++const reviewed=new Map([
++ ['vat valve','增值稅閥門'],['vat valves','增值稅閥門'],
++ ['vat','增值稅'],['vat rate','增值稅率'],['vat tax','增值稅'],
++ ['value added tax','增值稅'],['vat payable','應繳增值稅'],['vat percentage','增值稅百分比'],['vat (value added tax)','增值稅'],
++ ['etch tools','牽引工具'],['metal etcher','牽引工具'],
++ ['traction tool','牽引工具'],['university','大學'],
++ ['wafer','晶圓'],['chamber wall','腔室壁'],
++]);
++const source='Continue to wipe out VAT valve by wrapping a clean HT5790S MiraWIPE® around circular head at the end of the FT831 handle. Then moisten w/IPA and reach into VAT valve to continue wiping all internal structures of VAT valve';
++const sections=[{units:[{text:'LAM 9600 METAL ETCH VAT VALVE PM PROCEDURE:'},{text:source}]}];
++const make=(args={})=>resolveScopedLexicalTerms({
++ defaults:new Map([['wafer','晶圓']]),current:new Map([['wafer','晶圓']]),catalogue:new Map(),reviewed,
++ catalogueValidated:true,reviewedValidated:true,...args
++}).terms;
++
++test('actual scoped ingress canonicalizes explicit singular/plural VAT hardware before source lookup',()=>{
++ const lookup=make({equipmentHardware:true});
++ assert.equal(lookup.get('vat valve'),'VAT 閥');
++ assert.equal(lookup.get('vat valves'),'VAT 閥');
++ assert.equal(admittedDomainCandidate('vat valve','增值稅閥門'),'VAT 閥');
++ assert.equal(admittedDomainCandidate('vat valves','增值稅閥門'),'VAT 閥');
++ for(const key of ['vat','vat rate','vat tax','value added tax','vat payable','vat percentage','vat (value added tax)'])assert.equal(lookup.has(key),false,key);
++ assert.equal(lookup.get('etch tools'),'蝕刻設備');
++ assert.equal(lookup.has('traction tool'),false);
++ assert.equal(lookup.has('university'),false);
++ assert.equal(lookup.get('wafer'),'晶圓');
++ assert.equal(lookup.get('chamber wall'),'腔室壁');
++});
++
++test('catalogue, reviewed, and approved-current aliases cannot revive tax hardware candidates',()=>{
++ const current=new Map([['vat valve','增值稅閥門'],['vat','增值稅']]);
++ const terms=make({equipmentHardware:true,current,approvedCurrent:current,catalogue:reviewed});
++ assert.equal(terms.get('vat valve'),'VAT 閥');
++ assert.equal(terms.has('vat'),false);
++ assert.equal(terms.has('vat tax'),false);
++ const approved=domainCandidateIndex(new Map([['vat','VAT'],['vat rate','增值稅率']]),{equipmentHardware:true});
++ assert.equal(approved.has('vat'),false);
++ assert.equal(approved.has('vat rate'),false);
++});
++
++test('document hardware context is explicit, not a tax-word global ban',()=>{
++ assert.equal(domain.vatEquipmentDocument?.(sections),true);
++ assert.equal(domain.vatEquipmentDocument?.([{units:[{text:'Invoice: VAT rate and VAT registration number'}]}]),false);
++ assert.equal(domain.vatEquipmentDocument?.([{units:[{text:'VAT'}]}]),false);
++ assert.equal(domain.vatEquipmentDocument?.([...sections,{units:[{text:'Invoice: VAT payable and VAT percentage'}]}]),false);
++ assert.equal(domain.vatEquipmentDocument?.([...sections,{units:[{text:'VAT payable'}]}]),false);
++ assert.equal(domain.vatEquipmentDocument?.([{units:[{text:'Invoice: VAT valve for vacuum chamber'},{text:'VAT rate and VAT registration number'}]}]),false);
++ const invoice=make({equipmentHardware:false});
++ assert.equal(invoice.get('vat'),'增值稅');
++ assert.equal(invoice.get('vat rate'),'增值稅率');
++ assert.equal(invoice.get('value added tax'),'增值稅');
++ assert.equal(invoice.get('vat payable'),'應繳增值稅');
++ assert.equal(invoice.get('vat percentage'),'增值稅百分比');
++ assert.equal(invoice.get('vat (value added tax)'),'增值稅');
++ assert.equal(admitsDomainSentence('Invoice VAT rate is shown here','此處顯示發票增值稅率。'),true);
++ const hardware=make({equipmentHardware:true});
++ const ctx=withApprovedDomainTerms(source,hardware,[source]);
++ assert.equal(ctx.get('vat'),'VAT');
++ assert.equal(ctx.get('vat valves'),'VAT 閥');
++ const taxContext=withApprovedDomainTerms('Invoice VAT rate',invoice,['Invoice VAT rate']);
++ assert.equal(taxContext.get('vat'),'增值稅');
++});
++
++test('source-level sentence admission rejects tax hardware meanings but preserves coreference and real tax',()=>{
++ assert.equal(admitsDomainSentence(source,'將 HT5790S 擦拭布包覆在 FT831 握柄上，擦拭增值稅閥門，再以 IPA 沾濕布後擦拭增值稅閥門。'),false);
++ assert.equal(admitsDomainSentence(source,'將 HT5790S 擦拭布包覆在 FT831 握柄上，擦拭 VAT 閥，再以 IPA 沾濕並伸入閥內擦拭。'),true);
++ assert.equal(admitsDomainSentence('Clean VAT valves and verify each valve','清潔增值稅閥門並核對各閥。'),false);
++ assert.equal(admitsDomainSentence('Clean VAT valves and verify each valve','清潔 VAT 閥並核對各閥。'),true);
++ assert.equal(admitsDomainSentence('VAT valve price includes VAT tax','VAT 閥價格包含增值稅。'),true);
++ assert.equal(admitsDomainSentence('VAT valve price includes VAT tax','增值稅閥門價格包含增值稅。'),false);
++});

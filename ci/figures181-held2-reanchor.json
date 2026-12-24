@@ -1,0 +1,94 @@
+{
+  "ownerCurrentSourceReceiptSHA": "46b79ae65dfa9df0499b5aa9a8c99eb6c841e34d6e5048fa86f3a8e27413e7bf",
+  "previousAcceptedNotRepeated": 166,
+  "previousExplicitHeldNotRepeated": 4,
+  "previousRuntimeHeldNotRepeated": 9,
+  "priorProofSHA": "5d650752bb2084e33730ea2f19ac67e2fb8b114b043cb3e0831aa666df256d91",
+  "rows": [
+    {
+      "currentCanonicalSHA": "a78c61cca646e9ab09e376dbe13865da1e6ec5282b3b036c558da65d8a1a4621",
+      "currentVerifiedProcedure": false,
+      "document": "foamtec-26",
+      "edition": "dc6fb99874c296f7c1da9aec8709c98fc355fa925f63466d8fbe76a14b5aac7b",
+      "nativeBoxes": [
+        [
+          371.76,
+          196.6801,
+          128.2150680000001,
+          10.02
+        ],
+        [
+          371.76015,
+          184.49978800000002,
+          103.48054799999971,
+          10.02
+        ],
+        [
+          371.76015,
+          172.37959600000002,
+          66.99071399999974,
+          10.02
+        ]
+      ],
+      "nativePageSHA": "141c1d28d46cb340b838d91fc72f468a4de967c0efbf337eb1a357a6ee2716cf",
+      "nativeRowIndex": 12,
+      "newNeighborSHA": [
+        "1696843d3f82bf511b50b94c14e5a666f096eae00b29baeaa92252628297a9a6",
+        "685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74"
+      ],
+      "oldNeighborSHA": [
+        "0f4168490e38b8447e11ba4bd656aa11b925bd22af30bac464bc153fdb608501",
+        "685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74"
+      ],
+      "priorGeometryNeighborMatches": 0,
+      "priorOccurrenceCount": 1,
+      "priorStatus": "current-source-held",
+      "sourceSHA": "a037550e882c4b4a1a8a13a8ee8aad7f1f59131337d442e54249d726312c54eb",
+      "targetSHA": "a78c61cca646e9ab09e376dbe13865da1e6ec5282b3b036c558da65d8a1a4621",
+      "uid": "3:14"
+    },
+    {
+      "currentCanonicalSHA": "1241c05417fb6de161b4e8324c9927163ee5c462d64068927a8d6f87a9dfadf0",
+      "currentVerifiedProcedure": false,
+      "document": "foamtec-27",
+      "edition": "9c0cd91bef50a834fa9d6a4d501840527ef10d81ce1041571d9ec88535e9c784",
+      "nativeBoxes": [
+        [
+          365.88,
+          200.7001,
+          128.2150680000001,
+          10.02
+        ],
+        [
+          365.88015,
+          188.519788,
+          141.2399159999996,
+          10.02
+        ],
+        [
+          365.88015,
+          176.399596,
+          52.63606200000004,
+          10.02
+        ]
+      ],
+      "nativePageSHA": "273174a9e3fe2bc6eeac5653fa8adb5de798a5f081cbe2dc8beb5997a6ef3447",
+      "nativeRowIndex": 12,
+      "newNeighborSHA": [
+        "aa3d281db0776b83166cb7c9d95ea9f109ae7041584fc6634d1c3567c16d63af",
+        "685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74"
+      ],
+      "oldNeighborSHA": [
+        "0f4168490e38b8447e11ba4bd656aa11b925bd22af30bac464bc153fdb608501",
+        "685dfdfeed80d859037e777f4abeea134bc99e29a2e1e1521855de3e3e090f74"
+      ],
+      "priorGeometryNeighborMatches": 0,
+      "priorOccurrenceCount": 1,
+      "priorStatus": "current-source-held",
+      "sourceSHA": "2f0f4669c1cd56c41d84ea29c2a6e9ba5af6ff1181cd0e5c0c767b9b0dcd4e90",
+      "targetSHA": "1241c05417fb6de161b4e8324c9927163ee5c462d64068927a8d6f87a9dfadf0",
+      "uid": "3:14"
+    }
+  ],
+  "schema": "owner-figures181-held2-reanchor-v1"
+}

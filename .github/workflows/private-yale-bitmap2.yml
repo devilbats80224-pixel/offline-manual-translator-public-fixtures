@@ -1,0 +1,127 @@
+name: Private fixed Yale2 original bitmap source capture and ordinary readers
+on:
+  push:
+    branches: [review/private-yale-bitmap2-a68d4ee, review/private-integrated-evidence-5d4629b]
+  pull_request:
+    paths:
+      - '.github/workflows/private-yale-bitmap2.yml'
+      - 'ci/private-yale-bitmap2-browser.mjs'
+      - 'ci/private-yale-bitmap2-source-run.mjs'
+      - 'ci/owner-native-missing-raised-unit-and-bitmap3-source-proof.json'
+      - 'ci/yale-bitmap2-reviewed.patch'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-private-source-and-reader:
+    name: Actual two bitmap source labels in Chromium and WebKit ordinary readers (no model)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            fixtures/yale-kla-p7.pdf
+            fixtures/rit-asml.pdf
+            ci/private-yale-bitmap2-source-run.mjs
+            ci/private-yale-bitmap2-browser.mjs
+            ci/owner-native-missing-raised-unit-and-bitmap3-source-proof.json
+            ci/yale-bitmap2-reviewed.patch
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner-private original source and frozen public candidate
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum fixtures/yale-kla-p7.pdf|cut -d' ' -f1)" = 74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c
+          test "$(sha256sum fixtures/rit-asml.pdf|cut -d' ' -f1)" = 311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9
+          test "$(sha256sum ci/owner-native-missing-raised-unit-and-bitmap3-source-proof.json|cut -d' ' -f1)" = ea9d00b9751fe5511194b4f573ecab14e442e865ac06c66bad16f02e565a4ea6
+          test "$(sha256sum ci/yale-bitmap2-reviewed.patch|cut -d' ' -f1)" = fc2a38baf698ce9554d38a725ef6e902e4bd0932bea3d88ec4636dd9ed6b11eb
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          cp ci/private-yale-bitmap2-source-run.mjs ci/private-yale-bitmap2-browser.mjs harness/test/
+      - name: Existing locked source parser dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Existing approved CI browser dependencies for actual reader tests
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: npx playwright install --with-deps chromium webkit
+      - name: Actual ordinary reader red source omitted bitmap label before candidate
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          YALE_EXPECT_RED: '1'
+        run: node test/private-yale-bitmap2-browser.mjs
+      - name: Apply exact independently reviewed source capture patch
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/yale-bitmap2-reviewed.patch
+          git apply ../ci/yale-bitmap2-reviewed.patch
+          test "$(sha256sum src/verified-yale-analysis-bitmap-labels.mjs|cut -d' ' -f1)" = 8322e9c7141199becbea09b58af9658906887ee12deed7ea137eb48df0572d28
+          test "$(sha256sum src/native-page-text.mjs|cut -d' ' -f1)" = ebfeaeb09efe97bc60cd1968101671e8fdf7a1da888e09aa977b1c4daa78cfad
+          test "$(sha256sum src/layout.mjs|cut -d' ' -f1)" = 81fb8261fb2e9f210dad380c8aec48f744be057c2e78bad91ce316a49edd078c
+          test "$(sha256sum src/native-contextual-worker-proof.mjs|cut -d' ' -f1)" = 86d12c2260d4eedd719c2e3b63a9d63c14651285ec68c3fc2cb30275d48b9a7f
+          test "$(sha256sum src/approved-derived-native-source-relations.mjs|cut -d' ' -f1)" = 2127ed64bb5dda4cc39dd51deb4f40b5cc812ee12ce403dfa4f98e8fe75f68b9
+          test "$(sha256sum src/approved-domain-relations.mjs|cut -d' ' -f1)" = 1bb339de77325d75b5a7257abf88af923dfdc7272a5efba10151fc3a481a737f
+      - name: Actual original native source two labels, one unchanged superscript and negatives
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          if test "$GITHUB_EVENT_NAME" = pull_request; then
+            export PLAYWRIGHT_BROWSERS_PATH="$(mktemp -d "$RUNNER_TEMP/yale-static-browser-empty.XXXXXX")"
+            guard="$RUNNER_TEMP/yale-static-no-browser-import-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.mjs"
+            test ! -e "$guard"
+            cat > "$guard" <<'JS'
+          import {registerHooks} from 'node:module';
+          registerHooks({resolve(specifier, context, nextResolve) {
+            if (/^(?:@playwright\/test|playwright(?:-core)?)(?:\/|$)/u.test(specifier))
+              throw new Error('static-source-browser-import-forbidden');
+            const resolved = nextResolve(specifier, context);
+            if (/\/node_modules\/(?:@playwright\/test|playwright(?:-core)?)(?:\/|$)/u.test(resolved.url))
+              throw new Error('static-source-browser-import-forbidden');
+            return resolved;
+          }});
+          JS
+            export NODE_OPTIONS="${NODE_OPTIONS:-} --import=file://$guard"
+            test -z "$(find "$PLAYWRIGHT_BROWSERS_PATH" -mindepth 1 -print -quit)"
+          fi
+          node test/private-yale-bitmap2-source-run.mjs
+          node --test test/approved-domain-relations.test.mjs test/private-contextual-reviewed-batch.test.mjs test/private-reviewed-source-association.test.mjs test/sop-contextual-session.test.mjs
+          if test "$GITHUB_EVENT_NAME" = pull_request; then
+            test -z "$(find "$PLAYWRIGHT_BROWSERS_PATH" -mindepth 1 -print -quit)"
+            rmdir "$PLAYWRIGHT_BROWSERS_PATH"
+            rm "$guard"
+            echo 'PR static source checks passed without browser imports or installed browser binaries.'
+          fi
+      - name: Actual Chromium and WebKit ordinary reader exact source-label candidate
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        id: proof
+        run: node test/private-yale-bitmap2-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: yale-bitmap2-source-reader-proof-${{ github.sha }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Exact narrow source status
+        if: always()
+        run: echo 'Two actual native bitmap labels only; Chrome and WebKit source reader path and model-callback guard. RIT superscript already current correct; regression only. No memory pack, visual acceptance, actual iPhone-native claim, or production deployment.' >> "$GITHUB_STEP_SUMMARY"

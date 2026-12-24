@@ -1,0 +1,75 @@
+name: Private exact original Foamtec-35 Figure 1 caption semantic source
+on:
+  push:
+    branches: [review/private-foamtec-fo35-source-9cc3c81, review/private-integrated-evidence-5d4629b]
+  pull_request:
+    paths:
+      - '.github/workflows/private-foamtec-fo35-source.yml'
+      - 'ci/foamtec-fo35-caption-wording-reviewed.patch'
+      - 'ci/private-foamtec-fo35-source.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+jobs:
+  exact-source:
+    name: Actual original Figure 1 caption source and semantic red green
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Exact owner-private source and reviewed patch identity
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum fixtures/foamtec-35.pdf|cut -d' ' -f1)" = fc1db5e63dbbd88707c247779d1a218aec441c8764069e7e9646553e3f3d0e1f
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          test "$(sha256sum ci/foamtec-fo35-caption-wording-reviewed.patch|cut -d' ' -f1)" = a5c28f552465e1c6fbd7575f0173377f69447780e4250a33e3d8340823e7278d
+          test "$(sha256sum ci/private-foamtec-fo35-source.mjs|cut -d' ' -f1)" = 95092f206b81ef646ebf861d87db1c68bfca0d8f17cd45bc1b209b42c0f3e754
+          cp ci/private-foamtec-fo35-source.mjs harness/test/
+      - name: Existing locked source parser dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Baseline original exact caption old deterministic reading red
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        env:
+          FO35_EXPECT_RED: '1'
+        run: node test/private-foamtec-fo35-source.mjs
+      - name: Apply exact independently peer-reviewed caption source candidate
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git apply --check ../ci/foamtec-fo35-caption-wording-reviewed.patch
+          git apply ../ci/foamtec-fo35-caption-wording-reviewed.patch
+          test "$(sha256sum src/approved-domain-relations.mjs|cut -d' ' -f1)" = 03097db50b9079181b3220ad1a531d01ea30f6660f072955f5abe235362ac2cd
+          test "$(sha256sum src/publisher-fo35-caption-context.mjs|cut -d' ' -f1)" = bdf28c7b4d47bfe094c228ce26b74a9f5cd0910ef85033f1d14b925f57df4b65
+          test "$(sha256sum test/fo35-figure-water-context.test.mjs|cut -d' ' -f1)" = 8448e0baca09d4ba1a7809318f2130c865d7e83b4025f548ce8791b1fea64e52
+      - name: Exact caption scope and existing source-domain regression
+        working-directory: harness
+        run: node --test test/fo35-figure-water-context.test.mjs test/approved-domain-relations.test.mjs test/approved-corpus-figure-reading.test.mjs
+      - name: Actual original exact source and saved conservative caption
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: node test/private-foamtec-fo35-source.mjs
+      - name: Status without raw source output
+        if: always()
+        run: |
+          echo 'Exact original Figure 1 caption source only, prior-source exclusion, same page/index/geometry/dual-neighbor and approved wording saved semantic. Retains deposition and water without assuming DI or other chemical composition. No model, device import, visual or deployment.' >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,311 @@
+{
+  "rows": [
+    {
+      "actualMissingSourceEvidence": {
+        "baselineY": 164.04,
+        "estimatedGlyphBounds": [
+          318.6,
+          168.6,
+          4.08,
+          8.04
+        ],
+        "kind": "original-native-raised-glyph",
+        "nativeTextRecords": [
+          {
+            "cm": [
+              0.9999996,
+              0.0,
+              0.0,
+              0.9999996,
+              0.0,
+              0.0
+            ],
+            "size": 12.0,
+            "text": "minimum energy is 40mJ/cm ",
+            "tm": [
+              0.99809,
+              0.0,
+              0.0,
+              1.0,
+              158.39833843090003,
+              -1087.3471200000004
+            ]
+          },
+          {
+            "cm": [
+              0.9999996,
+              0.0,
+              0.0,
+              0.9999996,
+              0.0,
+              0.0
+            ],
+            "size": 8.04,
+            "text": "2",
+            "tm": [
+              0.998075,
+              0.0,
+              0.0,
+              1.0,
+              318.6,
+              168.6
+            ]
+          },
+          {
+            "cm": [
+              0.9999996,
+              0.0,
+              0.0,
+              0.9999996,
+              0.0,
+              0.0
+            ],
+            "size": 12.0,
+            "text": ".  Under ",
+            "tm": [
+              0.99809,
+              0.0,
+              0.0,
+              1.0,
+              322.68,
+              164.04
+            ]
+          }
+        ],
+        "reason": "native source visitor actual 8.04pt raised 2 and immediately following dot, absent from both archived row source strings; raw geometry must stay unchanged and actual glyph spans need source extraction repair.",
+        "sourceGlyph": "2",
+        "sourcePrintAfter": ".",
+        "superscript": "²"
+      },
+      "archivePageUnitDigest": "673aee0cc52feec336a5955c425b7c849fecd3331a7b45d087e948efd4f573ff",
+      "currentNativeBindingPending": true,
+      "derivedSource": "6.4.8 Under Process Data you may adjust exposure energy, focus and tilt settings. The minimum energy is 40mJ/cm².",
+      "derivedSourceSHA": "77d1498ce6f2d8025b064f8e6634403c9775f984a506ac68d82f537d93bc65bc",
+      "document": "rit-asml",
+      "draft": "6.4.8 在製程資料（Process Data）中可調整曝光能量、焦點與傾斜設定。最低能量為 40mJ/cm²。",
+      "draftSHA": "93a00d082d9af3e2dafe6ce05abdea06ad4ff3563f1b285559dd77b4ea293501",
+      "edition": "311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9",
+      "neighbors": [
+        {
+          "boxes": [
+            [
+              158.398784097261,
+              221.1599115360002,
+              403.2375139188232,
+              11.9999952
+            ],
+            [
+              158.39867430740492,
+              206.99991720000023,
+              34.43423974209048,
+              11.9999952
+            ]
+          ],
+          "source": "meander, E will allow you to do an energy meander and M will allow you to do a matrix.",
+          "sourceSHA": "6575f0145099022fff278e46a3b4db27dc9baf13a725a3ead3d8b4212855aa84",
+          "uid": "6:23"
+        },
+        {
+          "boxes": [
+            [
+              345.1198966375876,
+              164.039934384,
+              216.50779409482897,
+              11.9999952
+            ]
+          ],
+          "source": "Under Illumination Mode select either",
+          "sourceSHA": "9cd90bb79d691b7d08295e4e2b1568f7122cf3ccc66e1b4f675acb81b7188bd4",
+          "uid": "6:25"
+        }
+      ],
+      "originalNativePageTextSHA": "84be9b7e0f2b6d295302b926f0f2a5bf7f0d7148ac6b84344e705699f7f0d4f3",
+      "page": 6,
+      "runtimeAccepted": false,
+      "source": "6.4.8 Under Process Data you may adjust exposure energy, focus and tilt settings. The minimum energy is 40mJ/cm",
+      "sourceArchiveSHA": "ccbdcbb85f39c2909839e7b1af611fad5750c449b17ae4299099240a3118d35f",
+      "sourceBoxes": [
+        [
+          122.39838087952806,
+          178.43992862400023,
+          439.2376121602981,
+          11.9999952
+        ],
+        [
+          158.39827507156465,
+          164.03993438400022,
+          160.1581161613444,
+          11.9999952
+        ]
+      ],
+      "sourceBoxesSHA": "1762ae07d6c9f8276bd946859cc9bc958ecfb9626a1d138a9844977d70c57b1a",
+      "sourceSHA": "c91e18010e360b4e8d89bc702eda581ea9e7ffee8828ebf57e1b9d7b834698bb",
+      "uid": "6:24",
+      "visualAccepted": false
+    },
+    {
+      "actualMissingSourceEvidence": {
+        "bounds": [
+          151.8080902,
+          532.073801,
+          30.024279,
+          16.3817654
+        ],
+        "imagePixels": [
+          33,
+          18
+        ],
+        "imageSHA": "f67d84ed3410a7ee95a896c4fcc05c94cd36d1ef210430d6631869a16315f2dd",
+        "imageTransform": [
+          30.024279,
+          0.0,
+          0.0,
+          16.3817654,
+          151.8080902,
+          532.073801
+        ],
+        "kind": "original-native-bitmap-ui-label",
+        "reason": "actual original bitmap label lies between two same-baseline native text runs; raw text without UI bitmap incomplete. Derived source includes label while original text and actual bitmap geometry separately preserved.",
+        "sourceImageContactSheetSHA": "2f5d2ef0a2b47f6ecedeeee1b1237c94407c759c1f4e5b1e72a75c5f5b7910fe",
+        "visibleLabel": "STATS",
+        "xobject": "Im4"
+      },
+      "archivePageUnitDigest": "791a239f27d746d971c9608176aeb372b4c9a52586f09d4e32c49fdedbd09aee",
+      "currentNativeBindingPending": true,
+      "derivedSource": "3. Press STATS",
+      "derivedSourceSHA": "63acfa070fc2333046834d1a1315862a7c5c9a3a4b3455ef5c8e60de4fae9f5f",
+      "document": "yale-kla-p7",
+      "draft": "3. 按下統計（STATS）",
+      "draftSHA": "9a1e95dae3c159839ab936fd61fb4c695f76d18765c913eec2a0cd08db2a3d4e",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "neighbors": [
+        {
+          "boxes": [
+            [
+              125.97425999999996,
+              552.4327199999998,
+              232.8748200000001,
+              10.98
+            ]
+          ],
+          "source": "step height will update on the left side of the screen.",
+          "sourceSHA": "045571404067c17460a83ebdb7da9150b0da10f82d36aba8d326fd00eb33d54f",
+          "uid": "7:19"
+        },
+        {
+          "boxes": [
+            [
+              183.69611999999995,
+              532.3942199999998,
+              243.8416440000001,
+              10.98
+            ]
+          ],
+          "source": "to view any parameters checked in the recipe dialogue.",
+          "sourceSHA": "d6a4162060acedaa0eecbe2a62cf0e82f9311f118199a9ce776383e57345b4e9",
+          "uid": "7:21"
+        }
+      ],
+      "originalNativePageTextSHA": "52f8f95c188cc17e9ee19fc6bd000f5cb72575be7755077b232f305eb03d203f",
+      "page": 7,
+      "runtimeAccepted": false,
+      "source": "3. Press",
+      "sourceArchiveSHA": "842a1038c036d7f50cb286f2b1ce8a2971094462fcb26b73a0ca3dbdff93a1c5",
+      "sourceBoxes": [
+        [
+          107.97803999999996,
+          532.3942199999998,
+          41.26283999999998,
+          10.98
+        ]
+      ],
+      "sourceBoxesSHA": "11bf3d89310c9ab66ad46e46aeac28971f779f958e5de0d9499f2acd8c014d57",
+      "sourceSHA": "7fa5742c6e0f97f896ab5de34f5e2f5b1beb1c4a105428225f21003c24e86965",
+      "uid": "7:20",
+      "visualAccepted": false
+    },
+    {
+      "actualMissingSourceEvidence": {
+        "bounds": [
+          187.8080597,
+          513.0249889,
+          28.0662655,
+          15.31339
+        ],
+        "imagePixels": [
+          33,
+          18
+        ],
+        "imageSHA": "35f33315e9cebed6a8d054ae3c0a98460a053c488ab3da6c7576b765ef1bc6e2",
+        "imageTransform": [
+          28.0662655,
+          0.0,
+          0.0,
+          15.31339,
+          187.8080597,
+          513.0249889
+        ],
+        "kind": "original-native-bitmap-ui-label",
+        "reason": "actual original bitmap label lies between two same-baseline native text runs; raw text without UI bitmap incomplete. Derived source includes label while original text and actual bitmap geometry separately preserved.",
+        "sourceImageContactSheetSHA": "2f5d2ef0a2b47f6ecedeeee1b1237c94407c759c1f4e5b1e72a75c5f5b7910fe",
+        "visibleLabel": "CALC",
+        "xobject": "Im5"
+      },
+      "archivePageUnitDigest": "791a239f27d746d971c9608176aeb372b4c9a52586f09d4e32c49fdedbd09aee",
+      "currentNativeBindingPending": true,
+      "derivedSource": "a. Press CALC",
+      "derivedSourceSHA": "a0d2d8fb31e1c99fd4459be6068cdc22ba97f085f65abb9669ec57d9d8219935",
+      "document": "yale-kla-p7",
+      "draft": "a. 按下計算（CALC）",
+      "draftSHA": "4e2d65756d2674884f40064e1efb097bf90a1845f664416225234d7811619059",
+      "edition": "74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c",
+      "neighbors": [
+        {
+          "boxes": [
+            [
+              183.69611999999995,
+              532.3942199999998,
+              243.8416440000001,
+              10.98
+            ]
+          ],
+          "source": "to view any parameters checked in the recipe dialogue.",
+          "sourceSHA": "d6a4162060acedaa0eecbe2a62cf0e82f9311f118199a9ce776383e57345b4e9",
+          "uid": "7:21"
+        },
+        {
+          "boxes": [
+            [
+              215.25263999999999,
+              513.3109799999997,
+              232.18417799999992,
+              10.98
+            ]
+          ],
+          "source": "to update STATS after the cursors have been moved.",
+          "sourceSHA": "34849ed530d4485bb18f918bbdd0ceeaf0a6672c4059d074603d93fe71807f59",
+          "uid": "7:23"
+        }
+      ],
+      "originalNativePageTextSHA": "52f8f95c188cc17e9ee19fc6bd000f5cb72575be7755077b232f305eb03d203f",
+      "page": 7,
+      "runtimeAccepted": false,
+      "source": "a. Press",
+      "sourceArchiveSHA": "842a1038c036d7f50cb286f2b1ce8a2971094462fcb26b73a0ca3dbdff93a1c5",
+      "sourceBoxes": [
+        [
+          143.98145999999997,
+          513.3109799999997,
+          41.26393799999997,
+          10.98
+        ]
+      ],
+      "sourceBoxesSHA": "e3641612dd3b50314694d9e31d3a702982bda23f3895c446dad0dc8350c86799",
+      "sourceSHA": "424c2f44824467d0764473b7c98ac6896d86a2c355668d4d7fbf67568e122cf4",
+      "uid": "7:22",
+      "visualAccepted": false
+    }
+  ],
+  "schema": "owner-native-glyph-bitmap-source-capture-proof-v1",
+  "scope": "3 exact original source extraction omissions; source evidence only, current native capture/replacement pending"
+}
