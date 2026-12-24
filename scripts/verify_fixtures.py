@@ -76,8 +76,15 @@ expected.update({'.github/workflows/private-concrete-five-source.yml', 'ci/concr
 expected.update({'.github/workflows/current-product-qa.yml', 'ci/current-product-qa-aggregate-run.mjs', 'ci/current-product-qa-aggregate.mjs', 'ci/current-product-qa-aggregate.test.mjs', 'ci/current-product-qa-bootstrap.sh', 'ci/current-product-qa-graphics.mjs', 'ci/current-product-qa-graphics.test.mjs', 'ci/current-product-qa-identity.mjs', 'ci/current-product-qa-identity.test.mjs', 'ci/current-product-qa-package.mjs', 'ci/current-product-qa-package.test.mjs', 'ci/current-product-qa-project.mjs', 'ci/current-product-qa-project.test.mjs', 'ci/current-product-qa-run.mjs', 'ci/current-product-qa-screen.mjs', 'ci/current-product-qa-shards.mjs', 'ci/current-product-qa-shards.test.mjs'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 expected.update({'.github/workflows/graphic-negative-five.yml', 'ci/graphic-negative-artifact.py', 'ci/graphic-negative-artifact.test.py', 'ci/graphic-negative-pass-plan.json', 'ci/graphic-negative-pass-run.mjs', 'ci/graphic-negative-pass.mjs', 'ci/graphic-negative-pass.test.mjs'})
+expected.update({'.github/workflows/graphic-followup-remaining.yml', 'ci/graphic-followup-artifact.py', 'ci/graphic-followup-grouping.mjs', 'ci/graphic-followup-grouping.test.mjs', 'ci/graphic-followup-run.mjs', 'ci/remaining615-unscreened2779-scope.json'})
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/graphic-followup-remaining.yml': '3c4e9ebee2f439c1055fc199c56b045a29f62225a880f0a024eb665312af6259',
+    'ci/graphic-followup-artifact.py': '6282e67e0c6375fc6b6394c1386851b4bc18a6c370b662fdb677b51f9406ddcb',
+    'ci/graphic-followup-grouping.mjs': '070d2024e64cad4155886e343ce92a6b1bc58bdbf9afcf68b55f9af687001cc7',
+    'ci/graphic-followup-grouping.test.mjs': 'f82a57d7933debed034639d9371ffbe7782f2d7524462202cc6ac65d08e65aac',
+    'ci/graphic-followup-run.mjs': 'aaec2060d682dad392f9a402ffa986a1e7ae2ccfa75685f5d398f7b55284b379',
+    'ci/remaining615-unscreened2779-scope.json': '6584cad0f41011bc43bb5d012f27fd2096b2d8f8f1f16267f7330ef30d2e965a',
     '.github/workflows/verify-fixtures.yml':'aa1a43bb9804eae03874516d0d1f2e8122f9b67b12acd0feb8bda6942e5aa934',
     'scripts/test_fixture_visibility_guard.py':'eee4ef5a7e6cce3b5b16cf37033a3f6816d161b4df6877a4df589d2a2358d292',
     '.github/workflows/private-asml12-merged-source.yml':'7eebde268db8bd55c48077ba33fee23e46ea3bb6546cdd39ab41ffde879bffcc',
