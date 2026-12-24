@@ -1,0 +1,142 @@
+name: Private exact structural13 V4 native and packaged application
+on:
+  push:
+    branches: [review/private-structural13-v4-a68d4ee]
+  pull_request:
+    paths:
+      - '.github/workflows/private-structural13-v4.yml'
+      - 'ci/private-structural13-v4-run.mjs'
+      - 'ci/private-structural13-v4.test.mjs'
+      - 'ci/private-structural13-v4-packaged-browser.mjs'
+      - 'ci/structural13-v4-reviewed.patch'
+      - 'ci/structural13-native-prior-scope.json'
+      - 'ci/structural13-prior63-transport.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PRIVATE_REPO: ${{ github.event.repository.private }}
+  PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+  HARNESS_COMMIT: 756926c054c51902ede2166b6d3574e0cc12c6d7
+  HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
+  CANDIDATE_TREE: cc74b8fff593096e50d75b7e3e88a8063d7c8788
+jobs:
+  exact-native:
+    name: Actual structural13 current native V4 fresh saved packaged SOP source proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Owner private fixture and exact public frozen source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum ci/structural13-v4-reviewed.patch | cut -d' ' -f1)" = 0572a70c0aec07be5a309903ca24d0cedb2b4c4a99a484772f94383cf584925b
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness apply --index --check ../ci/structural13-v4-reviewed.patch
+          git -C harness apply --index ../ci/structural13-v4-reviewed.patch
+          test "$(git -C harness write-tree)" = "$CANDIDATE_TREE"
+          cp ci/private-structural13-v4-run.mjs ci/private-structural13-v4.test.mjs harness/test/
+      - name: Existing locked parser and V4 regressions
+        working-directory: harness
+        run: |
+          npm ci --ignore-scripts
+          node --test test/private-structural13-v4.test.mjs test/private-contextual-dependency-group.test.mjs test/private-dependency-group-custody.test.mjs test/private-dependency-group-app-boundary.test.mjs test/structural13-exact-wording.test.mjs test/document-history.test.mjs test/repeat-cache.test.mjs test/repeat-storage-fence.test.mjs test/private-contextual-reviewed-batch.test.mjs test/private-reviewed-source-association.test.mjs test/sop-contextual-session.test.mjs
+      - name: Exact packaged V4 parent module (no HTML or inference)
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: |
+          node --input-type=module - <<'JS'
+          import {build,version} from 'esbuild';import {mkdir,writeFile} from 'node:fs/promises';
+          if(version!=='0.28.2')throw Error('pinned package version');
+          const result=await build({entryPoints:['src/sop-dependency-group-parent.mjs'],bundle:true,write:false,minify:true,format:'esm',platform:'browser',target:'chrome138',legalComments:'inline'});
+          if(result.outputFiles.length!==1)throw Error('expected one V4 parent output');await mkdir('dist',{recursive:true});await writeFile('dist/sop-dependency-group-session-v4.mjs',result.outputFiles[0].contents,{flag:'wx'});
+          JS
+          test "$(sha256sum dist/sop-dependency-group-session-v4.mjs | cut -d' ' -f1)" = 635fe73397e4aa15c5ea103ac5ec62bd197d166d06c8e5592fe290e639ab4634
+      - name: Exact four current original PDFs, all thirteen native groups
+        if: github.event_name != 'pull_request'
+        id: proof
+        working-directory: harness
+        run: node test/private-structural13-v4-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: private-structural13-v4-${{ github.sha }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Source acceptance boundary
+        if: always()
+        run: echo 'Actual thirteen original native source group routes, two readonly original prior dependencies. No visual, model, owner-device import or production release. Same-head push proof plus PR integrity required.' >> "$GITHUB_STEP_SUMMARY"
+  packaged-receiver:
+    name: Actual candidate packaged standalone and authenticated V4 SOP receiver regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Owner-private exact frozen source candidate patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum ci/structural13-v4-reviewed.patch | cut -d' ' -f1)" = 0572a70c0aec07be5a309903ca24d0cedb2b4c4a99a484772f94383cf584925b
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$HARNESS_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$HARNESS_TREE"
+          git -C harness apply --index --check ../ci/structural13-v4-reviewed.patch
+          git -C harness apply --index ../ci/structural13-v4-reviewed.patch
+          test "$(git -C harness write-tree)" = "$CANDIDATE_TREE"
+          cp ci/private-structural13-v4-packaged-browser.mjs harness/test/
+          node --check harness/test/private-structural13-v4-packaged-browser.mjs
+      - uses: actions/cache@v4
+        if: github.event_name != 'pull_request'
+        with:
+          path: harness/model-cache
+          key: v4-private-embedded-model-${{ hashFiles('harness/assets.sha256.json', 'harness/scripts/fetch-model.sh', 'harness/scripts/fetch-ocr.sh') }}
+      - name: Existing pinned package build and exact parent module
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          bash scripts/fetch-model.sh
+          npm run build
+          node --input-type=module - <<'JS'
+          import {build,version} from 'esbuild';import {writeFile} from 'node:fs/promises';
+          if(version!=='0.28.2')throw Error('pinned package version');
+          const result=await build({entryPoints:['src/sop-dependency-group-parent.mjs'],bundle:true,write:false,minify:true,format:'esm',platform:'browser',target:'chrome138',legalComments:'inline'});
+          if(result.outputFiles.length!==1)throw Error('expected one V4 parent output');await writeFile('dist/sop-dependency-group-session-v4.mjs',result.outputFiles[0].contents,{flag:'wx'});
+          JS
+          test "$(sha256sum dist/sop-dependency-group-session-v4.mjs | cut -d' ' -f1)" = 635fe73397e4aa15c5ea103ac5ec62bd197d166d06c8e5592fe290e639ab4634
+          test -s dist/維修手冊_離線翻譯.html
+      - name: Existing Chromium and actual package synthetic V4 routes
+        if: github.event_name != 'pull_request'
+        working-directory: harness
+        run: |
+          npx playwright install --with-deps chromium
+          node test/private-structural13-v4-packaged-browser.mjs
+      - name: Package acceptance boundary
+        if: always()
+        run: echo 'Synthetic actual candidate standalone fresh/saved local owner memory and V4-only authenticated SOP receiver; ordinary native original retained, no visual acceptance of originals. No package exported or release.' >> "$GITHUB_STEP_SUMMARY"

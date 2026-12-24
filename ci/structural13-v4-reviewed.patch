@@ -1,0 +1,1036 @@
+diff --git a/src/app.mjs b/src/app.mjs
+index 209a61f..0aa71ff 100644
+--- a/src/app.mjs
++++ b/src/app.mjs
+@@ -4,6 +4,10 @@ import {renderUnscopedRobotAxisHomeDraft} from './operation-bindings.mjs';
+ import {contextualPackSchema,admitContextualReviewPack,reconfirmStoredContextualRows,hasContextualStoredRows,authorizeContextualFolderRestore} from './private-contextual-reviewed-batch.mjs';
+ import {readApprovedDomainRelation,refreshApprovedDomainReading,canonicalMiraWipeReading,cassetteRelation} from './approved-domain-relations.mjs';
+ import {resolveReviewedSourcePage,markReviewedContextualNative,clearReviewedContextualNative,reviewedSemanticOnlyBinding} from './private-reviewed-source-association.mjs';
++import {hasDependencyReading,rememberDependencyReading,receiptHasDependencyReading} from './private-dependency-reading-provenance.mjs';
++import {captureDependencyRuntimeGuard} from './private-contextual-dependency-group.mjs';
++import {dependencyGroupSchema,admitDependencyGroupTransport,sanitizeDependencyGroupStorage,serializeDependencyGroups,restoreDependencyGroups,resolveDependencyGroupsForPage} from './private-dependency-group-custody.mjs';
++import {admitSopDependencyGroupSession} from './sop-dependency-group-session.mjs';
+ import {enforceSemanticDraftAtomicity,keepSemanticReadingOnly} from './private-semantic-reading.mjs';
+ import {resolveReviewedRasterPage,combineReviewedRasterNotes} from './private-reviewed-raster-association.mjs';
+ import {verifiedRecoveryForPdfUnit} from './native-unnumbered-recovery.mjs';
+@@ -140,9 +144,11 @@ if(nativePdfWorker?.lowCoreOnly)nativePdfWorkerReplacement.lowCoreOnly=true;
+ const $=id=>document.getElementById(id);
+ initFinishedPair();
+ const fullSopReceiver=document.documentElement.dataset.sopFullBridge==='v1';
+-const inlineContextualReceiver=document.documentElement.dataset.sopPdfBridge==='v1'&&window.parent!==window&&fullSopParent(window.parent,location.origin)&&new URLSearchParams(location.search).get('sopOwnerContextual')==='1';
++const ownerContextualMode=new URLSearchParams(location.search).get('sopOwnerContextual');
++const v4ContextualRequested=ownerContextualMode==='4';
++const inlineContextualReceiver=document.documentElement.dataset.sopPdfBridge==='v1'&&window.parent!==window&&fullSopParent(window.parent,location.origin)&&['1','4'].includes(ownerContextualMode);
+ const fullSopOffline=fullSopReceiver||inlineContextualReceiver;
+-const contextualSopReceiver=inlineContextualReceiver||fullSopReceiver&&window.parent!==window&&fullSopParent(window.parent,location.origin)&&new URLSearchParams(location.search).get('sopOwnerContextual')==='1';
++const contextualSopReceiver=inlineContextualReceiver||fullSopReceiver&&window.parent!==window&&fullSopParent(window.parent,location.origin)&&['1','4'].includes(ownerContextualMode);
+ const publicCatalog=initPublicCatalog($,{onLearned:queueVerifiedTermRetry,allowNetwork:!fullSopOffline,allowStorage:!contextualSopReceiver});
+ const lateEvidenceJobs=new Map();
+ function fillBundledReference(){
+@@ -355,7 +361,9 @@ if(!fullSopOffline&&!__LITE__&&nativeFallback.supported()){
+ const scopeFor=j=>['fab','litho'].includes($('profile').value)?$('profile').value:j?.profile??'fab';
+ const chamberScopeFor=j=>scopeFor(j)==='fab'?j?.contextChamber?.scope??null:null;
+ const privateEntriesFor=j=>fullSopOffline?(j?.sessionContextualEntries??[]):memoryOption.checkbox.checked?corrections:[];
+-const exactPrivateSlotsFor=j=>Boolean(j?.doc?.fileDigest)&&privateEntriesFor(j).some(x=>x.association?.edition===j.doc.fileDigest&&x.scope===fileCorrectionScope(scopeFor(j),j.doc.fileDigest));
++const noDependencyGroups=Object.freeze([]);
++const privateDependencyGroupsFor=j=>fullSopOffline?(j?.sessionDependencyGroups??noDependencyGroups):memoryOption.checkbox.checked?dependencyGroups:noDependencyGroups;
++const exactPrivateSlotsFor=j=>hasDependencyReading(j)||Boolean(j?.doc?.fileDigest)&&(privateEntriesFor(j).some(x=>x.association?.edition===j.doc.fileDigest&&x.scope===fileCorrectionScope(scopeFor(j),j.doc.fileDigest))||privateDependencyGroupsFor(j).some(x=>x.body.edition===j.doc.fileDigest&&x.body.scope===fileCorrectionScope(scopeFor(j),j.doc.fileDigest)));
+ const memoryScopeFor=j=>scopeFor(j)==='fab'&&j?.correctionScope?.includes(':')?j.correctionScope:fileCorrectionScope(scopeFor(j),j?.doc?.fileDigest);
+ // The local memory control covers manual corrections and independently
+ // verified automatic sentences. Draft/OCR learning remains separate.
+@@ -376,7 +384,7 @@ function loadOptIn(key,parse){
+  try{const stored=localStorage.getItem(key);return stored?parse(stored):[];}catch{return [];}
+ }
+ const memoryOption=storageOption('memory-enabled',memoryKey,{defaultEnabled:true}), learningOption=storageOption('learning-collect',learningKey);
+-let corrections=[],automaticMemory=[],memoryPending=!fullSopOffline&&memoryOption.checkbox.checked;
++let corrections=[],dependencyGroups=[],dependencyImporting=false,automaticMemory=[],memoryPending=!fullSopOffline&&memoryOption.checkbox.checked;
+ let memoryBootstrap=Promise.resolve(),memoryEpoch=0,memoryNeedsRetry=false;
+ function legacyVettedPayload(){
+  const get=key=>{try{return localStorage.getItem(key)??'';}catch{return '';}};
+@@ -391,7 +399,7 @@ function validateVettedPayload(value){
+    glossary=JSON.stringify({preset:parsed.preset,terms:parsed.terms,approvedCustom:[...readCustomApprovals(parsed.approvedCustom)]});
+  }catch{}
+  return {corrections:clean(value?.corrections,raw=>readCorrections(raw,{contextual:'trusted-local',dropDormantDomain:true}),serializeCorrections),
+-  automatic:clean(value?.automatic,readAutomaticMemory,serializeAutomaticMemory),glossary};
++  automatic:clean(value?.automatic,readAutomaticMemory,serializeAutomaticMemory),glossary,dependencyGroups:sanitizeDependencyGroupStorage(value?.dependencyGroups)};
+ }
+ const vettedMemory=fullSopOffline?null:createDurableMemory({move:indexedMemoryIO(globalThis.indexedDB),seed:legacyVettedPayload,validate:validateVettedPayload});
+ async function memoryProtection(){
+@@ -420,6 +428,9 @@ async function loadVettedMemory({mergeSession=false,recoverTimeout=false,retryOp
+    corrections=mergeCorrections(prior,corrections);
+    await vettedMemory.save({corrections:serializeCorrections(corrections)});
+   }else corrections=prior;
++  const restoredGroups=await restoreDependencyGroups(next.data.dependencyGroups??'',{trustedLocal:true,allowed:()=>epoch===memoryEpoch&&memoryOption.checkbox.checked});
++  if(epoch!==memoryEpoch||!memoryOption.checkbox.checked)return false;
++  dependencyGroups=restoredGroups??[];
+   automaticMemory=next.data.automatic?readAutomaticMemory(next.data.automatic):[];
+   if(next.data.glossary){
+    const {preset,terms,approvedCustom}=JSON.parse(next.data.glossary);
+@@ -487,7 +498,7 @@ function refreshMemory(){
+  const ordinary=corrections.filter(x=>!x.association),slots=corrections.length-ordinary.length;
+  const legacy=ordinary.filter(x=>isLegacyCorrection(x.scope)).length,learned=automaticMemoryStatus(automaticMemory);
+  const matches=current?.privateSlotMatches&&current.privateSlotMatches.corrections===corrections&&
+-  current.privateSlotMatches.glossary===activeGlossary(current)&&current.privateSlotMatches.catalogue===current.docConsumables&&memoryOption.checkbox.checked
++  current.privateSlotMatches.glossary===activeGlossary(current)&&current.privateSlotMatches.catalogue===current.docConsumables&&current.privateSlotMatches.dependencyGroups===privateDependencyGroupsFor(current)&&current.privateSlotMatches.memoryEpoch===memoryEpoch&&memoryOption.checkbox.checked
+   ?Array.from(current.privateSlotMatches.pages.values()).reduce((a,b)=>a+b,0):0;
+  $('memory-count').textContent='本機 '+(ordinary.length-legacy)+' 筆可套用的修正（手動），'+learned.eligible+' 筆自動驗過的句子。'+(slots?' 原文件位置修正已匯入 '+slots+' 筆；這份文件本次已套用 '+matches+' 筆。':'')+(legacy?' '+legacy+' 筆舊記錄缺少機型或文件，只供參考。':'')+(learned.blocked?' '+learned.blocked+' 筆有衝突，不會套用。':'')+(learned.full?' 自動句庫已滿，仍沿用已驗證的句子，但不再新增。':'');
+  $('memory-export').disabled=$('memory-md').disabled=!corrections.length;
+@@ -506,13 +517,13 @@ memoryOption.checkbox.onchange=()=>{
+  memoryOption.write();
+  if(memoryOption.checkbox.checked){
+   memoryPending=true;setButtons();memoryBootstrap=loadVettedMemory({mergeSession:true});
+- }else {memoryEpoch++;memoryNeedsRetry=false;automaticMemory=[];refreshMemory();$('memory-status').textContent='停止自動句庫及跨次保存；要刪掉既有資料請按清除。';}
++ }else {memoryEpoch++;memoryNeedsRetry=false;dependencyGroups=[];automaticMemory=[];refreshMemory();$('memory-status').textContent='停止自動句庫及跨次保存；要刪掉既有資料請按清除。';}
+ };
+ $('memory-clear').onclick=async()=>{
+  if(fullSopOffline||memoryPending||loading)return;
+  // Revoke synchronously before an in-flight paired draft can be published.
+  memoryEpoch++;memoryNeedsRetry=false;
+- corrections=[];automaticMemory=[];approvedCustomTerms=new Map();localCache.clear();$('terms').value=defaultTerms($('profile').value);refreshCustomGlossaryReview();
++ corrections=[];dependencyGroups=[];automaticMemory=[];approvedCustomTerms=new Map();localCache.clear();$('terms').value=defaultTerms($('profile').value);refreshCustomGlossaryReview();
+  memoryPending=true;setButtons();
+  memoryBootstrap=(async()=>{
+   try{
+@@ -593,6 +604,22 @@ $('memory-import').onchange=async e=>{
+  try{
+   if(f.size>2_000_000)throw Error('修正檔太大。');
+   const raw=await f.text(),before=corrections.length;
++  if(JSON.parse(raw)?.body?.schema===dependencyGroupSchema){
++   if(dependencyImporting)return;dependencyImporting=true;
++   try{
++   if(!memoryOption.checkbox.checked){$('memory-status').textContent='請啟用本機詞句保存，再匯入完整群組。';return;}
++   const beforeGroups=dependencyGroups,beforeRows=corrections,epoch=memoryEpoch;
++   const allowed=()=>!loading&&!running&&!memoryPending&&memoryOption.checkbox.checked&&dependencyGroups===beforeGroups&&corrections===beforeRows&&memoryEpoch===epoch;
++   const approved=await admitDependencyGroupTransport(raw,{existing:beforeRows,groups:beforeGroups,allowed,confirm:info=>window.confirm('完整群組 '+info.groupSha.slice(0,12)+'，新增 '+info.newCount+' 筆及唯讀既有 '+info.priorCount+' 筆。只在信任並已核對整組來源與譯文時確認；不會上傳，僅供相同原檔語意譯文。')});
++   if(!approved||!allowed()){$('memory-status').textContent='群組未核准或資料已變動，未匯入。';return;}
++   const next=[...beforeGroups,approved],stored=serializeDependencyGroups(next);
++   if(!stored)return;
++   const saved=await vettedMemory.save({dependencyGroups:stored},{allowed});
++   if(!allowed()||saved.data.dependencyGroups!==stored){$('memory-status').textContent='群組保存未確認，請重新讀取本機記憶。';return;}
++   dependencyGroups=next;localCache.clear();refreshMemory();
++   $('memory-status').textContent='已保存整組語意譯文；請重新開啟相同原始文件，原位另驗。';return;
++   }finally{dependencyImporting=false;}
++  }
+   if(JSON.parse(raw)?.schema===contextualPackSchema){
+    const semanticPack=JSON.parse(raw).entries?.some(x=>x.association?.version===3)===true;
+    const snapshot=corrections;
+@@ -805,19 +832,19 @@ $('history-clear').onclick=async()=>{
+ };
+ const historyRecipe=()=>document.querySelector('meta[name="paperflow-build"]')?.content;
+ async function historyIdentity(j){
+- if(!historyStore||!historyOption.checkbox.checked)return null;
++ if(!historyStore||!historyOption.checkbox.checked||hasDependencyReading(j))return null;
+  const recipe=historyRecipe(),fileDigest=j.doc?.fileDigest;
+  if(!/^[a-f0-9]{64}$/u.test(recipe??'')||!/^[a-f0-9]{64}$/u.test(fileDigest??''))return null;
+  const [key]=await repeatLookupKeys(j,{history:true});
+- return key?{key,fileDigest,recipe}:null;
++ return key&&!hasDependencyReading(j)?{key,fileDigest,recipe}:null;
+ }
+ async function saveHistory(j){
+- if(fullSopOffline||!historyStore||!historyOption.checkbox.checked||!readyDocument(j)||j.error||j.publicResultRevision||j.catalogMixed||
++ if(fullSopOffline||!historyStore||!historyOption.checkbox.checked||hasDependencyReading(j)||!readyDocument(j)||j.error||j.publicResultRevision||j.catalogMixed||
+     !Number.isSafeInteger(j.historyGeneration))return false;
+  const stamp=activeGlossary(j);
+  if(j.doc.hasEnglish!==false&&j.glossary!==stamp||j.autoOcr&&j.imageGlossary!==stamp)return false;
+  const identity=await historyIdentity(j),type=j.file.name.split('.').at(-1).toLowerCase();
+- if(!identity)return false;
++ if(!identity||hasDependencyReading(j))return false;
+  try{
+   const saved=await historyStore.save({...identity,name:j.file.name,type,
+    body:j.sections,images:j.imageSections??[],repairs:j.repairs??[],layout:j.layout??[],completed:true,
+@@ -871,7 +898,7 @@ function queueFolderBackup(){
+     let terms=null;
+     if(memoryOption.checkbox.checked){
+      const v=await vettedMemory.start();
+-     if(!v.cleared&&Object.values(v.data).some(Boolean))terms=v;
++     if(!v.cleared&&Object.entries(v.data).some(([k,value])=>k!=='dependencyGroups'&&value)){const {dependencyGroups:localOnlyGroups,...data}=v.data;terms={...v,data};}
+     }
+     if(folderDeleting||backup!==folderBackup||!documents.length&&!terms)return;
+     const result=await backup.save({epoch:state.epoch,documents,terms},{includeDrafts});
+@@ -975,6 +1002,7 @@ $('folder-backup-restore').onclick=async()=>{
+      const current=await flushFolderRemovals(historyStore,backup,await backup.load());
+      const selected=selectBackupRestore(inventory,current,{acknowledged:acknowledge.checked,keys:picks.filter(x=>x.box.checked).map(x=>x.key),includeTerms:termsBox?.checked});
+      let contextualRestore=null;
++     if(selected.terms?.data?.dependencyGroups){folderStatus('群組權限不從外部備份還原；請使用原審核檔重新確認。');return;}
+      if(selected.terms&&memoryOption.checkbox.checked&&hasContextualStoredRows(selected.terms.data?.corrections)){
+       const entries=readCorrections(selected.terms.data.corrections,{contextual:'transport-only'}),contextual=entries.filter(x=>[2,3].includes(x.association?.version)),ordinary=entries.filter(x=>![2,3].includes(x.association?.version));
+       contextualRestore=await authorizeContextualFolderRestore(selected.terms,{entries:contextual,ordinary,serialize:serializeCorrections,
+@@ -1019,11 +1047,12 @@ async function repeatLookupKeys(j,{legacy=false,visual=false,history=false}={}){
+  try{
+    const identity=visual?await snapshotContentKey(j):j.doc.fileDigest;
+   if(!identity)return [];
+-  return await repeatKeyCandidates({recipe,fileDigest:identity,scope:scopeFor(j),
++  const keys=await repeatKeyCandidates({recipe,fileDigest:identity,scope:scopeFor(j),
+    glossary:activeGlossary(j),catalog:catalogStamp(j.docConsumables),corrections:serializeCorrections(corrections),
+    reviewed:catalogStamp(j.reviewedTerms),liteAgent:__LITE__?navigator.userAgent:'',
+    sourceLayout:JSON.stringify([automaticImageReview(j),j.doc.illustratedPages,j.doc.sections.map(s=>[s.label,s.units.map(u=>u.text)])])
+   },{legacyRecipe});
++  return exactPrivateSlotsFor(j)?[]:keys;
+  }catch{return [];}
+ }
+ async function snapshotContentKey(j){
+@@ -1037,13 +1066,14 @@ async function sameContextPageProofs(j){
+  const pages=await j.contentProof;
+  const recipe=document.querySelector('meta[name="paperflow-build"]')?.content;
+  if(!pages||!recipe)return null;
+- return repeatPageProofs([recipe,scopeFor(j),chamberScopeFor(j),memoryScopeFor(j)?.includes(':document-')?'per-file-scope':(j.correctionScope??''),activeGlossary(j),j.cassetteFeedContext,
++ const proof=await repeatPageProofs([recipe,scopeFor(j),chamberScopeFor(j),memoryScopeFor(j)?.includes(':document-')?'per-file-scope':(j.correctionScope??''),activeGlossary(j),j.cassetteFeedContext,
+   catalogStamp(j.docConsumables),catalogStamp(j.reviewedTerms),serializeCorrections(corrections),automaticImageReview(j)],pages,j.doc.sections);
++ return exactPrivateSlotsFor(j)?null:proof;
+ }
+ const automaticImageReview=j=>!__LITE__&&!!j.doc?.scanIllustrations&&(j.doc.illustratedPages.length>0||j.doc.hasEnglish===false);
+ const readyDocument=j=>Boolean(j?.doc&&!awaitingImages(j)&&(finished(j)||j.doc.hasEnglish===false&&ocrReady(j)));
+ async function saveRepeat(j,{fromSnapshot=false}={}){
+- if(fullSopOffline||!$('repeat-enabled').checked||!readyDocument(j)||j.error||j.resumed||j.publicResultRevision||j.catalogMixed)return false;
++ if(fullSopOffline||!$('repeat-enabled').checked||hasDependencyReading(j)||!readyDocument(j)||j.error||j.resumed||j.publicResultRevision||j.catalogMixed)return false;
+  if(fromSnapshot&&automaticImageReview(j)&&!ocrReady(j))return false;
+  const stamp=activeGlossary(j);
+  if(j.doc.hasEnglish!==false&&j.glossary!==stamp||(j.autoOcr||fromSnapshot&&ocrReady(j))&&j.imageGlossary!==stamp)return;
+@@ -1051,11 +1081,11 @@ async function saveRepeat(j,{fromSnapshot=false}={}){
+   const started=readRepeatStorage(localStorage);
+   if(!started)return false;
+   const [key]=await repeatLookupKeys(j);
+-  if(!key||!repeatOption.checkbox.checked)return false;
++  if(!key||!repeatOption.checkbox.checked||hasDependencyReading(j))return false;
+   const packed=packRepeat(j.sections,j.imageSections??[],j.repairs??[]);
+   const aliases=await repeatLookupKeys(j,{visual:true});
+   const pageProof=await sameContextPageProofs(j);
+-  if(!repeatOption.checkbox.checked)return false;
++  if(!repeatOption.checkbox.checked||hasDependencyReading(j))return false;
+   return await commitRepeatStorage(localStorage,started,key,packed,{aliases,pageProof});
+  }catch{return false;}
+ }
+@@ -1581,7 +1611,7 @@ async function prepareEngine(){
+ $('prep').onclick=prepareEngine;
+ async function addOne(file,receipt=[],glossary='',imageSections=[],imageGlossary='',repairs=[],automatic=false,fullSopPage=0,nativeHostPreview=null){
+   if(!fullSopOffline)await historyBootstrap;
+-  const j={id:String(++seq),file,sections:[],glossary,fullSopPage:fullSopPage||null};jobs.push(j);
++  const j={id:String(++seq),file,sections:[],glossary,dependencyReading:receiptHasDependencyReading(receipt),fullSopPage:fullSopPage||null};jobs.push(j);
+   let provePublicResult;
+   if(!current){current=j;syncNativeSelection(current);}
+   status('讀取 '+file.name+'…');
+@@ -1861,10 +1891,11 @@ async function runBatch(eligible){
+ }
+ $('file').addEventListener('change',e=>{const files=Array.from(e.currentTarget.files??[]);e.currentTarget.value='';addFiles(files);});
+ function contextualNativeSummary(j,page,pdf){
+- if(!j?.sessionContextualEntries)return null;
+- const rows=j.sessionContextualEntries.filter(e=>e.association.page===page);
++ if(!j?.sessionContextualEntries&&!j?.sessionDependencyGroups)return null;
++ const semanticExpected=(j.sessionDependencyGroups??[]).filter(g=>g.body.page===page).reduce((n,g)=>n+g.body.members.filter(m=>m.role==='new').length,0);
++ const rows=(j.sessionContextualEntries??[]).filter(e=>e.association.page===page);
+  const verified=rows.filter(e=>pdf?.layout?.some(r=>r.page===page&&r.state==='adjusted'&&['native-searchable-display-review','native-searchable-scoped-review','native-searchable-review'].includes(r.kind)&&r.source===e.source&&r.translation===e.translation)).length;
+- return {expected:rows.length,verified};
++ return {expected:rows.length+semanticExpected,verified};
+ }
+ function showFullSopPage(j){
+  const p=j?.fullSopPage,select=$('pdf-compare-page');
+@@ -1881,12 +1912,18 @@ if(fullSopReceiver&&window.parent!==window&&fullSopParent(window.parent,location
+  // locally selected approval file in this opt-in focus session. Ordinary SOP
+  // loads neither read translator memory nor request this capability.
+  const ownerReviewedRaster=pageFocus&&new URLSearchParams(location.search).get('sopOwnerReviewedRaster')==='1';
+- const ownerContextual=!regionOnly&&new URLSearchParams(location.search).get('sopOwnerContextual')==='1';
++ const ownerContextual=!regionOnly&&['1','4'].includes(ownerContextualMode);
+  const opening=createFullSopOpenGate();
+  async function admitContextFor(j,d){
+   if(!d.ownerContextualFile)return !ownerContextual;
+   const raw=await readSopContextualFile(d.ownerContextualFile);if(ended||!j?.doc?.fileDigest)return false;
+   const request={edition:j.doc.fileDigest,nonce:d.nonce,id:d.id,page:d.page,mode:d.mode==='page-focus'?'page-focus':'full'};
++  if(v4ContextualRequested!==(d.contextualConsent?.version===4))return false;
++  if(d.contextualConsent?.version===4){
++   const admitted=await admitSopDependencyGroupSession({raw,consent:d.contextualConsent,request,authenticated:true,allowed:()=>!ended&&jobs.includes(j)});
++   if(!admitted||ended||!jobs.includes(j)||admitted.groups.some(g=>g.body.scope!==fileCorrectionScope(scopeFor(j),j.doc.fileDigest)))return false;
++   j.sessionContextualEntries=Object.freeze(admitted.existing);j.sessionDependencyGroups=Object.freeze(admitted.groups);return true;
++  }
+   const entries=await admitSopContextualSession({raw,consent:d.contextualConsent,request});
+   if(!entries?.length||ended||!jobs.includes(j)||entries.some(e=>e.scope!==fileCorrectionScope(scopeFor(j),j.doc.fileDigest)))return false;
+   j.sessionContextualEntries=Object.freeze(entries);return true;
+@@ -2017,9 +2054,9 @@ if(fullSopReceiver&&window.parent!==window&&fullSopParent(window.parent,location
+   }catch{if(port&&!ended)port.postMessage(event.data?.mode==='page-focus'?{type:'sop:page-focus:v1',id:event.data.id,page:event.data.page,phase:'unavailable'}:{type:'sop:full-error:v1',id:event.data?.id});}
+   finally{opening.end();}
+  });
+- window.addEventListener('pagehide',()=>{ended=true;if(pageFocus){cancelled=true;halt?.abort();}if(job)job.sessionContextualEntries=null;job?.doc?.cancelNativeWorkerReview?.();port?.close();void regionDoc?.close();},{once:true});
++ window.addEventListener('pagehide',()=>{ended=true;if(pageFocus){cancelled=true;halt?.abort();}if(job)job.sessionContextualEntries=job.sessionDependencyGroups=null;job?.doc?.cancelNativeWorkerReview?.();port?.close();void regionDoc?.close();},{once:true});
+  const announce=()=>{
+-  if(!ended)window.parent.postMessage({type:'sop:full-ready:v1',nonce,...(pageFocus?{pageFocus:sopPageFocus}:{}),...(ownerReviewedRaster?{ownerReviewedRaster:'session-file-v1'}:{}),...(ownerContextual?{ownerContextual:'session-document-pack-v1'}:{}),...(regionOnly?{regions:'verified-region-render:v1'}:{})},location.origin);
++  if(!ended)window.parent.postMessage({type:'sop:full-ready:v1',nonce,...(pageFocus?{pageFocus:sopPageFocus}:{}),...(ownerReviewedRaster?{ownerReviewedRaster:'session-file-v1'}:{}),...(ownerContextual?{ownerContextual:v4ContextualRequested?'session-dependency-group-v4':'session-document-pack-v1'}:{}),...(regionOnly?{regions:'verified-region-render:v1'}:{})},location.origin);
+  };
+  if(pageFocus){
+   // The bundle runs the app before its large embedded model/OCR tail.
+@@ -2107,8 +2144,11 @@ if(document.documentElement.dataset.sopPdfBridge==='v1'&&window.parent!==window)
+    if(contextualNonce){
+     if(!loaded?.doc?.fileDigest||!jobs.includes(loaded))throw Error('Source not available');
+     const d=event.data,raw=await readSopContextualFile(d.ownerContextualFile),request={edition:loaded.doc.fileDigest,nonce:contextualNonce,id:nonce,mode:'full',page};
+-    const entries=await admitSopContextualSession({raw,consent:d.contextualConsent,request});
+-    if(!entries?.length||!jobs.includes(loaded)||entries.some(e=>e.scope!==fileCorrectionScope(scopeFor(loaded),loaded.doc.fileDigest)))throw Error('Context not authorized');
++    if(v4ContextualRequested!==(d.contextualConsent?.version===4))throw Error('Context protocol not authorized');
++    const admitted=d.contextualConsent?.version===4?await admitSopDependencyGroupSession({raw,consent:d.contextualConsent,request,authenticated:true,allowed:()=>!cancelled&&jobs.includes(loaded)}):null;
++    const entries=d.contextualConsent?.version===4?admitted?.existing:await admitSopContextualSession({raw,consent:d.contextualConsent,request});
++    if(admitted){if(!jobs.includes(loaded)||admitted.groups.some(g=>g.body.scope!==fileCorrectionScope(scopeFor(loaded),loaded.doc.fileDigest)))throw Error('Context not authorized');loaded.sessionDependencyGroups=Object.freeze(admitted.groups);}
++    if((!entries?.length&&!admitted)||!entries||!jobs.includes(loaded)||entries.some(e=>e.scope!==fileCorrectionScope(scopeFor(loaded),loaded.doc.fileDigest)))throw Error('Context not authorized');
+     loaded.sessionContextualEntries=Object.freeze(entries);await runBatch([loaded]);
+    }
+    batchSettled=true;
+@@ -2117,8 +2157,8 @@ if(document.documentElement.dataset.sopPdfBridge==='v1'&&window.parent!==window)
+   }catch{send('sop:error:v1',{message:statusNode.dataset.bad==='true'?statusNode.textContent:'無法產生翻譯預覽。'});if(polling)clearInterval(polling);}
+   finally{pendingOpen=false;}
+  });
+- if(contextualNonce){const announce=()=>window.parent.postMessage({type:'sop:pdf-contextual-ready:v1',nonce:contextualNonce,ownerContextual:'session-document-pack-v1'},location.origin);if(document.readyState==='complete')setTimeout(announce,0);else window.addEventListener('load',()=>setTimeout(announce,0),{once:true});}
+- window.addEventListener('pagehide',()=>{if(contextualNonce){for(const j of jobs)j.sessionContextualEntries=null;cancelled=true;halt?.abort();}clearInterval(polling);port?.close();},{once:true});
++ if(contextualNonce){const announce=()=>window.parent.postMessage({type:'sop:pdf-contextual-ready:v1',nonce:contextualNonce,ownerContextual:v4ContextualRequested?'session-dependency-group-v4':'session-document-pack-v1'},location.origin);if(document.readyState==='complete')setTimeout(announce,0);else window.addEventListener('load',()=>setTimeout(announce,0),{once:true});}
++ window.addEventListener('pagehide',()=>{if(contextualNonce){for(const j of jobs)j.sessionContextualEntries=j.sessionDependencyGroups=null;cancelled=true;halt?.abort();}clearInterval(polling);port?.close();},{once:true});
+ }
+ 
+ $('drop').addEventListener('dragover',e=>{e.preventDefault();if(!loading)$('drop').dataset.over='true';});
+@@ -2168,7 +2208,7 @@ async function translateJobs(selection=jobs,{focusPage=0}={}){
+       const stopAt=focus?.stop??(one?Math.min(j.sections.length+1,j.doc.sections.length):j.doc.sections.length);
+       const canPair=i=>!focus&&!__LITE__&&!one&&!extraUnavailable&&i>0&&!!j.doc.renderComparison&&
+        allowAuxiliaryInference({bytes:j.file.size,pages:j.doc.sections.length,cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory});
+-      const pageRevision=()=>[activeGlossary(j),catalogStamp(j.docConsumables),catalogStamp(j.reviewedTerms),corrections,memoryScopeFor(j),chamberScopeFor(j)];
++      const pageRevision=()=>[activeGlossary(j),catalogStamp(j.docConsumables),catalogStamp(j.reviewedTerms),corrections,memoryScopeFor(j),chamberScopeFor(j),privateDependencyGroupsFor(j),privateDependencyGroupsFor(j).length?memoryEpoch:0];
+       const reusesAhead=new Map();
+       const documentMaintenance=documentMaintenanceFor(j.doc);
+       async function preparePageDraft(index){
+@@ -2185,6 +2225,13 @@ async function translateJobs(selection=jobs,{focusPage=0}={}){
+           await resolveReviewedSourcePage({entries:privateEntriesFor(j),doc:j.doc,section:s,scope:exactScope,terms,options:renderContext,
+            overridden:u=>Boolean(catalogConflict(u.text,catalog)??scopedLexicalConflict(u.text,terms[lexicalResolutionKey]))||
+             findScopedCorrection(correctionSnapshot,scope,u.text)!==null||findScopedCorrection(correctionSnapshot,exactScope,u.text)!==null}):null;
++        const groups=privateDependencyGroupsFor(j),prior=privateEntriesFor(j);
++        const groupAllowed=()=>!cancelled&&!signal.aborted&&revision.every((v,k)=>v===pageRevision()[k])&&j.doc.sections[index]===s&&privateDependencyGroupsFor(j)===groups&&privateEntriesFor(j)===prior;
++        const groupInput={groups,existing:prior,doc:j.doc,section:s,scope:exactScope,terms,options:renderContext,allowed:groupAllowed,
++          overridden:u=>Boolean(catalogConflict(u.text,catalog)??scopedLexicalConflict(u.text,terms[lexicalResolutionKey]))||
++           findScopedCorrection(correctionSnapshot,scope,u.text)!==null||findScopedCorrection(correctionSnapshot,exactScope,u.text)!==null};
++        const dependencyProof=groups.length&&j.doc.renderComparison?await resolveDependencyGroupsForPage(groupInput):[];
++        const dependencyRows=new Map(dependencyProof.flatMap(g=>g.items.map(x=>[x.unit,{...x,groupSha:g.groupSha}])));
+         async function resolveDraft(u,lane,skipPrivate=false){
+           const conflict=sourceConflictFor(u.text,catalog,terms);
+           const feed=readCassetteFeedLimit(u.text,j.cassetteFeedContext);
+@@ -2219,6 +2266,8 @@ async function translateJobs(selection=jobs,{focusPage=0}={}){
+           // draft may cross the source-only text cache or automatic memory.
+           if(typedField)return {u,a:typedField.draft,remembered:typedField.manual?remembered:null,builtinText:null,autoHit:null};
+           const lexicalLabel=conflict?null:exactVerifiedEquipmentLabel(u.text,terms,renderContext.nativePageLines);
++          const dependencyReading=skipPrivate||conflict||abrasiveBath||nativeObjective||remembered!==null?null:dependencyRows.get(u);
++          if(dependencyReading&&canonicalMiraWipeReading(u.text,dependencyReading.target)===dependencyReading.target)return {u,a:{text:dependencyReading.target,caution:preserveInstruction(u.text),review:true,verifiedProcedure:true,privateReviewedSlot:true,pageBoundRecovery:true,semanticOnly:true,dependencyGroupSha:dependencyReading.groupSha},remembered:null,builtinText:null,autoHit:null};
+           const privateReading=skipPrivate||conflict||abrasiveBath||nativeObjective||remembered!==null?null:privateRows?.get(u);
+           const semanticBinding=privateReading!==null&&privateReading!==undefined?reviewedSemanticOnlyBinding(u):null;
+           if(privateReading!==null&&privateReading!==undefined&&(!semanticBinding||canonicalMiraWipeReading(u.text,privateReading)===privateReading))return {u,a:{text:privateReading,caution:preserveInstruction(u.text),
+@@ -2256,7 +2305,26 @@ async function translateJobs(selection=jobs,{focusPage=0}={}){
+           }
+           return {u,a,remembered,builtinText,autoHit};
+         }
+-        return {units:s.units,revision,resolveDraft};
++        let dependencyCommitGuard=null;
++        async function finalizeDependencyGroups(drafts){
++          if(!dependencyProof.length)return drafts;
++          const out=drafts.slice(),fresh=await resolveDependencyGroupsForPage(groupInput),byId=new Map(fresh.map(g=>[g.groupSha,g]));
++          // An earlier authoritative route can supersede a proposed group
++          // member. Require the entire current group, including read-only prior,
++          // to agree in one actual page result before marking any new item.
++          const passing=new Set();
++          for(const g of dependencyProof){const now=byId.get(g.groupSha);if(now&&now.members.every(m=>{const d=out[m.rowIndex];return d?.u===m.unit&&d.a?.text===m.target&&!d.a.untranslated&&canonicalMiraWipeReading(m.unit.text,d.a.text)===m.target;}))passing.add(g.groupSha);}
++          for(const [i,d] of out.entries())if(d.a?.dependencyGroupSha&&!passing.has(d.a.dependencyGroupSha))out[i]=await resolveDraft(d.u,0,true);
++          // If fallback awaited, none of the remaining proposed groups can be
++          // published without a new exact readback; conservative whole-page
++          // refusal of V4 does not modify the independent ordinary/V3 results.
++          if(!groupAllowed()||passing.size!==dependencyProof.length){for(const [i,d] of out.entries())if(d.a?.dependencyGroupSha)out[i]=await resolveDraft(d.u,0,true);return out;}
++          const finalGuard=captureDependencyRuntimeGuard(groupInput);
++          dependencyCommitGuard=()=>groupAllowed()&&!fresh.some(g=>g.members.some(m=>groupInput.overridden(m.unit)))&&finalGuard();
++          for(const g of fresh)if(passing.has(g.groupSha))for(const m of g.items){const d=out[m.rowIndex];out[m.rowIndex]={...d,a:{...d.a,semanticOnly:true,review:true,privateReviewedSlot:true,pageBoundRecovery:true,dependencyGroupSha:g.groupSha}};}
++          return out;
++        }
++        return {units:s.units,revision,resolveDraft,finalizeDependencyGroups,dependencyCommitGuard:()=>dependencyCommitGuard};
+       }
+       async function computePageDrafts(first,count){
+         const plans=await Promise.all(Array.from({length:count},(_,offset)=>preparePageDraft(first+offset)));
+@@ -2264,8 +2332,8 @@ async function translateJobs(selection=jobs,{focusPage=0}={}){
+         const result=await runOrderedInference(input,({index,u},lane)=>plans[index].resolveDraft(u,lane),{parallel:canPair(first),signal});
+         let offset=0;
+         for(const [i,plan] of plans.entries()){
+-          const drafts=await enforceSemanticDraftAtomicity(result.slice(offset,offset+plan.units.length),d=>plan.resolveDraft(d.u,0,true));
+-          reusesAhead.set(first+i,{drafts,revision:plan.revision,guarded:count>1});
++          const drafts=await plan.finalizeDependencyGroups(await enforceSemanticDraftAtomicity(result.slice(offset,offset+plan.units.length),d=>plan.resolveDraft(d.u,0,true)));
++          reusesAhead.set(first+i,{drafts,revision:plan.revision,guarded:count>1,dependencyCommitGuard:plan.dependencyCommitGuard()});
+           offset+=plan.units.length;
+         }
+       }
+@@ -2352,6 +2420,8 @@ async function translateJobs(selection=jobs,{focusPage=0}={}){
+             void publicCatalog.searchExcerpt(candidate);
+         }
+ 
++        if(evidence.dependencyCommitGuard&&!evidence.dependencyCommitGuard())throw Error('群組來源或權限已變動，請重新核對此頁。');
++        // V4 group proof and the whole page commit are one synchronous boundary.
+         for(const {u,a:draft,remembered,builtinText,autoHit} of drafts){
+           clearReviewedContextualNative(u);
+           const text=draft.untranslated?draft.text:canonicalMiraWipeReading(u.text,draft.text);
+@@ -2378,18 +2448,19 @@ async function translateJobs(selection=jobs,{focusPage=0}={}){
+           }
+           lines.push(u.text);texts.push(a.text);review||=a.review;caution||=a.caution;
+           unresolved.push(Boolean(a.untranslated));semanticOnly.push(Boolean(a.semanticOnly));
+-          if(!speculative&&lines.length%3===0)await new Promise(r=>setTimeout(r,0));
++          if(!evidence.dependencyCommitGuard&&!speculative&&lines.length%3===0)await new Promise(r=>setTimeout(r,0));
+         }
+         if(!focus&&exactPrivateSlotsFor(j)){
+           const stamp=j.privateSlotMatches;
+-          if(!stamp||stamp.corrections!==corrections||stamp.glossary!==activeGlossary(j)||stamp.catalogue!==j.docConsumables)
+-            j.privateSlotMatches={corrections,glossary:activeGlossary(j),catalogue:j.docConsumables,pages:new Map()};
++          if(!stamp||stamp.corrections!==corrections||stamp.glossary!==activeGlossary(j)||stamp.catalogue!==j.docConsumables||stamp.dependencyGroups!==privateDependencyGroupsFor(j)||stamp.memoryEpoch!==memoryEpoch)
++            j.privateSlotMatches={corrections,glossary:activeGlossary(j),catalogue:j.docConsumables,dependencyGroups:privateDependencyGroupsFor(j),memoryEpoch,pages:new Map()};
+           j.privateSlotMatches.pages.set(i,drafts.filter(({a})=>a.privateReviewedSlot).length);
+         }
+         recordLearning(j,i+1,hints);
+         const isScan=j.doc.scannedPages?.includes(s.p);
+         (j.keptOriginalByPage??=[])[i]=keptOriginal;
+-        const entry={label:s.label,lines,result:texts,caution,review:review||!!isScan,...(unresolved.some(Boolean)?{unresolved}:{}),...(semanticOnly.some(Boolean)?{semanticOnly}:{})};
++        const entry={label:s.label,lines,result:texts,caution,review:review||!!isScan,...(unresolved.some(Boolean)?{unresolved}:{}),...(semanticOnly.some(Boolean)?{semanticOnly}:{}),...(evidence.dependencyCommitGuard?{dependencyGroupReading:true}:{})};
++        rememberDependencyReading(j,entry);
+         if(focus)return entry;
+         j.sections.push(entry);
+         if(current===j){
+diff --git a/src/core.mjs b/src/core.mjs
+index 1481c08..af009eb 100644
+--- a/src/core.mjs
++++ b/src/core.mjs
+@@ -1,3 +1,4 @@
++import {applyStructuralReviewedWording} from './structural-reviewed-procedure-wording.mjs';
+ import {domainCandidateIndex,isBoundDomainCandidate,markDomainCandidateIndex,approvedDomainIndexPairs,approvedMechanicalTerm,withReviewedMechanicalTerms,hasReviewedMechanicalAtom} from './domain-candidate-admission.mjs';
+ import {approvedDomainTerm,withApprovedDomainTerms,readApprovedDomainRelation,canonicalMiraWipeReading,hasMiraWipeSubtypeSource,completeMiraWipeSubtypeDraft} from './approved-domain-relations.mjs';
+ import {readRpsMaintenanceBody} from './rps-maintenance-body.mjs';
+@@ -415,7 +416,7 @@ export async function renderText(source,terms,call,options={}){
+  }
+  if(result.untranslated)return result;
+  const text=canonicalMiraWipeReading(source,result.text);
+- return text===result.text?result:{...result,text};
++ return applyStructuralReviewedWording(source,text===result.text?result:{...result,text},options);
+ }
+ async function renderTextInternal(source,terms,call,{maintenanceContext:fromPage=false,documentMaintenanceContext=false,allowSentenceRetry=true,allowInstructionRetry=true,chamberScope=null,cassetteFeedContext=null,verifiedFailedAnchorRetry=null,contextualRetry=null,documentScope=null,nativePageLines=null,nativeDocumentLines=null,documentDigest=null,sourcePage=null,nativeAdjacentPageLines=null}={}) {
+   const reviewedDomain=readApprovedDomainRelation(source,nativePageLines,{documentDigest,sourcePage,nativeAdjacentPageLines,documentScope});
+diff --git a/src/document-history.mjs b/src/document-history.mjs
+index b92d06c..97a7b91 100644
+--- a/src/document-history.mjs
++++ b/src/document-history.mjs
+@@ -1,3 +1,4 @@
++import {receiptHasDependencyReading} from './private-dependency-reading-provenance.mjs';
+ import {packRepeat,inflateRepeat,repeatKey} from './repeat-cache.mjs';
+ import {readReceipt} from './workspace.mjs';
+ import {repairNotes} from './region-repair.mjs';
+@@ -27,7 +28,7 @@ function metadata(raw={},type){
+  return out;
+ }
+ function legacyRecord(row){
+- if(!id(row?.key)||!row.value)throw TypeError('無效舊版紀錄。');
++ if(!id(row?.key)||!row.value||receiptHasDependencyReading(row.value.body)||receiptHasDependencyReading(row.value.images))throw TypeError('無效舊版紀錄。');
+  const body=readReceipt(row.value.body.map(q=>({...q,lines:q.result.map(()=>'' )}))).map(({lines,...rest})=>rest);
+  const images=readReceipt(row.value.images);
+  if(!body.length&&!images.length)throw TypeError('沒有翻譯。');
+@@ -46,7 +47,7 @@ function savedRecord(input,at){
+   body:rows.body,images:rows.images,repairs:rows.repairs??[],layout,exportMeta};
+ }
+ const intDate=n=>Number.isSafeInteger(n)&&n>=0;
+-const validRecord=r=>r?.state==='saved'&&id(r.key)&&id(r.fileDigest)&&id(r.recipe)&&Array.isArray(r.body)&&Array.isArray(r.images)&&Array.isArray(r.repairs)&&Array.isArray(r.layout)&&r.exportMeta&&[...r.body,...r.images].every(x=>x&&typeof x.label==='string'&&Array.isArray(x.result)&&x.result.every(y=>typeof y==='string'));
++const validRecord=r=>r?.state==='saved'&&!receiptHasDependencyReading(r.body)&&!receiptHasDependencyReading(r.images)&&id(r.key)&&id(r.fileDigest)&&id(r.recipe)&&Array.isArray(r.body)&&Array.isArray(r.images)&&Array.isArray(r.repairs)&&Array.isArray(r.layout)&&r.exportMeta&&[...r.body,...r.images].every(x=>x&&typeof x.label==='string'&&Array.isArray(x.result)&&x.result.every(y=>typeof y==='string'));
+ // Legacy history keeps body translations, not original file bytes or source
+ // lines. Detect this verified split reversal only when the two retained
+ // fragments are adjacent on the same PDF page; do not guess the original or
+diff --git a/src/private-contextual-dependency-group.mjs b/src/private-contextual-dependency-group.mjs
+new file mode 100644
+index 0000000..750e22b
+--- /dev/null
++++ b/src/private-contextual-dependency-group.mjs
+@@ -0,0 +1,172 @@
++// Opt-in semantic-only V4 group primitive. A V4 envelope never exposes
++// individually importable V3 member entries; existing V3 transport is unchanged.
++import {contextualPageDigest,contextualUnitNeighbors,contextualSlotBinding,createContextualReviewEntry,contextualReviewPack,admitContextualReviewPack} from './private-contextual-reviewed-batch.mjs';
++import {approvedDomainIndexPairs,markDomainCandidateIndex} from './domain-candidate-admission.mjs';
++import {resolveReviewedSourcePage} from './private-reviewed-source-association.mjs';
++const schema='paperflow-contextual-dependency-group-v4';
++// An integrity hash is not owner authority. The application-owned confirmation
++// or independently verified trusted storage receipt must mint a live binding.
++// Never treat a caller-rehashed object as an approved group.
++const liveApproved=new WeakMap();
++const track=e=>{liveApproved.set(e,JSON.stringify(e));return e;};
++const isTracked=e=>!!e&&liveApproved.get(e)===JSON.stringify(e);
++const priorClaim=(m,b)=>({edition:b.edition,scope:b.scope,page:b.page,rotation:b.rotation,pageSha:b.pageSha,rowIndex:m.rowIndex,sourceSha:m.sourceSha,targetSha:m.targetSha,...m.prior});
++async function externallyConfirmedPrior(m,b,verifyPriorApproval){return typeof verifyPriorApproval==='function'&&await verifyPriorApproval(Object.freeze(priorClaim(m,b)))===true;}
++
++const tag=/^[a-f0-9]{64}$/u,hash=x=>typeof x==='string'&&tag.test(x);
++const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
++const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
++// Capture object identities and synchronous structural values before asynchronous
++// proof. A caller callback is not a transaction; do not publish from a changed
++// source/authority snapshot. Only source fields used by V3 are taken from doc.
++function stableInput(...roots){
++ const probes=[],seen=new Set();let valid=true;function capture(x){
++  if(!x||typeof x!=='object'||seen.has(x))return;seen.add(x);
++  const proto=Object.getPrototypeOf(x);
++  if(proto!==null&&proto!==Object.prototype&&proto!==Array.prototype&&proto!==Map.prototype&&proto!==Set.prototype){valid=false;return;}
++  if(x instanceof Map){const entries=[...x];probes.push(()=>x.size===entries.length&&[...x].every(([k,v],i)=>Object.is(k,entries[i][0])&&Object.is(v,entries[i][1])));for(const [k,v] of entries){capture(k);capture(v);}}
++  if(x instanceof Set){const entries=[...x];probes.push(()=>x.size===entries.length&&[...x].every((v,i)=>Object.is(v,entries[i])));entries.forEach(capture);}
++  // Map/Set content alone does not bind domain authority: parsed terms carry
++  // own nonenumerable userKeys, conflicts, canonical keys, and SKU metadata.
++  const names=Reflect.ownKeys(x),descriptors=names.map(k=>Object.getOwnPropertyDescriptor(x,k));if(descriptors.some(d=>!d||!Object.hasOwn(d,'value'))){valid=false;return;}
++  probes.push(()=>{const current=Reflect.ownKeys(x);return Object.getPrototypeOf(x)===proto&&current.length===names.length&&names.every((k,i)=>Object.is(k,current[i]))&&names.every((k,i)=>{const d=Object.getOwnPropertyDescriptor(x,k),old=descriptors[i];return d&&Object.hasOwn(d,'value')&&Object.is(d.value,old.value)&&d.enumerable===old.enumerable&&d.configurable===old.configurable&&d.writable===old.writable;});});descriptors.forEach(d=>capture(d.value));
++ }roots.forEach(capture);return ()=>valid&&probes.every(f=>f());
++}
++function stableSource(doc,section){
++ const sections=doc?.sections;if(!Array.isArray(sections)||!section||sections[section.p-1]!==section)return ()=>false;
++ const edition=doc.fileDigest,rows=sections.slice(),views=rows.map(s=>s.view),pages=rows.map(s=>s.p),rotations=views.map(v=>v?.rotation),arrays=rows.map(s=>s.units);
++ if(arrays.some(a=>!Array.isArray(a)))return ()=>false;
++ const units=arrays.map(a=>a.slice()),texts=units.map(a=>a.map(u=>u.text)),boxes=units.map(a=>a.map(u=>u.boxes)),geometry=boxes.map(a=>a.map(b=>b?.map(x=>[x.x,x.y,x.w,x.h,x.noOverlay]))),boxRefs=boxes.map(a=>a.map(b=>b?.slice()));
++ return ()=>doc.fileDigest===edition&&doc.sections===sections&&sections.length===rows.length&&rows.every((s,i)=>sections[i]===s&&s.p===pages[i]&&s.view===views[i]&&s.view?.rotation===rotations[i]&&s.units===arrays[i]&&s.units.length===units[i].length&&units[i].every((u,j)=>s.units[j]===u&&u.text===texts[i][j]&&u.boxes===boxes[i][j]&&same(u.boxes?.map(x=>[x.x,x.y,x.w,x.h,x.noOverlay]),geometry[i][j])&&(!u.boxes||u.boxes.every((x,k)=>x===boxRefs[i][j][k]))));
++}
++// One page transaction may carry several independently approved groups.
++export function captureDependencyRuntimeGuard({doc,section,groups,existing,terms,options}){
++ const authority=approvedDomainIndexPairs(terms),sourceStable=stableSource(doc,section),inputStable=stableInput(groups,existing,terms,options,authority);
++ return ()=>sourceStable()&&inputStable()&&approvedDomainIndexPairs(terms)===authority;
++}
++const keys=(x,ks)=>x&&typeof x==='object'&&Object.keys(x).length===ks.length&&ks.every(k=>Object.hasOwn(x,k));
++const box=b=>Array.isArray(b)&&b.length===4&&b.every(v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=16384)&&b[2]>0&&b[3]>0;
++const geom=u=>u?.boxes?.map(({x,y,w,h})=>[x,y,w,h])??[];
++const quant=g=>g.map(b=>b.map(v=>Math.round(v*1000)));
++const ordered=(a,b)=>a<b;
++const memberKeys=['role','rowIndex','source','target','sourceSha','targetSha','boxes','neighbors','prior'];
++const priorKeys=['approvalSha','batchSha','reviewSha','sourceReviewSha'];
++const priorV2Keys=[...priorKeys,'version','priorPageSha'];
++const validPrior=(p,b)=>keys(p,priorKeys)&&priorKeys.every(k=>hash(p[k]))||keys(p,priorV2Keys)&&p.version===2&&b.rotation===0&&p.sourceReviewSha===null&&['approvalSha','batchSha','reviewSha','priorPageSha'].every(k=>hash(p[k]));
++const bodyKeys=['schema','edition','scope','page','rotation','pageSha','members'];
++function validBody(b){
++ if(!keys(b,bodyKeys)||b.schema!==schema||!hash(b.edition)||!['fab:document-','litho:document-'].some(p=>b.scope===p+b.edition)||!Number.isSafeInteger(b.page)||b.page<1||b.page>400||![0,90,180,270].includes(b.rotation)||!hash(b.pageSha)||!Array.isArray(b.members)||b.members.length<2||b.members.length>8||!b.members.some(m=>m.role==='new'))return false;
++ const seen=new Set();return b.members.every((m,i)=>{if(!keys(m,memberKeys)||!['new','prior'].includes(m.role)||!Number.isSafeInteger(m.rowIndex)||m.rowIndex<0||m.rowIndex>1499||i&&!ordered(b.members[i-1].rowIndex,m.rowIndex)||typeof m.source!=='string'||!m.source||m.source.length>1400||typeof m.target!=='string'||!m.target||m.target.length>2200||!hash(m.sourceSha)||!hash(m.targetSha)||seen.has(m.sourceSha)||!Array.isArray(m.boxes)||!m.boxes.length||m.boxes.length>8||!m.boxes.every(box)||!Array.isArray(m.neighbors)||m.neighbors.length!==2||!m.neighbors.every(x=>x===null||hash(x))||!m.neighbors.some(hash))return false;seen.add(m.sourceSha);return m.role==='new'?m.prior===null:validPrior(m.prior,b);});
++}
++async function validEnvelope(e,state){
++ if(!keys(e,['body','groupSha','state','approvalSha'])||e.state!==state||!validBody(e.body)||!hash(e.groupSha)||await digest(JSON.stringify(e.body))!==e.groupSha)return false;
++ if(!(await Promise.all(e.body.members.map(async m=>await digest(m.source)===m.sourceSha&&await digest(m.target)===m.targetSha))).every(Boolean))return false;
++ return state==='reviewer-confirmed'?e.approvalSha===null:hash(e.approvalSha)&&await digest(JSON.stringify([schema,e.groupSha,'owner-approved']))===e.approvalSha;
++}
++function priorRef(e,scope){
++ const b=contextualSlotBinding(e?.association,scope);if(e?.scope!==scope||!b)return null;
++ if(b.version===3)return {approvalSha:b.approvalSha,batchSha:b.batchSha,reviewSha:b.reviewSha,sourceReviewSha:b.sourceReviewSha};
++ if(b.version===2&&b.rotation===0)return {version:2,priorPageSha:b.pageSha,approvalSha:b.approvalSha,batchSha:b.batchSha,reviewSha:b.reviewSha,sourceReviewSha:null};
++ return null;
++}
++function exactPrior(m,e,b){
++ const a=contextualSlotBinding(e?.association,b.scope),v2=m.prior?.version===2;
++ return !!a&&a.version===(v2?2:3)&&e.scope===b.scope&&e.source===m.source&&e.translation===m.target&&a.edition===b.edition&&a.page===b.page&&a.rotation===b.rotation&&a.pageSha===(v2?m.prior.priorPageSha:b.pageSha)&&a.unitSha===m.sourceSha&&a.targetSha===m.targetSha&&same(quant(a.boxes),quant(m.boxes))&&same(a.neighbors,m.neighbors)&&same(priorRef(e,b.scope),m.prior);
++}
++async function priorPageProof(m,section){return m.prior?.version!==2||section.view.rotation===0&&await contextualPageDigest(section,2)===m.prior.priorPageSha;}
++// Creation binds the full original current page and every explicit ordered row,
++// including intervening text through the page digest. Prior references are not
++// imported; callers must supply the actual existing owner-approved V3 entries.
++export async function createDependencyGroup({doc,section,scope,selection,existing=[],verifyPriorApproval}={}){
++ if(doc?.sections?.[section?.p-1]!==section||!Array.isArray(selection)||!Array.isArray(existing)||existing.length>500)return null;
++ const sourceStable=stableSource(doc,section),inputsStable=stableInput(selection,existing);
++ const pageSha=await contextualPageDigest(section,3);if(!pageSha)return null;
++ const members=[];
++ for(const x of selection){
++  const u=section.units?.[x?.rowIndex];if(!u||typeof x.target!=='string'||!['new','prior'].includes(x.role)||section.units.filter(v=>v.text===u.text).length!==1)return null;
++  const source=u.text,sourceSha=await digest(source),targetSha=await digest(x.target),boxes=geom(u),neighbors=await contextualUnitNeighbors(doc,section,x.rowIndex);
++  if(x.role==='prior'){
++   const candidates=existing.filter(e=>e.source===source&&e.translation===x.target&&priorRef(e,scope)&&same(priorRef(e,scope),x.prior));
++   if(candidates.length!==1)return null;
++   members.push({role:x.role,rowIndex:x.rowIndex,source,target:x.target,sourceSha,targetSha,boxes,neighbors,prior:x.prior});
++  }else members.push({role:x.role,rowIndex:x.rowIndex,source,target:x.target,sourceSha,targetSha,boxes,neighbors,prior:null});
++ }
++ const body={schema,edition:doc.fileDigest,scope,page:section.p,rotation:section.view.rotation,pageSha,members};if(!validBody(body))return null;
++ const e={body,groupSha:await digest(JSON.stringify(body)),state:'reviewer-confirmed',approvalSha:null};
++ // Validate exact target quality using existing V3 primitive, not a new weaker gate.
++ for(const m of members.filter(m=>m.role==='new'))if(!await individual(m,e))return null;
++ for(const m of members.filter(m=>m.role==='prior'))if(existing.filter(x=>exactPrior(m,x,body)).length!==1||!await priorPageProof(m,section)||!await externallyConfirmedPrior(m,body,verifyPriorApproval))return null;
++ return sourceStable()&&inputsStable()?e:null;
++}
++async function individual(m,e){
++ const b=e.body;return createContextualReviewEntry({scope:b.scope,source:m.source,translation:m.target,semanticOnly:true,association:{edition:b.edition,page:b.page,rotation:b.rotation,pageSha:b.pageSha,boxes:m.boxes,neighbors:m.neighbors,sourceReviewSha:e.groupSha,group:null}});
++}
++// Single explicit group approval; no standalone V3 entry is returned or stored.
++async function noDuplicateNovelGroup(envelope,existingGroups){
++ if(!Array.isArray(existingGroups)||existingGroups.length>500)return false;
++ for(const g of existingGroups){if(!isTracked(g)||!await validEnvelope(g,'owner-approved'))return false;if(g.body.edition===envelope.body.edition&&g.body.page===envelope.body.page&&g.body.scope===envelope.body.scope&&g.body.members.some(m=>m.role==='new'&&envelope.body.members.some(n=>n.role==='new'&&n.sourceSha===m.sourceSha)))return false;}
++ return true;
++}
++export async function approveDependencyGroup(draft,{confirm,existing=[],existingGroups=[],verifyPriorApproval}={}){
++ const supplied=draft,inputsStable=stableInput(supplied,existing,existingGroups);try{draft=structuredClone(draft);}catch{return null;}
++ if(!await validEnvelope(draft,'reviewer-confirmed')||typeof confirm!=='function'||!Array.isArray(existing)||existing.length>500||!await noDuplicateNovelGroup(draft,existingGroups))return null;
++ const b=draft.body;
++ for(const m of b.members){if(m.role==='prior'){if(existing.filter(e=>exactPrior(m,e,b)).length!==1||!await externallyConfirmedPrior(m,b,verifyPriorApproval))return null;}else{if(existing.some(e=>e.scope===b.scope&&e.association?.page===b.page&&e.source===m.source)||!await individual(m,draft))return null;}}
++ if(await confirm({groupSha:draft.groupSha,newCount:b.members.filter(m=>m.role==='new').length,priorCount:b.members.filter(m=>m.role==='prior').length,edition:b.edition,page:b.page})!==true)return null;
++ if(!same(supplied,draft)||!await noDuplicateNovelGroup(draft,existingGroups))return null;for(const m of b.members){if(m.role==='prior'?(existing.filter(e=>exactPrior(m,e,b)).length!==1||!await externallyConfirmedPrior(m,b,verifyPriorApproval)):existing.some(e=>e.scope===b.scope&&e.association?.page===b.page&&e.source===m.source))return null;}
++ const approvalSha=await digest(JSON.stringify([schema,draft.groupSha,'owner-approved']));
++ if(!inputsStable()||!same(supplied,draft)||existingGroups.some(g=>!isTracked(g)))return null;
++ return track({...structuredClone(draft),state:'owner-approved',approvalSha});
++}
++export async function readStoredDependencyGroup(raw,{trustedLocal=false,verifyStoredApproval}={}){
++ if(!trustedLocal||typeof verifyStoredApproval!=='function')return null;let e;try{e=JSON.parse(raw);}catch{return null;}if(!await validEnvelope(e,'owner-approved'))return null;for(const m of e.body.members.filter(m=>m.role==='new'))if(!await individual(m,e))return null;const receipt=Object.freeze({groupSha:e.groupSha,approvalSha:e.approvalSha,edition:e.body.edition,scope:e.body.scope,page:e.body.page,envelopeSha:await digest(JSON.stringify(e))});if(await verifyStoredApproval(receipt)!==true)return null;return track(e);
++}
++// Current runtime proof: unique exact original members, current page hash and
++// current verified deterministic authority checked through existing V3 solver.
++// Prior rows are read-only just as before; this function emits only new rows.
++export async function resolveDependencyGroup({envelope,existing=[],doc,section,scope,terms,options,overridden=()=>false,verifyPriorApproval}={}){
++ const out=new Map(),supplied=envelope;if(!isTracked(supplied))return out;
++ const domainAuthority=approvedDomainIndexPairs(terms),sourceStable=stableSource(doc,section),inputsStable=stableInput(supplied,existing,terms,options,domainAuthority),liveUnits=section?.units?.slice();
++ // renderText may mark its own term map. Give V3 proof an isolated exact
++ // copy, including approved-pair authority and nonenumerable metadata,
++ // rather than letting normal proof contaminate caller authority.
++ let proofTerms,proofOptions;
++ try{
++  if(!(terms instanceof Map)||!inputsStable())return out;
++  proofTerms=new Map(domainAuthority??[]);
++  if(domainAuthority)markDomainCandidateIndex(proofTerms);
++  proofTerms.clear();for(const [k,v] of terms)proofTerms.set(k,v);
++  for(const key of Reflect.ownKeys(terms)){const d=Object.getOwnPropertyDescriptor(terms,key);Object.defineProperty(proofTerms,key,{...d,value:structuredClone(d.value)});}
++  proofOptions=structuredClone(options);
++ }catch{return out;}
++try{envelope=structuredClone(envelope);}catch{return out;}if(!await validEnvelope(envelope,'owner-approved')||!Array.isArray(existing)||existing.length>500)return out;
++ const b=envelope.body;if(scope!==b.scope||doc?.fileDigest!==b.edition||doc.sections?.[b.page-1]!==section||section?.p!==b.page||section.view?.rotation!==b.rotation||await contextualPageDigest(section,3)!==b.pageSha)return out;
++ for(const m of b.members){const u=section.units[m.rowIndex];if(!u||u.text!==m.source||section.units.filter(v=>v.text===u.text).length!==1||overridden(u)||!same(quant(geom(u)),quant(m.boxes))||!same(await contextualUnitNeighbors(doc,section,m.rowIndex),m.neighbors))return out;}
++ const priorMembers=b.members.filter(m=>m.role==='prior');
++ for(const m of priorMembers)if(existing.filter(e=>exactPrior(m,e,b)).length!==1||!await priorPageProof(m,section)||!await externallyConfirmedPrior(m,b,verifyPriorApproval))return out;
++ const novel=b.members.filter(m=>m.role==='new');if(novel.some(m=>existing.some(e=>e.scope===scope&&e.association?.page===b.page&&e.source===m.source)))return out;
++ // Keep V3 proof WeakMap/paint metadata away from the caller's live units.
++ // Both proof passes operate on their own cloned semantic document. Bind
++ // overridden() to the original unit so temporary clones cannot evade it.
++ const originals=new Map(),proofDoc={...doc,sections:doc.sections.map(s=>({...s,view:{...s.view},units:s.units.map(u=>{const v={...u,boxes:u.boxes?.map(x=>({...x}))};originals.set(v,u);return v;})}))},proofSection=proofDoc.sections[b.page-1],proofOverride=u=>overridden(originals.get(u));
++ if(await contextualPageDigest(proofSection,3)!==b.pageSha)return out;
++ for(const m of priorMembers)if(!await priorPageProof(m,proofSection))return out;
++ if(priorMembers.length){
++  const prior=await resolveReviewedSourcePage({entries:structuredClone(existing),doc:proofDoc,section:proofSection,scope,terms:proofTerms,options:proofOptions,overridden:proofOverride});
++  if(priorMembers.some(m=>prior.get(proofSection.units[m.rowIndex])!==m.target))return out;
++ }
++ const internal=await Promise.all(novel.map(m=>individual(m,envelope)));if(internal.some(x=>!x))return out;
++ const pack=await contextualReviewPack(internal);if(!pack)return out;
++ // Internal ephemeral proof only. No prior members imported and no transport
++ // of individually admissible V3 entries to storage or another caller.
++ const evaluated=await admitContextualReviewPack({raw:JSON.stringify(pack),existing:[],confirm:x=>x.batchSha===pack.batchSha&&x.count===novel.length&&x.documents===1});if(!evaluated||evaluated.length!==novel.length)return out;
++ const verified=await resolveReviewedSourcePage({entries:evaluated,doc:proofDoc,section:proofSection,scope,terms:proofTerms,options:proofOptions,overridden:proofOverride});if(novel.some(m=>verified.get(proofSection.units[m.rowIndex])!==m.target))return out;
++ if(!isTracked(supplied)||!same(supplied,envelope)||doc.sections?.[b.page-1]!==section||await contextualPageDigest(section,3)!==b.pageSha||priorMembers.some(m=>existing.filter(e=>exactPrior(m,e,b)).length!==1))return out;
++ for(const m of b.members){const u=section.units[m.rowIndex];if(!u||u.text!==m.source||overridden(u)||!same(quant(geom(u)),quant(m.boxes))||!same(await contextualUnitNeighbors(doc,section,m.rowIndex),m.neighbors))return out;}
++ for(const m of priorMembers)if(!await externallyConfirmedPrior(m,b,verifyPriorApproval))return out;
++ // All awaited authority checks are over. Invoke live override policy one
++ // final time, then synchronously recheck exact refs and input state. Never
++ // read a replacement live unit into the result after asynchronous authority.
++ if(b.members.some(m=>overridden(liveUnits?.[m.rowIndex]))||!sourceStable()||!inputsStable()||approvedDomainIndexPairs(terms)!==domainAuthority||!isTracked(supplied))return out;
++ for(const m of novel)out.set(liveUnits[m.rowIndex],m.target);return out;
++}
+diff --git a/src/private-dependency-group-custody.mjs b/src/private-dependency-group-custody.mjs
+new file mode 100644
+index 0000000..9e5229d
+--- /dev/null
++++ b/src/private-dependency-group-custody.mjs
+@@ -0,0 +1,62 @@
++// Opt-in V4 owner approval, saved custody and exact page-bound runtime.
++// Existing V3 correction transports and independent semantic resolver remain unchanged.
++import {contextualSlotBinding} from './private-contextual-reviewed-batch.mjs';
++import {approveDependencyGroup,readStoredDependencyGroup,resolveDependencyGroup,captureDependencyRuntimeGuard} from './private-contextual-dependency-group.mjs';
++export const dependencyGroupSchema='paperflow-contextual-dependency-group-v4';
++const storeSchema='paperflow-v4-trusted-local-receipts-v1',limit=500,digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
++const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
++const evidence=new WeakMap(),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
++const receiptFor=async envelope=>({groupSha:envelope.groupSha,approvalSha:envelope.approvalSha,edition:envelope.body.edition,scope:envelope.body.scope,page:envelope.body.page,envelopeSha:await digest(JSON.stringify(envelope))});
++function storedReceipt(x){return x&&Object.keys(x).sort().join()===['approvalSha','edition','envelopeSha','groupSha','page','scope'].sort().join()&&[x.approvalSha,x.edition,x.envelopeSha,x.groupSha].every(sha)&&typeof x.scope==='string'&&Number.isSafeInteger(x.page);}
++function trustedPrior(entries,claim){return Array.isArray(entries)&&entries.filter(e=>{const b=contextualSlotBinding(e?.association,claim.scope);return b?.version===(claim.version===2?2:3)&&e.scope===claim.scope&&b.edition===claim.edition&&b.page===claim.page&&b.rotation===claim.rotation&&b.pageSha===(claim.version===2?claim.priorPageSha:claim.pageSha)&&b.unitSha===claim.sourceSha&&b.targetSha===claim.targetSha&&b.approvalSha===claim.approvalSha&&b.batchSha===claim.batchSha&&b.reviewSha===claim.reviewSha&&(b.version===2?null:b.sourceReviewSha)===claim.sourceReviewSha;}).length===1;}
++const live=x=>!!x&&evidence.get(x)?.serialized===JSON.stringify(x);
++export function dependencyGroupReceipt(x){if(!live(x))return null;return structuredClone(evidence.get(x).receipt);}
++export async function admitDependencyGroupTransport(raw,{existing=[],groups=[],confirm,allowed=()=>true}={}){
++ if(typeof raw!=='string'||raw.length>2_000_000||!allowed()||groups.length>=limit||groups.some(x=>!live(x))||typeof confirm!=='function')return null;
++ let draft;try{draft=JSON.parse(raw);}catch{return null;}
++ // Never turn a supplied owner-approved envelope into local authority. Only
++ // explicit reviewer-confirmed transport + current owner confirmation mints one.
++ if(draft?.body?.schema!==dependencyGroupSchema||draft.state!=='reviewer-confirmed')return null;
++ const snapshot=JSON.stringify([existing,groups]);
++ const approved=await approveDependencyGroup(draft,{existing,existingGroups:groups,verifyPriorApproval:claim=>allowed()&&trustedPrior(existing,claim),confirm:info=>allowed()&&confirm(info)});
++ if(!approved||!allowed()||JSON.stringify([existing,groups])!==snapshot)return null;
++ const receipt=await receiptFor(approved);
++ if(!allowed()||JSON.stringify([existing,groups])!==snapshot)return null;
++ evidence.set(approved,{serialized:JSON.stringify(approved),receipt});return approved;
++}
++// Syntax-only sanitation for existing vetted-memory CAS. This does not issue
++// live authority. External folder/transport paths must never pass this as trusted.
++export function sanitizeDependencyGroupStorage(raw){
++ if(typeof raw!=='string'||raw.length>2_000_000)return '';
++ try{const x=JSON.parse(raw);if(x?.schema!==storeSchema||Object.keys(x).length!==2||!Array.isArray(x.records)||x.records.length>limit||!x.records.every(r=>r&&Object.keys(r).length===2&&r.envelope?.body?.schema===dependencyGroupSchema&&r.envelope.state==='owner-approved'&&storedReceipt(r.receipt)))return '';return JSON.stringify(x);}catch{return '';}
++}
++export function serializeDependencyGroups(groups){
++ if(!Array.isArray(groups)||groups.length>limit||groups.some(x=>!live(x)))return '';
++ if(!groups.length)return '';
++ return sanitizeDependencyGroupStorage(JSON.stringify({schema:storeSchema,records:groups.map(envelope=>({envelope,receipt:dependencyGroupReceipt(envelope)}))}));
++}
++export async function restoreDependencyGroups(raw,{trustedLocal=false,allowed=()=>true}={}){
++ if(!trustedLocal||!allowed())return null;
++ const clean=sanitizeDependencyGroupStorage(raw);if(raw&&!clean)return null;
++ if(!clean)return [];
++ const groups=[];for(const r of JSON.parse(clean).records){
++  const group=await readStoredDependencyGroup(JSON.stringify(r.envelope),{trustedLocal:true,verifyStoredApproval:receipt=>allowed()&&same(receipt,r.receipt)});
++  if(!group||!allowed()||groups.some(g=>g.groupSha===group.groupSha||g.body.edition===group.body.edition&&g.body.page===group.body.page&&g.body.members.some(m=>m.role==='new'&&group.body.members.some(n=>n.role==='new'&&n.sourceSha===m.sourceSha))))return null;
++  evidence.set(group,{serialized:JSON.stringify(group),receipt:r.receipt});groups.push(group);
++ }
++ return allowed()?groups:null;
++}
++export async function resolveDependencyGroupsForPage({groups=[],existing=[],doc,section,scope,terms,options,overridden,allowed=()=>true}={}){
++ if(!allowed()||groups.some(x=>!live(x)))return [];
++ const guard=captureDependencyRuntimeGuard({doc,section,groups,existing,terms,options});
++ const selected=groups.filter(x=>x.body.edition===doc.fileDigest&&x.body.page===section.p&&x.body.scope===scope),snapshot=JSON.stringify([groups,existing]),results=[];
++ for(const envelope of selected){
++  const mapping=await resolveDependencyGroup({envelope,existing,doc,section,scope,terms,options,overridden,verifyPriorApproval:claim=>allowed()&&trustedPrior(existing,claim)});
++  if(!allowed()||!guard()||JSON.stringify([groups,existing])!==snapshot)return [];
++  const newMembers=envelope.body.members.filter(m=>m.role==='new');if(mapping.size!==newMembers.length)continue;
++  const items=newMembers.map(m=>({unit:section.units[m.rowIndex],rowIndex:m.rowIndex,target:m.target,sourceSHA:m.sourceSha,targetSHA:m.targetSha}));
++  if(items.some(x=>mapping.get(x.unit)!==x.target))continue;
++  results.push({groupSha:envelope.groupSha,members:envelope.body.members.map(m=>({unit:section.units[m.rowIndex],rowIndex:m.rowIndex,source:m.source,target:m.target,role:m.role})),items});
++ }
++ return allowed()&&guard()&&JSON.stringify([groups,existing])===snapshot?results:[];
++}
+diff --git a/src/private-dependency-reading-provenance.mjs b/src/private-dependency-reading-provenance.mjs
+new file mode 100644
+index 0000000..58be5ab
+--- /dev/null
++++ b/src/private-dependency-reading-provenance.mjs
+@@ -0,0 +1,6 @@
++// V4 readings are explicit owner-local drafts, never ordinary repeat/history.
++// Revoking current owner authority does not erase the provenance of an already
++// produced body. Workspace can retain the reading, but cannot prime generic use.
++export function hasDependencyReading(job){return job?.dependencyReading===true||job?.sections?.some(s=>s.dependencyGroupReading===true)===true;}
++export function rememberDependencyReading(job,entry){if(entry?.dependencyGroupReading===true)job.dependencyReading=true;}
++export function receiptHasDependencyReading(sections){return Array.isArray(sections)&&sections.some(s=>s?.dependencyGroupReading===true);}
+diff --git a/src/repeat-cache.mjs b/src/repeat-cache.mjs
+index dca6e68..b9f46af 100644
+--- a/src/repeat-cache.mjs
++++ b/src/repeat-cache.mjs
+@@ -1,3 +1,4 @@
++import {receiptHasDependencyReading} from './private-dependency-reading-provenance.mjs';
+ import {readReceipt} from './workspace.mjs';
+ import {repairNotes} from './region-repair.mjs';
+ export const repeatKey='paperflow.private-repeat.v1';
+@@ -99,18 +100,20 @@ export async function repeatKeyCandidates({recipe,fileDigest,scope,glossary,cata
+ 
+ const maxRows=3,maxChars=1_500_000;
+ const schema='paperflow-repeat-v1';
++const dependencyReading=value=>receiptHasDependencyReading(value?.body)||receiptHasDependencyReading(value?.images);
+ const validKey=k=>typeof k==='string'&&/^[a-f0-9]{64}$/u.test(k);
+ function rows(raw){
+  if(typeof raw!=='string'||raw.length>maxChars)return [];
+- try{const e=JSON.parse(raw);return e?.schema===schema&&Array.isArray(e.rows)?e.rows.slice(0,maxRows).filter(x=>validKey(x?.key)):[];}
++ try{const e=JSON.parse(raw);return e?.schema===schema&&Array.isArray(e.rows)?e.rows.slice(0,maxRows).filter(x=>validKey(x?.key)&&!dependencyReading(x.value)):[];}
+  catch{return [];}
+ }
+ export function packRepeat(body,images,repairs=[]){
++ if(receiptHasDependencyReading(body)||receiptHasDependencyReading(images))throw Error('V4 reading is not ordinary repeat/history authority');
+  return {body:readReceipt(body).map(({lines,...result})=>result),images:readReceipt(images),...(repairs.length?{repairs:repairNotes(repairs,Math.max(body.length,images.length))}:{})};
+ }
+ export function inflateRepeat(entry,sections){
+  try{
+-  if(!Array.isArray(entry?.body)||entry.body.length!==sections.length&&entry.body.length!==0)return null;
++  if(dependencyReading(entry)||!Array.isArray(entry?.body)||entry.body.length!==sections.length&&entry.body.length!==0)return null;
+   const body=readReceipt(entry.body.map((x,i)=>{
+     const current=sections[i];
+     if(!current||current.label!==x.label)throw Error('Page changed');
+@@ -152,7 +155,7 @@ export function findRepeatPages(raw,proof){
+  return best;
+ }
+ export function writeRepeatCache(raw,key,value,{aliases=[],pageProof=null,epoch=null}={}){
+- if(!validKey(key))throw Error('Invalid receipt key');
++ if(!validKey(key)||dependencyReading(value))throw Error('Invalid receipt key or reading authority');
+  const compatible=[...new Set(aliases.filter(x=>validKey(x)&&x!==key))].slice(0,2);
+  const proof=checkedProof(pageProof);
+  const entries=[{key,value,...(compatible.length?{aliases:compatible}:{}),...(proof?{pageProof:proof}:{})},...rows(raw).filter(x=>
+diff --git a/src/sop-dependency-group-parent.mjs b/src/sop-dependency-group-parent.mjs
+new file mode 100644
+index 0000000..afe9986
+--- /dev/null
++++ b/src/sop-dependency-group-parent.mjs
+@@ -0,0 +1,4 @@
++// Explicit V4 parent bundle entry point, not a generic local-storage reader.
++export {admitContextualReviewPack,contextualReviewPack} from './private-contextual-reviewed-batch.mjs';
++export {admitDependencyGroupTransport,dependencyGroupReceipt} from './private-dependency-group-custody.mjs';
++export {approveSopDependencyGroups,scopeSopDependencyGroups,hasSopDependencyDocument,releaseSopDependencyGroups} from './sop-dependency-group-session.mjs';
+diff --git a/src/sop-dependency-group-session.mjs b/src/sop-dependency-group-session.mjs
+new file mode 100644
+index 0000000..9284150
+--- /dev/null
++++ b/src/sop-dependency-group-session.mjs
+@@ -0,0 +1,49 @@
++// Separate V4 opt-in parent/child protocol; V3 SOP transport remains unchanged.
++// Child admission must be called only by the existing authenticated one-use
++// same-origin SOP envelope. Digest is integrity, not external authentication.
++import {dependencyGroupReceipt,serializeDependencyGroups,restoreDependencyGroups} from './private-dependency-group-custody.mjs';
++import {contextualSlotBinding} from './private-contextual-reviewed-batch.mjs';
++const tokens=new WeakMap(),sig=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),id=x=>typeof x==='string'&&/^[a-f0-9]{32}$/u.test(x);
++const valid=q=>sig(q?.edition)&&id(q.nonce)&&id(q.id)&&['full','page-focus'].includes(q.mode)&&Number.isInteger(q.page)&&q.page>0&&q.page<=400;
++const match=(g,q)=>g.body.edition===q.edition&&(q.mode==='full'||g.body.page===q.page);
++const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join('');
++const schema='paperflow-sop-dependency-group-v4',same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
++function priorFor(group,m,e){const b=contextualSlotBinding(e?.association,group.body.scope),g=group.body;return b?.version===(m.prior.version===2?2:3)&&e.scope===g.scope&&b.edition===g.edition&&b.page===g.page&&b.rotation===g.rotation&&b.pageSha===(m.prior.version===2?m.prior.priorPageSha:g.pageSha)&&b.unitSha===m.sourceSha&&b.targetSha===m.targetSha&&b.approvalSha===m.prior.approvalSha&&b.batchSha===m.prior.batchSha&&b.reviewSha===m.prior.reviewSha&&(b.version===2?null:b.sourceReviewSha)===m.prior.sourceReviewSha&&e.source===m.source&&e.translation===m.target;}
++function exactPrior(groups,existing){
++ const used=new Set();for(const g of groups)for(const m of g.body.members.filter(x=>x.role==='prior')){const rows=existing.filter(e=>priorFor(g,m,e));if(rows.length!==1)return null;used.add(rows[0]);}return [...used];
++}
++// Parent explicitly consents to exact reviewed groups already locally approved,
++// never a caller-rehashed group or unapproved V3 transport. Prior binding is
++// preserved, not rebatched into new approvalSha.
++export async function approveSopDependencyGroups({groups,existing,confirm,allowed=()=>true}={}){
++ if(!Array.isArray(groups)||!groups.length||groups.length>500||!Array.isArray(existing)||typeof confirm!=='function'||!allowed()||groups.some(g=>!dependencyGroupReceipt(g)))return null;
++ const prior=exactPrior(groups,existing);if(!prior)return null;
++ const before=JSON.stringify([groups,existing]);const summary={groups:groups.map(g=>dependencyGroupReceipt(g)),priorCount:prior.length};
++ if(await confirm(Object.freeze(summary))!==true||!allowed()||JSON.stringify([groups,existing])!==before)return null;
++ const token=Object.freeze({});tokens.set(token,{groups,existing,before,allowed});return token;
++}
++export function hasSopDependencyDocument(token,request){const owner=tokens.get(token);return !!owner&&sig(request?.edition)&&['full','page-focus'].includes(request.mode)&&Number.isInteger(request.page)&&request.page>0&&request.page<=400&&owner.allowed()&&JSON.stringify([owner.groups,owner.existing])===owner.before&&owner.groups.some(g=>match(g,request));}
++export function releaseSopDependencyGroups(token){tokens.delete(token);}
++export async function scopeSopDependencyGroups(token,request){
++ const owner=tokens.get(token);if(!owner||!valid(request)||!owner.allowed()||JSON.stringify([owner.groups,owner.existing])!==owner.before)return null;
++ const q=structuredClone(request),groups=owner.groups.filter(g=>match(g,q));if(!groups.length)return null;
++ const prior=exactPrior(groups,owner.existing),stored=serializeDependencyGroups(groups);if(!prior||!stored)return null;
++ const raw=JSON.stringify({schema,stored,prior});if(new TextEncoder().encode(raw).length>524288)return null;
++ const consent={version:4,edition:q.edition,nonce:q.nonce,id:q.id,mode:q.mode,page:q.page,rawSha:await hash(raw),count:groups.length};
++ consent.digest=await hash(consent);
++ if(tokens.get(token)!==owner||!owner.allowed()||!same(q,request)||JSON.stringify([owner.groups,owner.existing])!==owner.before)return null;
++ return {raw,consent:Object.freeze(consent)};
++}
++// Requires external authenticated envelope admission; request is exact, no
++// unrelated rows, no raw transport trusted merely because hash matches.
++export async function admitSopDependencyGroupSession({raw,consent,request,authenticated=false,allowed=()=>true}={}){
++ if(!authenticated||!valid(request)||!allowed()||typeof raw!=='string'||new TextEncoder().encode(raw).length>524288||!consent||consent.version!==4||Object.keys(consent).length!==9||!sig(consent.rawSha)||!sig(consent.digest)||!Number.isInteger(consent.count)||consent.count<1||consent.count>500)return null;
++ const q=structuredClone(request),c=structuredClone(consent),{digest,...body}=c;
++ if(['edition','nonce','id','mode','page'].some(k=>c[k]!==q[k])||await hash(raw)!==c.rawSha||await hash(body)!==digest)return null;
++ let x;try{x=JSON.parse(raw);}catch{return null;}
++ if(x?.schema!==schema||Object.keys(x).length!==3||!Array.isArray(x.prior)||x.prior.length>500)return null;
++ const groups=await restoreDependencyGroups(x.stored,{trustedLocal:true,allowed:()=>allowed()&&same(q,request)&&same(c,consent)});
++ if(!groups||groups.length!==c.count||groups.some(g=>!match(g,q)))return null;
++ const prior=exactPrior(groups,x.prior);if(!prior||prior.length!==x.prior.length||!allowed()||!same(q,request)||!same(c,consent))return null;
++ return {groups,existing:prior};
++}
+diff --git a/src/structural-reviewed-procedure-wording.mjs b/src/structural-reviewed-procedure-wording.mjs
+new file mode 100644
+index 0000000..b3d5058
+--- /dev/null
++++ b/src/structural-reviewed-procedure-wording.mjs
+@@ -0,0 +1,15 @@
++// Exact owner-reviewed deterministic wording for four observed structural group members.
++// Existing verified clean old result only; all original source group members
++// and their intervening positions+neighbors must match. V4 group acceptance
++// is separately all-or-none with current page digest, prior and authority.
++import {translationIssues} from './translation-quality.mjs';
++import {admitsDomainSentence} from './domain-candidate-admission.mjs';
++const reviewed=[{"edition":"47ebfb3224f0748255fbe6187fd5daa26be55b5535c892d8fcaee0adb8b9abef","page":17,"source":"When the cool ring has been properly reinstalled in the Degas Chamber, perform a final wipe using an IPA saturated MiraWIPE®","oldCanonical":"冷卻環已正確裝回 Degas 腔室後，以浸透 IPA 的 MiraWIPE® 高纖無塵布進行最終擦拭。","target":"將冷卻環正確裝回除氣腔室後，使用 IPA 浸透的 MiraWIPE® 高纖無塵布進行最後擦拭。","groupBindings":[{"after":"1. Make sure to wipe all pump ports, slit valves and o-rings surfaces","before":"Step 30:","index":6,"source":"When the cool ring has been properly reinstalled in the Degas Chamber, perform a final wipe using an IPA saturated MiraWIPE®"},{"after":"2. Wipe the top Reflector Plate with a fresh IPA saturated MiraWIPE®","before":"When the cool ring has been properly reinstalled in the Degas Chamber, perform a final wipe using an IPA saturated MiraWIPE®","index":7,"source":"1. Make sure to wipe all pump ports, slit valves and o-rings surfaces"},{"after":"Step 31:","before":"1. Make sure to wipe all pump ports, slit valves and o-rings surfaces","index":8,"source":"2. Wipe the top Reflector Plate with a fresh IPA saturated MiraWIPE®"}],"pageLength":14,"rowIndex":6},{"edition":"1d868d583cf795292b20658601aab07d0e36960c072ca77d3ed3755e3b4338f4","page":3,"source":"Fig 5: DO NOT SCRUB raised outer lip","oldCanonical":"圖 5：不得刷洗凸起的外唇緣。","target":"圖 5：不得刷洗凸起的外緣。","groupBindings":[{"after":"DO NOT scrub the interior of the Heater or the raised outer lip.","before":"This procedure is intended to remove process buildup on the edge of the Heater to reduce wafer uniformity.","index":7,"source":"ONLY scrub the outer ring of the Heater where the wafer’s edge would be."},{"after":"(See Fig 3, 4, and 5)","before":"ONLY scrub the outer ring of the Heater where the wafer’s edge would be.","index":8,"source":"DO NOT scrub the interior of the Heater or the raised outer lip."},{"after":"Step 4:","before":"DO NOT scrub the interior of the Heater or the raised outer lip.","index":9,"source":"(See Fig 3, 4, and 5)"},{"after":"Fig 5: DO NOT SCRUB raised outer lip","before":"water","index":14,"source":"Fig 4: ONLY scrub this portion of the Heater"},{"after":"Fig 3: Process buildup on edge of Heater","before":"Fig 4: ONLY scrub this portion of the Heater","index":15,"source":"Fig 5: DO NOT SCRUB raised outer lip"},{"after":"*Producer® is a registered trademark of Applied Materials, Inc.","before":"Fig 5: DO NOT SCRUB raised outer lip","index":16,"source":"Fig 3: Process buildup on edge of Heater"}],"pageLength":18,"rowIndex":15},{"edition":"da6e0490784f56777ec6ae6275dee72acaa074d0554eeaffaf82fa67a25bb680","page":4,"source":"Step 13: Use an HT4512P-10 ScrubPAD to clean the perimeter in 10% sections. Make sure to","oldCanonical":"步驟 13：使用 HT4512P-10 ScrubPAD 研磨墊，每次以周邊的 10% 為一區進行清潔。務必","target":"步驟 13：使用 HT4512P-10 ScrubPAD 清潔研磨墊，每次以周邊的 10% 為一區進行清潔。務必","groupBindings":[{"after":"use a clean section of the pad on each new section to be scrubbed as the residue transferred will clog the pad","before":"For in-chamber Heater-assembly cleaning, please employ the following steps:","index":14,"source":"Step 13: Use an HT4512P-10 ScrubPAD to clean the perimeter in 10% sections. Make sure to"},{"after":"NOTE:","before":"Step 13: Use an HT4512P-10 ScrubPAD to clean the perimeter in 10% sections. Make sure to","index":15,"source":"use a clean section of the pad on each new section to be scrubbed as the residue transferred will clog the pad"},{"after":"Step 14: Vacuum the perimeter of the heater chuck","before":"NOTE:","index":17,"source":"As this is a dry procedure, it is not recommended to follow the normal procedure of using a dampened wiper to clean the ScrubPAD"}],"pageLength":24,"rowIndex":14},{"edition":"da6e0490784f56777ec6ae6275dee72acaa074d0554eeaffaf82fa67a25bb680","page":4,"source":"As this is a dry procedure, it is not recommended to follow the normal procedure of using a dampened wiper to clean the ScrubPAD","oldCanonical":"由於此為乾式程序，不建議依一般程序以沾濕的擦拭布清潔 ScrubPAD 研磨墊。","target":"由於此為乾式程序，不建議依一般程序以沾濕的擦拭布清潔 ScrubPAD 清潔研磨墊。","groupBindings":[{"after":"use a clean section of the pad on each new section to be scrubbed as the residue transferred will clog the pad","before":"For in-chamber Heater-assembly cleaning, please employ the following steps:","index":14,"source":"Step 13: Use an HT4512P-10 ScrubPAD to clean the perimeter in 10% sections. Make sure to"},{"after":"NOTE:","before":"Step 13: Use an HT4512P-10 ScrubPAD to clean the perimeter in 10% sections. Make sure to","index":15,"source":"use a clean section of the pad on each new section to be scrubbed as the residue transferred will clog the pad"},{"after":"Step 14: Vacuum the perimeter of the heater chuck","before":"NOTE:","index":17,"source":"As this is a dry procedure, it is not recommended to follow the normal procedure of using a dampened wiper to clean the ScrubPAD"}],"pageLength":24,"rowIndex":17}];
++const bySource=new Map(reviewed.map(r=>[r.source,r]));
++export function applyStructuralReviewedWording(source,result,options={}){
++ const r=bySource.get(source);if(!r||result?.verifiedProcedure!==true||result.review||result.untranslated||result.text!==r.oldCanonical||options.documentDigest!==r.edition||options.sourcePage!==r.page)return result;
++ const lines=options.nativePageLines;if(!Array.isArray(lines)||lines.length!==r.pageLength||lines[r.rowIndex]!==source)return result;
++ for(const m of r.groupBindings){if(lines[m.index]!==m.source||lines.indexOf(m.source)!==m.index||lines.lastIndexOf(m.source)!==m.index||(lines[m.index-1]??null)!==m.before||(lines[m.index+1]??null)!==m.after)return result;}
++ if(translationIssues(source,r.target,true).length||!admitsDomainSentence(source,r.target))return result;
++ return {...result,text:r.target};
++}
+diff --git a/src/workspace.mjs b/src/workspace.mjs
+index a4fce8c..338bac5 100644
+--- a/src/workspace.mjs
++++ b/src/workspace.mjs
+@@ -10,7 +10,7 @@ function clean(z,max=500_000){
+   return z;
+ }
+ export function workspaceName(s){return clean(s,255).replace(/[<>:"/\\|?*\x00-\x1f]/gu,'_');}
+-const sectionPattern=['label','lines','result','review','caution','imageAnchor','unresolved','semanticOnly','labelBoxes','imageReview'];
++const sectionPattern=['label','lines','result','review','caution','imageAnchor','unresolved','semanticOnly','dependencyGroupReading','labelBoxes','imageReview'];
+ export function readReceipt(sections){
+   if(!Array.isArray(sections)||sections.length>6000)throw Error('工作快照的段落格式不符。');
+   return sections.map(q=>{
+@@ -22,7 +22,8 @@ export function readReceipt(sections){
+       new Set(q.labelBoxes.map(a=>a.i)).size!==q.labelBoxes.length))throw Error('快照的圖片文字位置不符。');
+     if(q.unresolved!==undefined&&(!Array.isArray(q.unresolved)||q.unresolved.length!==q.lines.length||!q.unresolved.every(x=>typeof x==='boolean')))throw Error('快照的未翻段落標記不符。');
+     if(q.semanticOnly!==undefined&&(!Array.isArray(q.semanticOnly)||q.semanticOnly.length!==q.lines.length||!q.semanticOnly.every(x=>typeof x==='boolean')))throw Error('快照的待原位核對標記不符。');
+-    return {label:clean(q.label,512),lines:q.lines.map(x=>clean(x)),result:q.result.map(x=>clean(x)),review:!!q.review,caution:!!q.caution,...(q.imageAnchor?{imageAnchor:q.imageAnchor}:{}),...(q.unresolved?{unresolved:q.unresolved}:{}),...(q.semanticOnly?{semanticOnly:q.semanticOnly.slice()}:{}),...(q.labelBoxes?{labelBoxes:q.labelBoxes}:{}),...(q.imageReview===undefined?{}:{imageReview:checkedImageReview(q.imageReview)})};
++    if(q.dependencyGroupReading!==undefined&&(q.dependencyGroupReading!==true||!q.semanticOnly?.some(Boolean)))throw Error('快照的群組語意標記不符。');
++    return {label:clean(q.label,512),lines:q.lines.map(x=>clean(x)),result:q.result.map(x=>clean(x)),review:!!q.review,caution:!!q.caution,...(q.imageAnchor?{imageAnchor:q.imageAnchor}:{}),...(q.unresolved?{unresolved:q.unresolved}:{}),...(q.semanticOnly?{semanticOnly:q.semanticOnly.slice()}:{}),...(q.dependencyGroupReading?{dependencyGroupReading:true}:{}),...(q.labelBoxes?{labelBoxes:q.labelBoxes}:{}),...(q.imageReview===undefined?{}:{imageReview:checkedImageReview(q.imageReview)})};
+   });
+ }
+ // Length-prefixed JSON followed by original-file bytes, no base64 memory overhead.
+diff --git a/test/document-history.test.mjs b/test/document-history.test.mjs
+index 958ec81..a575c94 100644
+--- a/test/document-history.test.mjs
++++ b/test/document-history.test.mjs
+@@ -208,3 +208,13 @@ test('quarantine only an adjacent split peroxide reversal without mutating the s
+  assert.deepEqual(storage.dump(),persisted);
+  assert.ok(JSON.stringify((await h.exportForBackup({includeDrafts:true}))).includes(affirmative),'the original backup record remains available, but not displayable');
+ });
++
++test('V4 workspace reading provenance cannot enter ordinary history or restore from backup',async()=>{
++ const storage=store(),history=storage.open(),{generation}=await history.snapshot(),ordinary=doc(1),privateBody=[{...doc(2).body[0],review:true,semanticOnly:[true],dependencyGroupReading:true}],privateDoc=doc(2,{body:privateBody,status:'draft'});
++ assert.equal((await history.save(ordinary,{generation})).saved,true);
++ await assert.rejects(history.save(privateDoc,{generation}),/V4 reading/);
++ const [record]=await history.exportForBackup({includeDrafts:true});
++ const forged={...record,key:privateDoc.key,fileDigest:privateDoc.fileDigest,name:privateDoc.name,body:privateBody.map(({lines,...rest})=>rest),status:'draft'};
++ await assert.rejects(history.restoreFromBackup([forged],{generation}),/備份文件格式/);
++ assert.equal((await history.snapshot()).documents.length,1);
++});
+diff --git a/test/private-contextual-dependency-group.test.mjs b/test/private-contextual-dependency-group.test.mjs
+new file mode 100644
+index 0000000..ee891ee
+--- /dev/null
++++ b/test/private-contextual-dependency-group.test.mjs
+@@ -0,0 +1,42 @@
++import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
++import {createContextualReviewEntry,contextualReviewPack,contextualPageDigest,contextualUnitNeighbors,admitContextualReviewPack} from '../src/private-contextual-reviewed-batch.mjs';
++import {approvedDomainIndexPairs,markDomainCandidateIndex} from "../src/domain-candidate-admission.mjs";
++
++import {resolveReviewedSourcePage,reviewedSemanticOnlyBinding} from '../src/private-reviewed-source-association.mjs';
++import {createDependencyGroup,approveDependencyGroup,readStoredDependencyGroup,resolveDependencyGroup} from '../src/private-contextual-dependency-group.mjs';
++const sha=s=>createHash('sha256').update(s).digest('hex'),edition='a'.repeat(64),scope='fab:document-'+edition,review='b'.repeat(64);
++const a=['Synthetic calibration station is ready for the next observation.','合成校正站已準備好進行下一次觀察。'],b=['Record the confirmed optical alignment before starting the next operation.','開始下一個作業前，記錄確認過的光學對準結果。'],middle=['Use the confirmed optical sample.','使用已確認的光學樣品。'];
++const unit=(text,i)=>({text,orig:text,boxes:[{x:40,y:200-i*20,w:300,h:12,noOverlay:true}]});
++const make=()=>{const section={p:1,view:{rotation:90},units:[unit('Prior independent description.',0),unit(a[0],1),unit(middle[0],2),unit(b[0],3),unit('Next independent description.',4)]};return {fileDigest:edition,sections:[section]};};
++async function fixture(priorNeeded=true){const doc=make(),section=doc.sections[0],pageSha=await contextualPageDigest(section,3);const draft=await createContextualReviewEntry({scope,source:middle[0],translation:middle[1],semanticOnly:true,association:{edition,page:1,rotation:90,pageSha,boxes:[[40,160,300,12]],neighbors:await contextualUnitNeighbors(doc,section,2),sourceReviewSha:review,group:null}});assert.ok(draft);const prior=await admitContextualReviewPack({raw:JSON.stringify(await contextualReviewPack([draft])),existing:[],confirm:()=>true});const q=prior[0].association,ref={approvalSha:q.approvalSha,batchSha:q.batchSha,reviewSha:q.reviewSha,sourceReviewSha:q.sourceReviewSha};
++ const verifyPriorApproval=x=>x.approvalSha===q.approvalSha&&x.batchSha===q.batchSha&&x.reviewSha===q.reviewSha&&x.sourceReviewSha===q.sourceReviewSha&&x.sourceSha===q.unitSha&&x.targetSha===q.targetSha&&x.pageSha===q.pageSha&&x.edition===edition&&x.rowIndex===2;
++ const selection=[{role:'new',rowIndex:1,target:a[1]},...(priorNeeded?[{role:'prior',rowIndex:2,target:middle[1],prior:ref}]:[]),{role:'new',rowIndex:3,target:b[1]}];const envelope=await createDependencyGroup({doc,section,scope,selection,existing:prior,verifyPriorApproval});assert.ok(envelope);const approved=await approveDependencyGroup(envelope,{existing:prior,verifyPriorApproval,confirm:()=>true});assert.ok(approved);return{doc,section,prior,selection,envelope,approved,verifyPriorApproval};}
++const solve=(f,opts={})=>resolveDependencyGroup({envelope:f.approved,existing:f.prior,doc:f.doc,section:f.section,scope,terms:new Map(),options:{maintenanceContext:true},verifyPriorApproval:f.verifyPriorApproval,...opts});
++test('exact noncontiguous novel group with prior read-only member resolves novel only after whole current proof; V3 prior preserved',async()=>{const f=await fixture();const before=await resolveReviewedSourcePage({entries:f.prior,doc:f.doc,section:f.section,scope,terms:new Map(),options:{maintenanceContext:true}});assert.equal(before.size,1);const marker=reviewedSemanticOnlyBinding(f.section.units[2]);assert.ok(marker);const result=await solve(f);assert.deepEqual([...result.values()],[a[1],b[1]]);assert.equal(result.has(f.section.units[2]),false);assert.deepEqual(reviewedSemanticOnlyBinding(f.section.units[2]),marker);assert.equal(reviewedSemanticOnlyBinding(f.section.units[1]),null);assert.equal((await solve(f,{existing:[]})).size,0);});
++test('exact noncontiguous no-prior group also resolves; saved envelope requires explicit trusted local custody',async()=>{const f=await fixture(false);assert.equal((await solve(f)).size,2);assert.equal(await readStoredDependencyGroup(JSON.stringify(f.approved)),null);const verifyStoredApproval=r=>r.groupSha===f.approved.groupSha&&r.approvalSha===f.approved.approvalSha&&r.envelopeSha===sha(JSON.stringify(f.approved));assert.equal(await readStoredDependencyGroup(JSON.stringify(f.approved),{trustedLocal:true}),null);const saved=await readStoredDependencyGroup(JSON.stringify(f.approved),{trustedLocal:true,verifyStoredApproval});assert.deepEqual(saved,f.approved);assert.equal((await solve(f,{envelope:saved})).size,2);const altered=structuredClone(saved);altered.body.members[0].target+='changed';assert.equal(await readStoredDependencyGroup(JSON.stringify(altered),{trustedLocal:true,verifyStoredApproval}),null);});
++test('missing/mismatched current prior, changed geometry, edition, page, gap content or duplicated source deny whole group',async()=>{const f=await fixture();for(const mutate of [d=>d.fileDigest='c'.repeat(64),d=>d.sections[0].p=2,d=>d.sections[0].units[2].text+='changed',d=>d.sections[0].units[1].boxes[0].x++,d=>d.sections[0].units.push({...d.sections[0].units[1]}),d=>d.sections[0].units[4].text+='changed']){const d=structuredClone(f.doc);mutate(d);assert.equal((await solve(f,{doc:d,section:d.sections[0]})).size,0);}const prior=structuredClone(f.prior);prior[0].association.approvalSha='c'.repeat(64);assert.equal((await solve(f,{existing:prior})).size,0);assert.equal((await solve(f,{overridden:u=>u.text===middle[0]})).size,0);assert.equal((await solve(f,{overridden:u=>u.text===a[0]})).size,0);});
++test('duplicate/reordered rows, changed group target, quality-invalid target, approval denial and already-present novel source denied',async()=>{const f=await fixture();for(const selection of [[f.selection[2],f.selection[0]],[f.selection[0],f.selection[0]],[{...f.selection[0],target:a[0]},f.selection[2]],[f.selection[0],{...f.selection[1],prior:{...f.selection[1].prior,approvalSha:'c'.repeat(64)}},f.selection[2]]])assert.equal(await createDependencyGroup({doc:f.doc,section:f.section,scope,selection,existing:f.prior,verifyPriorApproval:f.verifyPriorApproval}),null);assert.equal(await approveDependencyGroup(f.envelope,{existing:f.prior,verifyPriorApproval:f.verifyPriorApproval,confirm:()=>false}),null);const fake={scope,source:a[0],association:{page:1}};assert.equal(await approveDependencyGroup(f.envelope,{existing:[...f.prior,fake],verifyPriorApproval:f.verifyPriorApproval,confirm:()=>true}),null);assert.equal((await solve(f,{existing:[...f.prior,fake]})).size,0);});
++
++test('approved V4 duplicate and changes during confirmation denied without individual import',async()=>{const f=await fixture();assert.equal(await approveDependencyGroup(f.envelope,{existing:f.prior,verifyPriorApproval:f.verifyPriorApproval,existingGroups:[f.approved],confirm:()=>true}),null);const draft=structuredClone(f.envelope);assert.equal(await approveDependencyGroup(draft,{existing:f.prior,verifyPriorApproval:f.verifyPriorApproval,confirm:()=>{draft.body.members[0].target+='changed';return true;}}),null);});
++
++test('caller rehashed approval not live authority; current prior verification required',async()=>{const f=await fixture();assert.equal((await solve(f,{envelope:structuredClone(f.approved)})).size,0);assert.equal((await solve(f,{verifyPriorApproval:()=>false})).size,0);assert.equal(await createDependencyGroup({doc:f.doc,section:f.section,scope,selection:f.selection,existing:f.prior,verifyPriorApproval:()=>false}),null);assert.equal(await approveDependencyGroup(f.envelope,{existing:f.prior,verifyPriorApproval:()=>false,confirm:()=>true}),null);const forged=structuredClone(f.approved);forged.body.members[0].target='不同譯文';forged.body.members[0].targetSha=sha(forged.body.members[0].target);forged.groupSha=sha(JSON.stringify(forged.body));forged.approvalSha=sha(JSON.stringify(['paperflow-contextual-dependency-group-v4',forged.groupSha,'owner-approved']));assert.equal((await solve(f,{envelope:forged})).size,0);assert.equal(await readStoredDependencyGroup(JSON.stringify(forged),{trustedLocal:true,verifyStoredApproval:r=>r.envelopeSha===sha(JSON.stringify(f.approved))}),null);});
++test('last external prior callback cannot swap live source or insert novel entry',async()=>{for(const change of [f=>{f.section.units[1]=unit('Foreign replacement.',1);},f=>{f.prior.push({scope,source:a[0],association:{page:1}});}]){const f=await fixture();let count=0;assert.equal((await solve(f,{verifyPriorApproval:r=>{if(++count===2)change(f);return f.verifyPriorApproval(r);}})).size,0);}});
++test('last external approval callback cannot mutate supplied draft or current entries',async()=>{for(const change of [(f,d)=>{d.body.members[0].target+=' changed';},f=>{f.prior.push({scope,source:a[0],association:{page:1}});}]){const f=await fixture(),draft=structuredClone(f.envelope);let count=0;assert.equal(await approveDependencyGroup(draft,{existing:f.prior,confirm:()=>true,verifyPriorApproval:r=>{if(++count===2)change(f,draft);return f.verifyPriorApproval(r);}}),null);}});
++test('creation prior callback cannot swap current source or selection',async()=>{const f=await fixture();assert.equal(await createDependencyGroup({doc:f.doc,section:f.section,scope,selection:f.selection,existing:f.prior,verifyPriorApproval:r=>{f.section.units[1]=unit('Foreign replacement.',1);return f.verifyPriorApproval(r);}}),null);});
++test('nonenumerable term-map authority metadata cannot change after runtime proof',async()=>{const f=await fixture(),terms=new Map();Object.defineProperty(terms,'userKeys',{value:new Set(['sample'])});let count=0;assert.equal((await solve(f,{terms,verifyPriorApproval:r=>{if(++count===2)terms.userKeys.clear();return f.verifyPriorApproval(r);}})).size,0);});
++test('actual WeakMap admitted domain authority cannot change while term map stays unchanged',async()=>{for(const change of [terms=>approvedDomainIndexPairs(terms).clear(),terms=>markDomainCandidateIndex(terms)]){const f=await fixture(),terms=markDomainCandidateIndex(new Map([['sample','樣品']]));let count=0;assert.equal((await solve(f,{terms,verifyPriorApproval:r=>{if(++count===2)change(terms);return f.verifyPriorApproval(r);}})).size,0);}});
++test('V2 approved prior remains read-only with distinct original page digest; V4 new members only',async()=>{
++ const doc=make(),section=doc.sections[0];section.view.rotation=0;for(const u of section.units)u.boxes[0].noOverlay=false;
++ const v2Page=await contextualPageDigest(section,2),v3Page=await contextualPageDigest(section,3);assert.notEqual(v2Page,v3Page);
++ const draft=await createContextualReviewEntry({scope,source:middle[0],translation:middle[1],association:{edition,page:1,rotation:0,pageSha:v2Page,boxes:[[40,160,300,12]],neighbors:await contextualUnitNeighbors(doc,section,2)}});
++ assert.ok(draft);const prior=await admitContextualReviewPack({raw:JSON.stringify(await contextualReviewPack([draft])),existing:[],confirm:()=>true});const q=prior[0].association;
++ const ref={version:2,priorPageSha:q.pageSha,approvalSha:q.approvalSha,batchSha:q.batchSha,reviewSha:q.reviewSha,sourceReviewSha:null};
++ const verifyPriorApproval=x=>x.version===2&&x.priorPageSha===v2Page&&x.pageSha===v3Page&&x.approvalSha===q.approvalSha&&x.batchSha===q.batchSha&&x.reviewSha===q.reviewSha&&x.sourceReviewSha===null&&x.sourceSha===q.unitSha&&x.targetSha===q.targetSha;
++ const selection=[{role:'new',rowIndex:1,target:a[1]},{role:'prior',rowIndex:2,target:middle[1],prior:ref},{role:'new',rowIndex:3,target:b[1]}];
++ const envelope=await createDependencyGroup({doc,section,scope,selection,existing:prior,verifyPriorApproval});assert.ok(envelope);
++ const approved=await approveDependencyGroup(envelope,{existing:prior,verifyPriorApproval,confirm:()=>true});assert.ok(approved);
++ const f={doc,section,prior,approved,verifyPriorApproval},result=await solve(f);assert.deepEqual([...result.values()],[a[1],b[1]]);assert.equal(result.has(section.units[2]),false);
++ for(const bad of [{...ref,version:3},{...ref,priorPageSha:v3Page},{...ref,approvalSha:'c'.repeat(64)},{...ref,sourceReviewSha:review}])assert.equal(await createDependencyGroup({doc,section,scope,selection:[selection[0],{...selection[1],prior:bad},selection[2]],existing:prior,verifyPriorApproval}),null);
++ const wrong=structuredClone(prior);wrong[0].association.pageSha=v3Page;assert.equal((await solve(f,{existing:wrong})).size,0);
++ const altered=structuredClone(doc);altered.sections[0].view.rotation=90;assert.equal((await solve(f,{doc:altered,section:altered.sections[0]})).size,0);assert.equal((await solve(f,{verifyPriorApproval:()=>false})).size,0);
++});
+diff --git a/test/private-dependency-group-app-boundary.test.mjs b/test/private-dependency-group-app-boundary.test.mjs
+new file mode 100644
+index 0000000..b8feb8b
+--- /dev/null
++++ b/test/private-dependency-group-app-boundary.test.mjs
+@@ -0,0 +1,41 @@
++import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
++const app=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8');
++test('actual app V4 body commit never yields between final guard and all-page publication; ordinary pacing preserved',async()=>{
++ const a=app.indexOf('if(evidence.dependencyCommitGuard&&!evidence.dependencyCommitGuard())'),b=app.indexOf('j.sections.push(entry);',a);
++ assert(a>=0&&b>a);
++ const body=app.slice(a,b),line=body.match(/if\(([^\n]+)\)await new Promise\(r=>setTimeout\(r,0\)\);/u);assert.ok(line);
++ assert.equal((body.match(/\bawait\b/g)??[]).length,1);
++ const condition=new Function('evidence','speculative','lines','return '+line[1]);
++ let authority=true,committed=[];const ordinary={dependencyCommitGuard:null},guarded={dependencyCommitGuard:()=>authority};
++ async function commit(evidence){if(evidence.dependencyCommitGuard&&!evidence.dependencyCommitGuard())return false;const lines=[];for(let i=0;i<6;i++){lines.push(i);if(condition(evidence,false,lines))await Promise.resolve().then(()=>{authority=false;});}committed.push({lines,authority});return true;}
++ assert.equal(await commit(guarded),true);assert.deepEqual(committed[0],{lines:[0,1,2,3,4,5],authority:true});
++ authority=false;assert.equal(await commit(guarded),false);assert.equal(committed.length,1);
++ authority=true;assert.equal(await commit(ordinary),true);assert.equal(committed[1].authority,false);
++});
++import {readReceipt,makeWorkspace,readWorkspace} from '../src/workspace.mjs';
++import {hasDependencyReading,rememberDependencyReading,receiptHasDependencyReading} from '../src/private-dependency-reading-provenance.mjs';
++import {packRepeat,inflateRepeat,writeRepeatCache,readRepeatCache,findRepeatPages} from '../src/repeat-cache.mjs';
++test('V4 completed body remains reading-only after memory revocation and workspace restore; generic cache cannot accept it',async()=>{
++ const mark={label:'PDF 第 1 頁',lines:['Synthetic source'],result:['語意譯文'],review:true,caution:false,semanticOnly:[true],dependencyGroupReading:true},normal={...mark};delete normal.dependencyGroupReading;
++ const job={file:new File(['%PDF synthetic'],'sample.pdf',{type:'application/pdf'}),sections:[mark],glossary:''};
++ rememberDependencyReading(job,mark);job.groups=[];assert.equal(hasDependencyReading(job),true);
++ const reopened=await readWorkspace(await makeWorkspace([job],'','auto'));assert.equal(receiptHasDependencyReading(reopened.jobs[0].sections),true);
++ assert.equal(hasDependencyReading({sections:reopened.jobs[0].sections}),true);assert.throws(()=>readReceipt([{...mark,semanticOnly:[false]}]));
++ const key='a'.repeat(64),stored={body:[{...mark,lines:undefined}],images:[]},source=[{label:mark.label,units:[{text:'Synthetic source'}]}];
++ // Raw old/manual repeat rows cannot re-prime an ordinary key or related-page alias.
++ const malicious=JSON.stringify({schema:'paperflow-repeat-v1',rows:[{key,value:stored,pageProof:{scope:key,keys:[key,key]}}]});
++ assert.throws(()=>packRepeat([mark],[]));assert.equal(inflateRepeat(stored,source),null);assert.equal(readRepeatCache(malicious,key),null);assert.equal(findRepeatPages(malicious,{scope:key,keys:[key,key]}),null);assert.throws(()=>writeRepeatCache('',key,stored));
++ const old=packRepeat([normal],[]);assert.deepEqual(inflateRepeat(old,source).body,[normal]);assert.ok(readRepeatCache(writeRepeatCache('',key,old),key));
++ assert.match(app,/async function saveRepeat[^]*?hasDependencyReading\(j\)[^]*?await repeatLookupKeys\(j\)[^]*?hasDependencyReading\(j\)[^]*?await sameContextPageProofs\(j\)[^]*?hasDependencyReading\(j\)/u);
++ assert.match(app,/async function saveHistory[^]*?hasDependencyReading\(j\)[^]*?await historyIdentity\(j\)[^]*?hasDependencyReading\(j\)/u);
++});
++import {canonicalMiraWipeReading} from '../src/approved-domain-relations.mjs';
++test('actual final all-member guard refuses prior V2 post-normalization drift',()=>{
++ const line=app.match(/now\.members\.every\(m=>\{const d=out\[m\.rowIndex\];return ([^;]+);\}\)/u);assert.ok(line);
++ const exact=new Function('d','m','canonicalMiraWipeReading','return '+line[1]);
++ const source='Use MiraWIPE® to wipe.',unit={text:source},old='使用 MiraWIPE® 無塵布。',current=canonicalMiraWipeReading(source,old);assert.notEqual(old,current);
++ const draft=t=>({u:unit,a:{text:t,untranslated:false}}),member=t=>({unit,target:t,source,role:'prior'});
++ assert.equal(exact(draft(old),member(old),canonicalMiraWipeReading),false);
++ assert.equal(exact(draft(current),member(current),canonicalMiraWipeReading),true);
++ assert.equal(exact(draft(current),{...member(current),role:'new'},canonicalMiraWipeReading),true);
++});
+diff --git a/test/private-dependency-group-custody.test.mjs b/test/private-dependency-group-custody.test.mjs
+new file mode 100644
+index 0000000..64a1904
+--- /dev/null
++++ b/test/private-dependency-group-custody.test.mjs
+@@ -0,0 +1,32 @@
++import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
++import {createContextualReviewEntry,contextualReviewPack,contextualPageDigest,contextualUnitNeighbors,admitContextualReviewPack} from '../src/private-contextual-reviewed-batch.mjs';
++import {approvedDomainIndexPairs,markDomainCandidateIndex} from "../src/domain-candidate-admission.mjs";
++
++import {resolveReviewedSourcePage,reviewedSemanticOnlyBinding} from '../src/private-reviewed-source-association.mjs';
++import {createDependencyGroup,approveDependencyGroup,readStoredDependencyGroup,resolveDependencyGroup} from '../src/private-contextual-dependency-group.mjs';
++const sha=s=>createHash('sha256').update(s).digest('hex'),edition='a'.repeat(64),scope='fab:document-'+edition,review='b'.repeat(64);
++const a=['Synthetic calibration station is ready for the next observation.','合成校正站已準備好進行下一次觀察。'],b=['Record the confirmed optical alignment before starting the next operation.','開始下一個作業前，記錄確認過的光學對準結果。'],middle=['Use the confirmed optical sample.','使用已確認的光學樣品。'];
++const unit=(text,i)=>({text,orig:text,boxes:[{x:40,y:200-i*20,w:300,h:12,noOverlay:true}]});
++const make=()=>{const section={p:1,view:{rotation:90},units:[unit('Prior independent description.',0),unit(a[0],1),unit(middle[0],2),unit(b[0],3),unit('Next independent description.',4)]};return {fileDigest:edition,sections:[section]};};
++async function fixture(priorNeeded=true){const doc=make(),section=doc.sections[0],pageSha=await contextualPageDigest(section,3);const draft=await createContextualReviewEntry({scope,source:middle[0],translation:middle[1],semanticOnly:true,association:{edition,page:1,rotation:90,pageSha,boxes:[[40,160,300,12]],neighbors:await contextualUnitNeighbors(doc,section,2),sourceReviewSha:review,group:null}});assert.ok(draft);const prior=await admitContextualReviewPack({raw:JSON.stringify(await contextualReviewPack([draft])),existing:[],confirm:()=>true});const q=prior[0].association,ref={approvalSha:q.approvalSha,batchSha:q.batchSha,reviewSha:q.reviewSha,sourceReviewSha:q.sourceReviewSha};
++ const verifyPriorApproval=x=>x.approvalSha===q.approvalSha&&x.batchSha===q.batchSha&&x.reviewSha===q.reviewSha&&x.sourceReviewSha===q.sourceReviewSha&&x.sourceSha===q.unitSha&&x.targetSha===q.targetSha&&x.pageSha===q.pageSha&&x.edition===edition&&x.rowIndex===2;
++ const selection=[{role:'new',rowIndex:1,target:a[1]},...(priorNeeded?[{role:'prior',rowIndex:2,target:middle[1],prior:ref}]:[]),{role:'new',rowIndex:3,target:b[1]}];const envelope=await createDependencyGroup({doc,section,scope,selection,existing:prior,verifyPriorApproval});assert.ok(envelope);const approved=await approveDependencyGroup(envelope,{existing:prior,verifyPriorApproval,confirm:()=>true});assert.ok(approved);return{doc,section,prior,selection,envelope,approved,verifyPriorApproval};}
++const solve=(f,opts={})=>resolveDependencyGroup({envelope:f.approved,existing:f.prior,doc:f.doc,section:f.section,scope,terms:new Map(),options:{maintenanceContext:true},verifyPriorApproval:f.verifyPriorApproval,...opts});
++import {admitDependencyGroupTransport,serializeDependencyGroups,restoreDependencyGroups,resolveDependencyGroupsForPage} from '../src/private-dependency-group-custody.mjs';
++test('V4 transport requires real app owner consent and preserves exact prior; local saved proof only',async()=>{const f=await fixture();const raw=JSON.stringify(f.envelope),ctx={existing:f.prior,confirm:()=>true};assert.equal(await admitDependencyGroupTransport(JSON.stringify(f.approved),ctx),null);assert.equal(await admitDependencyGroupTransport(raw,{...ctx,confirm:()=>false}),null);assert.equal(await admitDependencyGroupTransport(raw,{...ctx,existing:[]}),null);const group=await admitDependencyGroupTransport(raw,ctx);assert.ok(group);assert.equal(await admitDependencyGroupTransport(raw,{...ctx,groups:[group]}),null);const saved=serializeDependencyGroups([group]);assert.ok(saved);assert.equal(await restoreDependencyGroups(saved),null);const restored=await restoreDependencyGroups(saved,{trustedLocal:true});assert.ok(restored?.length===1);const input={groups:restored,existing:f.prior,doc:f.doc,section:f.section,scope,terms:new Map(),options:{maintenanceContext:true}};const r=await resolveDependencyGroupsForPage(input);assert.deepEqual(r[0].items.map(x=>x.target),[a[1],b[1]]);assert.equal(r[0].members[1].role,'prior');assert.equal((await resolveDependencyGroupsForPage({...input,existing:[]})).length,0);const forged=JSON.parse(saved);forged.records[0].receipt.envelopeSha='c'.repeat(64);assert.equal(await restoreDependencyGroups(JSON.stringify(forged),{trustedLocal:true}),null);assert.equal((await resolveDependencyGroupsForPage({...input,allowed:()=>false})).length,0);});
++import {approveSopDependencyGroups,scopeSopDependencyGroups,admitSopDependencyGroupSession,releaseSopDependencyGroups} from '../src/sop-dependency-group-session.mjs';
++test('authenticated SOP parent one-use request custody retains original prior approval and scopes exact V4 group only',async()=>{const f=await fixture(),group=await admitDependencyGroupTransport(JSON.stringify(f.envelope),{existing:f.prior,confirm:()=>true});const token=await approveSopDependencyGroups({groups:[group],existing:f.prior,confirm:()=>true});const req={edition,nonce:'a'.repeat(32),id:'b'.repeat(32),mode:'page-focus',page:1};assert.equal(await scopeSopDependencyGroups(token,{...req,page:2}),null);const scoped=await scopeSopDependencyGroups(token,req);assert.ok(scoped);assert.equal(await admitSopDependencyGroupSession({...scoped,request:req}),null);assert.equal(await admitSopDependencyGroupSession({...scoped,request:{...req,id:'c'.repeat(32)},authenticated:true}),null);const admitted=await admitSopDependencyGroupSession({...scoped,request:req,authenticated:true});assert.deepEqual(admitted.existing,f.prior);const result=await resolveDependencyGroupsForPage({...admitted,doc:f.doc,section:f.section,scope,terms:new Map(),options:{maintenanceContext:true}});assert.deepEqual(result[0].items.map(x=>x.target),[a[1],b[1]]);releaseSopDependencyGroups(token);assert.equal(await scopeSopDependencyGroups(token,req),null);});
++test('V2 prior custody and SOP scope preserve original V2 approval; novel group stays semantic only',async()=>{
++ const doc=make(),section=doc.sections[0];section.view.rotation=0;for(const u of section.units)u.boxes[0].noOverlay=false;
++ const priorPageSha=await contextualPageDigest(section,2),pageSha=await contextualPageDigest(section,3);
++ const draft=await createContextualReviewEntry({scope,source:middle[0],translation:middle[1],association:{edition,page:1,rotation:0,pageSha:priorPageSha,boxes:[[40,160,300,12]],neighbors:await contextualUnitNeighbors(doc,section,2)}});
++ const prior=await admitContextualReviewPack({raw:JSON.stringify(await contextualReviewPack([draft])),existing:[],confirm:()=>true}),q=prior[0].association;
++ const ref={version:2,priorPageSha,approvalSha:q.approvalSha,batchSha:q.batchSha,reviewSha:q.reviewSha,sourceReviewSha:null};
++ const selection=[{role:'new',rowIndex:1,target:a[1]},{role:'prior',rowIndex:2,target:middle[1],prior:ref},{role:'new',rowIndex:3,target:b[1]}];
++ const envelope=await createDependencyGroup({doc,section,scope,selection,existing:prior,verifyPriorApproval:x=>x.version===2&&x.priorPageSha===priorPageSha&&x.pageSha===pageSha&&x.approvalSha===q.approvalSha});
++ const g=await admitDependencyGroupTransport(JSON.stringify(envelope),{existing:prior,confirm:()=>true});assert.ok(g);
++ const token=await approveSopDependencyGroups({groups:[g],existing:prior,confirm:()=>true}),request={edition,nonce:'a'.repeat(32),id:'b'.repeat(32),mode:'full',page:1};
++ const scoped=await scopeSopDependencyGroups(token,request),admitted=await admitSopDependencyGroupSession({...scoped,request,authenticated:true});assert.deepEqual(admitted.existing,prior);assert.equal(admitted.existing[0].association.version,2);
++ const result=await resolveDependencyGroupsForPage({...admitted,doc,section,scope,terms:new Map(),options:{maintenanceContext:true}});assert.deepEqual(result[0].items.map(x=>x.target),[a[1],b[1]]);assert.equal(result[0].items.some(x=>x.unit===section.units[2]),false);
++ releaseSopDependencyGroups(token);
++});
+diff --git a/test/repeat-storage-fence.test.mjs b/test/repeat-storage-fence.test.mjs
+index 541110f..624aefc 100644
+--- a/test/repeat-storage-fence.test.mjs
++++ b/test/repeat-storage-fence.test.mjs
+@@ -1,3 +1,4 @@
++import {hasDependencyReading} from '../src/private-dependency-reading-provenance.mjs';
+ import assert from 'node:assert/strict';
+ import test from 'node:test';
+ import {
+@@ -152,7 +153,7 @@ test('the app’s normal save and alias-promotion call sites both honor an inter
+   const repeatOption={checkbox:{checked:true}};
+   const j={doc:{hasEnglish:false,sections:[]},sections:[]};
+   const testEnv={
+-   fullSopOffline:false,$:()=>repeatOption.checkbox,readyDocument:()=>true,automaticImageReview:()=>false,
++   hasDependencyReading,fullSopOffline:false,$:()=>repeatOption.checkbox,readyDocument:()=>true,automaticImageReview:()=>false,
+    ocrReady:()=>false,activeGlossary:()=>'',repeatLookupKeys:async(_j,options)=>options?.visual?[]:[id(2)],
+    repeatOption,localStorage,repeatKey,packRepeat:()=>receipt,sameContextPageProofs,readRepeatCache,
+    readRepeatStorage,commitRepeatStorage:(storage,snapshot,key,value,options)=>commitRepeatStorage(storage,snapshot,key,value,{...options,locks:null}),isRepeatStorageCurrent,
+@@ -205,3 +206,17 @@ test('a rejected browser lock does not fall back to an unsynchronized mutation',
+  assert.equal(a.getItem(repeatClearEpochKey),null);
+  assert.equal(a.getItem(repeatKey),original);
+ });
++
++test('actual app repeat-save denies sticky V4 after unchecking memory and late V4 provenance before commit',async()=>{
++ const {readFile}=await import('node:fs/promises');const source=await readFile(new URL('../src/app.mjs',import.meta.url),'utf8');
++ const a=source.indexOf('async function saveRepeat(j,'),b=source.indexOf('\nfunction setButtons()',a);assert.ok(a>=0&&b>a);
++ const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
++ for(const late of [false,true]){
++  const localStorage=fixture({}),arrived=deferred(),proof=deferred(),repeatOption={checkbox:{checked:true}};
++  const j={doc:{hasEnglish:false,sections:[]},sections:[],dependencyReading:!late};let attempted=0;
++  const env={hasDependencyReading,fullSopOffline:false,$:()=>repeatOption.checkbox,readyDocument:()=>true,automaticImageReview:()=>false,ocrReady:()=>false,activeGlossary:()=>'',repeatLookupKeys:async(_j,o)=>o?.visual?[]:[id(2)],repeatOption,localStorage,packRepeat:()=>receipt,sameContextPageProofs:()=>{arrived.release();return proof.promise;},readRepeatStorage,commitRepeatStorage:()=>{attempted++;return true;},j};
++  const run=new AsyncFunction(...Object.keys(env),source.slice(a,b)+'\nreturn await saveRepeat(j);')(...Object.values(env));
++  if(late){await Promise.race([arrived.promise,run.then(()=>{throw Error('exit before proof')})]);j.dependencyReading=true;proof.release(null);}
++  assert.equal(await run,false);assert.equal(attempted,0);
++ }
++});
+diff --git a/test/structural13-exact-wording.test.mjs b/test/structural13-exact-wording.test.mjs
+new file mode 100644
+index 0000000..c5343f4
+--- /dev/null
++++ b/test/structural13-exact-wording.test.mjs
+@@ -0,0 +1,3 @@
++import test from 'node:test';import assert from 'node:assert/strict';import {applyStructuralReviewedWording as apply} from '../src/structural-reviewed-procedure-wording.mjs';
++const reviewed=[{"edition":"47ebfb3224f0748255fbe6187fd5daa26be55b5535c892d8fcaee0adb8b9abef","page":17,"source":"When the cool ring has been properly reinstalled in the Degas Chamber, perform a final wipe using an IPA saturated MiraWIPE®","oldCanonical":"冷卻環已正確裝回 Degas 腔室後，以浸透 IPA 的 MiraWIPE® 高纖無塵布進行最終擦拭。","target":"將冷卻環正確裝回除氣腔室後，使用 IPA 浸透的 MiraWIPE® 高纖無塵布進行最後擦拭。","groupBindings":[{"after":"1. Make sure to wipe all pump ports, slit valves and o-rings surfaces","before":"Step 30:","index":6,"source":"When the cool ring has been properly reinstalled in the Degas Chamber, perform a final wipe using an IPA saturated MiraWIPE®"},{"after":"2. Wipe the top Reflector Plate with a fresh IPA saturated MiraWIPE®","before":"When the cool ring has been properly reinstalled in the Degas Chamber, perform a final wipe using an IPA saturated MiraWIPE®","index":7,"source":"1. Make sure to wipe all pump ports, slit valves and o-rings surfaces"},{"after":"Step 31:","before":"1. Make sure to wipe all pump ports, slit valves and o-rings surfaces","index":8,"source":"2. Wipe the top Reflector Plate with a fresh IPA saturated MiraWIPE®"}],"pageLength":14,"rowIndex":6},{"edition":"1d868d583cf795292b20658601aab07d0e36960c072ca77d3ed3755e3b4338f4","page":3,"source":"Fig 5: DO NOT SCRUB raised outer lip","oldCanonical":"圖 5：不得刷洗凸起的外唇緣。","target":"圖 5：不得刷洗凸起的外緣。","groupBindings":[{"after":"DO NOT scrub the interior of the Heater or the raised outer lip.","before":"This procedure is intended to remove process buildup on the edge of the Heater to reduce wafer uniformity.","index":7,"source":"ONLY scrub the outer ring of the Heater where the wafer’s edge would be."},{"after":"(See Fig 3, 4, and 5)","before":"ONLY scrub the outer ring of the Heater where the wafer’s edge would be.","index":8,"source":"DO NOT scrub the interior of the Heater or the raised outer lip."},{"after":"Step 4:","before":"DO NOT scrub the interior of the Heater or the raised outer lip.","index":9,"source":"(See Fig 3, 4, and 5)"},{"after":"Fig 5: DO NOT SCRUB raised outer lip","before":"water","index":14,"source":"Fig 4: ONLY scrub this portion of the Heater"},{"after":"Fig 3: Process buildup on edge of Heater","before":"Fig 4: ONLY scrub this portion of the Heater","index":15,"source":"Fig 5: DO NOT SCRUB raised outer lip"},{"after":"*Producer® is a registered trademark of Applied Materials, Inc.","before":"Fig 5: DO NOT SCRUB raised outer lip","index":16,"source":"Fig 3: Process buildup on edge of Heater"}],"pageLength":18,"rowIndex":15},{"edition":"da6e0490784f56777ec6ae6275dee72acaa074d0554eeaffaf82fa67a25bb680","page":4,"source":"Step 13: Use an HT4512P-10 ScrubPAD to clean the perimeter in 10% sections. Make sure to","oldCanonical":"步驟 13：使用 HT4512P-10 ScrubPAD 研磨墊，每次以周邊的 10% 為一區進行清潔。務必","target":"步驟 13：使用 HT4512P-10 ScrubPAD 清潔研磨墊，每次以周邊的 10% 為一區進行清潔。務必","groupBindings":[{"after":"use a clean section of the pad on each new section to be scrubbed as the residue transferred will clog the pad","before":"For in-chamber Heater-assembly cleaning, please employ the following steps:","index":14,"source":"Step 13: Use an HT4512P-10 ScrubPAD to clean the perimeter in 10% sections. Make sure to"},{"after":"NOTE:","before":"Step 13: Use an HT4512P-10 ScrubPAD to clean the perimeter in 10% sections. Make sure to","index":15,"source":"use a clean section of the pad on each new section to be scrubbed as the residue transferred will clog the pad"},{"after":"Step 14: Vacuum the perimeter of the heater chuck","before":"NOTE:","index":17,"source":"As this is a dry procedure, it is not recommended to follow the normal procedure of using a dampened wiper to clean the ScrubPAD"}],"pageLength":24,"rowIndex":14},{"edition":"da6e0490784f56777ec6ae6275dee72acaa074d0554eeaffaf82fa67a25bb680","page":4,"source":"As this is a dry procedure, it is not recommended to follow the normal procedure of using a dampened wiper to clean the ScrubPAD","oldCanonical":"由於此為乾式程序，不建議依一般程序以沾濕的擦拭布清潔 ScrubPAD 研磨墊。","target":"由於此為乾式程序，不建議依一般程序以沾濕的擦拭布清潔 ScrubPAD 清潔研磨墊。","groupBindings":[{"after":"use a clean section of the pad on each new section to be scrubbed as the residue transferred will clog the pad","before":"For in-chamber Heater-assembly cleaning, please employ the following steps:","index":14,"source":"Step 13: Use an HT4512P-10 ScrubPAD to clean the perimeter in 10% sections. Make sure to"},{"after":"NOTE:","before":"Step 13: Use an HT4512P-10 ScrubPAD to clean the perimeter in 10% sections. Make sure to","index":15,"source":"use a clean section of the pad on each new section to be scrubbed as the residue transferred will clog the pad"},{"after":"Step 14: Vacuum the perimeter of the heater chuck","before":"NOTE:","index":17,"source":"As this is a dry procedure, it is not recommended to follow the normal procedure of using a dampened wiper to clean the ScrubPAD"}],"pageLength":24,"rowIndex":17}];
++test('four clean exact old readings only, all noncontiguous source indices and neighbors preserved',()=>{for(const r of reviewed){const lines=Array(r.pageLength).fill('unrelated filler');for(const m of r.groupBindings){lines[m.index]=m.source;if(m.before!==null)lines[m.index-1]=m.before;if(m.after!==null)lines[m.index+1]=m.after;}const options={documentDigest:r.edition,sourcePage:r.page,nativePageLines:lines},original={text:r.oldCanonical,verifiedProcedure:true};assert.equal(apply(r.source,original,options).text,r.target);for(const wrong of [{...options,documentDigest:'c'.repeat(64)},{...options,sourcePage:r.page+1},{...options,nativePageLines:[...lines,r.source]},{...options,nativePageLines:lines.map((s,i)=>i===r.groupBindings.at(-1).index?'foreign':s)}])assert.equal(apply(r.source,original,wrong),original);for(const invalid of [{...original,review:true},{...original,untranslated:true},{...original,verifiedProcedure:false},{...original,text:'foreign'}])assert.equal(apply(r.source,invalid,options),invalid);}});
