@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {buildTypedDefectLedger} from './typed-defect-ledger.mjs';
+const h=x=>createHash('sha256').update(x).digest('hex');
+const b=x=>Buffer.from(JSON.stringify(x));
+const categories=['approvedLiteral','definiteTextUntranslated','unboundIdenticalEnglish','partialEnglishLeft','noChineseBound','emptyBound','qualityFlag','chineseScreenClear','unboundSource','other','duplicateRecognizedSource'];
+const placements=['actualUnplacedReport','originalNativeStillSearchable','nativeTargetAtAnchor','placementUnknown'];
+function make(){
+ const manifest={rows:[{id:'synthetic-manual',sha256:h('edition'),pages:1,sourceUrl:'private-field-never-output'}]};
+ const expected={run:'42',attempt:'1',packageSha:h('package'),manifestSha:h(b(manifest)),publicCommit:'a'.repeat(40),fixtureCheckoutSHA:'b'.repeat(40),prHeadSHA:'c'.repeat(40),prBaseSHA:'d'.repeat(40),documents:1,pages:1};
+ const row=(ordinal,category,placement,bind=true,relation=false,flags=[])=>({kind:'body',ordinal,sourceSHA:h('source'+ordinal),targetSHA:h(['approvedLiteral','definiteTextUntranslated'].includes(category)?'source'+ordinal:'target'+ordinal),sourceAnchorSHA:bind?h('native'+ordinal):null,visualAnchorSHA:null,category,placement,placementFailureKind:placement==='actualUnplacedReport'?'fit-overflow':null,placementFailureAnchorSHA:placement==='actualUnplacedReport'?h('fit'+ordinal):null,placementStyleDiagnostic:null,procedureRelation:relation,qaFlags:flags});
+ const rows=[row(1,'approvedLiteral','originalNativeStillSearchable'),row(2,'definiteTextUntranslated','originalNativeStillSearchable'),row(3,'partialEnglishLeft','placementUnknown',false),row(4,'chineseScreenClear','actualUnplacedReport',true,true),row(5,'chineseScreenClear','actualUnplacedReport',true,false),row(6,'chineseScreenClear','nativeTargetAtAnchor'),row(7,'chineseScreenClear','actualUnplacedReport',true,true,['number-mismatch'])];
+ const region=(i,s,t,sc,tc,v,state)=>({operatorIndex:i,boundOrdinal:0,pixelBox:[0,0,3,4],withinPage:true,sourceCropCompleted:s,targetCropCompleted:t,sourceEnglishLines:sc,targetEnglishLines:tc,visibleResidualCount:v,state});
+ const graphics={operatorSequenceSHA:h('operators'),operatorCount:10,rasterOperatorCount:4,rasterRegionCount:4,annotationCount:0,vectorPaint:false,unboundRaster:false,needsGraphicScan:true,noGraphicPaintObserved:false,operatorReceipts:[1,2,3,4].map(operatorIndex=>({operatorIndex,expected:1,bound:1,malformed:false})),regions:[region(1,false,false,null,null,null,'not-scanned-bounded-or-unavailable'),region(2,true,false,0,null,null,'negative-source-region-unverified'),region(3,true,true,1,1,1,'positive-source-region-review'),region(4,true,true,1,0,0,'positive-source-region-review')],sourceCoverageAcceptance:'unknown'};
+ const page={schema:'actual-current-page-qa-projection-v1',document:'synthetic-manual',page:1,edition:h('edition'),packageSHA:expected.packageSha,outputSHA:h('output'),sourceNativeSHA:h('source-native'),outputNativeSHA:h('output-native'),sourceGeometrySHA:h('geometry'),outputGeometrySHA:h('geometry'),bodySourceNonemptyCount:rows.length,bodyPaired:true,ocrPaired:true,sourceNativeItems:7,sourceNativeBoundItems:6,sourceNativeUnboundItems:1,omittedRows:0,counts:{},rows,visualStatus:'independent-ocr-and-raster-observed',sourceGraphicObservation:graphics,visibleResiduals:[{sourceSHA:h('s'),targetSHA:h('t'),sourceBoxSHA:h('sb'),targetBoxSHA:h('tb'),raw:'private-field-never-output'}],observedPairIdentityComplete:true,sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'};
+ const receipt={schema:4,shard:0,...Object.fromEntries(['run','attempt','packageSha','manifestSha','publicCommit','fixtureCheckoutSHA','prHeadSHA','prBaseSHA'].map(k=>[k,expected[k]])),receipts:[{id:'synthetic-manual',sourceSha:h('edition'),packageSha:expected.packageSha,pages:1,stage:'observed',successful:true,outputSha:h('output'),resultSha:h('result'),pagesObserved:[page]}]};
+ const input=()=>{page.counts=Object.fromEntries([...categories,...placements,'verifiedProcedureRelation'].map(k=>[k,0]));for(const r of page.rows){page.counts[r.category]++;page.counts[r.placement]++;if(r.procedureRelation)page.counts.verifiedProcedureRelation++;}
+ const raw=b(receipt);return {manifestBytes:b(manifest),receiptBytes:[raw],expected:{...expected,shards:[{shard:0,receiptSHA:h(raw)}]}};};
+ return {manifest,expected,receipt,page,rows,graphics,input};
+}
+test('disjoint source and output first stages; exact relation is not visible acceptance',()=>{
+ const x=make(),v=buildTypedDefectLedger(x.input()),s=v.summary;
+ assert.deepEqual(s.rowFirstStage,{'no-observed-row-defect':1,'translation-untranslated':1,'source-unbound':1,'placement-unplaced':2,'output-visual-unknown':1,'translation-quality-review':1});
+ assert.equal(s.verifiedRelationUnplaced,1);assert.equal(s.screenClearOnlyUnplaced,1);assert.equal(s.screenFlaggedUnplaced,1);
+ assert.equal(s.physicalOwnerKeys,6);assert.equal(s.unboundObservations,1);assert.equal(v.semanticAcceptance,'unknown');assert.equal(v.visualAcceptance,'unknown');assert.equal(v.automaticPromotion,false);
+ assert.equal(v.documents[0].pages[0].rows.find(r=>r.observations[0].ordinal===3).targetStage,'unknown');
+ assert.equal(v.documents[0].pages[0].rows.find(r=>r.observations[0].ordinal===4).groupBinding,'not-observed');
+ assert.ok(!JSON.stringify(v).includes('private-field-never-output'));
+});
+test('regions negative never no-text; no-residual never acceptance',()=>{
+ const s=buildTypedDefectLedger(make().input()).summary;
+ assert.deepEqual(s.regionFirstStage,{'source-scan-incomplete':1,'source-negative-unverified':1,'output-residual-review':1,'output-no-residual-observed':1});
+});
+test('only exact physical owner repeats collapse, unbound repeats remain observations',()=>{
+ const x=make();x.rows.push({...x.rows[3],ordinal:8},{...x.rows[2],ordinal:9});
+ const s=buildTypedDefectLedger(x.input()).summary;
+ assert.equal(s.rows,9);assert.equal(s.physicalOwnerKeys,6);assert.equal(s.duplicateBoundObservations,1);assert.equal(s.unboundObservations,2);assert.equal(s.rowFirstStage['placement-unplaced'],2);
+});
+test('same owner conflicting source/target is held, distinct anchors do not collapse',()=>{
+ const x=make();x.rows.push({...x.rows[3],ordinal:8,targetSHA:h('changed')},{...x.rows[3],ordinal:9,sourceAnchorSHA:h('different-anchor')});
+ const s=buildTypedDefectLedger(x.input()).summary;
+ assert.equal(s.rowFirstStage['source-identity-conflict'],1);assert.equal(s.physicalOwnerKeys,7);assert.equal(s.duplicateBoundObservations,1);
+});
+test('wrong receipt provenance, foreign edition, duplicate ordinal and omitted page fail closed',()=>{
+ for(const change of [x=>x.receipt.run='43',x=>x.page.edition=h('foreign'),x=>x.rows.push({...x.rows[0]}),x=>x.receipt.receipts[0].pagesObserved=[],x=>x.page.semanticAcceptance='pass',x=>x.rows[0].sourceAnchorSHA=null,x=>x.rows[0].targetSHA=h('forged'),x=>x.rows[3].placementFailureAnchorSHA=null,x=>{x.rows[3].sourceAnchorSHA=null;x.rows[3].visualAnchorSHA=h('visual')},x=>x.rows[3].ordinal=0]){
+  const x=make();change(x);assert.throws(()=>buildTypedDefectLedger(x.input()));
+ }
+ const x=make(),input=x.input();input.expected.shards[0].receiptSHA=h('stale');assert.throws(()=>buildTypedDefectLedger(input),/receipt-digest/);
+});
+test('wrong/duplicate region owner, inconsistent status and missing counts reject instead of silently passing',()=>{
+ for(const change of [x=>x.graphics.regions[1].operatorIndex=1,x=>x.graphics.regions[1].state='no-text',x=>x.graphics.regions[0].sourceEnglishLines=0,x=>x.graphics.regions.pop(),x=>x.graphics.noGraphicPaintObserved=true,x=>x.graphics.regions[3].targetCropCompleted=false]){
+  const x=make();change(x);assert.throws(()=>buildTypedDefectLedger(x.input()));
+ }
+ const x=make(),input=x.input();input.expected.documents=2;assert.throws(()=>buildTypedDefectLedger(input),/manifest-shape/);
+});
+
+test('visual confidence/box observations are not physical owner identities; native anchors alone identify source',()=>{
+ const x=make();
+ x.rows.push({...x.rows[1],ordinal:8,sourceAnchorSHA:null,visualAnchorSHA:h('visual-box')},{...x.rows[1],ordinal:9,sourceAnchorSHA:null,visualAnchorSHA:h('visual-box')},{...x.rows[3],ordinal:10,visualAnchorSHA:h('other-visual')});
+ const v=buildTypedDefectLedger(x.input()),s=v.summary,rs=v.documents[0].pages[0].rows;
+ assert.equal(s.rows,10);assert.equal(s.physicalOwnerKeys,6);assert.equal(s.nativeOwnerObservations,7);assert.equal(s.visualOnlyObservations,2);assert.equal(s.unboundObservations,1);assert.equal(s.duplicateBoundObservations,1);
+ assert.equal(rs.filter(r=>r.sourceStage==='visual-observation-bound'&&!r.physicalOwnerProven).length,2);
+ assert.equal(rs.find(r=>r.observations.some(q=>q.ordinal===4)).observations.length,2);
+});
+test('unpaired OCR is not applicable only for exact no-graphic-paint inventory',()=>{
+ const x=make();x.page.ocrPaired=false;
+ let v=buildTypedDefectLedger(x.input());assert.equal(v.documents[0].pages[0].firstPageStage,'source-pair-incomplete');assert.equal(v.summary.ocrUnpairedUnknownPages,1);
+ Object.assign(x.graphics,{rasterOperatorCount:0,rasterRegionCount:0,operatorReceipts:[],regions:[],needsGraphicScan:false,noGraphicPaintObserved:true});
+ v=buildTypedDefectLedger(x.input());assert.equal(v.documents[0].pages[0].firstPageStage,'acceptance-unproved');assert.equal(v.documents[0].pages[0].ocrStage,'not-applicable-no-graphic-paint');assert.equal(v.summary.ocrNotApplicablePages,1);assert.equal(v.visualAcceptance,'unknown');
+ x.page.bodyPaired=false;v=buildTypedDefectLedger(x.input());assert.equal(v.documents[0].pages[0].firstPageStage,'source-pair-incomplete');
+});
+test('exact native unchanged approved footer is a protected printed role, not visual approval or a generic flag excuse',()=>{
+ const x=make();x.rows[0].qaFlags=['reviewed-native-filename-footer'];
+ const v=buildTypedDefectLedger(x.input()),r=v.documents[0].pages[0].rows.find(r=>r.observations[0].ordinal===1);
+ assert.equal(r.targetStage,'protected-literal');assert.equal(r.firstStage,'no-observed-row-defect');assert.equal(v.visualAcceptance,'unknown');assert.equal(v.summary.qaFlagCause['reviewed-native-filename-footer'],1);
+ for(const modify of [
+  y=>{y.rows[0].sourceAnchorSHA=null;y.rows[0].visualAnchorSHA=h('visual-only');},
+  y=>{y.rows[0].kind='ocr';},
+  y=>{y.rows[0].targetSHA=h('other');},
+  y=>{y.rows[0].category='definiteTextUntranslated';},
+ ]){const y=make();y.rows[0].qaFlags=['reviewed-native-filename-footer'];modify(y);assert.throws(()=>buildTypedDefectLedger(y.input()));}
+ x.rows[0].qaFlags.push('future-review-flag');
+ const u=buildTypedDefectLedger(x.input()),q=u.documents[0].pages[0].rows.find(r=>r.observations[0].ordinal===1);
+ assert.equal(q.targetStage,'review-required');assert.equal(q.firstStage,'translation-quality-review');assert.ok(!JSON.stringify(u).includes('future-review-flag'));
+});

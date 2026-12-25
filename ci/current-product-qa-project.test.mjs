@@ -184,3 +184,89 @@ test('RIT institution header requires exact edition, ordinal, three native compa
  const cross=await make({ocr:{source:['RIT'],target:['RIT']}});const o=projectCurrentPageQA(cross).rows.find(r=>r.kind==='ocr');assert.ok(o);assert.notEqual(o.category,'approvedLiteral');
  const {printedLiteralPolicy}=await import('../src/printed-literal-policy.mjs');assert.equal(printedLiteralPolicy('RIT').approved,false);
 });
+
+test('exact four reviewed raised-degree native groups classify only five bound non-Han components without paint or authority',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const path=await import('node:path');
+ const {fileURLToPath}=await import('node:url');
+ const {getDocument,OPS,VerbosityLevel}=await import('pdfjs-dist/legacy/build/pdf.mjs');
+ const {extractNativePdfPageText}=await import('../src/native-page-text.mjs');
+ const {viewportPixelBox}=await import('./private-fixture-output-observation.mjs');
+ const {default:pack}=await import('../src/public-technical-phrase-pack.json',{with:{type:'json'}});
+ const root=process.env.PRIVATE_FIXTURE_ROOT||fileURLToPath(new URL('../',import.meta.url));
+ const ids=['foamtec-31','foamtec-32','foamtec-34','amat-p5000-rit-teos'];
+ let positives=0;
+ for(const id of ids){
+  const bytes=await readFile(path.join(root,'fixtures',id+'.pdf')),edition=sha(bytes);
+  const groups=pack.filter(g=>g.edition===edition&&g.raisedDegree===true);
+  assert.equal(groups.length,1);const [group]=groups;
+  const task=getDocument({data:new Uint8Array(bytes),isEvalSupported:false,disableFontFace:true,useSystemFonts:false,verbosity:VerbosityLevel.ERRORS});
+  try{
+   const pdf=await task.promise,p=await pdf.getPage(group.page),raw=await p.getTextContent(),viewport=p.getViewport({scale:2});
+   const native=raw.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{
+    const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height;
+    return {text:i.str,x,y,w,h,pixelBox:viewportPixelBox(viewport,x,y,w,h),upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};
+   });
+   const section=(await extractNativePdfPageText({pg:p,raw,view:p.getViewport({scale:1}),p:group.page,OPS})).section;
+   const source=section.units.map(u=>u.text),target=source.slice();
+   for(const r of group.rows){assert.equal(sha(source[r.index]),r.sourceSHA);target[r.index]=r.target;}
+   const make=async(body={source:source.slice(),target:target.slice()})=>{
+    const a=args();a.document=id;a.page=group.page;a.edition=edition;a.body=body;a.sourceNative=native;a.sourceNativeSHA=sha(JSON.stringify(native));a.sourceGeometrySHA=sha(JSON.stringify([p.view,p.rotate]));
+    a.observation=await observePrivatePage({page:a.page,sourceSha:a.edition,body:a.body,native});
+    return a;
+   };
+   const a=await make(),prior=a.observation.rows.filter(r=>r.category==='noChineseBound'&&group.rows.some(m=>m.index+1===r.ordinal));
+   assert.equal(prior.length,id==='amat-p5000-rit-teos'?2:1);
+   const before=JSON.stringify(a.observation),x=projectCurrentPageQA(a);
+   for(const r of prior){
+    const current=x.rows.find(q=>q.ordinal===r.ordinal&&q.kind==='body');
+    assert.equal(current.category,'other');assert.ok(current.qaFlags.includes('reviewed-raised-degree-component'));assert.equal(current.placement,r.placement);positives++;
+   }
+   assert.equal(x.counts.noChineseBound,a.observation.counts.noChineseBound-prior.length);assert.equal(x.counts.other,a.observation.counts.other+prior.length);
+   assert.equal(JSON.stringify(a.observation),before);assert.equal(x.visualAcceptance,'unknown');assert.equal(x.semanticAcceptance,'unknown');
+   const assertHeld=b=>{const y=projectCurrentPageQA(b);assert.ok(!y.rows.some(q=>q.qaFlags.includes('reviewed-raised-degree-component')));};
+   assertHeld({...a,edition:'a'.repeat(64)});assertHeld({...a,document:'foreign'});
+   assertHeld({...a,sourceGeometrySHA:'a'.repeat(64)});assertHeld({...a,sourceNativeSHA:'a'.repeat(64)});
+   const bad=await make();const r=bad.observation.rows.find(q=>q.ordinal===prior[0].ordinal&&q.kind==='body');delete r.nativeWitness;assert.ok(!projectCurrentPageQA(bad).rows.find(q=>q.ordinal===r.ordinal&&q.kind==='body').qaFlags.includes('reviewed-raised-degree-component'));
+   const changed=target.slice();changed[group.rows[0].index]+=' ';assertHeld(await make({source:source.slice(),target:changed}));
+   const wrong=source.slice();wrong[group.rows[0].index]+=' ';assertHeld(await make({source:wrong,target:target.slice()}));
+   const removed=await make();removed.observation.rows.pop();removed.observation.omittedRows++;assertHeld(removed);
+   p.cleanup();
+  }finally{await task.destroy();}
+ }
+ assert.equal(positives,5);
+});
+
+test('actual reviewed native filename/footer source witnesses admit only 68 exact unchanged printed identities',async()=>{
+ const {readFile}=await import('node:fs/promises'),path=await import('node:path'),{fileURLToPath}=await import('node:url');
+ const {getDocument,OPS,VerbosityLevel}=await import('pdfjs-dist/legacy/build/pdf.mjs');
+ const {extractNativePdfPageText}=await import('../src/native-page-text.mjs');
+ const {viewportPixelBox}=await import('./private-fixture-output-observation.mjs');
+ const {default:catalog}=await import('../src/native-filename-footer-catalog.json',{with:{type:'json'}});
+ const root=process.env.PRIVATE_FIXTURE_ROOT||fileURLToPath(new URL('../',import.meta.url));let accepted=0;
+ for(const document of new Set(catalog.map(r=>r.document))){
+  const bytes=await readFile(path.join(root,'fixtures',document+'.pdf')),edition=sha(bytes),task=getDocument({data:new Uint8Array(bytes),isEvalSupported:false,disableFontFace:true,useSystemFonts:false,verbosity:VerbosityLevel.ERRORS});
+  try{const pdf=await task.promise;
+   for(const footer of catalog.filter(r=>r.document===document)){
+    assert.equal(edition,footer.edition);const page=await pdf.getPage(footer.page),raw=await page.getTextContent(),viewport=page.getViewport({scale:2});
+    const native=raw.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height;return {text:i.str,x,y,w,h,pixelBox:viewportPixelBox(viewport,x,y,w,h),upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};});
+    const s=(await extractNativePdfPageText({pg:page,raw,view:page.getViewport({scale:1}),p:footer.page,OPS})).section;
+    const source=s.units.map(u=>u.text),target=source.slice(),a=args();a.document=document;a.page=footer.page;a.edition=edition;a.body={source,target};a.sourceNative=native;a.sourceNativeSHA=sha(JSON.stringify(native));a.sourceGeometrySHA=sha(JSON.stringify([page.view,page.rotate]));
+    a.observation=await observePrivatePage({page:a.page,sourceSha:edition,body:a.body,native});
+    const row=a.observation.rows.find(r=>r.kind==='body'&&r.ordinal===footer.index+1);
+    assert.equal(row.sourceSha,footer.sourceSHA);assert.equal(row.targetSha,footer.sourceSHA);assert.equal(sha(JSON.stringify(row.nativeWitness)),footer.sourceAnchorSHA);
+    const before=JSON.stringify(a.observation),projected=projectCurrentPageQA(a),current=projected.rows.find(r=>r.kind==='body'&&r.ordinal===footer.index+1);
+    assert.equal(current.category,'approvedLiteral');assert.ok(current.qaFlags.includes('reviewed-native-filename-footer'));assert.equal(projected.rows.filter(r=>r.qaFlags.includes('reviewed-native-filename-footer')).length,1);assert.equal(current.placement,row.placement);assert.equal(projected.semanticAcceptance,'unknown');assert.equal(projected.visualAcceptance,'unknown');assert.equal(JSON.stringify(a.observation),before);
+    const held=b=>assert.ok(!projectCurrentPageQA(b).rows.some(r=>r.qaFlags.includes('reviewed-native-filename-footer')));
+    for(const b of [{...a,edition:'a'.repeat(64)},{...a,document:'other-source'},{...a,sourceNativeSHA:'a'.repeat(64)},{...a,sourceGeometrySHA:'a'.repeat(64)},{...a,sourceNative:null}])held(b);
+    const witness=row.nativeWitness;delete row.nativeWitness;held(a);row.nativeWitness=witness;
+    const badSource=source.slice();badSource[footer.index-1]+=' changed';const bad={...a,body:{source:badSource,target:target.slice()}};bad.observation=await observePrivatePage({page:a.page,sourceSha:edition,body:bad.body,native});held(bad);
+    const drift={...a,body:{source:source.slice(),target:target.slice()}};drift.body.target[footer.index]+=' changed';drift.observation=await observePrivatePage({page:a.page,sourceSha:edition,body:drift.body,native});held(drift);
+    if(footer.trailingPrintedPage!==undefined){const changed=source.slice();changed[footer.index]=changed[footer.index].replace(/\d$/u,'9');const variant={...a,body:{source:changed,target:changed.slice()}};variant.observation=await observePrivatePage({page:a.page,sourceSha:edition,body:variant.body,native});held(variant);}
+    const removed={...a,observation:structuredClone(a.observation)};removed.observation.rows.pop();removed.observation.omittedRows++;held(removed);
+    accepted++;page.cleanup();
+   }
+  }finally{await task.destroy();}
+ }
+ assert.equal(accepted,68);
+});

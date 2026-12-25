@@ -1,0 +1,146 @@
+// Independent diagnostic projection, not a translation, acceptance, or promotion gate.
+// Input bytes must be pinned by the caller's already verified receipt index;
+// no source text, image, URL or unrecognised data is emitted.
+import {createHash} from 'node:crypto';
+import {placementFailureKinds as failureKinds,styleAtFailureKinds as styleAt,styleColorPlanKinds as colorPlan} from './current-product-qa-placement.mjs';
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const commit=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
+const nat=x=>Number.isSafeInteger(x)&&x>=0;
+const bool=x=>typeof x==='boolean';
+const need=(x,c)=>{if(!x)throw new Error(c);};
+const list=(v,n)=>Array.isArray(v)&&v.length<=n;
+const key=x=>sha(JSON.stringify(x));
+const categories=['approvedLiteral','definiteTextUntranslated','unboundIdenticalEnglish','partialEnglishLeft','noChineseBound','emptyBound','qualityFlag','chineseScreenClear','unboundSource','other','duplicateRecognizedSource'];
+const placements=['actualUnplacedReport','originalNativeStillSearchable','nativeTargetAtAnchor','placementUnknown'];
+const flags=['printed-numeric-order-screen','number-mismatch','english-clause-left','changed-trademark','legacy-approved-literal-unconfirmed','missing-condition','printed-literal-role-review','printed-symbol-role-review','printed-identity-role-review','maintenance-abbreviation-wrong-domain','reviewed-raised-degree-component','reviewed-native-filename-footer'];
+const stages=['source-unbound','source-identity-conflict','translation-untranslated','translation-partial','translation-empty-or-no-chinese','translation-quality-review','translation-relation-unproved','placement-unplaced','output-original-searchable','output-placement-unknown','output-visual-unknown','no-observed-row-defect'];
+const increment=(o,k,n=1)=>{o[k]=(o[k]||0)+n;};
+const ordered=o=>Object.fromEntries(Object.entries(o).sort(([a],[b])=>a.localeCompare(b)));
+const parsePinned=(raw,pin,max,code)=>{
+ need(Buffer.isBuffer(raw)&&raw.length<=max&&hex(pin)&&sha(raw)===pin,code+'-digest');
+ try{return JSON.parse(raw);}catch{throw new Error(code+'-json');}
+};
+function regionLedger(g,doc,page){
+ if(g===null)return {regions:[],inventory:'unknown',operatorSequenceSHA:null,unboundRaster:null,malformedOperators:null,unboundOperatorRegions:null,vectorPaint:null,annotationCount:null,noGraphicPaintObserved:false,needsGraphicScan:null,acceptance:'unknown'};
+ need(g&&hex(g.operatorSequenceSHA)&&nat(g.operatorCount)&&nat(g.rasterOperatorCount)&&nat(g.rasterRegionCount)&&nat(g.annotationCount)&&
+  ['vectorPaint','unboundRaster','needsGraphicScan','noGraphicPaintObserved'].every(k=>bool(g[k]))&&
+  g.sourceCoverageAcceptance==='unknown'&&list(g.operatorReceipts,20000)&&list(g.regions,20000)&&g.regions.length===g.rasterRegionCount,'graphic-shape');
+ need(!g.noGraphicPaintObserved||(!g.needsGraphicScan&&!g.vectorPaint&&!g.unboundRaster&&g.annotationCount===0&&g.rasterOperatorCount===0&&g.rasterRegionCount===0),'graphic-no-paint-conflict');
+ const ops=new Map();
+ for(const r of g.operatorReceipts){
+  need(nat(r.operatorIndex)&&r.operatorIndex<g.operatorCount&&nat(r.expected)&&nat(r.bound)&&r.bound<=r.expected&&bool(r.malformed)&&!ops.has(r.operatorIndex),'graphic-operator');
+  ops.set(r.operatorIndex,{expected:r.expected,bound:r.bound,malformed:r.malformed,seen:new Set()});
+ }
+ need(ops.size===g.rasterOperatorCount,'graphic-operator-count');
+ const regions=[];
+ for(const r of g.regions){
+  const op=ops.get(r.operatorIndex);
+  need(op&&nat(r.boundOrdinal)&&r.boundOrdinal<op.bound&&!op.seen.has(r.boundOrdinal)&&list(r.pixelBox,4)&&r.pixelBox.length===4&&r.pixelBox.every(nat)&&r.pixelBox[2]>r.pixelBox[0]&&r.pixelBox[3]>r.pixelBox[1]&&bool(r.withinPage)&&bool(r.sourceCropCompleted)&&bool(r.targetCropCompleted),'graphic-region');
+  op.seen.add(r.boundOrdinal);
+  const completed=r.sourceCropCompleted, positive=completed&&nat(r.sourceEnglishLines)&&r.sourceEnglishLines>0;
+  need(completed?nat(r.sourceEnglishLines):r.sourceEnglishLines===null,'graphic-source-count');
+  need(r.targetCropCompleted?positive&&nat(r.targetEnglishLines)&&nat(r.visibleResidualCount):r.targetEnglishLines===null&&r.visibleResidualCount===null,'graphic-target-count');
+  const state=!completed?'not-scanned-bounded-or-unavailable':!positive?'negative-source-region-unverified':'positive-source-region-review';
+  need(r.state===state,'graphic-state');
+  const first=!r.withinPage?'source-region-outside':!completed?'source-scan-incomplete':!positive?'source-negative-unverified':!r.targetCropCompleted?'output-scan-incomplete':r.visibleResidualCount>0?'output-residual-review':'output-no-residual-observed';
+  regions.push({id:key([doc,page,g.operatorSequenceSHA,r.operatorIndex,r.boundOrdinal]),operatorIndex:r.operatorIndex,boundOrdinal:r.boundOrdinal,boxSHA:key(r.pixelBox),state,firstStage:first,sources:r.sourceEnglishLines,targets:r.targetEnglishLines,residuals:r.visibleResidualCount});
+ }
+ for(const op of ops.values())need(op.seen.size===op.bound,'graphic-owner-coverage');
+ return {inventory:'observed',regions:regions.sort((a,b)=>a.operatorIndex-b.operatorIndex||a.boundOrdinal-b.boundOrdinal),operatorSequenceSHA:g.operatorSequenceSHA,unboundRaster:g.unboundRaster,malformedOperators:[...ops.values()].filter(x=>x.malformed).length,unboundOperatorRegions:[...ops.values()].reduce((n,x)=>n+x.expected-x.bound,0),vectorPaint:g.vectorPaint,annotationCount:g.annotationCount,noGraphicPaintObserved:g.noGraphicPaintObserved,needsGraphicScan:g.needsGraphicScan,acceptance:'unknown'};
+}
+function firstStage(c,sourceBound,placement,qaFlags,conflict){
+ if(conflict)return 'source-identity-conflict';
+ if(!sourceBound)return 'source-unbound';
+ if(c==='definiteTextUntranslated')return 'translation-untranslated';
+ if(c==='partialEnglishLeft')return 'translation-partial';
+ if(['emptyBound','noChineseBound'].includes(c))return 'translation-empty-or-no-chinese';
+ if(c==='qualityFlag'||qaFlags.some(f=>f!=='reviewed-raised-degree-component'&&f!=='reviewed-native-filename-footer'))return 'translation-quality-review';
+ if(c==='other'&&qaFlags.includes('reviewed-raised-degree-component'))return 'translation-relation-unproved';
+ if(!['approvedLiteral','chineseScreenClear'].includes(c))return 'translation-relation-unproved';
+ if(placement==='actualUnplacedReport')return 'placement-unplaced';
+ if(c==='approvedLiteral')return 'no-observed-row-defect'; // protected source identity, not output signoff
+ if(placement==='originalNativeStillSearchable')return 'output-original-searchable';
+ if(placement==='placementUnknown')return 'output-placement-unknown';
+ return 'output-visual-unknown'; // exact native target still isn't visible-output acceptance
+}
+function rowLedger(p,doc){
+ need(list(p.rows,40000)&&p.counts&&nat(p.omittedRows)&&bool(p.bodyPaired)&&bool(p.ocrPaired)&&bool(p.observedPairIdentityComplete)&&nat(p.bodySourceNonemptyCount)&&nat(p.sourceNativeItems)&&nat(p.sourceNativeBoundItems)&&nat(p.sourceNativeUnboundItems)&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems,'page-row-shape');
+ const occurrences=new Map(),ordinal=new Set(),ownerSource=new Map(),counts={};
+ for(const r of p.rows){
+  need(['body','ocr'].includes(r.kind)&&nat(r.ordinal)&&r.ordinal>0&&hex(r.sourceSHA)&&hex(r.targetSHA)&&(r.sourceAnchorSHA===null||hex(r.sourceAnchorSHA))&&(r.visualAnchorSHA===null||hex(r.visualAnchorSHA))&&categories.includes(r.category)&&placements.includes(r.placement)&&bool(r.procedureRelation)&&list(r.qaFlags,100)&&r.qaFlags.every(x=>typeof x==='string'&&/^[a-z0-9-]{1,100}$/.test(x))&&new Set(r.qaFlags).size===r.qaFlags.length,'row-schema');
+  need(r.placement==='actualUnplacedReport'?failureKinds.includes(r.placementFailureKind)&&(r.placementFailureKind==='unknown'?r.placementFailureAnchorSHA===null:hex(r.placementFailureAnchorSHA)):r.placementFailureKind===null&&r.placementFailureAnchorSHA===null,'row-placement');
+  const diag=r.placementStyleDiagnostic;
+  need(diag===null||(r.placementFailureKind==='style-ink-or-font-unconfirmed'&&styleAt.includes(diag.styleAt)&&colorPlan.includes(diag.colorPlan)),'row-style');
+  const rowKey=r.kind+':'+r.ordinal;need(!ordinal.has(rowKey),'row-ordinal');ordinal.add(rowKey);
+  increment(counts,r.category);increment(counts,r.placement);if(r.procedureRelation)increment(counts,'verifiedProcedureRelation');
+  const nativeBound=Boolean(r.sourceAnchorSHA),visualBound=Boolean(r.visualAnchorSHA),bound=nativeBound||visualBound;
+  need(!['approvedLiteral','definiteTextUntranslated'].includes(r.category)||(bound&&r.sourceSHA===r.targetSHA),'literal-source-proof');
+  need(!r.procedureRelation||(nativeBound&&r.category==='chineseScreenClear'&&r.sourceSHA!==r.targetSHA),'relation-source-proof');
+  need(!r.qaFlags.includes('reviewed-native-filename-footer')||(nativeBound&&r.kind==='body'&&r.category==='approvedLiteral'&&r.sourceSHA===r.targetSHA),'reviewed-footer-source-proof');
+  need(!r.qaFlags.includes('reviewed-raised-degree-component')||(nativeBound&&r.kind==='body'&&r.category==='other'&&r.sourceSHA!==r.targetSHA),'reviewed-component-source-proof');
+  // Native anchor identifies the exact physical source. Visual box/confidence
+  // identifies an observation, not a native owner. Never collapse visual-only
+  // repeats into a physical count, or merge native/visual observations by text.
+  const owner=nativeBound?key([doc,p.page,r.kind,r.sourceAnchorSHA]):null;
+  const id=owner||key([doc,p.page,r.kind,r.ordinal,visualBound?'visual-observation':'unbound']);
+  const signature=key([r.sourceSHA,r.targetSHA]);
+  const previous=ownerSource.get(id);
+  if(previous!==undefined&&previous!==signature)ownerSource.set(id,'conflict');else if(previous===undefined)ownerSource.set(id,signature);
+  const o=occurrences.get(id)||{id,nativeOwnerBound:nativeBound,visualObservationBound:visualBound,physicalOwnerProven:nativeBound,kind:r.kind,sourceAnchorSHA:r.sourceAnchorSHA,observations:[]};
+  o.visualObservationBound ||= visualBound;
+  o.observations.push({ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,visualAnchorSHA:r.visualAnchorSHA,category:r.category,placement:r.placement,procedureRelation:r.procedureRelation,qaFlags:r.qaFlags.map(f=>flags.includes(f)?f:'unrecognised-qa-flag').filter((f,i,a)=>a.indexOf(f)===i).sort(),unrecognisedQAFlagSHA:r.qaFlags.filter(f=>!flags.includes(f)).map(f=>sha(f)).sort(),placementFailureKind:r.placementFailureKind,placementFailureAnchorSHA:r.placementFailureAnchorSHA,styleDiagnostic:diag===null?null:{styleAt:diag.styleAt,colorPlan:diag.colorPlan}});
+  occurrences.set(id,o);
+ }
+ for(const k of [...categories,...placements,'verifiedProcedureRelation'])need(p.counts[k]===(counts[k]||0),'row-count');
+ const result=[...occurrences.values()].map(o=>{
+  const conflict=ownerSource.get(o.id)==='conflict';
+  const seen=o.observations.map(r=>firstStage(r.category,(o.nativeOwnerBound||o.visualObservationBound),r.placement,r.qaFlags,conflict));
+  const earliest=seen.sort((a,b)=>stages.indexOf(a)-stages.indexOf(b))[0];
+  const sourceStage=conflict?'conflict':o.nativeOwnerBound?'native-owner-bound':o.visualObservationBound?'visual-observation-bound':'unknown';
+  const targetStage=conflict||!(o.nativeOwnerBound||o.visualObservationBound)?'unknown':o.observations.every(r=>r.category==='approvedLiteral'&&r.qaFlags.every(f=>f==='reviewed-native-filename-footer'))?'protected-literal':
+   o.observations.every(r=>r.category==='other'&&r.qaFlags.length===1&&r.qaFlags[0]==='reviewed-raised-degree-component')?'reviewed-group-component-observed':
+   o.observations.every(r=>r.category==='chineseScreenClear'&&r.procedureRelation&&r.qaFlags.length===0)?'verified-relation':
+   o.observations.every(r=>r.category==='chineseScreenClear'&&r.qaFlags.length===0)?'screen-clear-only':'review-required';
+  return {...o,observations:o.observations.sort((a,b)=>a.ordinal-b.ordinal),sourceStage,targetStage,groupBinding:'not-observed',firstStage:earliest};
+ });
+ return result.sort((a,b)=>a.id.localeCompare(b.id));
+}
+export function buildTypedDefectLedger({manifestBytes,receiptBytes,expected}){
+ need(expected&&typeof expected.run==='string'&&/^\d+$/.test(expected.run)&&typeof expected.attempt==='string'&&/^\d+$/.test(expected.attempt)&&hex(expected.packageSha)&&hex(expected.manifestSha)&&[expected.publicCommit,expected.fixtureCheckoutSHA].every(commit)&&((expected.prHeadSHA===''&&expected.prBaseSHA==='')||[expected.prHeadSHA,expected.prBaseSHA].every(commit))&&list(expected.shards,100)&&expected.shards.length>0,'expected-scope');
+ const manifest=parsePinned(manifestBytes,expected.manifestSha,2_000_000,'manifest');
+ need(list(manifest.rows,200)&&manifest.rows.length>0&&manifest.rows.length===expected.documents&&nat(expected.pages),'manifest-shape');
+ const specs=new Map();
+ for(const x of manifest.rows){need(typeof x.id==='string'&&/^[a-z0-9-]{1,100}$/.test(x.id)&&hex(x.sha256)&&nat(x.pages)&&x.pages>0&&!specs.has(x.id),'manifest-document');specs.set(x.id,x);}
+ need(list(receiptBytes,100)&&receiptBytes.length===expected.shards.length,'receipt-count');
+ const received=new Set(),shards=new Set(),documents=[],summary={rowFirstStage:{},regionFirstStage:{},rowCategory:{},placementCause:{},qaFlagCause:{},rows:0,physicalOwnerKeys:0,nativeOwnerObservations:0,visualOnlyObservations:0,unboundObservations:0,duplicateBoundObservations:0,regions:0,sourceNativeUnboundItems:0,omittedRows:0,unknownPages:0,graphicInventoryUnknownPages:0,ocrNotApplicablePages:0,ocrUnpairedUnknownPages:0,residualObservations:0,verifiedRelationUnplaced:0,screenClearOnlyUnplaced:0,screenFlaggedUnplaced:0};
+ for(let i=0;i<receiptBytes.length;i++){
+  const ep=expected.shards[i];need(ep&&nat(ep.shard)&&!shards.has(ep.shard),'expected-shard');shards.add(ep.shard);
+  const s=parsePinned(receiptBytes[i],ep.receiptSHA,25_000_000,'receipt');
+  need(s.schema===4&&s.shard===ep.shard&&['run','attempt','packageSha','manifestSha','publicCommit','fixtureCheckoutSHA','prHeadSHA','prBaseSHA'].every(k=>s[k]===expected[k])&&list(s.receipts,200),'receipt-scope');
+  for(const d of s.receipts){
+   const spec=specs.get(d.id);need(spec&&!received.has(d.id)&&d.sourceSha===spec.sha256&&d.pages===spec.pages&&d.packageSha===expected.packageSha,'document-scope');received.add(d.id);
+   need(d.successful===true&&d.stage==='observed'&&hex(d.outputSha)&&hex(d.resultSha)&&list(d.pagesObserved,spec.pages)&&d.pagesObserved.length===spec.pages,'document-incomplete');
+   const pages=[],pageSet=new Set();
+   for(const p of d.pagesObserved){
+    need(p.schema==='actual-current-page-qa-projection-v1'&&p.document===d.id&&nat(p.page)&&p.page>0&&p.page<=spec.pages&&!pageSet.has(p.page)&&p.edition===spec.sha256&&p.packageSHA===expected.packageSha&&p.outputSHA===d.outputSha&&[p.sourceNativeSHA,p.outputNativeSHA,p.sourceGeometrySHA,p.outputGeometrySHA].every(hex),'page-scope');pageSet.add(p.page);
+    need(p.sourceRegionAcceptance==='unknown'&&p.semanticAcceptance==='unknown'&&p.visualAcceptance==='unknown'&&typeof p.visualStatus==='string'&&list(p.visibleResiduals,20000),'page-acceptance');
+    const rows=rowLedger(p,d.id),graphics=regionLedger(p.sourceGraphicObservation,d.id,p.page);
+    const residuals=p.visibleResiduals.map(r=>{need([r.sourceSHA,r.targetSHA,r.sourceBoxSHA,r.targetBoxSHA].every(hex),'residual-shape');return {sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,sourceBoxSHA:r.sourceBoxSHA,targetBoxSHA:r.targetBoxSHA};});
+    const ocrStage=p.ocrPaired?'paired':graphics.noGraphicPaintObserved&&!graphics.needsGraphicScan?'not-applicable-no-graphic-paint':'unpaired-unknown';
+    if(ocrStage==='not-applicable-no-graphic-paint')summary.ocrNotApplicablePages++;if(ocrStage==='unpaired-unknown')summary.ocrUnpairedUnknownPages++;
+    const firstPageStage=!p.observedPairIdentityComplete||!p.bodyPaired||ocrStage==='unpaired-unknown'||p.omittedRows>0?'source-pair-incomplete':p.sourceGeometrySHA!==p.outputGeometrySHA?'output-geometry-changed':'acceptance-unproved';
+    for(const r of rows){increment(summary.rowFirstStage,r.firstStage);summary.rows+=r.observations.length;if(r.nativeOwnerBound){summary.physicalOwnerKeys++;summary.nativeOwnerObservations+=r.observations.length;summary.duplicateBoundObservations+=r.observations.length-1;}else if(r.visualObservationBound)summary.visualOnlyObservations+=r.observations.length;else summary.unboundObservations+=r.observations.length;
+     for(const o of r.observations){increment(summary.rowCategory,o.category);for(const f of o.qaFlags)increment(summary.qaFlagCause,f,f==='unrecognised-qa-flag'?o.unrecognisedQAFlagSHA.length:1);if(o.placementFailureKind)increment(summary.placementCause,o.placementFailureKind);if(o.category==='chineseScreenClear'&&o.placement==='actualUnplacedReport'){if(o.qaFlags.length)summary.screenFlaggedUnplaced++;else if(o.procedureRelation)summary.verifiedRelationUnplaced++;else summary.screenClearOnlyUnplaced++;}}
+    }
+    for(const r of graphics.regions)increment(summary.regionFirstStage,r.firstStage);
+    summary.regions+=graphics.regions.length;if(graphics.inventory==='unknown')summary.graphicInventoryUnknownPages++;summary.sourceNativeUnboundItems+=p.sourceNativeUnboundItems;summary.omittedRows+=p.omittedRows;summary.unknownPages++;summary.residualObservations+=residuals.length;
+    pages.push({page:p.page,sourceNativeSHA:p.sourceNativeSHA,outputNativeSHA:p.outputNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,outputGeometrySHA:p.outputGeometrySHA,firstPageStage,ocrStage,sourceNativeCoverage:p.sourceNativeUnboundItems>0?'incomplete':'no-unbound-native-items-observed',sourceNativeUnboundItems:p.sourceNativeUnboundItems,omittedRows:p.omittedRows,rows,graphics,residuals,acceptance:'unknown'});
+   }
+   documents.push({id:d.id,edition:spec.sha256,outputSHA:d.outputSha,pages:pages.sort((a,b)=>a.page-b.page)});
+  }
+ }
+ need(received.size===specs.size&&summary.unknownPages===expected.pages,'universe-incomplete');
+ for(const k of ['rowFirstStage','regionFirstStage','rowCategory','placementCause','qaFlagCause'])summary[k]=ordered(summary[k]);
+ return {schema:'typed-defect-ledger-v1',run:expected.run,attempt:expected.attempt,publicCommit:expected.publicCommit,packageSha:expected.packageSha,manifestSha:expected.manifestSha,fixtureCheckoutSHA:expected.fixtureCheckoutSHA,prHeadSHA:expected.prHeadSHA,prBaseSHA:expected.prBaseSHA,summary,documents:documents.sort((a,b)=>a.id.localeCompare(b.id)),semanticAcceptance:'unknown',visualAcceptance:'unknown',automaticPromotion:false};
+}
