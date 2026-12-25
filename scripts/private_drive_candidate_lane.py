@@ -64,45 +64,57 @@ def verify_current(pin,product):
       lambda name:(product/name).read_bytes())
     command(['node','scripts/verify-dist.mjs'],product,env=env)
 
-def prepare(pin,runner):
+def prepare(pin,runner,on_phase=lambda _:None,*,prefix_only=False,diagnostic_only=False):
     # No Drive token present in this phase. All source/build before the token-only step.
+    on_phase('preauth-scope')
     need(not os.environ.get('PRIVATE_DRIVE_ACCESS_TOKEN'),'candidate-premature-token-held')
     base=runner/PRODUCER;base.mkdir(mode=0o700)
+    on_phase('metadata-run')
     run=gh_json(f'actions/runs/{pin["runId"]}',base)
-    build=gh_json(f'actions/jobs/{pin["buildJobId"]}',base);font=gh_json(f'actions/jobs/{pin["fontJobId"]}',base)
-    artifact=gh_json(f'actions/artifacts/{pin["artifactId"]}',base);fa=gh_json(f'actions/artifacts/{pin["fontArtifactId"]}',base)
-    verify_artifact_metadata(pin,run,artifact,build,fa,font)
-    checkout=gh_json(f"git/commits/{pin['checkoutCommit']}",base)
-    pr=gh_json(f"pulls/{pin['prNumber']}",base) if pin['event']=='pull_request' else None
-    verify_checkout_relation(pin,run,checkout,pr)
+    on_phase('metadata-build');build=gh_json(f'actions/jobs/{pin["buildJobId"]}',base)
+    on_phase('metadata-font');font=gh_json(f'actions/jobs/{pin["fontJobId"]}',base)
+    on_phase('metadata-bundle-artifact');artifact=gh_json(f'actions/artifacts/{pin["artifactId"]}',base)
+    on_phase('metadata-font-artifact');fa=gh_json(f'actions/artifacts/{pin["fontArtifactId"]}',base)
+    on_phase('metadata-producer-guard');verify_artifact_metadata(pin,run,artifact,build,fa,font)
+    on_phase('metadata-checkout');checkout=gh_json(f"git/commits/{pin['checkoutCommit']}",base)
+    on_phase('metadata-pr');pr=gh_json(f"pulls/{pin['prNumber']}",base) if pin['event']=='pull_request' else None
+    on_phase('metadata-checkout-guard');verify_checkout_relation(pin,run,checkout,pr)
     # Rebuild the exact already-reviewed public source on the trusted fixture
     # runner before any private source authorization. No cross-repo archive
     # download and no GitHub credential. Compare independently sealed producer
     # distribution bytes: every listed file and full HTML SHA must match.
-    env=browser_environment(os.environ)
-    product=base/'product';source_checkout(pin,product)
+    on_phase('source-environment');env=browser_environment(os.environ)
+    on_phase('source-checkout');product=base/'product';source_checkout(pin,product)
+    on_phase('source-file-pins')
     need(file_digest(product/'package-lock.json')==pin['lockSHA'] and
          file_digest(product/'assets.sha256.json')==pin['assetsSHA'] and
          file_digest(product/'test/novellus-whole-browser.mjs')==pin['harnessSHA'],'candidate-source-pins-held')
-    command(['npm','ci','--ignore-scripts'],product,env=env)
-    command(['bash','scripts/fetch-model.sh'],product,env=env,timeout=600)
-    command(['npm','run','build'],product,env=env,timeout=600)
-    command(['npm','run','build','--','--ci-test-fixture'],product,env=env,timeout=600)
-    command(['bash','-c','cd dist && sha256sum *.html sop-contextual-session-v1.mjs > SHA256SUMS'],product,env=env)
-    fixed=product/'fixed-public-fixtures';fixed.mkdir();(fixed/'manifest.json').write_bytes((ROOT/'manifest.json').read_bytes())
-    verify_current(pin,product)
+    if prefix_only:
+        print(json.dumps({'stage':'candidate-preauth-prefix-only','commit':pin['commit'],'checkoutCommit':pin['checkoutCommit'],
+            'independentProducerMetadataVerified':True,'sourcePinsVerified':True,'rebuiltPackageByteEqual':False,
+            'fontPackageByteEqual':False,'completeTrustedReceipt':False}))
+        return
+    on_phase('runtime-dependencies');command(['npm','ci','--ignore-scripts'],product,env=env)
+    on_phase('runtime-model');command(['bash','scripts/fetch-model.sh'],product,env=env,timeout=600)
+    on_phase('build-full');command(['npm','run','build'],product,env=env,timeout=600)
+    on_phase('build-ci-fixture');command(['npm','run','build','--','--ci-test-fixture'],product,env=env,timeout=600)
+    on_phase('build-manifest');command(['bash','-c','cd dist && sha256sum *.html sop-contextual-session-v1.mjs > SHA256SUMS'],product,env=env)
+    on_phase('build-fixture-manifest');fixed=product/'fixed-public-fixtures';fixed.mkdir();(fixed/'manifest.json').write_bytes((ROOT/'manifest.json').read_bytes())
+    on_phase('build-byte-verify');verify_current(pin,product)
     # Reacquire only the public authenticated Ubuntu package, independently
     # verified by the existing official producer code; require byte-identical
     # package SHA from the exact producer. No new repository access.
     font_output=base/'font-output'
     font_env={**env,'GITHUB_OUTPUT':str(font_output)}
-    command(['python3','-B','scripts/ubuntu-cjk-font-artifact.py','prepare',str(base/'font')],product,env=font_env,timeout=600)
-    need(font_output.read_text().splitlines()==['package-sha='+pin['fontPackageSHA']],'candidate-font-output-held')
+    on_phase('font-prepare');command(['python3','-B','scripts/ubuntu-cjk-font-artifact.py','prepare',str(base/'font')],product,env=font_env,timeout=600)
+    on_phase('font-output-verify');need(font_output.read_text().splitlines()==['package-sha='+pin['fontPackageSHA']],'candidate-font-output-held')
     font_output.unlink()
-    verify_font_package(pin,file_digest(base/'font'/'font.deb'),json.loads((base/'font'/'receipt.json').read_text()))
-    command(['npx','playwright','install','--with-deps','chromium'],product,env=env,timeout=600)
-    command(['pdftoppm','-v'],product,env=env)
-    print(json.dumps({'stage':'candidate-preauth','commit':pin['commit'],'checkoutCommit':pin['checkoutCommit'],'independentProducerMetadataVerified':True,'rebuiltPackageByteEqual':True,'fontPackageByteEqual':True}))
+    on_phase('font-byte-verify');verify_font_package(pin,file_digest(base/'font'/'font.deb'),json.loads((base/'font'/'receipt.json').read_text()))
+    on_phase('browser-runtime');command(['npx','playwright','install','--with-deps','chromium'],product,env=env,timeout=600)
+    on_phase('pdf-runtime');command(['pdftoppm','-v'],product,env=env)
+    result={'stage':'candidate-preauth','commit':pin['commit'],'checkoutCommit':pin['checkoutCommit'],'independentProducerMetadataVerified':True,'rebuiltPackageByteEqual':True,'fontPackageByteEqual':True}
+    if diagnostic_only:result.update(stage='candidate-preauth-diagnostic-only',completeTrustedReceipt=False)
+    print(json.dumps(result))
 
 def identity(info):return [info.st_dev,info.st_ino,info.st_uid]
 def owned(path, expected, kind):
@@ -205,17 +217,41 @@ def cleanup_source(runner):
     need(owned(descriptor,data['receipt'],stat.S_ISREG),'candidate-cleanup-held');descriptor.unlink()
     print('{"stage":"candidate-source-cleanup","rawRetained":false}')
 
+def prepare_failure_metadata(phase,error):
+    # Fixed categories only. Never stringify an untrusted exception or its
+    # command, URL, body, path, reason or traceback.
+    if phase is None:return {}
+    result={'phase':phase,'category':'unexpected'}
+    if isinstance(error,Held):result['category']='explicit-held'
+    elif isinstance(error,urllib.error.HTTPError):
+        result['category']='http-status'
+        if type(error.code) is int and 100<=error.code<=599:result['httpStatus']=error.code
+    elif isinstance(error,urllib.error.URLError):
+        result['category']='transport-timeout' if isinstance(error.reason,TimeoutError) else 'transport'
+    elif isinstance(error,TimeoutError):result['category']='transport-timeout'
+    elif isinstance(error,json.JSONDecodeError):result['category']='metadata-json'
+    elif isinstance(error,subprocess.TimeoutExpired):result['category']='command-timeout'
+    elif isinstance(error,OSError):
+        result['category']='local-io'
+        if type(error.errno) is int and 0<=error.errno<=4095:result['errno']=error.errno
+    return result
+
 def main():
+    phase=None
+    def set_phase(value):
+        nonlocal phase
+        phase=value
     try:
-        need(len(sys.argv)==2 and sys.argv[1] in ('prepare','handoff','browser-ordinary','browser-sop','cleanup'),'candidate-mode-held')
+        need(len(sys.argv)==2 and sys.argv[1] in ('prepare','prepare-prefix','prepare-diagnostic','handoff','browser-ordinary','browser-sop','cleanup'),'candidate-mode-held')
         runner=root_path(os.environ.get('RUNNER_TEMP',''))
         if sys.argv[1]=='cleanup':cleanup_source(runner);return 0
         pin=load_static_pin()
         if sys.argv[1] in ('browser-ordinary','browser-sop'):run_browser(pin,runner,sys.argv[1].split('-')[1])
-        else:{'prepare':prepare,'handoff':handoff_source}[sys.argv[1]](pin,runner)
+        elif sys.argv[1] in ('prepare','prepare-prefix','prepare-diagnostic'):prepare(pin,runner,on_phase=set_phase,prefix_only=sys.argv[1]=='prepare-prefix',diagnostic_only=sys.argv[1]=='prepare-diagnostic')
+        else:handoff_source(pin,runner)
         return 0
     except Held as e:
-        print(json.dumps({'stage':'candidate-lane-held','code':str(e)}),file=sys.stderr);return 1
-    except Exception:
-        print('{"stage":"candidate-lane-held","code":"unexpected-held"}',file=sys.stderr);return 1
+        print(json.dumps({'stage':'candidate-lane-held','code':str(e),**prepare_failure_metadata(phase,e)}),file=sys.stderr);return 1
+    except Exception as e:
+        print(json.dumps({'stage':'candidate-lane-held','code':'unexpected-held',**prepare_failure_metadata(phase,e)}),file=sys.stderr);return 1
 if __name__=='__main__':sys.exit(main())

@@ -72,3 +72,77 @@ class CandidateLaneTests(unittest.TestCase):
         raw=json.dumps(report).encode();out=lane.project_report(raw,pin,'ordinary');self.assertNotIn('private source disguised',json.dumps(out))
         for key,val in [('assetSHA','0'*64),('outward',1),('pages',[]),('completeTranslationAcceptance',True),('mode','sop')]:
             with self.assertRaises(Held):lane.project_report(json.dumps({**report,key:val}).encode(),pin,'ordinary')
+
+    def test_prepare_failure_keeps_exact_bounded_phase_and_exception_category(self):
+        import urllib.error
+        from contextlib import redirect_stderr
+        private='private opaque message'
+        for error,category,extra in [
+            (urllib.error.HTTPError('https://invalid.example/token',429,private,{},None),'http-status',{'httpStatus':429}),
+            (urllib.error.URLError(TimeoutError(private)),'transport-timeout',{}),
+            (urllib.error.URLError(OSError(private)),'transport',{}),
+            (json.JSONDecodeError(private,'private doc',0),'metadata-json',{}),
+            (lane.subprocess.TimeoutExpired(['private command'],1),'command-timeout',{}),
+            (OSError(5,private),'local-io',{'errno':5}),
+            (Held('candidate-command-held'),'explicit-held',{}),
+        ]:
+            with self.subTest(category=category):
+                # actual prepare path stops at exact first public metadata call
+                out=io.StringIO()
+                pin={'runId':1}
+                with patch.dict(lane.os.environ,{'RUNNER_TEMP':str(self.root)}),patch.object(lane.sys,'argv',['lane','prepare']),patch.object(lane,'load_static_pin',return_value=pin),patch.object(lane,'gh_json',side_effect=error) as meta,patch.object(lane,'source_checkout') as checkout,redirect_stderr(out):
+                    self.assertEqual(lane.main(),1);meta.assert_called_once();checkout.assert_not_called()
+                data=json.loads(out.getvalue());self.assertEqual(data['phase'],'metadata-run')
+                self.assertEqual(data['category'],category)
+                for k,v in extra.items():self.assertEqual(data[k],v)
+                self.assertNotIn('private',out.getvalue());self.assertNotIn('invalid.example',out.getvalue())
+                (self.root/lane.PRODUCER).rmdir()
+
+    def test_preauth_prefix_runs_same_guards_and_never_builds_or_authenticates(self):
+        from contextlib import redirect_stdout
+        pin={'runId':1,'buildJobId':2,'fontJobId':3,'artifactId':4,'fontArtifactId':5,
+             'checkoutCommit':'a'*40,'commit':'b'*40,'event':'push','lockSHA':'x','assetsSHA':'x','harnessSHA':'x'}
+        def checkout(_,product):product.mkdir()
+        out=io.StringIO()
+        with patch.dict(lane.os.environ,{'RUNNER_TEMP':str(self.root),'CI':'true','GITHUB_ACTIONS':'true','PATH':'/usr/bin'}),patch.object(lane.sys,'argv',['lane','prepare-prefix']),patch.object(lane,'load_static_pin',return_value=pin),patch.object(lane,'gh_json',return_value={}) as metadata,patch.object(lane,'verify_artifact_metadata') as producer_guard,patch.object(lane,'verify_checkout_relation') as checkout_guard,patch.object(lane,'source_checkout',side_effect=checkout) as source,patch.object(lane,'file_digest',return_value='x') as digests,patch.object(lane,'command') as command,patch.object(lane,'prove_source') as auth,redirect_stdout(out):
+            self.assertEqual(lane.main(),0)
+            self.assertEqual(metadata.call_count,6);producer_guard.assert_called_once();checkout_guard.assert_called_once();source.assert_called_once();self.assertEqual(digests.call_count,3);command.assert_not_called();auth.assert_not_called()
+        result=json.loads(out.getvalue());self.assertEqual(result,{'stage':'candidate-preauth-prefix-only','commit':pin['commit'],'checkoutCommit':pin['checkoutCommit'],'independentProducerMetadataVerified':True,'sourcePinsVerified':True,'rebuiltPackageByteEqual':False,'fontPackageByteEqual':False,'completeTrustedReceipt':False})
+
+    def test_dedicated_full_preauth_workflow_preserves_tool_environment_and_never_authenticates(self):
+        wf=(ROOT/'.github/workflows/trusted-preauth-full-diagnostic-0ba6.yml').read_text()
+        self.assertIn('branches: [review/trusted-preauth-full-diagnostic-0ba6]',wf)
+        self.assertEqual(wf.count('private_drive_candidate_lane.py prepare-diagnostic'),1)
+        self.assertIn('command -v pdftoppm',wf)
+        self.assertIn('command -v pdfinfo',wf)
+        for forbidden in ('id-token:','secrets.','workflow_dispatch:','pull_request:','apt-get','sudo ','upload-artifact','download-artifact','drive-auth','handoff','browser-ordinary','browser-sop','private_drive_candidate_lane.py prepare-prefix'):
+            self.assertNotIn(forbidden,wf)
+        self.assertLess(wf.index('command -v pdftoppm'),wf.index('private_drive_candidate_lane.py prepare-diagnostic'))
+
+    def test_missing_pdf_runtime_is_exact_post_prefix_failure_no_auth(self):
+        from contextlib import redirect_stderr
+        pin={'runId':1,'buildJobId':2,'fontJobId':3,'artifactId':4,'fontArtifactId':5,
+             'checkoutCommit':'a'*40,'commit':'b'*40,'event':'push','lockSHA':'x','assetsSHA':'x','harnessSHA':'x','fontPackageSHA':'y'}
+        calls=[];out=io.StringIO();base=self.root/lane.PRODUCER
+        def checkout(_,product):product.mkdir()
+        def cmd(argv,cwd,**kwargs):
+            calls.append(argv)
+            if argv[0]=='python3':
+                (base/'font').mkdir();(base/'font'/'receipt.json').write_text('{}')
+                (base/'font-output').write_text('package-sha=y\n')
+            if argv[0]=='pdftoppm':raise FileNotFoundError(2,'private executable path')
+        with patch.dict(lane.os.environ,{'RUNNER_TEMP':str(self.root),'CI':'true','GITHUB_ACTIONS':'true','PATH':'/usr/bin'}),patch.object(lane.sys,'argv',['lane','prepare-diagnostic']),patch.object(lane,'load_static_pin',return_value=pin),patch.object(lane,'gh_json',return_value={}),patch.object(lane,'verify_artifact_metadata'),patch.object(lane,'verify_checkout_relation'),patch.object(lane,'source_checkout',side_effect=checkout),patch.object(lane,'file_digest',return_value='x'),patch.object(lane,'verify_current'),patch.object(lane,'verify_font_package'),patch.object(lane,'command',side_effect=cmd),patch.object(lane,'prove_source') as auth,redirect_stderr(out):
+            self.assertEqual(lane.main(),1);auth.assert_not_called()
+        result=json.loads(out.getvalue());self.assertEqual(result,{'stage':'candidate-lane-held','code':'unexpected-held','phase':'pdf-runtime','category':'local-io','errno':2})
+        self.assertEqual([x[0] for x in calls],['npm','bash','npm','npm','bash','python3','npx','pdftoppm'])
+        self.assertNotIn('private',out.getvalue())
+
+    def test_full_diagnostic_scope_literal_matches_actual_manifest_and_names_first_failure(self):
+        import hashlib,re
+        wf=(ROOT/'.github/workflows/trusted-preauth-full-diagnostic-0ba6.yml').read_text()
+        expected=re.search(r'sha256sum manifest\.json[^\n]*?= ([a-f0-9]+)',wf).group(1)
+        self.assertEqual(len(expected),64)
+        self.assertEqual(expected,hashlib.sha256((ROOT/'manifest.json').read_bytes()).hexdigest())
+        for phase in ('event','ref','workflow-sha','checkout-sha','parent','no-token','manifest-sha'):
+            self.assertIn("diagnostic-scope-held:"+phase,wf)
+        self.assertIn("parent edcce31307fc70e97a2bd6c9951cb0ec72e56b75",wf)
