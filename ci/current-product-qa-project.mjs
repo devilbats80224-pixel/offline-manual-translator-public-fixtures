@@ -4,9 +4,11 @@
 import {createHash} from 'node:crypto';
 import {screenPair} from './current-product-qa-screen.mjs';
 import {printedLiteralPolicy,verifiedInstitutionHeaderLiteral} from '../src/printed-literal-policy.mjs';
+import {publicFilenameFooterSource} from '../src/native-filename-footer.mjs';
 import {exactNativeSpan} from './private-fixture-output-observation.mjs';
 import {maintenanceContext} from '../src/translation-quality.mjs';
 import {placementFailureReader} from './current-product-qa-placement.mjs';
+import phrasePack from '../src/public-technical-phrase-pack.json' with {type:'json'};
 import {projectGraphicObservation} from './current-product-qa-graphics.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -78,6 +80,42 @@ function institutionHeaderContext({r,p,body,bodyRows,edition,page,sourceNative,o
   return context;
  }catch{return null;}
 }
+// Exact source/paired body witnesses for four independently reviewed raised-degree
+// groups in the public product pack. A changed typographic component is not
+// standalone unchanged literal approval, and its placement remains separate.
+const raisedDegreeWitnesses=Object.freeze([{"document":"foamtec-34","edition":"cdbbb2b056c4b96c6743f881d3f8bfde0c1ede949a8d6f70f1948b507b293178","page":2,"nativeSHA":"df83cefbc2317299629d06f97831cedbe0399eda1f508ccfc2b8f7b9e635b6b4","geometrySHA":"55630935be0587d2d56311968320628f7c071f53fe4243c0735e9f9a362946a9","group":"foamtec-34-role-v8-2-9","groupSHA":"c3ba8ccec0e5e3c6cae6d810220e867a6c3e3b2ffc55d275337147b6959e5a40","anchors":{"13":"e941c44b92efb82e8ec23588cfe9f5af4f3707b78e76e11dc20fa5675993ecee"}},{"document":"amat-p5000-rit-teos","edition":"5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7","page":4,"nativeSHA":"5e3691bfcca3d76774d9a9669021125d02e8ebd78e3ffd27099867d3e1cd3868","geometrySHA":"55630935be0587d2d56311968320628f7c071f53fe4243c0735e9f9a362946a9","group":"amat-p5000-rit-teos-role-v8-4-9","groupSHA":"81d71792f4992f0fcfa8a468bc3869521309c90b3ca0f12e0c6c84889b4ffd21","anchors":{"10":"081c80b6407893dab7090da815e145d55d6ed2346584442385db0f3b5465e289","11":"6d00714d53a343675b7f65b8ce31622355658d488dbb8267cea99ee9b0361018"}},{"document":"foamtec-32","edition":"3b4c5d049ec50a503afe9a433796409d278b45cea4843f46334073a5c8fe1db4","page":2,"nativeSHA":"6b5feaeaac97c177d53966a5d80e7b7407adb5c5c7ddf71a5d8fc7a24510fac0","geometrySHA":"55630935be0587d2d56311968320628f7c071f53fe4243c0735e9f9a362946a9","group":"foamtec-32-role-v8-2-9","groupSHA":"9e63400b4a9d1a759f29cf92eed9f14373f87fbfdf314bde96142f8aa215a23e","anchors":{"13":"751644c5297276e0bde22362dfcdafed446fdac54e29c74a5faefc2046efb4d1"}},{"document":"foamtec-31","edition":"d2285e0fd8031c9102a7ea459e99b65864cef64b176aa470b36d1b3aad61e5e3","page":2,"nativeSHA":"3b983819cc1e0497b5f53868f921ca64b009a3d5638cde7c1a3c1921e4209c5f","geometrySHA":"55630935be0587d2d56311968320628f7c071f53fe4243c0735e9f9a362946a9","group":"foamtec-31-role-v8-2-9","groupSHA":"0220e39258fda39c0c813b78a3d23497a3762b63885fe44ff77116c97b89f246","anchors":{"13":"72a8418207cffdbef004d0eb1e87cf15df89f5ebcc1754c17acdb5381a0c8d4e"}}]);
+function reviewedRaisedDegreeComponent({r,p,body,bodyRows,document,edition,page,sourceNative,sourceNativeSHA,sourceGeometrySHA}){
+ try{
+  if(r.kind!=='body'||r.category!=='noChineseBound'||!p.bodyPaired||p.omittedRows!==0||bodyRows.length!==body.source.length||!sourceWitness(r,p)||!r.nativeWitness)return false;
+  const proof=raisedDegreeWitnesses.find(v=>v.document===document&&v.edition===edition&&v.page===page&&v.nativeSHA===sourceNativeSHA&&v.geometrySHA===sourceGeometrySHA&&Object.hasOwn(v.anchors,r.ordinal));
+  if(!proof||!Array.isArray(sourceNative)||sourceNative.length!==p.sourceNativeItems||sourceNative.length>20000||sha(JSON.stringify(sourceNative))!==sourceNativeSHA||sha(JSON.stringify(r.nativeWitness))!==proof.anchors[r.ordinal])return false;
+  const matches=phrasePack.filter(g=>g.edition===edition&&g.page===page&&g.group===proof.group&&g.raisedDegree===true);
+  if(matches.length!==1||sha(JSON.stringify(matches[0]))!==proof.groupSHA)return false;
+  const group=matches[0];
+  for(const m of group.rows){
+   const found=bodyRows.filter(q=>q.ordinal===m.index+1);
+   if(found.length!==1||sha(body.source[m.index])!==m.sourceSHA||sha(body.target[m.index])!==m.targetSHA||found[0].sourceSha!==m.sourceSHA||found[0].targetSha!==m.targetSHA)return false;
+  }
+  const witness=exactNativeSpan(sourceNative,body.source[r.ordinal-1]);
+  return !!witness&&JSON.stringify(witness)===JSON.stringify(r.nativeWitness);
+ }catch{return false;}
+}
+
+// An unchanged complete printed filename must have the product's exact
+// reviewed source role plus this independent native observer's full pinned
+// raw page, geometry and selected unique witness. No placement promotion.
+function verifiedFilenameFooterContext({r,p,body,bodyRows,document,edition,page,sourceNative,sourceNativeSHA,sourceGeometrySHA}){
+ try{
+  if(r.kind!=='body'||!p.bodyPaired||p.omittedRows!==0||bodyRows.length!==body.source.length||!r.nativeWitness||!sourceWitness(r,p)||
+     body.source[r.ordinal-1]!==body.target[r.ordinal-1]||!Array.isArray(sourceNative)||sourceNative.length!==p.sourceNativeItems||sourceNative.length>20000)return false;
+  const found=publicFilenameFooterSource(body.source[r.ordinal-1],{documentDigest:edition,sourcePage:page,sourceOrdinal:r.ordinal-1,nativePageLines:body.source});
+  if(!found||found.document!==document||found.sourceNativeSHA!==sourceNativeSHA||found.sourceGeometrySHA!==sourceGeometrySHA||
+     sha(JSON.stringify(sourceNative))!==sourceNativeSHA||sha(JSON.stringify(r.nativeWitness))!==found.sourceAnchorSHA)return false;
+  const witness=exactNativeSpan(sourceNative,body.source[r.ordinal-1]);
+  return !!witness&&JSON.stringify(witness)===JSON.stringify(r.nativeWitness);
+ }catch{return false;}
+}
+
 export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,sourceNative=null,outputNative=null,graphicObservation=null,body,ocr,layout=null,observation:p}){
  need(/^[a-z0-9][a-z0-9-]{0,100}$/.test(document)&&Number.isInteger(page)&&page>0&&hex(edition)&&hex(packageSHA)&&(outputSHA===null||hex(outputSHA))&&hex(sourceNativeSHA)&&hex(sourceGeometrySHA)&&(outputNativeSHA===null||hex(outputNativeSHA))&&(outputGeometrySHA===null||hex(outputGeometrySHA)),'invalid current fixture identity');
  need(p?.page===page&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems&&[p.sourceNativeItems,p.sourceNativeBoundItems,p.sourceNativeUnboundItems,p.omittedRows].every(int)&&Array.isArray(p.rows)&&p.rows.length<=2500&&p.counts&&counters.every(k=>int(p.counts[k])),'invalid observer page totals');
@@ -104,8 +142,13 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
   // exact edition-bound institution header role can use its three native
   // anchors plus an independently preserved output witness.
   const institutionContext=exactBound&&s==='RIT'?institutionHeaderContext({r,p,body,bodyRows,edition,page,sourceNative,outputNative,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,outputSHA}):null;
-  const policy=exactBound?printedLiteralPolicy(s,{maintenanceContext:r.kind==='body'&&maintenance,nativePageLines:r.kind==='body'?nativePageLines:null,...institutionContext}):null;
-  if(r.category==='approvedLiteral'&&!policy?.approved){
+  const footer=exactBound&&verifiedFilenameFooterContext({r,p,body,bodyRows,document,edition,page,sourceNative,sourceNativeSHA,sourceGeometrySHA});
+  const policy=footer?{role:'verified-public-filename-footer',approved:true,preserve:true}:exactBound?printedLiteralPolicy(s,{maintenanceContext:r.kind==='body'&&maintenance,nativePageLines:r.kind==='body'?nativePageLines:null,...institutionContext}):null;
+  if(footer){
+   if(r.category==='definiteTextUntranslated'||r.category==='approvedLiteral'){category='approvedLiteral';flags.push('reviewed-native-filename-footer');}
+  }else if(reviewedRaisedDegreeComponent({r,p,body,bodyRows,document,edition,page,sourceNative,sourceNativeSHA,sourceGeometrySHA})){
+   category='other';flags.push('reviewed-raised-degree-component');
+  }else if(r.category==='approvedLiteral'&&!policy?.approved){
    category='other';flags.push('legacy-approved-literal-unconfirmed');
    flags.push(s!==t?'printed-literal-source-target-drift':policy?.role==='part-number-form'?'printed-identity-role-review':'printed-literal-role-review');
   }else if(r.category==='definiteTextUntranslated'&&policy?.approved)category='approvedLiteral';

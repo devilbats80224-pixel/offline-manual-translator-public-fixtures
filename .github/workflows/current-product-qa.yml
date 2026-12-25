@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/current-product-qa.yml'
       - 'ci/current-product-qa-*'
+      - 'ci/typed-defect-ledger*'
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,8 +16,8 @@ env:
   FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-  PUBLIC_COMMIT: 6386f70f25fe48dec7ffc9b9594af182d782128e
-  PUBLIC_TREE: 11e0c53668f8440911e47c99c70d6c69a39897ff
+  PUBLIC_COMMIT: 2c714632b73b51719163de5eae65be2112702f67
+  PUBLIC_TREE: 06bcfc73004560ca9f2c7dbadf9caec23c1a82b5
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -144,6 +145,8 @@ jobs:
           node-version: '24.22.3'
       - name: Validate exact owner public fixture and same repository checkout
         run: node ci/current-product-qa-identity.mjs
+      - name: Verify typed defect ledger and strict aggregate integration regressions
+        run: node --test ci/current-product-qa-aggregate.test.mjs ci/typed-defect-ledger.test.mjs ci/current-product-qa-aggregate-ledger.test.mjs
       - uses: actions/download-artifact@v4
         with:
           pattern: current-product-qa-[0-9]*
@@ -163,5 +166,5 @@ jobs:
         env:
           OUTPUT_RESULT: ${{ needs.output.result }}
         run: |
-          printf 'Expected all twelve current exact fixture shards and strict 51-document/384-page aggregate. Actual shard job conclusion = %s. Independent semantic and complete visual acceptance are separate.\n' "$OUTPUT_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Expected all twelve current exact fixture shards and strict 51-document/384-page aggregate. Actual shard job conclusion = %s. Independent semantic and complete visual acceptance are separate; typed defect ledger derivation is mandatory on a complete aggregate, and reports only evidence-backed stages.\n' "$OUTPUT_RESULT" >> "$GITHUB_STEP_SUMMARY"
           test "$OUTPUT_RESULT" = success
