@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {fixedShards} from './current-product-qa-shards.mjs';
-import {aggregateCurrentQA} from './current-product-qa-aggregate.mjs';
+import {aggregateCurrentQA,telReadingRegression} from './current-product-qa-aggregate.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const pcs=[8,4,9,11,5,6,17,18,3,7,1,7,6,8,4,7,4,5,7,7,8,7,9,5,8,7,7,5,10,6,4,6,13,10,4,2,11,8,7,4,8,7,17,7,3,4,9,7,14,8,15];
 const manifest={schema:1,rows:pcs.map((pages,i)=>({id:'synthetic-'+i,pages,sha256:sha(String(i)),bytes:i===50?87013468-50*1700000:1700000}))};
@@ -53,4 +53,61 @@ test('aggregate preserves broad style counts while validating and counting exact
  for(const mutate of [x=>{x.row.placementStyleDiagnostic.styleAt='font-traits-unconfirmed';},x=>{x.row.placementStyleDiagnostic.private='secret';x.anchor();},x=>{x.row.placementStyleDiagnostic.colorPlan='raw ink';x.anchor();},x=>{x.row.placementStyleDiagnostic=null;x.anchor();},x=>{x.row.placementFailureKind='fit-overflow';x.anchor();}]){
   const x=setup();mutate(x);x.repin();assert.throws(()=>aggregateCurrentQA(manifest,x.all,expected));
  }
+});
+
+// Actual prior current-product run51700942596 hash-only regression roster;
+// target digests from independently reviewed source/context receipts.
+test('known TEL whole-English regressions stay distinct from actual corpus completeness and semantic approval',()=>{
+ const edition='1e08aa896827a0c5a06e2613b4bb6e219e44bd714dcf86987429a4cc84d64122',id='tel-lithius-pm';
+ const prior=[
+  [2,"body",4,"bf149f31ec6999a227d4d9adc2da3fbd87bebe82e9f96afca7a5d7d95f997c3b","68b4fe60b3efbd6c404d65719ec6661460dac90675722ac4effbabef4863544c","a2b868ee79acf0c4d7e6f9de43a522a2d80ad41efd78f645253909008165a6df","a3580854ce1410afb8f8afdd74b2467ab390434e44caa84f3fefc2101e467ee9"],
+  [3,"body",4,"a2b9c05328618bc53cf85d326b7f2bb249bb63c293a603c67d0b4c94a648f592","99742a280fe96f0f4834e956c2ba1933ac05cf07afb21385fec0c19eac0936bf",null,"84a687e703eeca2123ce6b0ee2f76e4b23f41e84d0fbccde910b694624644c0a"],
+  [3,"ocr",2,"9c6af228bba384031c95dac777856d69d453e292af2b7414b7c95d41f2b8f452",null,"492a7823f554ef1daf13126425c85fd1a4c4cf43eab5611a84b9a1d847cb00f5","4d6248cea1a6f8211e672a65f98ac1444bafc0bde48ccbaf37eaa518964ee29f"],
+  [4,"ocr",3,"003a6d8cc7b9980c87104cc8d7d9c9c337bfbbe96da6544b0a8fa5e70ae9e6e7",null,"30ce84c998a8273c7d8db2cdcc38329621a8afbcba29f071683c5804065f060b","cabed03b66534225e2957941b1c819d5160e403d3a987f7671feb6befd749d43"],
+  [9,"body",6,"dcc8d6fd2e497d623ea3a215a2d89a402c3a007e82e8e9f018042bc6d1dad4dc","5de0542ccb31aeeef90e3b5a971c808f3b417c5611d0c751f70233f29af46ccb",null,"50cb79605fe17000b25c688b437033f9cebac0e785537a68a79ab8a230c4a36d"],
+  [12,"body",12,"ae162b23e77316f69990d0ef96beee71b8ee819884943df8f5890a75e8545c9e","5ad9a6d7f0dc15fd87e14acad41143d0a18fba03d75d7f39002d85d18e850c36",null,"ac96565809213ab74a4da31172d1938058b29b7876087472b110a22179a41d4e"],
+  [13,"body",8,"b3e5bd5f4a41e7646ed8e6626ddd90c34dc28b318361f701ed8782c96f386b89","e72c4a6d9d1f7df808b563a88ed94d8b8a04d93985ca0b5b740e6db2510e6a17",null,"4cdc1a053e50681546adc9f22cbb687103cfa7f7966750073e3072f5f6376316"],
+  [15,"body",10,"f5c4f6d9f72500f9814f25fd8608cf650384736120166dd0617c2c4813874618","36056e43b455678feb4d9c1c70ab59b1fe5c8b0d4423812579f6ff40d2e73840",null,"23ec3718bec0faa0c4425de18d39b622e8f4507c1573b0c43db1acefb9141070"],
+  [16,"body",13,"799e9712432c20af7fcf04dbda82a38e6fe1672709a2683c2f9c3a68cbe92c22","bc7e4af86f458d50e3a104075fd946e6a9fbedd1559aed65cc8d223e8273b237",null,"a808226e9a3038a33e33ed34c6caf612693aecdf04155db41af9cc723c06b912"],
+  [16,"ocr",2,"e2a11fa1f402e7aa63d110dd9c0e27dac5c1478ebcaf6487c33e27dae6565194",null,"9a855e8db39470be1accdeede37ab4e0c883020e3a0179479a3d0257dbdd9151","12334620a27f0c80ac01900dce7dc90ac6267aeee6da8dc1b1d3bf5dc33c638c"],
+ ];
+ const makeTel=(correct=false)=>{
+  const pagesObserved=[];
+  for(const [page,kind,ordinal,sourceSHA,sourceAnchorSHA,visualAnchorSHA,target] of prior){
+   let p=pagesObserved.find(p=>p.page===page);
+   if(!p){p={schema:'actual-current-page-qa-projection-v1',page,document:id,edition,omittedRows:0,bodyPaired:true,ocrPaired:true,rows:[]};pagesObserved.push(p);}
+   p.rows.push({kind,ordinal,sourceSHA,targetSHA:correct?target:sourceSHA,sourceAnchorSHA,visualAnchorSHA});
+  }
+  return [{id,sourceSha:edition,pagesObserved}];
+ };
+ const old=telReadingRegression(makeTel());assert.equal(old.complete,false);assert.equal(old.unchangedRows,10);
+ const good=telReadingRegression(makeTel(true));assert.equal(good.complete,true);assert.equal(good.exactReviewedRows,10);assert.equal(good.reviewRequiredRows,0);
+ for(const mutate of [
+  x=>x[0].sourceSha='a'.repeat(64),
+  x=>x[0].pagesObserved[0].omittedRows=1,
+  x=>x[0].pagesObserved[0].rows=[],
+  x=>x[0].pagesObserved[0].rows[0].sourceAnchorSHA='b'.repeat(64),
+  x=>x[0].pagesObserved[1].rows.find(r=>r.kind==='ocr').visualAnchorSHA='c'.repeat(64),
+  x=>x[0].pagesObserved[1].rows.find(r=>r.kind==='ocr').sourceSHA='d'.repeat(64),
+  x=>x[0].pagesObserved[1].rows.find(r=>r.kind==='ocr').ordinal++,
+  x=>x[0].pagesObserved[1].ocrPaired=false,
+  x=>x[0].pagesObserved[0].rows.push(x[0].pagesObserved[0].rows[0]),
+ ]){const x=makeTel(true);mutate(x);const r=telReadingRegression(x);assert.equal(r.complete,false);assert.ok(r.unknownRows>0);}
+ // A new ordinal does not constitute a second independent physical
+ // source witness. A true repeated printed source at a different anchor is
+ // outside this scoped reading gate and must not be discarded.
+ for(const kind of ['body','ocr']){
+  const x=makeTel(true),p=x[0].pagesObserved.find(p=>p.rows.some(r=>r.kind===kind)),r=p.rows.find(r=>r.kind===kind);
+  const duplicate={...r,ordinal: r.ordinal+100,targetSHA:r.sourceSHA};
+  p.rows.push(duplicate);
+  const refused=telReadingRegression(x);assert.equal(refused.complete,false);assert.equal(refused.unknownRows,1);
+  duplicate[kind==='body'?'sourceAnchorSHA':'visualAnchorSHA']='e'.repeat(64);
+  assert.equal(telReadingRegression(x).complete,true);
+ }
+ for(const kind of ['body','ocr']){
+  const x=makeTel(true),r=x[0].pagesObserved.flatMap(p=>p.rows).find(r=>r.kind===kind);r.targetSHA='f'.repeat(64);
+  const held=telReadingRegression(x);assert.equal(held.complete,false);assert.equal(held.reviewRequiredRows,1);
+  r.targetSHA=r.sourceSHA;assert.equal(telReadingRegression(x).unchangedRows,1);
+ }
+ const actual=aggregateCurrentQA(manifest,make(),expected);assert.equal(actual.completeActualPairedOutput,true);assert.equal(actual.telReadingRegression.complete,false);assert.equal(actual.telReadingRegression.unknownRows,10);assert.equal(actual.semanticAcceptance,'unknown');assert.equal(actual.visualAcceptance,'unknown');
 });

@@ -61,7 +61,11 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
   // current shared role; normalized equality or incomplete table data cannot.
   let category=r.category;const flags=screenPair(s,t,'actual-displayed-pair').flags;
   const exactBound=p.omittedRows===0&&sourceWitness(r,p)&&s===t;
-  const policy=exactBound?printedLiteralPolicy(s,{maintenanceContext:r.kind==='body'&&maintenance,nativePageLines:r.kind==='body'?nativePageLines:null}):null;
+  // A source-scoped institution header is possible only when every body
+  // row has a typed native witness and this exact row retains its original
+  // bytes. OCR/visual-only or incomplete pages never receive that context.
+  const institutionContext=r.kind==='body'&&nativePageLines&&r.nativeWitness?{documentDigest:edition,sourcePage:page,sourceOrdinal:r.ordinal-1}:{};
+  const policy=exactBound?printedLiteralPolicy(s,{maintenanceContext:r.kind==='body'&&maintenance,nativePageLines:r.kind==='body'?nativePageLines:null,...institutionContext}):null;
   if(r.category==='approvedLiteral'&&!policy?.approved){
    category='other';flags.push('legacy-approved-literal-unconfirmed');
    flags.push(s!==t?'printed-literal-source-target-drift':policy?.role==='part-number-form'?'printed-identity-role-review':'printed-literal-role-review');

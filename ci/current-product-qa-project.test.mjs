@@ -113,3 +113,43 @@ test('exact current style failure projects only evaluated closed subtype, never 
  const d=(await make([{...base,source:source+' ',styleDiagnostic:{styleAt:'ink-unconfirmed',colorPlan:'available'}}])).rows[0];assert.equal(d.placementFailureKind,'unknown');assert.equal(d.placementStyleDiagnostic,null);
  const foreign=(await make([{...base,state:'overflow',styleDiagnostic:{styleAt:'ink-unconfirmed',colorPlan:'available'}}])).rows[0];assert.equal(foreign.placementFailureKind,'fit-overflow');assert.equal(foreign.placementStyleDiagnostic,null);
 });
+
+test('RIT institution header requires exact current body edition, ordinal and all native companion rows',async()=>{
+ const edition='5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7';
+ const title='Title: P5000 Chamber A - TEOS',institution='RIT SMFL';
+ const pageLines=(page=1)=>{
+  const source=Array.from({length:page===1?26:24},(_,i)=>'Synthetic body line '+(i+1));
+  source[0]='RIT';source[1]=title;source[page===1?8:5]=institution;return source;
+ };
+ const make=async({page=1,source=pageLines(page),target=source.slice(),nativeSource=source,documentEdition=edition,ocr=null}={})=>{
+  const a=args();a.document='rit-teos';a.page=page;a.edition=documentEdition;a.body={source,target};a.ocr=ocr;
+  const native=nativeSource.map((text,i)=>({text,x:10,y:1000-i*22,w:120,h:10,upright:true}));
+  a.observation=await observePrivatePage({page,sourceSha:documentEdition,body:a.body,ocr,native});return a;
+ };
+ for(const page of [1,2]){
+  const a=await make({page}),before=JSON.stringify(a.observation),x=projectCurrentPageQA(a);
+  assert.equal(a.observation.rows[0].category,'definiteTextUntranslated');
+  assert.ok(a.observation.rows.every(r=>r.nativeWitness));
+  assert.equal(x.rows[0].category,'approvedLiteral');
+  const unscoped=projectCurrentPageQA(await make({page,documentEdition:'a'.repeat(64)}));
+  assert.equal(x.counts.approvedLiteral,unscoped.counts.approvedLiteral+1);
+  assert.equal(x.counts.definiteTextUntranslated,unscoped.counts.definiteTextUntranslated-1);
+  assert.deepEqual(x.rows.slice(1).map(r=>r.category),unscoped.rows.slice(1).map(r=>r.category));
+  assert.equal(x.rows[0].placement,a.observation.rows[0].placement);
+  assert.equal(x.visualAcceptance,'unknown');assert.equal(JSON.stringify(a.observation),before);
+  assert.ok(!JSON.stringify(x).includes(title));assert.ok(!JSON.stringify(x).includes('Synthetic body line'));
+ }
+ const held=a=>assert.notEqual(projectCurrentPageQA(a).rows[0].category,'approvedLiteral');
+ held(await make({documentEdition:'a'.repeat(64)}));
+ held(await make({page:2,source:pageLines(1)}));
+ const mixed=pageLines();mixed[0]='RIT maintenance';held(await make({source:mixed}));
+ const wrongTitle=pageLines();wrongTitle[1]='Synthetic different title';held(await make({source:wrongTitle}));
+ const duplicate=pageLines();duplicate[3]='RIT';held(await make({source:duplicate}));
+ const late=pageLines();[late[0],late[2]]=[late[2],late[0]];const lateProjection=projectCurrentPageQA(await make({source:late}));assert.notEqual(lateProjection.rows[2].category,'approvedLiteral');
+ const changed=pageLines();changed[0]='RIT ';held(await make({target:changed}));
+ const missing=pageLines();held(await make({nativeSource:missing.filter((_,i)=>i!==9)}));
+ const visual=await make();delete visual.observation.rows[0].nativeWitness;visual.observation.rows[0].visualWitness={box:[10,20,130,30],confidence:95};held(visual);
+ const omitted=await make();omitted.observation.rows.pop();omitted.observation.omittedRows=1;held(omitted);
+ const cross=await make({ocr:{source:['RIT'],target:['RIT']}});const o=projectCurrentPageQA(cross).rows.find(r=>r.kind==='ocr');assert.ok(o);assert.notEqual(o.category,'approvedLiteral');
+ const {printedLiteralPolicy}=await import('../src/printed-literal-policy.mjs');assert.equal(printedLiteralPolicy('RIT').approved,false);
+});
