@@ -20,7 +20,7 @@ import {defaultTerms} from '../src/glossary.mjs';
 import {readAssociationTerms,independentAssociationReproof} from './current-product-qa-association-context.mjs';
 import {captureNativeReadingGroups} from './current-product-qa-native-reading-groups.mjs';
 import {extractNativePdfPageText} from '../src/native-page-text.mjs';
-import {nativeItemOwnershipForPage,nativeLineSourceProjection} from '../src/native-item-ownership.mjs';
+import {bindNativeItemOwnershipDocument,nativeItemOwnershipForPage,nativeLineSourceProjection} from '../src/native-item-ownership.mjs';
 import {deriveConsumableTerms} from '../src/document-consumables.mjs';
 import {reviewedCorpusTerms} from '../src/verified-corpus-terms.mjs';
 import {verifiedPublicSource} from '../src/verified-public-query.mjs';
@@ -33,6 +33,8 @@ import {cassetteFeedProcedureContext} from '../src/procedure-zh.mjs';
 import {identifyReviewedPdf,normalizeSourcePage} from '../src/public-reviewed-identification.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
 import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
+import {projectNativeParagraphs} from './current-product-qa-native-paragraph.mjs';
+import {nativeSemanticGroupsForPage,screenNativeSemanticGroup} from '../src/source-semantic-group.mjs';
 import {domWitness} from './current-product-qa-dom-witness.mjs';
 const need=x=>{if(!x)throw Error('served output guard');};
 const hex=x=>/^[a-f0-9]{64}$/u.test(x??'');
@@ -75,9 +77,9 @@ async function inspect(input,{sourceGraph=false,edition=null}={}){
      graphicPlan=planSourceGraphics(list,OPS,viewport,annotations.length);
     }catch{} // Explicit unknown source graphic inventory; no false exemption.
     const geometry=JSON.stringify([page.view,page.rotate]),items=t.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height,pixelBox=viewportPixelBox(viewport,x,y,w,h);return {text:i.str,x,y,w,h,pixelBox,upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};});
-    let readingGroups=null;
-    if(sourceGraph)try{const {section}=await extractNativePdfPageText({pg:page,raw:t,view:page.getViewport({scale:1}),p,OPS});readingGroups=captureNativeReadingGroups({raw:t,section,native:items,geometry,edition,page:p,ownershipForPage:nativeItemOwnershipForPage,lineProjection:nativeLineSourceProjection});}catch{}
-    pages.push({graphicPlan,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups});
+    let readingGroups=null,sourceSection=null;
+    if(sourceGraph)try{const {section}=await extractNativePdfPageText({pg:page,raw:t,view:page.getViewport({scale:1}),p,OPS});sourceSection=section;readingGroups=captureNativeReadingGroups({raw:t,section,native:items,geometry,edition,page:p,ownershipForPage:nativeItemOwnershipForPage,lineProjection:nativeLineSourceProjection});}catch{}
+    pages.push({graphicPlan,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection});
    }finally{page.cleanup();}
   }
   return pages;
@@ -92,7 +94,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port+'/';
  browser=await chromium.launch();
  for(const row of selected){
-  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null;
+  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null;
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true,edition:row.sha256});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
@@ -147,7 +149,7 @@ try{
    const savedAssociation=await readStoreSnapshot(row.sha256,'after-save');
    const savedTerms=await page.evaluate(readAssociationTerms);need(JSON.stringify(savedTerms)===JSON.stringify(associationTerms));
    need(JSON.stringify(savedTerminal)===JSON.stringify(associationTerminal)&&JSON.stringify(savedAssociation)===JSON.stringify(associationAfter));
-   const savedDom=await page.evaluate(domWitness);need(JSON.stringify(savedDom.body)===JSON.stringify(body));
+   const savedDom=await page.evaluate(domWitness);savedParagraphDom=savedDom;need(JSON.stringify(savedDom.body)===JSON.stringify(body));
    stage='independent-reopen';outputBytes=out;outputSha=sha(out);outPages=await inspect(out);need(outPages.length===row.pages&&outward===0);
    stage='layout-report';const more=page.locator('#result-more'),feature=page.locator('#layout-download-option');
    try{
@@ -200,8 +202,16 @@ try{
     association=await projectAssociation({edition:row.sha256,terminal:associationTerminal,before:associationBefore,after:associationAfter,pages,body,pins:bundledReviewedPairSourcePins(),scope,profile,reusableScope:reusable.scope,verifyReusable:reusable.verifyReusable,readingGroups:reusable.readingGroups});
    }catch{failureReason='stage-refused';}
   }
+  let nativeParagraphs=null;
+  if(sourcePages.length===row.pages&&sourcePages.every(p=>p.sourceSection)){
+   try{
+    const doc={fileDigest:row.sha256,sections:sourcePages.map(p=>p.sourceSection),renderComparison:true};
+    doc.nativeSourceItemAt=bindNativeItemOwnershipDocument(doc.sections,doc.fileDigest);
+    nativeParagraphs=projectNativeParagraphs({edition:row.sha256,sourcePages,body,observed:observation?.nativeParagraphs,saved:savedParagraphDom?.nativeParagraphs,live:observation?.liveNativeParagraphs,savedLive:savedParagraphDom?.liveNativeParagraphs,doc,groupsForPage:nativeSemanticGroupsForPage,screen:screenNativeSemanticGroup,maintenance:maintenanceContext(doc.sections.flatMap(s=>s.units.map(u=>u.text)))});
+   }catch{} // Unknown observation never changes physical or semantic acceptance.
+  }
   const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
-   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,association};
+   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,association,nativeParagraphs};
   receipts.push(receipt);
   const summary={};for(const p of pages)for(const [k,v] of Object.entries(p.counts??{}))summary[k]=(summary[k]??0)+v;
   console.log(JSON.stringify({id:row.id,stage,failureReason,successful,pagesObserved:pages.length,expectedPages:row.pages,outward,memoryHits:receipt.memoryHits,procedureHits:receipt.procedureHits,modelRequests,visibleResiduals:pages.reduce((n,p)=>n+(p.visibleResiduals?.length??0),0),...summary}));

@@ -74,6 +74,7 @@ expected.update({'ci/asml12-merged-image-source.test.mjs', 'ci/asml12-merged-ima
 expected.update({'scripts/test_fixture_visibility_guard.py'})
 expected.update({'.github/workflows/private-concrete-five-source.yml', 'ci/concrete-five-source-qa-reviewed.patch', 'ci/private-concrete-five-source-run.mjs'})
 expected.update({'.github/workflows/current-product-qa.yml', 'ci/current-product-qa-aggregate-run.mjs', 'ci/current-product-qa-aggregate.mjs', 'ci/current-product-qa-aggregate.test.mjs', 'ci/current-product-qa-bootstrap.sh', 'ci/current-product-qa-graphics.mjs', 'ci/current-product-qa-graphics.test.mjs', 'ci/current-product-qa-identity.mjs', 'ci/current-product-qa-identity.test.mjs', 'ci/current-product-qa-package.mjs', 'ci/current-product-qa-package.test.mjs', 'ci/current-product-qa-placement.mjs', 'ci/current-product-qa-project.mjs', 'ci/current-product-qa-project.test.mjs', 'ci/current-product-qa-run.mjs', 'ci/current-product-qa-screen.mjs', 'ci/current-product-qa-shards.mjs', 'ci/current-product-qa-shards.test.mjs'})
+expected.update({'ci/current-product-qa-native-paragraph.mjs', 'ci/current-product-qa-native-paragraph.test.mjs'})
 expected.update({'ci/current-product-qa-save-action.mjs','ci/current-product-qa-save-action.test.mjs','ci/current-product-qa-save-action-browser.mjs'})
 expected.update({'ci/current-product-qa-association.mjs','ci/current-product-qa-association.test.mjs'})
 expected.update({'ci/current-product-qa-association-context.mjs','ci/current-product-qa-association-context.test.mjs'})
@@ -95,7 +96,9 @@ for name,pin in {
     'scripts/private_drive_candidate_pin.py':'71a7053bb1dff270112d8098d4a5c85c314c5159752ee1b4c03dfb870e1d77d2',
     'scripts/private_drive_candidate_pin.json':'f41a0fa7ec2fdb5e526a85bd3499902d06a5993edc6a84931d505ed8dcaa614e',
     'scripts/private_drive_candidate_lane.py':'590df4c73b519771c5a6beeee55d302a8b98ad89d850d580ef3c7bc7b94b15f9',
-    'ci/current-product-qa-dom-witness.mjs':'6c95020dd723b89d29ea2a5eb036562fe57997e91c26c1e5d898fb8e5f69d73c',
+    'ci/current-product-qa-native-paragraph.test.mjs':'311e1a918c925b0a4054e5ff1c14f08fd2920c1db2702f83dc663c8c3f657155',
+    'ci/current-product-qa-native-paragraph.mjs':'b0067e85f3360857e6fc198671bde326aaf860383cc220f00c729d54857c8424',
+    'ci/current-product-qa-dom-witness.mjs':'87623595842d4d69920b35071c9379ccc074e675d7559270de9294558be2f021',
     'ci/current-product-qa-producer.mjs':'31c7bda6be0b16902a510835a5fb8f4b1bf9cf32cbb9d15033e00eafcc341a8b',
     '.github/workflows/private-drive-source-read.yml':'081b24c3d51b8a502621fde0a8526431d3cb1a11282c044513763d0bb2d26174',
     'scripts/private_drive_source_reader.py':'c0af8b9578c47f6ea14fcc1b01073c7a40a64df83ff27979bcf272b3328f98b7',
@@ -130,7 +133,7 @@ for name,pin in {
     'ci/graphic-negative-pass-run.mjs': '4c0220ad4696172f9cf18c7f03829b7fdd56ff687c06e757f055ec0f90e612cb',
     'ci/graphic-negative-pass.mjs': '23d1e71d1dac3754243585aaca8f08df7184e176c70d22ae266fc5edeb349c4a',
     'ci/graphic-negative-pass.test.mjs': '67f5d7c5c7dcee1c9126d037af54042fa701492169cedbf89b572af3f6f8f804',
-    '.github/workflows/current-product-qa.yml':'91050f003cb257db0c62f44b9a15c02a60465ceac037eef5ed639992e96f5090',
+    '.github/workflows/current-product-qa.yml':'85aa23dbe6621fe900a0edd11a09135a5450a25b17277b96ca91519218fa39b7',
     'ci/current-product-qa-native-reading-groups.mjs':'632fc00a6b91ff4b177f3087301723eca169b4aee6e667ed2c2f4879448a623b',
     'ci/current-product-qa-native-reading-groups.test.mjs':'301f7c56a487fce363ff645b5cb2242fae3334110fb2a343ed8f69e6a831dabe',
     'ci/current-product-qa-association-context.mjs':'8cde0b6d327c408141ce00ccbfa347d480e888638ab74dbdcb9159a2bf0c6a0b',
@@ -138,7 +141,7 @@ for name,pin in {
     'ci/current-product-qa-association.mjs':'52b3dc3c7290a2bdf73e10f903cb1dae79090a5c4f139ddc2cb82447a334a478',
     'ci/current-product-qa-association.test.mjs':'0baac928ae51db78d560782b2c587e2c7efe2eaa113e56316094bb88c92f0ebc',
     'ci/current-product-qa-aggregate-run.mjs':'58a5bbe1aada07a25640af9109ec6c12028ddfefb3c0ee3415d4e5717d14c55b',
-    'ci/current-product-qa-aggregate.mjs':'2f3d4abad576344d11248fe7bee243f1cf7c9c34037937fb9ef8e4cc8356ce4a',
+    'ci/current-product-qa-aggregate.mjs':'dc2de05e06373043a93c7da6f04704014ee517d01cc802c07fc97887a2e13745',
     'ci/current-product-qa-aggregate.test.mjs':'69463060cc8517d9f74477927e1c35865381658ab1a1175982f92cd6e57aba6c',
     'ci/current-product-qa-bootstrap.sh':'1ec9c7c05bf28fc1a3d0e35a20c7084736e8093928ca9361509481dafcbf9bd7',
     'ci/current-product-qa-graphics.mjs':'11e7fa6aa176ad4be0471f74b3d49ac34885a008ba24e1afba726fe3c8f4a78d',
@@ -153,7 +156,7 @@ for name,pin in {
     'ci/current-product-qa-save-action-browser.mjs':'dcd8c543a2c008b29d26f87184d6c9160d62ea06a23249cabb6c687239343ff1',
     'ci/current-product-qa-save-action.mjs':'595fb4b351ac3fd6c4e9480cb453d2ad253c746502b92a81b7b3177cbf53388f',
     'ci/current-product-qa-save-action.test.mjs':'c3dfc8a907bd28cbeecb0f4cbe7a0ee5e1ad636f13a25aff13961d2a7b14be1c',
-    'ci/current-product-qa-run.mjs':'ac4037bca95ad1db52d8b525478b31f7706f9d22680d0aa66525216411e534dc',
+    'ci/current-product-qa-run.mjs':'f09607f9eada84e6b889bc12aa995fb309c414b6d14f4edd185b5bdd1fb52e54',
     'ci/current-product-qa-screen.mjs':'7edb69d74776e2bf7ccfb2c8c1faf00d17bcacb0e2b60d7241f5ff3adbcf96e8',
     'ci/current-product-qa-shards.mjs':'6820ddde209e7730f5302fa01f0c84c5185422c6dde80b9b50eeb5e172c185cc',
     'ci/current-product-qa-shards.test.mjs':'fc11b5e63fee7b7cd040c5998be128b6334740bf83be07848ef4e127ee491a99',
