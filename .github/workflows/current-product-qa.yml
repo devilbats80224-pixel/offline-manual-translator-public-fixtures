@@ -16,8 +16,8 @@ env:
   FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-  PUBLIC_COMMIT: e0487f11ac9891452ddedda5f40aede42744e57e
-  PUBLIC_TREE: f32306d93ac736f2013ab2f230184660751c7158
+  PUBLIC_COMMIT: 46df0612c08b42cf5d427583688be5700eebdde7
+  PUBLIC_TREE: 91e932be6249aa8c18f862cdd38d95a23f20a60b
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:

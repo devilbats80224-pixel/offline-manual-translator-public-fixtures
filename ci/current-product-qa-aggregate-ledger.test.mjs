@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {fixedShards} from './current-product-qa-shards.mjs';
 import {aggregateCurrentQA} from './current-product-qa-aggregate.mjs';
 import {aggregateCurrentQAWithLedger,currentQARequiredSuccess} from './current-product-qa-aggregate-ledger.mjs';
+import {placementFailureAnchorSHA} from './current-product-qa-placement.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const pages=[8,4,9,11,5,6,17,18,3,7,1,7,6,8,4,7,4,5,7,7,8,7,9,5,8,7,7,5,10,6,4,6,13,10,4,2,11,8,7,4,8,7,17,7,3,4,9,7,14,8,15];
 const manifest={schema:1,rows:pages.map((n,i)=>({id:'synthetic-'+i,pages:n,sha256:sha(String(i)),bytes:i===50?87013468-50*1700000:1700000}))};
@@ -40,4 +41,16 @@ test('raised-degree component exact typed flag no auto promotion; unknown future
  const v=run(a);assert.equal(v.defectLedger.status,'derived');assert.equal(v.defectLedger.summary.rowFirstStage['translation-relation-unproved'],1);assert.equal(v.defectLedger.summary.rowFirstStage['translation-quality-review'],1);assert.equal(v.defectLedger.automaticPromotion,false);
  assert.ok(!JSON.stringify(v.defectLedger).includes('future-private-flag'));
  assert.equal(currentQARequiredSuccess({...v,telReadingRegression:{complete:true}}),true); // only mandatory gates, not semantic/visual.
+});
+
+test('complete aggregate and ledger agree on anchored unknown layout observation without cause promotion',()=>{
+ const a=make(),d=a[0].receipts[0],p=d.pagesObserved[0];
+ p.bodySourceNonemptyCount=1;p.sourceNativeItems=1;p.sourceNativeUnboundItems=1;
+ const row={kind:'body',ordinal:1,sourceSHA:sha('synthetic-source'),targetSHA:sha('synthetic-target'),sourceAnchorSHA:null,visualAnchorSHA:sha('visual-observation'),category:'chineseScreenClear',placement:'actualUnplacedReport',placementFailureKind:'unknown',placementFailureAnchorSHA:null,placementStyleDiagnostic:null,procedureRelation:false,qaFlags:[]};
+ row.placementFailureAnchorSHA=placementFailureAnchorSHA({...row,edition:p.edition,page:p.page});
+ p.rows=[row];p.counts.chineseScreenClear=1;p.counts.actualUnplacedReport=1;repin(d);
+ const old=aggregateCurrentQA(manifest,a,expected),v=run(a),{defectLedger,...base}=v;
+ assert.deepEqual(base,old);assert.equal(v.completeActualPairedOutput,true);assert.equal(defectLedger.status,'derived');assert.equal(defectLedger.summary.placementCause.unknown,1);assert.equal(defectLedger.summary.visualOnlyObservations,1);assert.equal(defectLedger.summary.physicalOwnerKeys,0);assert.equal(defectLedger.semanticAcceptance,'unknown');assert.equal(defectLedger.visualAcceptance,'unknown');assert.equal(defectLedger.automaticPromotion,false);
+ row.placementFailureAnchorSHA=sha('foreign-row');repin(d);assert.throws(()=>run(a),/invalid placement failure diagnostic/);
+ row.placementFailureAnchorSHA=null;repin(d);assert.equal(run(a).defectLedger.summary.placementCause.unknown,1);
 });

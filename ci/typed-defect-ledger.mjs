@@ -2,7 +2,7 @@
 // Input bytes must be pinned by the caller's already verified receipt index;
 // no source text, image, URL or unrecognised data is emitted.
 import {createHash} from 'node:crypto';
-import {placementFailureKinds as failureKinds,styleAtFailureKinds as styleAt,styleColorPlanKinds as colorPlan} from './current-product-qa-placement.mjs';
+import {placementFailureKinds as failureKinds,placementFailureAnchorSHA,validPlacementStyleDiagnostic} from './current-product-qa-placement.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const commit=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
@@ -69,9 +69,12 @@ function rowLedger(p,doc){
  const occurrences=new Map(),ordinal=new Set(),ownerSource=new Map(),counts={};
  for(const r of p.rows){
   need(['body','ocr'].includes(r.kind)&&nat(r.ordinal)&&r.ordinal>0&&hex(r.sourceSHA)&&hex(r.targetSHA)&&(r.sourceAnchorSHA===null||hex(r.sourceAnchorSHA))&&(r.visualAnchorSHA===null||hex(r.visualAnchorSHA))&&categories.includes(r.category)&&placements.includes(r.placement)&&bool(r.procedureRelation)&&list(r.qaFlags,100)&&r.qaFlags.every(x=>typeof x==='string'&&/^[a-z0-9-]{1,100}$/.test(x))&&new Set(r.qaFlags).size===r.qaFlags.length,'row-schema');
-  need(r.placement==='actualUnplacedReport'?failureKinds.includes(r.placementFailureKind)&&(r.placementFailureKind==='unknown'?r.placementFailureAnchorSHA===null:hex(r.placementFailureAnchorSHA)):r.placementFailureKind===null&&r.placementFailureAnchorSHA===null,'row-placement');
+  // The unique matched layout row can bind an observation even when its
+  // exact failure reason is not classified. A non-null anchor must equal
+  // the producer's full row digest; unknown with no match stays null.
   const diag=r.placementStyleDiagnostic;
-  need(diag===null||(r.placementFailureKind==='style-ink-or-font-unconfirmed'&&styleAt.includes(diag.styleAt)&&colorPlan.includes(diag.colorPlan)),'row-style');
+  need(r.placementFailureKind==='style-ink-or-font-unconfirmed'?validPlacementStyleDiagnostic(diag):diag===null,'row-style');
+  need(r.placement==='actualUnplacedReport'?failureKinds.includes(r.placementFailureKind)&&(r.placementFailureAnchorSHA===null?r.placementFailureKind==='unknown':r.placementFailureAnchorSHA===placementFailureAnchorSHA({...r,edition:p.edition,page:p.page})):r.placementFailureKind===null&&r.placementFailureAnchorSHA===null,'row-placement');
   const rowKey=r.kind+':'+r.ordinal;need(!ordinal.has(rowKey),'row-ordinal');ordinal.add(rowKey);
   increment(counts,r.category);increment(counts,r.placement);if(r.procedureRelation)increment(counts,'verifiedProcedureRelation');
   const nativeBound=Boolean(r.sourceAnchorSHA),visualBound=Boolean(r.visualAnchorSHA),bound=nativeBound||visualBound;
