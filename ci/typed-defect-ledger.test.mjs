@@ -238,3 +238,19 @@ test('TM provenance refuses duplicate physical ownership, missing complete pair 
  assert.equal(v.summary.automaticMemoryEligible,0);
  assert.equal(v.entries[0].authority,'verified-relation-reproof-required');
 });
+
+import {planSourceGraphics,observeGraphicRegions,bindGraphicCropRows,projectGraphicObservation} from './current-product-qa-graphics.mjs';
+test('current typed ledger validates positive crop source+target and exact page row context without altering region state',()=>{
+ const x=make(),p=x.page,ops={paintImageXObjectRepeat:4},view={width:100,height:100,convertToViewportPoint:(x,y)=>[x,100-y]};
+ const plan=planSourceGraphics({fnArray:[4],argsArray:[['synthetic',30,20,[10,20]]]},ops,view,0),frame={width:100,height:100,pixels:Buffer.alloc(30000,255)};
+ const line={text:'source1',box:[2,3,12,8],confidence:95},[l,t]=plan.regions[0].pixelBox,visualWitness={box:[l+2,t+3,l+12,t+8],confidence:95};
+ x.rows[0].visualAnchorSHA=h(JSON.stringify(visualWitness));const raw={kind:'body',ordinal:1,sourceSha:h(line.text),visualWitness};
+ const regions=observeGraphicRegions(plan,frame,frame,()=>[line],()=>({rows:[{sourceSha:h(line.text),targetSha:h(line.text),sourceBox:line.box,targetBox:line.box}]}),p);
+ const boxSHA=h(JSON.stringify(visualWitness.box));p.visibleResiduals=[{sourceSHA:h(line.text),targetSHA:h(line.text),sourceBoxSHA:boxSHA,targetBoxSHA:boxSHA}];
+ const g={...plan,regions,...observeGraphicGroupContextFields(plan,frame)};
+ p.sourceGraphicObservation=projectGraphicObservation(bindGraphicCropRows(g,[raw],p.rows,p.visibleResiduals),p.rows,p);
+ const good=buildTypedDefectLedger(x.input());assert.equal(good.summary.regionFirstStage['output-residual-review'],1);assert.equal(good.completionReport.graphicAcceptance,'unknown');assert.equal(good.visualAcceptance,'unknown');assert.equal(good.automaticPromotion,false);
+ const evidence=p.sourceGraphicObservation.regions[0].cropLineEvidence;
+ assert.ok(evidence.source[0].row);assert.ok(evidence.source[0].pageResidual);
+ evidence.source[0].row.ordinal=2;assert.throws(()=>buildTypedDefectLedger(x.input()));
+});

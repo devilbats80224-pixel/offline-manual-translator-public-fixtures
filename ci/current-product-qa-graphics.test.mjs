@@ -55,3 +55,77 @@ test('coincident physical ordinals remain distinct; bounded over-cap group is ex
  const bounded=observeGraphicGroupContexts(fragments(3000),null);assert.equal(bounded.status,'context-plan-observed');assert.equal(bounded.groupedMemberCount,3000);assert.equal(bounded.heldMemberContexts,3000);
  const huge=fragments(3001),x=observeGraphicGroupContexts(huge,null);assert.equal(x.status,'context-plan-held');assert.equal(x.eligibleTinyRegions,3001);assert.equal(x.ungroupedMemberCount,3001);assert.equal(x.completedMemberContexts,0);
 });
+
+import {bindGraphicCropRows} from './current-product-qa-graphics.mjs';
+const cropContext={edition:'1'.repeat(64),page:2,sourceNativeSHA:'2'.repeat(64),sourceGeometrySHA:'3'.repeat(64),outputSHA:'4'.repeat(64)};
+function cropLineFixture({overlap=false,annotation=false,duplicate=false}={}){
+ const list={fnArray:[4],argsArray:[['synthetic',30,20,overlap?[10,20,10,20]:[10,20]]]};
+ const p=planSourceGraphics(list,ops,view,Number(annotation)),source=frame(p);
+ const line={text:'Synthetic private-like line',box:[2,3,12,8],confidence:95},line2={...line,box:[3,3,13,8]};
+ let calls=0;
+ const regions=observeGraphicRegions(p,source,source,()=>{calls++;return duplicate?[line,line2]:[line];},()=>({rows:duplicate?[]:[{sourceSha:H(line.text),targetSha:H(line.text),sourceBox:line.box,targetBox:line.box}]}),cropContext);
+ const graphic={...p,regions,sourceGroupContexts:observeGraphicGroupContexts(p,source)};
+ const [l,t]=p.regions[0].pixelBox,visualWitness={box:[l+2,t+3,l+12,t+8],confidence:95};
+ const raw={kind:'body',ordinal:1,sourceSha:H(line.text),visualWitness},row={kind:'body',ordinal:1,sourceSHA:raw.sourceSha,targetSHA:raw.sourceSha,sourceAnchorSHA:'5'.repeat(64),visualAnchorSHA:H(JSON.stringify(visualWitness)),category:'approvedLiteral'};
+ return {graphic,raw,row,calls,line};
+}
+test('positive crop retains exact line hashes, page boxes, unique current row and only already-proven literal; no raw payload or extra OCR',()=>{
+ const {graphic,raw,row,calls,line}=cropLineFixture();assert.equal(calls,2);
+ const result=projectGraphicObservation(bindGraphicCropRows(graphic,[raw],[row]),[row],cropContext);
+ const r=result.regions[0],e=r.cropLineEvidence;
+ assert.equal(r.sourceEnglishLines,1);assert.equal(r.targetEnglishLines,1);assert.equal(r.visibleResidualCount,1);
+ assert.deepEqual(e.residualPairs,[[0,0]]);assert.equal(e.source[0].lineSHA,H(line.text));assert.deepEqual(e.source[0].box,raw.visualWitness.box);assert.equal(e.source[0].boxSHA,H(JSON.stringify(raw.visualWitness.box)));
+ assert.equal(e.source[0].row.sourceAnchorSHA,row.sourceAnchorSHA);assert.equal(e.source[0].row.protectedLiteral,'verified-current-row-literal');assert.equal(result.sourceCoverageAcceptance,'unknown');
+ assert.ok(!JSON.stringify(result).includes(line.text));assert.deepEqual(projectGraphicObservation(result,[row],cropContext),result);
+ const notLiteral={...row,category:'chineseScreenClear',targetSHA:'6'.repeat(64)};
+ assert.equal(projectGraphicObservation(bindGraphicCropRows(graphic,[raw],[notLiteral]),[notLiteral],cropContext).regions[0].cropLineEvidence.source[0].row.protectedLiteral,null);
+});
+test('duplicate source rows, near duplicate crop lines, overlapping raster owners, annotation or absent visual anchor never acquire row authority',()=>{
+ const {graphic,raw,row}=cropLineFixture();
+ for(const [rr,tt] of [[[],[]],[[raw,raw],[row]],[[{...raw,visualWitness:{...raw.visualWitness,box:[1,1,2,2]}}],[row]]]){
+  assert.equal(projectGraphicObservation(bindGraphicCropRows(graphic,rr,tt),tt,cropContext).regions[0].cropLineEvidence.source[0].row,null);
+ }
+ for(const opts of [{overlap:true},{annotation:true},{duplicate:true}]){
+  const x=cropLineFixture(opts),r=projectGraphicObservation(bindGraphicCropRows(x.graphic,[x.raw],[x.row]),[x.row],cropContext);
+  assert.ok(r.regions.every(q=>q.cropLineEvidence.source.every(l=>l.row===null)));
+  if(opts.overlap)assert.equal(r.regions[0].cropLineEvidence.source[0].owner,'overlapping-graphic-regions-held');
+  if(opts.annotation)assert.equal(r.regions[0].cropLineEvidence.source[0].owner,'source-owner-held');
+ }
+});
+test('crop receipt rejects foreign physical scope, changed page/output, forged protected role, duplicate residual, raw fields, and invalid line geometry',()=>{
+ const {graphic,raw,row}=cropLineFixture(),x=projectGraphicObservation(bindGraphicCropRows(graphic,[raw],[row]),[row],cropContext);
+ const mutators=[
+  q=>q.regions[0].cropLineEvidence.scopeSHA='a'.repeat(64),
+  q=>q.regions[0].cropLineEvidence.source[0].box[0]=0,
+  q=>q.regions[0].cropLineEvidence.source[0].owner='owner-approved',
+  q=>q.regions[0].cropLineEvidence.source[0].row.targetSHA='b'.repeat(64),
+  q=>q.regions[0].cropLineEvidence.source[0].row.protectedLiteral='unknown',
+  q=>q.regions[0].cropLineEvidence.source[0].rawText='forbidden',
+  q=>q.regions[0].cropLineEvidence.residualPairs.push([0,0]),
+  q=>q.regions[0].cropLineEvidence.source[0].row.visualAnchorSHA='c'.repeat(64),
+ ];
+ for(const mutate of mutators){const q=structuredClone(x);mutate(q);assert.throws(()=>projectGraphicObservation(q,[row],cropContext));}
+ for(const context of [{...cropContext,page:3},{...cropContext,edition:'d'.repeat(64)},{...cropContext,outputSHA:'d'.repeat(64)}])assert.throws(()=>projectGraphicObservation(x,[row],context));
+ assert.throws(()=>projectGraphicObservation(x,[{...row,category:'other'}],cropContext));
+ assert.throws(()=>projectGraphicObservation(x,[row,row],cropContext));
+ let reads=0;const q=structuredClone(x);Object.defineProperty(q.regions[0].cropLineEvidence.source[0],'box',{get(){reads++;return [1,2,3,4]}});assert.throws(()=>projectGraphicObservation(q,[row],cropContext));assert.equal(reads,0);
+ const old=structuredClone(x);delete old.regions[0].cropLineEvidence;assert.deepEqual(projectGraphicObservation(old),old);
+});
+test('independent page residual join needs exact source and target SHA and both absolute boxes; duplicates or foreign geometry remain held',()=>{
+ const {graphic,raw,row}=cropLineFixture(),e=graphic.regions[0].cropLineEvidence;
+ const v={sourceSHA:e.source[0].lineSHA,targetSHA:e.target[0].lineSHA,sourceBoxSHA:e.source[0].boxSHA,targetBoxSHA:e.target[0].boxSHA},ctx={...cropContext,visibleResiduals:[v]};
+ const q=projectGraphicObservation(bindGraphicCropRows(graphic,[raw],[row],[v]),[row],ctx);
+ assert.deepEqual(q.regions[0].cropLineEvidence.source[0].pageResidual,{targetSHA:v.targetSHA,targetBoxSHA:v.targetBoxSHA});
+ assert.throws(()=>projectGraphicObservation(q,[row],{...ctx,visibleResiduals:[v,v]}));
+ assert.throws(()=>projectGraphicObservation(q,[row],{...ctx,visibleResiduals:[{...v,targetBoxSHA:'f'.repeat(64)}]}));
+ for(const visible of [[],[v,v],[{...v,sourceBoxSHA:'f'.repeat(64)}]]){
+  const x=projectGraphicObservation(bindGraphicCropRows(graphic,[raw],[row],visible),[row],{...ctx,visibleResiduals:visible});
+  assert.equal(x.regions[0].cropLineEvidence.source[0].pageResidual,null);assert.equal(x.regions[0].visibleResidualCount,1);
+ }
+});
+
+test('crop evidence positive source state and complete actual operator custody are mandatory',()=>{
+ const {graphic,raw,row}=cropLineFixture(),x=projectGraphicObservation(bindGraphicCropRows(graphic,[raw],[row]),[row],cropContext);
+ delete x.sourceGroupContexts;
+ for(const change of [q=>q.regions[0].withinPage=false,q=>q.regions[0].state='crop-held',q=>q.operatorReceipts[0].malformed=true,q=>q.operatorReceipts[0].expected++]){const q=structuredClone(x);change(q);assert.throws(()=>projectGraphicObservation(q,[row],cropContext));}
+});

@@ -25,9 +25,9 @@ const parsePinned=(raw,pin,max,code)=>{
 // Group source context is an additional observation, not an individual OCR
 // result. Retain only verified geometry hashes, physical member keys and the
 // observed source crop digest. No prior/historical context becomes current.
-function groupContextLedger(g,regions){
+function groupContextLedger(g,regions,verified){
  if(!Object.hasOwn(g,'sourceGroupContexts'))return undefined;
- const verified=projectGraphicObservation(g),c=verified.sourceGroupContexts;
+ const c=verified.sourceGroupContexts;
  need(c&&JSON.stringify(c)===JSON.stringify(g.sourceGroupContexts)&&verified.sourceWidth===g.sourceWidth&&verified.sourceHeight===g.sourceHeight,'graphic-context-projection');
  const byIdentity=new Map(regions.map(r=>[r.operatorIndex+':'+r.boundOrdinal,r]));
  const groups=c.groups.map(q=>{
@@ -36,7 +36,7 @@ function groupContextLedger(g,regions){
  });
  return {schema:c.schema,width:c.width,height:c.height,status:c.status,eligibleTinyRegions:c.eligibleTinyRegions,groupedMemberCount:c.groupedMemberCount,ungroupedMemberCount:c.ungroupedMemberCount,completedMemberContexts:c.completedMemberContexts,heldMemberContexts:c.heldMemberContexts,groups,sourceCoverageAcceptance:'unknown'};
 }
-function regionLedger(g,doc,page){
+function regionLedger(g,doc,page,context){
  if(g===null)return {regions:[],inventory:'unknown',operatorSequenceSHA:null,unboundRaster:null,malformedOperators:null,unboundOperatorRegions:null,vectorPaint:null,annotationCount:null,noGraphicPaintObserved:false,needsGraphicScan:null,acceptance:'unknown'};
  need(g&&hex(g.operatorSequenceSHA)&&nat(g.operatorCount)&&nat(g.rasterOperatorCount)&&nat(g.rasterRegionCount)&&nat(g.annotationCount)&&
   ['vectorPaint','unboundRaster','needsGraphicScan','noGraphicPaintObserved'].every(k=>bool(g[k]))&&
@@ -62,8 +62,9 @@ function regionLedger(g,doc,page){
   regions.push({id:key([doc,page,g.operatorSequenceSHA,r.operatorIndex,r.boundOrdinal]),operatorIndex:r.operatorIndex,boundOrdinal:r.boundOrdinal,boxSHA:key(r.pixelBox),state,firstStage:first,sources:r.sourceEnglishLines,targets:r.targetEnglishLines,residuals:r.visibleResidualCount});
  }
  for(const op of ops.values())need(op.seen.size===op.bound,'graphic-owner-coverage');
- const context=groupContextLedger(g,regions);
- return {inventory:'observed',regions:regions.sort((a,b)=>a.operatorIndex-b.operatorIndex||a.boundOrdinal-b.boundOrdinal),operatorSequenceSHA:g.operatorSequenceSHA,unboundRaster:g.unboundRaster,malformedOperators:[...ops.values()].filter(x=>x.malformed).length,unboundOperatorRegions:[...ops.values()].reduce((n,x)=>n+x.expected-x.bound,0),vectorPaint:g.vectorPaint,annotationCount:g.annotationCount,noGraphicPaintObserved:g.noGraphicPaintObserved,needsGraphicScan:g.needsGraphicScan,acceptance:'unknown',...(context===undefined?{}:{groupContext:context})};
+ const observed=Object.hasOwn(g,'sourceGroupContexts')||g.regions.some(r=>Object.hasOwn(r,'cropLineEvidence'))?projectGraphicObservation(g,context.rows??null,context):null;
+ const groupContext=groupContextLedger(g,regions,observed);
+ return {inventory:'observed',regions:regions.sort((a,b)=>a.operatorIndex-b.operatorIndex||a.boundOrdinal-b.boundOrdinal),operatorSequenceSHA:g.operatorSequenceSHA,unboundRaster:g.unboundRaster,malformedOperators:[...ops.values()].filter(x=>x.malformed).length,unboundOperatorRegions:[...ops.values()].reduce((n,x)=>n+x.expected-x.bound,0),vectorPaint:g.vectorPaint,annotationCount:g.annotationCount,noGraphicPaintObserved:g.noGraphicPaintObserved,needsGraphicScan:g.needsGraphicScan,acceptance:'unknown',...(groupContext===undefined?{}:{groupContext})};
 }
 function firstStage(c,sourceBound,placement,qaFlags,conflict){
  if(conflict)return 'source-identity-conflict';
@@ -284,7 +285,7 @@ export function buildTypedDefectLedger({manifestBytes,receiptBytes,expected}){
    for(const p of d.pagesObserved){
     need(p.schema==='actual-current-page-qa-projection-v1'&&p.document===d.id&&nat(p.page)&&p.page>0&&p.page<=spec.pages&&!pageSet.has(p.page)&&p.edition===spec.sha256&&p.packageSHA===expected.packageSha&&p.outputSHA===d.outputSha&&[p.sourceNativeSHA,p.outputNativeSHA,p.sourceGeometrySHA,p.outputGeometrySHA].every(hex),'page-scope');pageSet.add(p.page);
     need(p.sourceRegionAcceptance==='unknown'&&p.semanticAcceptance==='unknown'&&p.visualAcceptance==='unknown'&&typeof p.visualStatus==='string'&&list(p.visibleResiduals,20000),'page-acceptance');
-    const rows=rowLedger(p,d.id),graphics=regionLedger(p.sourceGraphicObservation,d.id,p.page);
+    const rows=rowLedger(p,d.id),graphics=regionLedger(p.sourceGraphicObservation,d.id,p.page,p);
     const residuals=p.visibleResiduals.map(r=>{need([r.sourceSHA,r.targetSHA,r.sourceBoxSHA,r.targetBoxSHA].every(hex),'residual-shape');return {sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,sourceBoxSHA:r.sourceBoxSHA,targetBoxSHA:r.targetBoxSHA};});
     const ocrStage=p.ocrPaired?'paired':graphics.noGraphicPaintObserved&&!graphics.needsGraphicScan?'not-applicable-no-graphic-paint':'unpaired-unknown';
     if(ocrStage==='not-applicable-no-graphic-paint')summary.ocrNotApplicablePages++;if(ocrStage==='unpaired-unknown')summary.ocrUnpairedUnknownPages++;

@@ -282,3 +282,18 @@ test('actual reviewed native filename/footer source witnesses admit only 68 exac
  }
  assert.equal(accepted,68);
 });
+
+import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContexts} from './current-product-qa-graphics.mjs';
+test('actual projected page binds positive crop source to existing exact visual row without changing quality/placement or exposing text',()=>{
+ const a=args(),ops={transform:1,paintImageXObject:2};
+ const plan=planSourceGraphics({fnArray:[1,2],argsArray:[[30,0,0,20,10,20],['synthetic',30,20]]},ops,{width:100,height:100,convertToViewportPoint:(x,y)=>[x,100-y]},0);
+ const frame={width:100,height:100,pixels:Buffer.alloc(30000)},line={text:a.body.source[0],box:[2,3,12,8],confidence:96};
+ const [l,t]=plan.regions[0].pixelBox;
+ a.observation.rows[0].visualWitness={box:[l+2,t+3,l+12,t+8],confidence:96};
+ const context={edition:a.edition,page:a.page,sourceNativeSHA:a.sourceNativeSHA,sourceGeometrySHA:a.sourceGeometrySHA,outputSHA:a.outputSHA};
+ const regions=observeGraphicRegions(plan,frame,frame,()=>[line],()=>({rows:[{sourceSha:sha(line.text),targetSha:sha(line.text),sourceBox:line.box,targetBox:line.box}]}),context);
+ a.graphicObservation={...plan,regions,sourceGroupContexts:observeGraphicGroupContexts(plan,frame)};
+ const r=projectCurrentPageQA(a),c=r.sourceGraphicObservation.regions[0].cropLineEvidence.source[0];
+ assert.equal(c.row.ordinal,1);assert.equal(c.row.targetSHA,r.rows[0].targetSHA);assert.equal(c.row.visualAnchorSHA,r.rows[0].visualAnchorSHA);assert.equal(c.row.protectedLiteral,null);
+ assert.equal(r.rows[0].category,'qualityFlag');assert.equal(r.rows[0].placement,'placementUnknown');assert.equal(r.visualAcceptance,'unknown');assert.ok(!JSON.stringify(r).includes(line.text));
+});

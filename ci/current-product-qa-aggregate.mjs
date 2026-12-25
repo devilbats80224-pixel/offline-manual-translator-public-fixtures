@@ -15,7 +15,7 @@ const nullableHex=x=>x===null||hex(x);
 const unknowns=p=>p.sourceRegionAcceptance==='unknown'&&p.semanticAcceptance==='unknown'&&p.visualAcceptance==='unknown';
 function validatePage(p,d,i,packageSHA){
  need(p.document===d.id&&p.edition===d.sourceSha&&p.page===i+1&&p.packageSHA===packageSHA&&p.outputSHA===d.outputSha&&hex(p.sourceNativeSHA)&&hex(p.sourceGeometrySHA)&&unknowns(p),'page identity or acceptance mismatch');
- if(p.sourceGraphicObservation!==null)need(JSON.stringify(projectGraphicObservation(p.sourceGraphicObservation))===JSON.stringify(p.sourceGraphicObservation),'source graphic projection mismatch');
+ if(p.sourceGraphicObservation!==null)need(JSON.stringify(projectGraphicObservation(p.sourceGraphicObservation,p.rows??null,p))===JSON.stringify(p.sourceGraphicObservation),'source graphic projection mismatch');
  if(p.schema==='actual-current-page-qa-held-v1'){
   need(exact(p,['schema','document','page','edition','packageSHA','outputSHA','sourceNativeSHA','sourceGeometrySHA','stage','sourceGraphicObservation','sourceRegionAcceptance','semanticAcceptance','visualAcceptance'])&&p.stage==='independent-page-observation-refused','held page schema');
   return false;

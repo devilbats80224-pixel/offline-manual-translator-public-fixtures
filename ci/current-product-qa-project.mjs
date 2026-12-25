@@ -9,7 +9,7 @@ import {exactNativeSpan} from './private-fixture-output-observation.mjs';
 import {maintenanceContext} from '../src/translation-quality.mjs';
 import {placementFailureReader} from './current-product-qa-placement.mjs';
 import phrasePack from '../src/public-technical-phrase-pack.json' with {type:'json'};
-import {projectGraphicObservation} from './current-product-qa-graphics.mjs';
+import {projectGraphicObservation,bindGraphicCropRows} from './current-product-qa-graphics.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const int=x=>Number.isSafeInteger(x)&&x>=0;
@@ -163,7 +163,7 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
  const v=p.visible;need(v&&typeof v.status==='string'&&Array.isArray(v.rows)&&v.rows.length<=1200,'invalid independent visual result');
  const visualRows=v.rows.map(r=>{need(r.kind==='independent-visible-unchanged-english'&&hex(r.sourceSha)&&hex(r.targetSha),'invalid independent residual identity');return {sourceSHA:r.sourceSha,targetSHA:r.targetSha,sourceBoxSHA:sha(JSON.stringify(r.sourceBox)),targetBoxSHA:sha(JSON.stringify(r.targetBox))};});
  const visualStatus=['not-observed','geometry-mismatch','independent-ocr-and-raster-observed','output-geometry-or-output-unavailable','independent-ocr-or-raster-held'].includes(v.status)?v.status:'unknown';
- const graphic=graphicObservation===null?null:projectGraphicObservation(graphicObservation);
+ const graphic=graphicObservation===null?null:projectGraphicObservation(bindGraphicCropRows(graphicObservation,p.rows,rows,visualRows),rows,{edition,page,sourceNativeSHA,sourceGeometrySHA,outputSHA,visibleResiduals:visualRows});
  const visualCounts={};for(const k of ['sourceVisualLines','targetVisualLines','nativeOverlapVisual','visualOnlySourceCandidates','unmatchedVisual','literalVisual','sameTextChangedPixels']){
   const n=v[k];need(n===undefined||int(n),'invalid independent visual count');visualCounts[k]=n??null;
  }
