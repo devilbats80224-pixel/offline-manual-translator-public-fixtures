@@ -80,15 +80,17 @@ expected.update({'.github/workflows/graphic-negative-five.yml', 'ci/graphic-nega
 expected.update({'.github/workflows/graphic-followup-remaining.yml', 'ci/graphic-followup-artifact.py', 'ci/graphic-followup-grouping.mjs', 'ci/graphic-followup-grouping.test.mjs', 'ci/graphic-followup-run.mjs', 'ci/remaining615-unscreened2779-scope.json'})
 expected.update({'.github/workflows/private-drive-source-read.yml', 'scripts/private_drive_source_reader.py', 'scripts/test_private_drive_source_reader.py'})
 expected.update({'scripts/private_drive_runner_handoff.py', 'scripts/test_private_drive_runner_handoff.py', 'scripts/private_drive_candidate_lane.py', 'scripts/test_private_drive_candidate_lane.py', 'scripts/test_private_drive_candidate_pin.py', 'scripts/private_drive_candidate_pin.py', 'scripts/private_drive_candidate_pin.json'})
+expected.add('.github/workflows/trusted-preauth-diagnostic-0ba6.yml')
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/trusted-preauth-diagnostic-0ba6.yml':'c1eb159527113fd82c8b859d2c14bd1b06013c4e64c285ebde56851c7f4206eb',
     'scripts/private_drive_runner_handoff.py':'16d28652acb248b54deef8b5d271d33ef63dd036cd5ec04969ce181297423403',
     'scripts/test_private_drive_runner_handoff.py':'70a46f5fbe072fd2b161e227d495c677f0aeb290baebfe2d4689535cc73cd41f',
     'scripts/private_drive_candidate_pin.py':'71a7053bb1dff270112d8098d4a5c85c314c5159752ee1b4c03dfb870e1d77d2',
     'scripts/private_drive_candidate_pin.json':'419eec6d78b7387fdc6a68f293cffc6099c4935236743cb437c5e95bea3b9600',
     'scripts/test_private_drive_candidate_pin.py':'b481d4058c80ba09658e27869f4291770522e6a110cc8667dbbb1a653bbf9ed4',
-    'scripts/private_drive_candidate_lane.py':'590df4c73b519771c5a6beeee55d302a8b98ad89d850d580ef3c7bc7b94b15f9',
-    'scripts/test_private_drive_candidate_lane.py':'7600d751e998e7c5dd88ec014c228c6ea2eef2bbe0713e5402994ebc53f87b29',
+    'scripts/private_drive_candidate_lane.py':'189018c89413e4b892f1b91a092fc81463a8fc4f2634575bf1814f8166fa63a2',
+    'scripts/test_private_drive_candidate_lane.py':'f597855dafcf1ea65588164c811313427b415decd7d95a0862ca087a256dc8e8',
     '.github/workflows/private-drive-source-read.yml':'37a682f69738de355d74290869ef60bfe48add792e1e21e17ed319b7af7da00e',
     'scripts/private_drive_source_reader.py':'c0af8b9578c47f6ea14fcc1b01073c7a40a64df83ff27979bcf272b3328f98b7',
     'scripts/test_private_drive_source_reader.py':'ce1fdd39e99f9efce1833db686de20b1584378d211c457157a7f6c28c48b780f',

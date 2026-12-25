@@ -1,0 +1,37 @@
+name: Supplemental trusted candidate preauth diagnosis (no Drive)
+on:
+  push:
+    branches: [review/trusted-preauth-diagnostic-0ba6]
+permissions:
+  contents: read
+jobs:
+  preauth:
+    name: Exact existing candidate metadata and source prefix only
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.event.repository.id == 1509056338 && github.event.repository.owner.id == 260052141 && github.ref == 'refs/heads/review/trusted-preauth-diagnostic-0ba6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify bounded PDF information tool
+        run: |
+          if ! command -v pdfinfo >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y poppler-utils; fi
+          command -v pdfinfo >/dev/null
+      - name: Exact reviewed diagnostic scope and focused regression
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/review/trusted-preauth-diagnostic-0ba6
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git cat-file -p HEAD | sed -n '/^parent /p')" = 'parent 0ba6b4ec6d49ea3bcdce2225ccb190b61cb2615d'
+          test -z "${PRIVATE_DRIVE_ACCESS_TOKEN:-}"
+          python3 -B scripts/verify_fixtures.py
+          python3 -B -m unittest discover -s scripts -p test_private_drive_candidate_lane.py
+      - name: Original exact preauth metadata and source prefix with fixed typed first failure
+        run: python3 -B scripts/private_drive_candidate_lane.py prepare-prefix
+      - name: Scope and first failure
+        if: always()
+        run: |
+          printf '%s\n' 'Supplemental preauth-only diagnosis, not trusted receipt or source/translation acceptance. Expected original producer metadata and exact source pins; package build/font/browser/Drive expressly not executed. Actual typed first phase above.' >> "$GITHUB_STEP_SUMMARY"
