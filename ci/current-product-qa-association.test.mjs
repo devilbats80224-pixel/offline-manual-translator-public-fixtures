@@ -13,7 +13,7 @@ const make=()=>{
  const after={records:1,revision:2,memoryRows:[{key,targetSHA:row.targetSHA}],pages:[{edition,page:1,pageSHA:sha('app graph'),automaticStore:false,paintAuthority:false,rows:[live]}]};
  const batch={input:1,eligible:1,alreadyBound:0,duplicateOrHeld:0,reproofRejected:0,capacityHeld:0,newPairs:1,conflictBlocked:0,durableReadback:true,changed:true};
  const terminal={edition,historySaved:true,state:'readback-confirmed',batch};
- const args={edition,terminal,before:prior,after,pages:[p],body:{1:{source:[source],target:[target]}},pins:[],scope:'fab:amat-p5000-pecvd',profile:'fab',verifyReusable:async()=>true};
+ const args={edition,terminal,before:prior,after,pages:[p],body:{1:{source:[source],target:[target]}},pins:[],scope:'fab:amat-p5000-pecvd',profile:'fab',verifyReusable:async()=>{const termsSHA=sha('terms'),nativePageLinesSHA=sha('lines'),adjacentPageLinesSHA=sha('adjacent'),documentLinesSHA=sha('document'),profile='fab';return {termsSHA,nativePageLinesSHA,adjacentPageLinesSHA,documentLinesSHA,profile,contextSHA:sha(JSON.stringify(['independent-native-reusable-context-v1',edition,1,1,row.sourceAnchorSHA,p.sourceNativeSHA,p.sourceGeometrySHA,nativePageLinesSHA,adjacentPageLinesSHA,documentLinesSHA,termsSHA,scope,profile]))};}};
  return {args,row,p,live,after,terminal,d:{sourceSha:edition,pagesObserved:[p]}};
 };
 test('fresh independent source/target and actual new durable readback; not promotion',async()=>{
@@ -21,7 +21,7 @@ test('fresh independent source/target and actual new durable readback; not promo
  assert.equal(result.rows[0].state,'new-context-review-input');assert.equal(result.rows[0].memoryState,'new-durable-readback');assert.equal(result.automaticPromotion,false);assert.equal(validateAssociationProjection(result,d),true);assert.equal(JSON.stringify(result).includes(args.body[1].source[0]),false);assert.equal(JSON.stringify(result).includes(args.after.memoryRows[0].key),false);
 });
 test('screen clear, unbound, withheld or missing live identity never candidates',async()=>{
- for(const change of [x=>x.row.procedureRelation=false,x=>x.row.sourceAnchorSHA=null,x=>x.live.state='review-required',x=>x.row.qaFlags=['issue'],x=>x.after.pages=[]]){
+ for(const change of [x=>{x.row.procedureRelation=false;x.args.verifyReusable=async()=>false;},x=>x.row.sourceAnchorSHA=null,x=>x.live.state='review-required',x=>x.row.qaFlags=['issue'],x=>x.after.pages=[]]){
   const x=make();change(x);const r=await projectAssociation(x.args);assert.equal(r.rows[0].state,'held');assert.notEqual(r.rows[0].memoryState,'new-durable-readback');
  }
 });
@@ -39,10 +39,16 @@ test('existing exact reviewed context distinct from new, no generic admission',a
  x.args.pins[0].state='source-only';assert.equal((await projectAssociation(x.args)).rows[0].state,'held');
 });
 test('generic authority independently denied even with observed memory key',async()=>{
- const x=make();x.args.verifyReusable=async()=>false;const r=await projectAssociation(x.args);assert.equal(r.rows[0].memoryState,'not-independently-reproved');assert.equal(r.rows[0].state,'new-context-review-input');
+ const x=make();x.args.verifyReusable=async()=>false;const r=await projectAssociation(x.args);assert.equal(r.rows[0].memoryState,'stored-context-held');assert.equal(r.rows[0].state,'new-context-review-input');
 });
 test('aggregate rejects mismatched native/target/ordinal and raw extras',async()=>{
  for(const change of [r=>r.rows[0].sourceSHA=sha('other'),r=>r.rows[0].ordinal=2,r=>r.rows[0].nativeAnchorSHA=null,r=>r.rows[0].context.previousSHA=sha('foreign neighbor'),r=>r.rows[0].context.contextSHA=sha('foreign context'),r=>r.rows[0].memoryProofSHA=sha('foreign readback'),r=>r.rows[0].raw='source',r=>r.automaticPromotion=true]){
   const x=make(),r=await projectAssociation(x.args);change(r);assert.equal(validateAssociationProjection(r,x.d),false);
  }
+});
+
+test('old procedure screen may be held while fresh exact generic proof independently succeeds; no flag-only admission',async()=>{
+ const x=make();x.row.procedureRelation=false;const r=await projectAssociation(x.args);assert.equal(r.rows[0].state,'held');assert.equal(r.rows[0].memoryState,'new-durable-readback');assert.equal(validateAssociationProjection(r,x.d),true);
+ x.args.verifyReusable=async()=>true;const held=await projectAssociation(x.args);assert.equal(held.rows[0].memoryState,'stored-context-held');assert.equal(validateAssociationProjection(held,x.d),true);
+ x.row.sourceAnchorSHA=null;const unbound=await projectAssociation(x.args);assert.equal(unbound.rows[0].memoryState,'stored-source-or-quality-held');assert.equal(validateAssociationProjection(unbound,x.d),true);
 });

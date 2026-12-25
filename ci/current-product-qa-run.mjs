@@ -9,7 +9,7 @@ import {sha} from './private-fixture-output-observation.mjs';
 import {fixedShards,SHARDS} from './current-product-qa-shards.mjs';
 import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
-import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox} from './private-fixture-output-observation.mjs';
+import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox,exactNativeSpan} from './private-fixture-output-observation.mjs';
 import {installPublisherInferenceWitness} from './publisher-inference-witness.mjs';
 import {readAssociationStores,projectAssociation} from './current-product-qa-association.mjs';
 import {bundledReviewedPairSourcePins} from '../src/reviewed-pair-bundled.mjs';
@@ -17,6 +17,17 @@ import {detectAutomaticMemoryScope,automaticReuseSourceEligible} from '../src/au
 import {verifyAutomaticRelation,parseGlossary} from '../src/core.mjs';
 import {detectDocumentProfile} from '../src/document-profile.mjs';
 import {defaultTerms} from '../src/glossary.mjs';
+import {readAssociationTerms,independentAssociationReproof} from './current-product-qa-association-context.mjs';
+import {deriveConsumableTerms} from '../src/document-consumables.mjs';
+import {reviewedCorpusTerms} from '../src/verified-corpus-terms.mjs';
+import {verifiedPublicSource} from '../src/verified-public-query.mjs';
+import {resolveScopedLexicalTerms} from '../src/scoped-lexical-resolution.mjs';
+import {applyCatalogFacts} from '../src/public-catalog.mjs';
+import {applyCorroboratedPublicTerms} from '../src/public-excerpt-research.mjs';
+import {maintenanceContext} from '../src/translation-quality.mjs';
+import {detectDocumentChamber} from '../src/chamber-context.mjs';
+import {cassetteFeedProcedureContext} from '../src/procedure-zh.mjs';
+import {identifyReviewedPdf,normalizeSourcePage} from '../src/public-reviewed-identification.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
 import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
 import {domWitness} from './current-product-qa-dom-witness.mjs';
@@ -75,7 +86,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port+'/';
  browser=await chromium.launch();
  for(const row of selected){
-  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null;
+  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null;
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
@@ -84,7 +95,12 @@ try{
    await context.addInitScript(installPublisherInferenceWitness);
    const page=await context.newPage();const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&page.url()===url);
    await page.locator('#public-auto').evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
-   associationBefore=await page.evaluate(readAssociationStores,null);
+   const readStoreSnapshot=async(edition,phase)=>{
+    const {snapshot,metrics}=await page.evaluate(readAssociationStores,{edition,measure:true});
+    console.log(JSON.stringify({id:row.id,stage:'association-storage-timing',phase,...metrics}));
+    return snapshot;
+   };
+   associationBefore=await readStoreSnapshot(null,'before-upload');
    stage='ordinary-upload';await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:bytes});
    stage='reading-ready';
    // One ordinary fresh installation per source. The shipped exact
@@ -110,7 +126,8 @@ try{
       // Wait for that exact edition's terminal event within the same deadline.
       await page.waitForFunction(edition=>{try{return (()=>{const e=document.getElementById('progress');if(e?.dataset.associationBatchTerminal)e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e?.dataset.associationBatchTerminal??'null')?.edition===edition;})();}catch{return false;}},row.sha256,{timeout:Math.max(1,deadline-Date.now()),polling:250});
       associationTerminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
-      associationAfter=await page.evaluate(readAssociationStores,row.sha256);
+      associationTerms=await page.evaluate(readAssociationTerms);
+      associationAfter=await readStoreSnapshot(row.sha256,'fresh-terminal');
       break;
      }
      if(shown.error)throw Error('actual application reported error');
@@ -121,7 +138,8 @@ try{
    // Recheck the same terminal and actual independent local durable readback
    // after the real Save; a superseded job/output does not count.
    const savedTerminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
-   const savedAssociation=await page.evaluate(readAssociationStores,row.sha256);
+   const savedAssociation=await readStoreSnapshot(row.sha256,'after-save');
+   const savedTerms=await page.evaluate(readAssociationTerms);need(JSON.stringify(savedTerms)===JSON.stringify(associationTerms));
    need(JSON.stringify(savedTerminal)===JSON.stringify(associationTerminal)&&JSON.stringify(savedAssociation)===JSON.stringify(associationAfter));
    const savedDom=await page.evaluate(domWitness);need(JSON.stringify(savedDom.body)===JSON.stringify(body));
    stage='independent-reopen';outputBytes=out;outputSha=sha(out);outPages=await inspect(out);need(outPages.length===row.pages&&outward===0);
@@ -135,7 +153,7 @@ try{
    }catch{} // Missing report remains unknown, never visual acceptance.
    stage='observed';
   }catch(error){failureReason=error?.name==='TimeoutError'?'bounded-stage-timeout':error instanceof TypeError?'stage-type-error':error instanceof RangeError?'stage-range-error':'stage-refused';}finally{await context?.close().catch(()=>{});}
-  const pages=[];
+  const pages=[],associationWitnesses=[];
   if(sourcePages.length===row.pages)for(let i=0;i<sourcePages.length;i++){
    const p=sourcePages[i],out=outPages[i];let visual={status:'not-observed',rows:[]},visualSourceLines=[];
    const inArgs={page:i+1,sourceSha:row.sha256,body:body[i+1],ocr:ocr[i+1],native:p.items,output:out?.items??null,layout,samePageGeometry:p.geometry===out?.geometry};
@@ -160,8 +178,9 @@ try{
    }
    const graphicObservation=p.graphicPlan===null?null:{...p.graphicPlan,regions:observeGraphicRegions(p.graphicPlan,sourceFrame,targetFrame,visualOcr,visibleResiduals,{edition:row.sha256,page:i+1,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputSHA:outputSha}),...observeGraphicGroupContextFields(p.graphicPlan,sourceFrame)};
    const observer=needsVisual&&visual.status!=='not-observed'?await observePrivatePage({...inArgs,visualSourceLines,visible:visual}):preliminary;
+   associationWitnesses[i]=observer.rows.filter(r=>r.kind==='body').map(r=>({ordinal:r.ordinal,nativeWitness:r.nativeWitness}));
    pages.push(projectCurrentPageQA({document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNative:p.items,outputNative:out?.items??null,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputNativeSHA:out?sha(JSON.stringify(out.items)):null,outputGeometrySHA:out?sha(out.geometry):null,graphicObservation,body:body[i+1],ocr:ocr[i+1],layout,observation:observer}));
-   }catch{pages.push({schema:'actual-current-page-qa-held-v1',document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),stage:'independent-page-observation-refused',sourceGraphicObservation:heldGraphic(p.graphicPlan),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'});}
+   }catch{associationWitnesses[i]=[];pages.push({schema:'actual-current-page-qa-held-v1',document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),stage:'independent-page-observation-refused',sourceGraphicObservation:heldGraphic(p.graphicPlan),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'});}
 
   }
   const successful=stage==='observed'&&outward===0&&pages.length===row.pages&&pages.every(p=>p.schema==='actual-current-page-qa-projection-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&p.outputGeometrySHA===p.sourceGeometrySHA);
@@ -171,7 +190,8 @@ try{
    try{
     const sections=Array.from({length:row.pages},(_,i)=>({units:(body[i+1]?.source??[]).map(text=>({text}))}));
     const scope=detectAutomaticMemoryScope(sections),profile=detectDocumentProfile(sections);
-    association=await projectAssociation({edition:row.sha256,terminal:associationTerminal,before:associationBefore,after:associationAfter,pages,body,pins:bundledReviewedPairSourcePins(),scope,profile,verifyReusable:(source,target,scope)=>automaticReuseSourceEligible(scope,source)&&verifyAutomaticRelation(source,target,parseGlossary(defaultTerms(scope.startsWith('litho:')?'litho':'fab')),{documentScope:scope})});
+    const reusable=associationAfter.memoryRows.length?await independentAssociationReproof({edition:row.sha256,pages,sourcePages,body,witnesses:associationWitnesses,snapshot:associationTerms,readers:{detectAutomaticMemoryScope,detectDocumentProfile,automaticReuseSourceEligible,verifyAutomaticRelation,parseGlossary,defaultTerms,deriveConsumableTerms,reviewedCorpusTerms,verifiedPublicSource,resolveScopedLexicalTerms,applyCatalogFacts,applyCorroboratedPublicTerms,maintenanceContext,detectDocumentChamber,cassetteFeedProcedureContext,identifyReviewedPdf,normalizeSourcePage,exactNativeSpan}}):{scope:null,verifyReusable:()=>false};
+    association=await projectAssociation({edition:row.sha256,terminal:associationTerminal,before:associationBefore,after:associationAfter,pages,body,pins:bundledReviewedPairSourcePins(),scope,profile,reusableScope:reusable.scope,verifyReusable:reusable.verifyReusable});
    }catch{failureReason='stage-refused';}
   }
   const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
