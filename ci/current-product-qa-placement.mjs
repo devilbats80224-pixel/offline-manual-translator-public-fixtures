@@ -102,8 +102,27 @@ export function placementFailureAnchorSHA({edition,page,kind,ordinal,sourceSHA,t
  if(placementStyleDiagnostic!==null)identity.push(placementStyleDiagnostic);
  return hash(JSON.stringify(identity));
 }
+// Diagnostic-only rotated attempt stages, matching the product's closed enum.
+export const rotatedPlacementStages=Object.freeze(['source-precondition','source-current','source-render','source-frame','normalized-space-ink-held','protected-region','predecessor-omission','selected-omission','source-pixels','target-geometry','target-fit','target-stamp']);
+const rotatedReasons=new Set(['旋轉頁或非水平文字','相鄰獨立字形與目標或原有保護邊緣相交；保留原圖。','相鄰獨立字形的原圖像素證明未完成；保留原圖。','相鄰字形已分離，選定文字原位安全覆蓋仍未證實；保留原圖。']);
+const digestHex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
+export function sourceRotationProof(geometry,sourceGeometrySHA){
+ try{if(typeof geometry!=='string'||hash(geometry)!==sourceGeometrySHA)return null;
+  const v=JSON.parse(geometry);if(!Array.isArray(v)||v.length!==2||!Array.isArray(v[0])||v[0].length!==4||!v[0].every(Number.isFinite)||v[0][2]<=v[0][0]||v[0][3]<=v[0][1]||![90,180,270].includes(v[1]))return null;
+  return v[1];
+ }catch{return null;}
+}
+const rotatedStageSHA=(i,stage,rotation)=>hash(JSON.stringify(['actual-rotated-layout-stage-v1',i.edition,i.page,i.kind,i.ordinal,i.sourceSHA,i.targetSHA,i.sourceAnchorSHA,i.visualAnchorSHA,i.sourceGeometrySHA,i.placementFailureKind,i.placementFailureAnchorSHA,stage,rotation]));
+export function validPlacementRotatedDiagnostic(value,i){
+ if(!plain(value,['stage','rotation','stageSHA'])||i?.placement!=='actualUnplacedReport'||i.kind!=='body'||!['rotated-or-nonhorizontal-held','unknown'].includes(i.placementFailureKind)||!digestHex(i.edition)||!nat(i.page,120)||i.page<1||!nat(i.ordinal,2500)||i.ordinal<1||![i.sourceSHA,i.targetSHA,i.sourceGeometrySHA,i.placementFailureAnchorSHA].every(digestHex)||![i.sourceAnchorSHA,i.visualAnchorSHA].every(x=>x===null||digestHex(x)))return false;
+ const stage=own(value,'stage'),rotation=own(value,'rotation');return rotatedPlacementStages.includes(stage)&&[90,180,270].includes(rotation)&&own(value,'stageSHA')===rotatedStageSHA(i,stage,rotation);
+}
+function projectRotatedDiagnostic(row,i,rotation){
+ const x=own(row,'rotatedDiagnostic');if(own(row,'state')!=='unsupported-layout'||!rotatedReasons.has(own(row,'reason'))||!plain(x,['stage'])||!rotatedPlacementStages.includes(own(x,'stage'))||![90,180,270].includes(rotation))return null;
+ const stage=own(x,'stage'),d={stage,rotation,stageSHA:rotatedStageSHA(i,stage,rotation)};return validPlacementRotatedDiagnostic(d,i)?d:null;
+}
 function key(s,t){return JSON.stringify([norm(s),norm(t)]);}
-export function placementFailureReader({layout,page,edition,body,ocr,omittedRows}){
+export function placementFailureReader({layout,page,edition,body,ocr,omittedRows,sourceGeometrySHA=null,sourceRotation=null}){
  const matches=new Map(),occurs=new Map();let valid=Array.isArray(layout)&&layout.length<=20000&&omittedRows===0;
  if(valid)for(const pair of [body,ocr]){
   if(!pair)continue;
@@ -130,6 +149,8 @@ export function placementFailureReader({layout,page,edition,body,ocr,omittedRows
   const row=rows[0],state=own(row,'state');
   if(!bad.has(state)||own(row,'source')!==source||own(row,'translation')!==target)return unknown;
   const placementFailureKind=kindFor(row,state),placementStyleDiagnostic=projectStyleDiagnostic(row,placementFailureKind,{edition,page,kind,ordinal,sourceSHA,targetSHA,sourceAnchorSHA,visualAnchorSHA});
-  return {placementFailureKind,placementStyleDiagnostic,placementFailureAnchorSHA:placementFailureAnchorSHA({edition,page,kind,ordinal,sourceSHA,targetSHA,placementFailureKind,placementStyleDiagnostic})};
+  const placementFailureAnchor=placementFailureAnchorSHA({edition,page,kind,ordinal,sourceSHA,targetSHA,placementFailureKind,placementStyleDiagnostic});
+  const rotated=projectRotatedDiagnostic(row,{edition,page,kind,ordinal,sourceSHA,targetSHA,sourceAnchorSHA,visualAnchorSHA,sourceGeometrySHA,placement,placementFailureKind,placementFailureAnchorSHA:placementFailureAnchor},sourceRotation);
+  return {placementFailureKind,placementStyleDiagnostic,placementFailureAnchorSHA:placementFailureAnchor,...(rotated?{placementRotatedDiagnostic:rotated}:{})};
  };
 }

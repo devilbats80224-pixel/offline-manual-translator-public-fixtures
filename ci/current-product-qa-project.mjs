@@ -7,7 +7,7 @@ import {printedLiteralPolicy,verifiedInstitutionHeaderLiteral} from '../src/prin
 import {publicFilenameFooterSource} from '../src/native-filename-footer.mjs';
 import {exactNativeSpan} from './private-fixture-output-observation.mjs';
 import {maintenanceContext} from '../src/translation-quality.mjs';
-import {placementFailureReader} from './current-product-qa-placement.mjs';
+import {placementFailureReader,sourceRotationProof} from './current-product-qa-placement.mjs';
 import phrasePack from '../src/public-technical-phrase-pack.json' with {type:'json'};
 import {projectGraphicObservation,bindGraphicCropRows} from './current-product-qa-graphics.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -116,7 +116,7 @@ function verifiedFilenameFooterContext({r,p,body,bodyRows,document,edition,page,
  }catch{return false;}
 }
 
-export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,sourceNative=null,outputNative=null,graphicObservation=null,body,ocr,layout=null,observation:p}){
+export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,sourceNative=null,outputNative=null,sourceGeometry=null,graphicObservation=null,body,ocr,layout=null,observation:p}){
  need(/^[a-z0-9][a-z0-9-]{0,100}$/.test(document)&&Number.isInteger(page)&&page>0&&hex(edition)&&hex(packageSHA)&&(outputSHA===null||hex(outputSHA))&&hex(sourceNativeSHA)&&hex(sourceGeometrySHA)&&(outputNativeSHA===null||hex(outputNativeSHA))&&(outputGeometrySHA===null||hex(outputGeometrySHA)),'invalid current fixture identity');
  need(p?.page===page&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems&&[p.sourceNativeItems,p.sourceNativeBoundItems,p.sourceNativeUnboundItems,p.omittedRows].every(int)&&Array.isArray(p.rows)&&p.rows.length<=2500&&p.counts&&counters.every(k=>int(p.counts[k])),'invalid observer page totals');
  need(p.bodyPaired===(pairValid(body)===true)&&p.ocrPaired===(pairValid(ocr)===true),'observer pair witness mismatch');
@@ -124,7 +124,7 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
  const total=(p.bodyPaired?body.source.length:0)+(p.ocrPaired?ocr.source.length:0);
  need(categories.reduce((n,k)=>n+p.counts[k],0)===total&&placements.reduce((n,k)=>n+p.counts[k],0)===total&&p.rows.length+p.omittedRows===total,'incomplete observer counts');
  const seen=new Set(),rows=[],count=countsOf(counters);
- const failureFor=placementFailureReader({layout,page,edition,body,ocr,omittedRows:p.omittedRows});
+ const failureFor=placementFailureReader({layout,page,edition,body,ocr,omittedRows:p.omittedRows,sourceGeometrySHA,sourceRotation:sourceRotationProof(sourceGeometry,sourceGeometrySHA)});
  const delta=countsOf(categories),bodyRows=p.rows.filter(r=>r.kind==='body');
  const nativePageLines=p.bodyPaired&&p.omittedRows===0&&bodyRows.length===body.source.length&&bodyRows.every(r=>Number.isSafeInteger(r.ordinal)&&r.ordinal>0&&r.ordinal<=body.source.length&&sha(body.source[r.ordinal-1])===r.sourceSha&&!!r.nativeWitness&&sourceWitness(r,p))?body.source:null;
  const maintenance=!!nativePageLines&&maintenanceContext(nativePageLines);

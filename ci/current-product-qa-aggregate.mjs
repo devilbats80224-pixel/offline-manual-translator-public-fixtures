@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {placementFailureKinds,placementFailureAnchorSHA,validPlacementStyleDiagnostic} from './current-product-qa-placement.mjs';
+import {placementFailureKinds,placementFailureAnchorSHA,validPlacementStyleDiagnostic,validPlacementRotatedDiagnostic} from './current-product-qa-placement.mjs';
 import {projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {validateAssociationProjection} from './current-product-qa-association.mjs';
 import {fixedShards,SHARDS} from './current-product-qa-shards.mjs';
@@ -25,7 +25,8 @@ function validatePage(p,d,i,packageSHA){
  need(nullableHex(p.outputNativeSHA)&&nullableHex(p.outputGeometrySHA)&&[p.sourceNativeItems,p.sourceNativeBoundItems,p.sourceNativeUnboundItems,p.omittedRows].every(int)&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems&&typeof p.bodyPaired==='boolean'&&typeof p.ocrPaired==='boolean'&&int(p.bodySourceNonemptyCount)&&p.observedPairIdentityComplete===(p.bodyPaired&&p.omittedRows===0&&(p.sourceNativeItems===0||p.bodySourceNonemptyCount>0))&&exact(p.counts,counters)&&Object.values(p.counts).every(int)&&Array.isArray(p.rows)&&p.rows.length<=2500&&visualStates.has(p.visualStatus)&&Array.isArray(p.visibleResiduals)&&p.visibleResiduals.length<=1200,'page counters or completeness mismatch');
  const seen=new Set();let reportedUnplaced=0;for(const r of p.rows){
   const key=r.kind+':'+r.ordinal;
-  need(exact(r,['kind','ordinal','sourceSHA','targetSHA','sourceAnchorSHA','visualAnchorSHA','category','placement','placementFailureKind','placementFailureAnchorSHA','placementStyleDiagnostic','procedureRelation','qaFlags'])&&['body','ocr'].includes(r.kind)&&int(r.ordinal)&&r.ordinal>0&&!seen.has(key)&&hex(r.sourceSHA)&&hex(r.targetSHA)&&nullableHex(r.sourceAnchorSHA)&&nullableHex(r.visualAnchorSHA)&&cats.has(r.category)&&places.has(r.placement)&&typeof r.procedureRelation==='boolean'&&Array.isArray(r.qaFlags)&&r.qaFlags.every(f=>typeof f==='string'&&/^[a-z0-9-]{1,100}$/.test(f)),'projected row identity/allowlist mismatch');
+  need(exact(r,['kind','ordinal','sourceSHA','targetSHA','sourceAnchorSHA','visualAnchorSHA','category','placement','placementFailureKind','placementFailureAnchorSHA','placementStyleDiagnostic','procedureRelation','qaFlags',...(Object.hasOwn(r,'placementRotatedDiagnostic')?['placementRotatedDiagnostic']:[])])&&['body','ocr'].includes(r.kind)&&int(r.ordinal)&&r.ordinal>0&&!seen.has(key)&&hex(r.sourceSHA)&&hex(r.targetSHA)&&nullableHex(r.sourceAnchorSHA)&&nullableHex(r.visualAnchorSHA)&&cats.has(r.category)&&places.has(r.placement)&&typeof r.procedureRelation==='boolean'&&Array.isArray(r.qaFlags)&&r.qaFlags.every(f=>typeof f==='string'&&/^[a-z0-9-]{1,100}$/.test(f)),'projected row identity/allowlist mismatch');
+  if(Object.hasOwn(r,'placementRotatedDiagnostic'))need(validPlacementRotatedDiagnostic(r.placementRotatedDiagnostic,{...r,edition:p.edition,page:p.page,sourceGeometrySHA:p.sourceGeometrySHA}),'invalid rotated placement stage');
   if(r.placement==='actualUnplacedReport'){
    need(r.placementFailureKind==='style-ink-or-font-unconfirmed'?validPlacementStyleDiagnostic(r.placementStyleDiagnostic,{...r,edition:p.edition,page:p.page}):r.placementStyleDiagnostic===null,'invalid placement style subtype');
    reportedUnplaced++;need(placementFailureKinds.includes(r.placementFailureKind)&&(r.placementFailureAnchorSHA===null?r.placementFailureKind==='unknown':r.placementFailureAnchorSHA===placementFailureAnchorSHA({...r,edition:p.edition,page:p.page})),'invalid placement failure diagnostic');
@@ -132,7 +133,7 @@ export function aggregateCurrentQA(manifest,shards,expected){
      totals.ocrPairedPages+=Number(p.ocrPaired);totals.visibleResidualRows+=p.visibleResiduals.length;
      for(const [k,v] of Object.entries(p.independentVisualCounts))if(v!==null)add(totals.independentVisualCounts,k,v);
      for(const [k,v] of Object.entries(p.counts))add(totals.counts,k,v);
-     let unplaced=0;for(const row of p.rows){for(const f of row.qaFlags)add(totals.qaFlags,f);if(row.placement==='actualUnplacedReport'){unplaced++;add(totals.placementFailureKinds,row.placementFailureKind);if(row.placementStyleDiagnostic){add(totals.styleAtFailureKinds,row.placementStyleDiagnostic.styleAt);add(totals.styleColorPlanKinds,row.placementStyleDiagnostic.colorPlan);}}}
+     let unplaced=0;for(const row of p.rows){for(const f of row.qaFlags)add(totals.qaFlags,f);if(row.placement==='actualUnplacedReport'){unplaced++;add(totals.placementFailureKinds,row.placementFailureKind);if(row.placementStyleDiagnostic){add(totals.styleAtFailureKinds,row.placementStyleDiagnostic.styleAt);add(totals.styleColorPlanKinds,row.placementStyleDiagnostic.colorPlan);}if(row.placementRotatedDiagnostic){totals.rotatedPlacementStageKinds??={};add(totals.rotatedPlacementStageKinds,row.placementRotatedDiagnostic.stage);}}}
      const omittedUnplaced=p.counts.actualUnplacedReport-unplaced;if(omittedUnplaced)add(totals.placementFailureKinds,'unknown',omittedUnplaced);
     }
    }

@@ -3,7 +3,7 @@
 // no source text, image, URL or unrecognised data is emitted.
 import {createHash} from 'node:crypto';
 import {projectGraphicObservation} from './current-product-qa-graphics.mjs';
-import {placementFailureKinds as failureKinds,placementFailureAnchorSHA,validPlacementStyleDiagnostic} from './current-product-qa-placement.mjs';
+import {placementFailureKinds as failureKinds,placementFailureAnchorSHA,validPlacementStyleDiagnostic,validPlacementRotatedDiagnostic} from './current-product-qa-placement.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const commit=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
@@ -108,6 +108,7 @@ function rowLedger(p,doc){
   // exact failure reason is not classified. A non-null anchor must equal
   // the producer's full row digest; unknown with no match stays null.
   const diag=r.placementStyleDiagnostic;
+  if(Object.hasOwn(r,'placementRotatedDiagnostic'))need(validPlacementRotatedDiagnostic(r.placementRotatedDiagnostic,{...r,edition:p.edition,page:p.page,sourceGeometrySHA:p.sourceGeometrySHA}),'row-rotated-stage');
   need(r.placementFailureKind==='style-ink-or-font-unconfirmed'?validPlacementStyleDiagnostic(diag,{...r,edition:p.edition,page:p.page}):diag===null,'row-style');
   need(r.placement==='actualUnplacedReport'?failureKinds.includes(r.placementFailureKind)&&(r.placementFailureAnchorSHA===null?r.placementFailureKind==='unknown':r.placementFailureAnchorSHA===placementFailureAnchorSHA({...r,edition:p.edition,page:p.page})):r.placementFailureKind===null&&r.placementFailureAnchorSHA===null,'row-placement');
   const rowKey=r.kind+':'+r.ordinal;need(!ordinal.has(rowKey),'row-ordinal');ordinal.add(rowKey);
@@ -127,7 +128,7 @@ function rowLedger(p,doc){
   if(previous!==undefined&&previous!==signature)ownerSource.set(id,'conflict');else if(previous===undefined)ownerSource.set(id,signature);
   const o=occurrences.get(id)||{id,nativeOwnerBound:nativeBound,visualObservationBound:visualBound,physicalOwnerProven:nativeBound,kind:r.kind,sourceAnchorSHA:r.sourceAnchorSHA,observations:[]};
   o.visualObservationBound ||= visualBound;
-  o.observations.push({ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,visualAnchorSHA:r.visualAnchorSHA,category:r.category,placement:r.placement,procedureRelation:r.procedureRelation,qaFlags:r.qaFlags.map(f=>flags.includes(f)?f:'unrecognised-qa-flag').filter((f,i,a)=>a.indexOf(f)===i).sort(),unrecognisedQAFlagSHA:r.qaFlags.filter(f=>!flags.includes(f)).map(f=>sha(f)).sort(),placementFailureKind:r.placementFailureKind,placementFailureAnchorSHA:r.placementFailureAnchorSHA,styleDiagnostic:diag===null?null:{styleAt:diag.styleAt,colorPlan:diag.colorPlan,...(Object.hasOwn(diag,'inkProbe')?{inkProbe:diag.inkProbe}:{})}});
+  o.observations.push({ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,visualAnchorSHA:r.visualAnchorSHA,category:r.category,placement:r.placement,procedureRelation:r.procedureRelation,qaFlags:r.qaFlags.map(f=>flags.includes(f)?f:'unrecognised-qa-flag').filter((f,i,a)=>a.indexOf(f)===i).sort(),unrecognisedQAFlagSHA:r.qaFlags.filter(f=>!flags.includes(f)).map(f=>sha(f)).sort(),placementFailureKind:r.placementFailureKind,placementFailureAnchorSHA:r.placementFailureAnchorSHA,...(Object.hasOwn(r,'placementRotatedDiagnostic')?{rotatedDiagnostic:r.placementRotatedDiagnostic}:{}),styleDiagnostic:diag===null?null:{styleAt:diag.styleAt,colorPlan:diag.colorPlan,...(Object.hasOwn(diag,'inkProbe')?{inkProbe:diag.inkProbe}:{})}});
   occurrences.set(id,o);
  }
  for(const k of [...categories,...placements,'verifiedProcedureRelation'])need(p.counts[k]===(counts[k]||0),'row-count');
@@ -325,7 +326,7 @@ export function buildTypedDefectLedger({manifestBytes,receiptBytes,expected}){
     if(ocrStage==='not-applicable-no-graphic-paint')summary.ocrNotApplicablePages++;if(ocrStage==='unpaired-unknown')summary.ocrUnpairedUnknownPages++;
     const firstPageStage=!p.observedPairIdentityComplete||!p.bodyPaired||ocrStage==='unpaired-unknown'||p.omittedRows>0?'source-pair-incomplete':p.sourceGeometrySHA!==p.outputGeometrySHA?'output-geometry-changed':'acceptance-unproved';
     for(const r of rows){increment(summary.rowFirstStage,r.firstStage);summary.rows+=r.observations.length;if(r.nativeOwnerBound){summary.physicalOwnerKeys++;summary.nativeOwnerObservations+=r.observations.length;summary.duplicateBoundObservations+=r.observations.length-1;}else if(r.visualObservationBound)summary.visualOnlyObservations+=r.observations.length;else summary.unboundObservations+=r.observations.length;
-     for(const o of r.observations){increment(summary.rowCategory,o.category);for(const f of o.qaFlags)increment(summary.qaFlagCause,f,f==='unrecognised-qa-flag'?o.unrecognisedQAFlagSHA.length:1);if(o.placementFailureKind)increment(summary.placementCause,o.placementFailureKind);if(o.category==='chineseScreenClear'&&o.placement==='actualUnplacedReport'){if(o.qaFlags.length)summary.screenFlaggedUnplaced++;else if(o.procedureRelation)summary.verifiedRelationUnplaced++;else summary.screenClearOnlyUnplaced++;}}
+     for(const o of r.observations){increment(summary.rowCategory,o.category);for(const f of o.qaFlags)increment(summary.qaFlagCause,f,f==='unrecognised-qa-flag'?o.unrecognisedQAFlagSHA.length:1);if(o.placementFailureKind)increment(summary.placementCause,o.placementFailureKind);if(o.rotatedDiagnostic){summary.rotatedPlacementStageKinds??={};increment(summary.rotatedPlacementStageKinds,o.rotatedDiagnostic.stage);}if(o.category==='chineseScreenClear'&&o.placement==='actualUnplacedReport'){if(o.qaFlags.length)summary.screenFlaggedUnplaced++;else if(o.procedureRelation)summary.verifiedRelationUnplaced++;else summary.screenClearOnlyUnplaced++;}}
     }
     for(const r of graphics.regions)increment(summary.regionFirstStage,r.firstStage);
     summary.regions+=graphics.regions.length;if(graphics.inventory==='unknown')summary.graphicInventoryUnknownPages++;summary.sourceNativeUnboundItems+=p.sourceNativeUnboundItems;summary.omittedRows+=p.omittedRows;summary.unknownPages++;summary.residualObservations+=residuals.length;

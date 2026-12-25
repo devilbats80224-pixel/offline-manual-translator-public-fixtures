@@ -273,3 +273,7 @@ test('effective source work routes only uncovered individual regions; completed 
   const x=groupedContextFixture();mutate(x);assert.throws(()=>buildTypedDefectLedger(x.input()));
  }
 });
+
+test('rotated closed stage remains additive ledger diagnostic, not physical or semantic authority',()=>{
+ const x=make(),r=x.rows.find(r=>r.placement==='actualUnplacedReport'),source='Synthetic source',translation='測試譯文',geometry=JSON.stringify([[0,0,600,800],90]);x.page.sourceGeometrySHA=x.page.outputGeometrySHA=h(geometry);r.sourceSHA=h(source);r.targetSHA=h(translation);const l={page:1,state:'unsupported-layout',reason:'旋轉頁或非水平文字',source,translation,rotatedDiagnostic:{stage:'protected-region'}};const read=placementFailureReader({layout:[l],page:1,edition:x.page.edition,body:{source:[source],target:[translation]},ocr:null,omittedRows:0,sourceGeometrySHA:x.page.sourceGeometrySHA,sourceRotation:90});Object.assign(r,read({...r,source,target:translation}));const a=buildTypedDefectLedger(x.input());assert.deepEqual(a.summary.rotatedPlacementStageKinds,{'protected-region':1});assert.equal(a.summary.placementCause['rotated-or-nonhorizontal-held'],1);assert.equal(a.semanticAcceptance,'unknown');assert.equal(a.visualAcceptance,'unknown');assert.equal(a.automaticPromotion,false);r.placementRotatedDiagnostic.stage='target-stamp';assert.throws(()=>buildTypedDefectLedger(x.input()));
+});
