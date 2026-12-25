@@ -11,6 +11,12 @@ import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextField
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox} from './private-fixture-output-observation.mjs';
 import {installPublisherInferenceWitness} from './publisher-inference-witness.mjs';
+import {readAssociationStores,projectAssociation} from './current-product-qa-association.mjs';
+import {bundledReviewedPairSourcePins} from '../src/reviewed-pair-bundled.mjs';
+import {detectAutomaticMemoryScope,automaticReuseSourceEligible} from '../src/automatic-translation-memory.mjs';
+import {verifyAutomaticRelation,parseGlossary} from '../src/core.mjs';
+import {detectDocumentProfile} from '../src/document-profile.mjs';
+import {defaultTerms} from '../src/glossary.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
 import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
 import {domWitness} from './current-product-qa-dom-witness.mjs';
@@ -69,7 +75,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port+'/';
  browser=await chromium.launch();
  for(const row of selected){
-  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[];
+  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null;
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
@@ -78,6 +84,7 @@ try{
    await context.addInitScript(installPublisherInferenceWitness);
    const page=await context.newPage();const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&page.url()===url);
    await page.locator('#public-auto').evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
+   associationBefore=await page.evaluate(readAssociationStores,null);
    stage='ordinary-upload';await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:bytes});
    stage='reading-ready';
    // One ordinary fresh installation per source. The shipped exact
@@ -98,12 +105,25 @@ try{
      const sample={elapsedMs:Date.now()-began,textPages:shown.textPages,textEmitted:shown.textEmitted,imagePages:shown.imagePages,imageScanned:shown.imageScanned,imageTranslated:shown.imageTranslated,imageProducer:shown.imageProducer,inference,saveReady:ready,error:shown.error};
      progressSnapshots.push({elapsedMs:sample.elapsedMs,textPages:sample.textPages,textEmitted:sample.textEmitted,imagePages:sample.imagePages,imageScanned:sample.imageScanned,imageTranslated:sample.imageTranslated,saveReady:ready,error:shown.error===true});
      console.log(JSON.stringify({id:row.id,stage:'reading-progress',...progressSnapshots.at(-1)}));
-     if(ready)break;
+     if(ready){
+      // Save-ready precedes the ordinary job's final learning/history writes.
+      // Wait for that exact edition's terminal event within the same deadline.
+      await page.waitForFunction(edition=>{try{return (()=>{const e=document.getElementById('progress');if(e?.dataset.associationBatchTerminal)e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e?.dataset.associationBatchTerminal??'null')?.edition===edition;})();}catch{return false;}},row.sha256,{timeout:Math.max(1,deadline-Date.now()),polling:250});
+      associationTerminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
+      associationAfter=await page.evaluate(readAssociationStores,row.sha256);
+      break;
+     }
      if(shown.error)throw Error('actual application reported error');
     }
    }finally{observation=await page.evaluate(domWitness);({body,ocr}=observation);}
    stage='ordinary-save';const download=await ordinarySaveDownload(page,detail=>console.log(JSON.stringify({id:row.id,stage:'ordinary-save-diagnostic',...detail})),observation?.saveActionability);
    let out;try{out=await readFile(await download.path());need(out.length>0&&out.length<=96*1024*1024);}finally{await download.delete();}
+   // Recheck the same terminal and actual independent local durable readback
+   // after the real Save; a superseded job/output does not count.
+   const savedTerminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
+   const savedAssociation=await page.evaluate(readAssociationStores,row.sha256);
+   need(JSON.stringify(savedTerminal)===JSON.stringify(associationTerminal)&&JSON.stringify(savedAssociation)===JSON.stringify(associationAfter));
+   const savedDom=await page.evaluate(domWitness);need(JSON.stringify(savedDom.body)===JSON.stringify(body));
    stage='independent-reopen';outputBytes=out;outputSha=sha(out);outPages=await inspect(out);need(outPages.length===row.pages&&outward===0);
    stage='layout-report';const more=page.locator('#result-more'),feature=page.locator('#layout-download-option');
    try{
@@ -146,8 +166,16 @@ try{
   }
   const successful=stage==='observed'&&outward===0&&pages.length===row.pages&&pages.every(p=>p.schema==='actual-current-page-qa-projection-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&p.outputGeometrySHA===p.sourceGeometrySHA);
   const modelRequests=observation?.inference?.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0)??null;
+  let association=null;
+  if(associationTerminal&&associationBefore&&associationAfter){
+   try{
+    const sections=Array.from({length:row.pages},(_,i)=>({units:(body[i+1]?.source??[]).map(text=>({text}))}));
+    const scope=detectAutomaticMemoryScope(sections),profile=detectDocumentProfile(sections);
+    association=await projectAssociation({edition:row.sha256,terminal:associationTerminal,before:associationBefore,after:associationAfter,pages,body,pins:bundledReviewedPairSourcePins(),scope,profile,verifyReusable:(source,target,scope)=>automaticReuseSourceEligible(scope,source)&&verifyAutomaticRelation(source,target,parseGlossary(defaultTerms(scope.startsWith('litho:')?'litho':'fab')),{documentScope:scope})});
+   }catch{failureReason='stage-refused';}
+  }
   const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
-   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots};
+   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,association};
   receipts.push(receipt);
   const summary={};for(const p of pages)for(const [k,v] of Object.entries(p.counts??{}))summary[k]=(summary[k]??0)+v;
   console.log(JSON.stringify({id:row.id,stage,failureReason,successful,pagesObserved:pages.length,expectedPages:row.pages,outward,memoryHits:receipt.memoryHits,procedureHits:receipt.procedureHits,modelRequests,visibleResiduals:pages.reduce((n,p)=>n+(p.visibleResiduals?.length??0),0),...summary}));
@@ -158,4 +186,4 @@ const content=JSON.stringify({schema:4,run,attempt,shard,packageSha,manifestSha:
 await writeFile(output,content,{flag:'wx',mode:0o600});const check=await readFile(output);need(sha(check)===sha(content));
 await writeFile(path.join(directory,'receipt.sha256'),sha(check)+'\n',{flag:'wx',mode:0o600});
 await appendFile(process.env.GITHUB_OUTPUT,`receipt_ready=true\nreceipt_path=${directory}\n`);
-if(receipts.some(r=>!r.successful))process.exitCode=1;
+if(receipts.some(r=>!r.successful||r.association===null))process.exitCode=1;

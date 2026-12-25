@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {placementFailureKinds,placementFailureAnchorSHA,validPlacementStyleDiagnostic} from './current-product-qa-placement.mjs';
 import {projectGraphicObservation} from './current-product-qa-graphics.mjs';
+import {validateAssociationProjection} from './current-product-qa-association.mjs';
 import {fixedShards,SHARDS} from './current-product-qa-shards.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -107,8 +108,9 @@ export function aggregateCurrentQA(manifest,shards,expected){
   need(s.receipts.length===g.rows.length,'missing or extra shard document');
   for(const [i,d] of s.receipts.entries()){
    const r=g.rows[i];
-   need(exact(d,['id','sourceSha','packageSha','pages','stage','failureReason','successful','outputSha','resultSha','memoryHits','procedureHits','reviewedPack','modelRequests','pagesObserved','outward','progressSnapshots'])&&d.id===r.id&&d.sourceSha===r.sha256&&d.pages===r.pages&&d.packageSha===expected.packageSha&&!seenDocs.has(d.id)&&stageNames.has(d.stage)&&[null,'bounded-stage-timeout','stage-type-error','stage-range-error','stage-refused'].includes(d.failureReason)&&typeof d.successful==='boolean'&&nullableHex(d.outputSha)&&nullableHex(d.resultSha)&&[d.memoryHits,d.procedureHits,d.modelRequests].every(x=>x===null||int(x))&&['text','partial','miss','atlas','unknown'].includes(d.reviewedPack)&&int(d.outward)&&Array.isArray(d.progressSnapshots)&&d.progressSnapshots.length<=21&&Array.isArray(d.pagesObserved)&&[0,r.pages].includes(d.pagesObserved.length),'document receipt allowlist/identity');
+   need(exact(d,['id','sourceSha','packageSha','pages','stage','failureReason','successful','outputSha','resultSha','memoryHits','procedureHits','reviewedPack','modelRequests','pagesObserved','outward','progressSnapshots',...(Object.hasOwn(d,'association')?['association']:[])])&&d.id===r.id&&d.sourceSha===r.sha256&&d.pages===r.pages&&d.packageSha===expected.packageSha&&!seenDocs.has(d.id)&&stageNames.has(d.stage)&&[null,'bounded-stage-timeout','stage-type-error','stage-range-error','stage-refused'].includes(d.failureReason)&&typeof d.successful==='boolean'&&nullableHex(d.outputSha)&&nullableHex(d.resultSha)&&[d.memoryHits,d.procedureHits,d.modelRequests].every(x=>x===null||int(x))&&['text','partial','miss','atlas','unknown'].includes(d.reviewedPack)&&int(d.outward)&&Array.isArray(d.progressSnapshots)&&d.progressSnapshots.length<=21&&Array.isArray(d.pagesObserved)&&[0,r.pages].includes(d.pagesObserved.length),'document receipt allowlist/identity');
    seenDocs.add(d.id);
+   if(d.association!=null)need(validateAssociationProjection(d.association,d),'fresh association projection mismatch');
    for(const p of d.progressSnapshots)need(exact(p,['elapsedMs','textPages','textEmitted','imagePages','imageScanned','imageTranslated','saveReady','error'])&&[p.elapsedMs,p.textPages,p.textEmitted,p.imagePages,p.imageScanned,p.imageTranslated].every(x=>x===null||int(x))&&typeof p.saveReady==='boolean'&&typeof p.error==='boolean','progress receipt allowlist');
    if(d.outputSha&&d.pagesObserved.length)need(d.resultSha===sha(JSON.stringify([d.sourceSha,d.packageSha,d.outputSha,d.pagesObserved])),'actual output result digest mismatch');
    let complete=0,visual=0,held=0,rows=0,missing=r.pages-d.pagesObserved.length;

@@ -29,8 +29,17 @@ export function aggregateCurrentQAWithLedger({manifestBytes,receipts,expected}){
   for(const [k,v] of Object.entries(s.rowCategory))need(v===t.counts[k],'ledger row category mismatch');
   for(const [k,v] of Object.entries(t.placementFailureKinds))need(v===s.placementCause[k],'ledger placement cause mismatch');
   const ledgerSHA=sha(JSON.stringify(ledger));
+  const associationDocuments=shards.flatMap(s=>s.receipts),associationRows=associationDocuments.flatMap(d=>(d.association?.rows??[]).map(r=>({document:d.id,edition:d.sourceSha,...r})));
+  const stateCounts={},memoryCounts={};for(const r of associationRows){stateCounts[r.state]=(stateCounts[r.state]??0)+1;memoryCounts[r.memoryState]=(memoryCounts[r.memoryState]??0)+1;}
+  const candidates=associationRows.filter(r=>r.state==='new-context-review-input'),contexts=new Map();
+  for(const r of candidates){const k=r.context.contextSHA;const group=contexts.get(k)??new Set();group.add(r.targetSHA);contexts.set(k,group);}
+  const associationEntries=candidates.filter(r=>contexts.get(r.context.contextSHA).size===1);
+  const contextConflictHeld=candidates.length-associationEntries.length;
+  const terminalStates={};for(const d of associationDocuments){const t=d.association?.terminalState??'unobserved';terminalStates[t]=(terminalStates[t]??0)+1;}
+  const stored=associationRows.filter(r=>r.memoryState==='new-durable-readback');
+  const associationReport={schema:'fresh-association-index-v1',complete:associationDocuments.every(d=>d.association!==null&&d.association!==undefined),documentsObserved:associationDocuments.filter(d=>d.association!=null).length,stateCounts,memoryCounts,terminalStates,documentsWithHistoryReadback:associationDocuments.filter(d=>d.association?.historyReadback).length,documentsWithDurableReadback:associationDocuments.filter(d=>d.association?.terminalState==='readback-confirmed').length,durableReadbackDistinctPerInstall:new Set(stored.map(r=>JSON.stringify([r.document,r.memoryScopeSHA,r.sourceSHA,r.targetSHA]))).size,contextConflictHeld,newDistinctPairs:new Set(associationEntries.map(r=>r.sourceSHA+':'+r.targetSHA)).size,newContextReviewInputs:associationEntries,automaticPromotion:false};
   const tm={...buildTypedTMProvenance(ledger),ledgerSHA,inputReceiptSHAs};
-  return {...result,defectLedger:{...common,status:'derived',ledgerSHA,summary:s,completionReport:ledger.completionReport,tmProvenance:{...tm,indexSHA:sha(JSON.stringify(tm))}}};
+  return {...result,defectLedger:{...common,status:'derived',ledgerSHA,summary:s,associationReport,completionReport:ledger.completionReport,tmProvenance:{...tm,indexSHA:sha(JSON.stringify(tm))}}};
  }catch{
   // Do not print input values, parser text, stack traces, or caller strings.
   // Preserve the old aggregate diagnostic and fail the required job separately.
