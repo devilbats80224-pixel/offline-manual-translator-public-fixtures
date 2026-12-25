@@ -129,3 +129,36 @@ test('crop evidence positive source state and complete actual operator custody a
  delete x.sourceGroupContexts;
  for(const change of [q=>q.regions[0].withinPage=false,q=>q.regions[0].state='crop-held',q=>q.operatorReceipts[0].malformed=true,q=>q.operatorReceipts[0].expected++]){const q=structuredClone(x);change(q);assert.throws(()=>projectGraphicObservation(q,[row],cropContext));}
 });
+
+test('current uncovered graphic continuation preserves first 16, never repeats group/attempted rows and holds beyond bounded batches',async()=>{
+ const {observeGraphicRegionsWithContinuation}=await import('./current-product-qa-graphics.mjs');
+ const context={edition:H('edition'),page:1,sourceNativeSHA:H('native'),sourceGeometrySHA:H('geometry'),outputSHA:H('output')};
+ const list={fnArray:[4],argsArray:[['synthetic',20,20,Array.from({length:60},(_,i)=>[20+25*i,40]).flat()]]};
+ const p=planSourceGraphics(list,ops,{width:1600,height:100,convertToViewportPoint:(x,y)=>[x,100-y]},0),source=frame(p);
+ let calls=0;const continued=observeGraphicRegionsWithContinuation(p,source,null,()=>{calls++;return [];},()=>({rows:[]}),context);
+ assert.equal(calls,48);assert.equal(continued.regions.filter(r=>r.sourceCropCompleted).length,48);
+ assert.equal(continued.regions.filter(r=>r.state==='not-scanned-bounded-or-unavailable').length,12);
+ assert.deepEqual(projectGraphicObservation({...p,...continued}).regions,continued.regions);
+ const group=fragments(22);calls=0;const grouped=observeGraphicRegionsWithContinuation(group,frame(group),null,()=>{calls++;return [];},()=>({rows:[]}),context);
+ assert.equal(calls,16);assert.equal(grouped.sourceGroupContexts.completedMemberContexts,22);
+ calls=0;const stopped=observeGraphicRegionsWithContinuation(p,source,null,()=>{calls++;return [];},()=>({rows:[]}),context,{current:()=>calls<17});
+ assert.equal(calls,17);assert.equal(stopped.regions.filter(r=>r.sourceCropCompleted).length,16);
+ calls=0;const drift=observeGraphicRegionsWithContinuation(p,source,null,()=>{calls++;if(calls===17)source.pixels[0]++;return [];},()=>({rows:[]}),context);
+ assert.equal(calls,17);assert.equal(drift.regions.filter(r=>r.sourceCropCompleted).length,16);
+ calls=0;const failed=observeGraphicRegionsWithContinuation(p,source,null,()=>{calls++;if(calls===1||calls===17)throw Error('held');return [];},()=>({rows:[]}),context);
+ assert.equal(calls,48);assert.equal(failed.regions.filter(r=>r.state==='crop-held').length,2);
+});
+
+test('continuation per-call deadline is the actual remaining batch allowance, not a fresh 10s',async t=>{
+ const {observeGraphicRegionsWithContinuation}=await import('./current-product-qa-graphics.mjs');
+ let now=0;t.mock.method(Date,'now',()=>now);
+ const context={edition:H('edition'),page:1,sourceNativeSHA:H('native'),sourceGeometrySHA:H('geometry'),outputSHA:H('output')};
+ const list={fnArray:[4],argsArray:[['synthetic',20,20,Array.from({length:60},(_,i)=>[20+25*i,40]).flat()]]};
+ const p=planSourceGraphics(list,ops,{width:1600,height:100,convertToViewportPoint:(x,y)=>[x,100-y]},0),source=frame(p);
+ const timeouts=[];const result=observeGraphicRegionsWithContinuation(p,source,null,(_ppm,_frame,timeout)=>{
+  timeouts.push(timeout);if(timeouts.length===17||timeouts.length===19)now+=29900;else if(timeouts.length===18||timeouts.length===20)now+=100;
+  return [];
+ },()=>({rows:[]}),context);
+ assert.equal(timeouts.length,20);assert.deepEqual(timeouts.slice(0,16),Array(16).fill(10000));assert.deepEqual(timeouts.slice(16),[10000,100,10000,100]);
+ assert.equal(result.regions.filter(r=>r.sourceCropCompleted).length,20);assert.equal(result.regions.filter(r=>r.state==='not-scanned-bounded-or-unavailable').length,40);
+});

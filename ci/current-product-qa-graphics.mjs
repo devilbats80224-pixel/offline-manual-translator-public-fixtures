@@ -96,18 +96,30 @@ export function cropSourceFrame(frame,box){
  return {width,height,pixels,ppm:Buffer.concat([Buffer.from('P6\n'+width+' '+height+'\n255\n'),pixels])};
 }
 export function observeGraphicRegions(plan,sourceFrame,targetFrame,recognize,visibleResiduals,context=null){
+ return observeGraphicBatch(plan,sourceFrame,targetFrame,recognize,visibleResiduals,context,plan.regions,()=>true);
+}
+function observeGraphicBatch(plan,sourceFrame,targetFrame,recognize,visibleResiduals,context,selected,current,continuation=false){
  const observations=[];
  let done=0;const started=Date.now(),withinBudget=()=>Date.now()-started<30000;
- for(const r of plan.regions){
-  if(!r.withinPage||done>=MAX_REGION_CROPS||!withinBudget()||!sourceFrame){observations.push({...r,sourceCropCompleted:false,targetCropCompleted:false,sourceEnglishLines:null,targetEnglishLines:null,visibleResidualCount:null,state:r.withinPage?'not-scanned-bounded-or-unavailable':'off-page-or-degenerate'});continue;}
+ const recognizeCrop=crop=>{
+  // Preserve the historical first batch timeout exactly. New continuation
+  // cannot start an OCR invocation past its own remaining batch budget.
+  if(!continuation)return recognize(crop.ppm,crop,10000);
+  if(!current())throw Error('source crop retired');
+  const remaining=30000-(Date.now()-started);
+  if(remaining<=0)throw Error('source crop budget held');
+  return recognize(crop.ppm,crop,Math.min(10000,remaining));
+ };
+ for(const r of selected){
+  if(!r.withinPage||done>=MAX_REGION_CROPS||!withinBudget()||!current()||!sourceFrame){observations.push({...r,sourceCropCompleted:false,targetCropCompleted:false,sourceEnglishLines:null,targetEnglishLines:null,visibleResidualCount:null,state:r.withinPage?'not-scanned-bounded-or-unavailable':'off-page-or-degenerate'});continue;}
   done++;
   let sourceCropCompleted=false,targetCropCompleted=false,sourceEnglishLines=null,targetEnglishLines=null,visibleResidualCount=null,evidence=null;
   try{
-   const a=cropSourceFrame(sourceFrame,r.pixelBox),s=recognize(a.ppm,a,10000);sourceCropCompleted=true;sourceEnglishLines=s.length;
+   const a=cropSourceFrame(sourceFrame,r.pixelBox),s=recognizeCrop(a);if(!current())throw Error('source crop retired');sourceCropCompleted=true;sourceEnglishLines=s.length;
    // A negative OCR crop cannot prove a no-text photo. Only a positive source
    // observation requests the matching output crop; other target remains unknown.
-   if(s.length&&withinBudget()&&targetFrame&&targetFrame.width===sourceFrame.width&&targetFrame.height===sourceFrame.height){
-    const b=cropSourceFrame(targetFrame,r.pixelBox),t=recognize(b.ppm,b,10000);targetCropCompleted=true;targetEnglishLines=t.length;
+   if(s.length&&withinBudget()&&current()&&targetFrame&&targetFrame.width===sourceFrame.width&&targetFrame.height===sourceFrame.height){
+    const b=cropSourceFrame(targetFrame,r.pixelBox),t=recognizeCrop(b);if(!current())throw Error('target crop retired');targetCropCompleted=true;targetEnglishLines=t.length;
     const residual=visibleResiduals({sourceFrame:a,targetFrame:b,sourceLines:s,targetLines:t});
     visibleResidualCount=residual.rows.length;
     // Preserve existing measured counts even if additive identity evidence is held.
@@ -117,6 +129,45 @@ export function observeGraphicRegions(plan,sourceFrame,targetFrame,recognize,vis
   observations.push({...r,sourceCropCompleted,targetCropCompleted,sourceEnglishLines,targetEnglishLines,visibleResidualCount,state:sourceCropCompleted?(sourceEnglishLines>0?'positive-source-region-review':'negative-source-region-unverified'):'crop-held',...(evidence?{cropLineEvidence:evidence}:{})});
  }
  return observations;
+}
+
+// Continue only exact uncovered original owners on this already-open page.
+// Keep the historic first batch and its cap; at most two extra batches of
+// sixteen, each with the same independent 30s budget. No failed or grouped
+// member is retried, no additional render, no acceptance change.
+export const MAX_REGION_CONTINUATION_BATCHES=2;
+export function observeGraphicRegionsWithContinuation(plan,sourceFrame,targetFrame,recognize,visibleResiduals,context,{current=()=>true,signal}={}){
+ if(plan.regions.length<=MAX_REGION_CROPS)return {regions:observeGraphicRegions(plan,sourceFrame,targetFrame,recognize,visibleResiduals,context),...observeGraphicGroupContextFields(plan,sourceFrame)};
+ const exactFrame=f=>!!f&&int(f.width)&&int(f.height)&&f.width===plan.sourceWidth&&f.height===plan.sourceHeight&&f.width*f.height<=16_000_000&&Buffer.isBuffer(f.pixels)&&f.pixels.length===f.width*f.height*3;
+ const frameSeal=f=>exactFrame(f)?H(f.pixels):null;
+ const ctx=()=>context&&[context.edition,context.sourceNativeSHA,context.sourceGeometrySHA,context.outputSHA].every(isHash)&&int(context.page)&&context.page>0?JSON.stringify(context):null;
+ let planStamp,contextStamp,sourceStamp,targetStamp,live=false;
+ try{
+  planStamp=JSON.stringify(plan);contextStamp=ctx();sourceStamp=frameSeal(sourceFrame);targetStamp=targetFrame?frameSeal(targetFrame):null;
+  live=!!contextStamp&&!!sourceStamp&&(!targetFrame||!!targetStamp)&&typeof current==='function'&&current()===true&&!signal?.aborted;
+ }catch{}
+ const guard=()=>{
+  if(!live)return false;
+  try{live=!signal?.aborted&&current()===true&&ctx()===contextStamp&&JSON.stringify(plan)===planStamp&&frameSeal(sourceFrame)===sourceStamp&&(!targetFrame||frameSeal(targetFrame)===targetStamp);}
+  catch{live=false;}
+  return live;
+ };
+ const regions=observeGraphicRegions(plan,sourceFrame,targetFrame,recognize,visibleResiduals,context),fields=observeGraphicGroupContextFields(plan,sourceFrame);
+ if(!guard())return {regions,...observeGraphicGroupContextFields(plan,null)};
+ if(!fields.sourceGroupContexts)return {regions,...fields};
+ const groups=projectGroupContexts(plan,fields.sourceGroupContexts),covered=new Set(groups.groups.filter(g=>g.state==='context-crop-only-unverified').flatMap(g=>g.members.map(m=>m.operatorIndex+':'+m.boundOrdinal)));
+ const indexes=regions.flatMap((r,i)=>r.state==='not-scanned-bounded-or-unavailable'&&!r.sourceCropCompleted&&r.withinPage&&!covered.has(r.operatorIndex+':'+r.boundOrdinal)?[i]:[]);
+ const staged=[];
+ for(let b=0;b<MAX_REGION_CONTINUATION_BATCHES&&b*MAX_REGION_CROPS<indexes.length;b++){
+  if(!guard())break;
+  const chosen=indexes.slice(b*MAX_REGION_CROPS,(b+1)*MAX_REGION_CROPS);
+  const observed=observeGraphicBatch(plan,sourceFrame,targetFrame,recognize,visibleResiduals,context,chosen.map(i=>plan.regions[i]),guard,true);
+  if(!guard())break;
+  staged.push(...chosen.map((i,k)=>[i,observed[k]]));
+ }
+ if(!guard())return {regions,...observeGraphicGroupContextFields(plan,null)};
+ for(const [i,observed] of staged)regions[i]=observed;
+ return {regions,...fields};
 }
 
 // Separate context-only census of tiny physical fragments. Reuses the already

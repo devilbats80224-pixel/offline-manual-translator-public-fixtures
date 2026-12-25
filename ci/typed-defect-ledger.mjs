@@ -64,6 +64,24 @@ function regionLedger(g,doc,page,context){
  for(const op of ops.values())need(op.seen.size===op.bound,'graphic-owner-coverage');
  const observed=Object.hasOwn(g,'sourceGroupContexts')||g.regions.some(r=>Object.hasOwn(r,'cropLineEvidence'))?projectGraphicObservation(g,context.rows??null,context):null;
  const groupContext=groupContextLedger(g,regions,observed);
+ // Separate physical context already sampled from individual OCR status.
+ // Only rederived current group membership and completed source pixels can
+ // remove a member from the uncovered crop queue. No negative/no-text or
+ // owner/target proof is inferred from a context crop.
+ const covered=new Map();
+ for(const group of groupContext?.groups??[])if(group.state==='context-crop-only-unverified'){
+  need(hex(group.contextCropSHA),'graphic-context-crop');
+  for(const member of group.members){
+   need(!covered.has(member.regionKey),'graphic-context-duplicate-member');
+   covered.set(member.regionKey,{groupSHA:group.groupSHA,contextCropSHA:group.contextCropSHA});
+  }
+ }
+ for(const region of regions){
+  const context=covered.get(region.id);
+  region.sourceWork=region.firstStage==='source-region-outside'?{state:'outside-source-geometry-held'}:
+   region.sources!==null?{state:'individual-crop-completed',...(context??{})}:
+   context?{state:'context-scanned-classification-held',...context}:{state:'uncovered-source-crop-pending'};
+ }
  return {inventory:'observed',regions:regions.sort((a,b)=>a.operatorIndex-b.operatorIndex||a.boundOrdinal-b.boundOrdinal),operatorSequenceSHA:g.operatorSequenceSHA,unboundRaster:g.unboundRaster,malformedOperators:[...ops.values()].filter(x=>x.malformed).length,unboundOperatorRegions:[...ops.values()].reduce((n,x)=>n+x.expected-x.bound,0),vectorPaint:g.vectorPaint,annotationCount:g.annotationCount,noGraphicPaintObserved:g.noGraphicPaintObserved,needsGraphicScan:g.needsGraphicScan,acceptance:'unknown',...(groupContext===undefined?{}:{groupContext})};
 }
 function firstStage(c,sourceBound,placement,qaFlags,conflict){
@@ -254,6 +272,22 @@ function completionReport(documents,summary){
  const output={};
  for(const [family,x] of families)output[family]={nextAction:actions[family],observations:x.observations,rowKeys:x.rows.size,nativeOwnerKeys:x.nativeOwners.size,visualOnlyKeys:x.visualOnly.size,unboundKeys:x.unbound.size,documents:x.documents.size,pages:x.pages.size,sampleLocators:x.sampleLocators};
  const graphicActionFamilies={},graphicInventoryActionFamilies={},groupContext=completionGroupContext(documents);
+ const graphicSourceRouting={individualCropIncomplete:0,contextScannedClassificationHeld:0,uncoveredSourceCropCount:0,targetedSourceCrops:[],sourceCoverageAcceptance:'unknown'};
+ for(const doc of documents)for(const page of doc.pages)for(const region of page.graphics.regions){
+  if(region.firstStage!=='source-scan-incomplete')continue;
+  graphicSourceRouting.individualCropIncomplete++;
+  if(region.sourceWork.state==='context-scanned-classification-held')graphicSourceRouting.contextScannedClassificationHeld++;
+  else {
+   need(region.sourceWork.state==='uncovered-source-crop-pending','graphic-source-work-state');
+   graphicSourceRouting.uncoveredSourceCropCount++;
+   graphicSourceRouting.targetedSourceCrops.push({document:doc.id,edition:doc.edition,page:page.page,sourceNativeSHA:page.sourceNativeSHA,
+    sourceGeometrySHA:page.sourceGeometrySHA,operatorSequenceSHA:page.graphics.operatorSequenceSHA,operatorIndex:region.operatorIndex,boundOrdinal:region.boundOrdinal,regionKey:region.id,boxSHA:region.boxSHA});
+  }
+ }
+ need(graphicSourceRouting.individualCropIncomplete===(graphicFamilies['source-scan-incomplete']??0)&&
+  graphicSourceRouting.individualCropIncomplete===graphicSourceRouting.contextScannedClassificationHeld+graphicSourceRouting.uncoveredSourceCropCount&&
+  graphicSourceRouting.uncoveredSourceCropCount===graphicSourceRouting.targetedSourceCrops.length&&
+  graphicSourceRouting.contextScannedClassificationHeld===(groupContext?.individualStagesWithinCompletedContexts['source-scan-incomplete']??0),'graphic-source-routing-census');
  for(const [family,x] of graphicActionGroups)graphicActionFamilies[family]={nextAction:graphicActions[family],regions:x.regions,sourceCropCompleted:x.sourceCropCompleted,targetCropCompleted:x.targetCropCompleted,regionVisibleResidualObservations:x.regionVisibleResidualObservations,documents:x.documents.size,pages:x.pages.size,sampleLocators:x.sampleLocators,acceptance:'unknown'};
  for(const [family,x] of graphicInventoryGroups)graphicInventoryActionFamilies[family]={nextAction:graphicInventoryActions[family],pages:x.pages,observedCount:x.observedCount,documents:x.documents.size,sampleLocators:x.sampleLocators,acceptance:'unknown'};
  need(observations===summary.rows&&rowKeys===Object.values(summary.rowFirstStage).reduce((a,b)=>a+b,0)&&pages===summary.unknownPages&&Object.values(graphicFamilies).reduce((a,b)=>a+b,0)===summary.regions,'completion-census');
@@ -263,7 +297,7 @@ function completionReport(documents,summary){
   sourceNativeUnboundItems:summary.sourceNativeUnboundItems,omittedRows:summary.omittedRows,ocrUnpairedUnknownPages:summary.ocrUnpairedUnknownPages,
   rowObservations:observations,rowKeys,nativeOwnerKeys:summary.physicalOwnerKeys,duplicateBoundObservations:summary.duplicateBoundObservations,
   findingObservations,findingKeys,overlappingFindingKeys:overlap,observedCategories:{...summary.rowCategory},targetRoles:ordered(roles),observedPlacements:ordered(placements),primaryStages:ordered(primaryStages),families:ordered(output),
-  graphicsInventoryUnknownPages:summary.graphicInventoryUnknownPages,graphicRegions:summary.regions,graphicFamilies:ordered(graphicFamilies),graphicActionFamilies:ordered(graphicActionFamilies),graphicInventoryActionFamilies:ordered(graphicInventoryActionFamilies),graphicPriorContextUsed:false,graphicGroupContextEvidence:groupContext?(groupContext.pagesWithoutContextEvidence?'partial-current-typed-receipt-context-only':'current-typed-receipt-context-only'):'not-in-current-typed-receipt',...(groupContext===undefined?{}:{graphicGroupContext:groupContext}),graphicUnboundRegions,malformedGraphicOperators,vectorPaintPages,annotationPages,visibleResidualObservations:summary.residualObservations,
+  graphicsInventoryUnknownPages:summary.graphicInventoryUnknownPages,graphicRegions:summary.regions,graphicSourceRouting,graphicFamilies:ordered(graphicFamilies),graphicActionFamilies:ordered(graphicActionFamilies),graphicInventoryActionFamilies:ordered(graphicInventoryActionFamilies),graphicPriorContextUsed:false,graphicGroupContextEvidence:groupContext?(groupContext.pagesWithoutContextEvidence?'partial-current-typed-receipt-context-only':'current-typed-receipt-context-only'):'not-in-current-typed-receipt',...(groupContext===undefined?{}:{graphicGroupContext:groupContext}),graphicUnboundRegions,malformedGraphicOperators,vectorPaintPages,annotationPages,visibleResidualObservations:summary.residualObservations,
   missingAcceptanceProof:['whole-original-source-coverage','exact-contextual-target-and-protected-role','original-position-owner-and-protection','independent-visible-output-comparison']};
 }
 export function buildTypedDefectLedger({manifestBytes,receiptBytes,expected}){
