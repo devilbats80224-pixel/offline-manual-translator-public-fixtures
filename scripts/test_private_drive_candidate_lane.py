@@ -28,7 +28,8 @@ class CandidateLaneTests(unittest.TestCase):
         with self.assertRaisesRegex(Held,'candidate-public-metadata-size-held'):
             lane.bounded_metadata(io.BytesIO(b'x'*(lane.MAX_METADATA+2)))
         with patch.object(lane.urllib.request,'build_opener') as network:
-            with self.assertRaises(Held):lane.gh_json('actions/artifacts/123/zip',self.root)
+            for endpoint in ('actions/artifacts/123/zip','commits/'+'a'*40,'git/commits/'+'a'*40+'?page=2'):
+                with self.assertRaises(Held):lane.gh_json(endpoint,self.root)
             network.assert_not_called()
         self.assertFalse(hasattr(lane,'fetch_archive'))
         wf=(ROOT/'.github/workflows/private-drive-source-read.yml').read_text()
@@ -40,8 +41,10 @@ class CandidateLaneTests(unittest.TestCase):
         def checkout(_,product):
             product.mkdir();(product/'test').mkdir()
         def cmd(argv,cwd,**kwargs):calls.append(argv)
-        with patch.dict(lane.os.environ,{'CI':'true','GITHUB_ACTIONS':'true','PATH':'/usr/bin'}),             patch.object(lane,'gh_json',return_value={}),patch.object(lane,'verify_artifact_metadata'),patch.object(lane,'verify_checkout_relation'),             patch.object(lane,'source_checkout',side_effect=checkout),patch.object(lane,'file_digest',return_value='x'),             patch.object(lane,'command',side_effect=cmd),patch.object(lane,'verify_current',side_effect=Held('candidate-package-bytes-held')):
+        with patch.dict(lane.os.environ,{'CI':'true','GITHUB_ACTIONS':'true','PATH':'/usr/bin'}),             patch.object(lane,'gh_json',return_value={}) as metadata,patch.object(lane,'verify_artifact_metadata'),patch.object(lane,'verify_checkout_relation'),             patch.object(lane,'source_checkout',side_effect=checkout),patch.object(lane,'file_digest',return_value='x'),             patch.object(lane,'command',side_effect=cmd),patch.object(lane,'verify_current',side_effect=Held('candidate-package-bytes-held')):
             with self.assertRaisesRegex(Held,'candidate-package-bytes-held'):lane.prepare(pin,self.root)
+        self.assertIn('git/commits/'+'a'*40,[call.args[0] for call in metadata.call_args_list])
+        self.assertNotIn('commits/'+'a'*40,[call.args[0] for call in metadata.call_args_list])
         self.assertEqual(calls[:4],[['npm','ci','--ignore-scripts'],['bash','scripts/fetch-model.sh'],
             ['npm','run','build'],['npm','run','build','--','--ci-test-fixture']])
         self.assertFalse(any('ubuntu-cjk' in str(c) or 'playwright' in str(c) for c in calls))

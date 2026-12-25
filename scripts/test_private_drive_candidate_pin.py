@@ -27,7 +27,7 @@ class CandidatePinTests(unittest.TestCase):
         self.artifact={'id':456,'name':'offline-html','expired':False,'digest':'sha256:'+'c'*64,'workflow_run':copy.deepcopy(wr)}
         self.font_artifact={'id':457,'name':'ubuntu-cjk-font','expired':False,'digest':'sha256:'+'e'*64,'workflow_run':copy.deepcopy(wr)}
         job={'run_id':123,'run_attempt':1,'head_sha':'a'*40,'status':'completed','conclusion':'success'}
-        self.checkout={'sha':'d'*40,'commit':{'tree':{'sha':'b'*40}},'parents':[{'sha':'0'*40},{'sha':'a'*40}]}
+        self.checkout={'sha':'d'*40,'tree':{'sha':'b'*40},'parents':[{'sha':'0'*40},{'sha':'a'*40}]}
         self.pr={'number':99,'state':'open','merged':False,'merge_commit_sha':'d'*40,'head':{'sha':'a'*40,'repo':copy.deepcopy(repo)},'base':{'sha':'0'*40,'ref':'main','repo':copy.deepcopy(repo)}}
         self.build={**job,'id':789,'name':guard.BUILD_JOB_NAME};self.font={**job,'id':790,'name':guard.FONT_JOB_NAME}
     def execute(self):
@@ -80,7 +80,7 @@ class CandidatePinTests(unittest.TestCase):
                 with self.assertRaises(Held):guard.verify_font_package(self.pin,digest,receipt)
     def test_exact_merge_checkout_is_not_api_pr_head(self):
         self.execute()
-        for who,key,value in [('checkout','sha','a'*40),('checkout','parents',[{'sha':'a'*40},{'sha':'0'*40}]),
+        for who,key,value in [('checkout','sha','a'*40),('checkout','tree',{'sha':'c'*40}),('checkout','tree',None),('checkout','parents',[{'sha':'a'*40},{'sha':'0'*40}]),
             ('pr','merge_commit_sha','a'*40),('pr','state','closed'),('pr','base',{}),('run','pull_requests',[])]:
             self.setUp();getattr(self,who)[key]=value
             with self.assertRaises(Held):self.execute()
