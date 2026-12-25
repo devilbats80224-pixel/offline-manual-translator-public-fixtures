@@ -78,8 +78,12 @@ expected.update({'ci/typed-defect-ledger.mjs','ci/typed-defect-ledger.test.mjs',
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 expected.update({'.github/workflows/graphic-negative-five.yml', 'ci/graphic-negative-artifact.py', 'ci/graphic-negative-artifact.test.py', 'ci/graphic-negative-pass-plan.json', 'ci/graphic-negative-pass-run.mjs', 'ci/graphic-negative-pass.mjs', 'ci/graphic-negative-pass.test.mjs'})
 expected.update({'.github/workflows/graphic-followup-remaining.yml', 'ci/graphic-followup-artifact.py', 'ci/graphic-followup-grouping.mjs', 'ci/graphic-followup-grouping.test.mjs', 'ci/graphic-followup-run.mjs', 'ci/remaining615-unscreened2779-scope.json'})
+expected.update({'.github/workflows/private-drive-source-read.yml', 'scripts/private_drive_source_reader.py', 'scripts/test_private_drive_source_reader.py'})
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/private-drive-source-read.yml':'a4cd3c04df4819b01095b201283692fae39cc6bc7762ef7c9262434b424b6081',
+    'scripts/private_drive_source_reader.py':'53772c419624e23bb28d2211792528b4523dee1343fcbc72017a0b8a2bd60e2d',
+    'scripts/test_private_drive_source_reader.py':'b4b69222f27cdc5912e30bbd5c1a4095ad2460f4ea7675e92d6410d863ac8955',
     'ci/current-product-qa-aggregate-ledger.test.mjs':'04edcea95882e18e788e48fe2ac49534a0ec636b46420f5791060e117817e32c',
     'ci/current-product-qa-aggregate-ledger.mjs':'f53be9f3e96e6eb149bfb4c839fc639f3c5a43acb3859cacaf200589a8777f53',
     'ci/typed-defect-ledger.test.mjs':'a2d4fd6b138414cd502ffa0a51abcae1835509f837fcf8c386e81a6d74d6e418',
@@ -90,7 +94,7 @@ for name,pin in {
     'ci/graphic-followup-grouping.test.mjs': 'f82a57d7933debed034639d9371ffbe7782f2d7524462202cc6ac65d08e65aac',
     'ci/graphic-followup-run.mjs': 'aaec2060d682dad392f9a402ffa986a1e7ae2ccfa75685f5d398f7b55284b379',
     'ci/remaining615-unscreened2779-scope.json': '6584cad0f41011bc43bb5d012f27fd2096b2d8f8f1f16267f7330ef30d2e965a',
-    '.github/workflows/verify-fixtures.yml':'aa1a43bb9804eae03874516d0d1f2e8122f9b67b12acd0feb8bda6942e5aa934',
+    '.github/workflows/verify-fixtures.yml':'a5eba588fbdc6be87a3c889d22aa741df205c3b9f1a8327c807e80645ea7a973',
     'scripts/test_fixture_visibility_guard.py':'eee4ef5a7e6cce3b5b16cf37033a3f6816d161b4df6877a4df589d2a2358d292',
     '.github/workflows/private-asml12-merged-source.yml':'7eebde268db8bd55c48077ba33fee23e46ea3bb6546cdd39ab41ffde879bffcc',
     'ci/asml12-merged-image-source-plan.json':'8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043',
