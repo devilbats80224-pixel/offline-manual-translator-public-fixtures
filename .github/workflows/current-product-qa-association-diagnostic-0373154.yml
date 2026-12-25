@@ -1,0 +1,186 @@
+name: Isolated current association 51-fixture diagnostic (not formal acceptance)
+on:
+  push:
+    branches: [review/fixed51-association-0373154]
+permissions:
+  contents: read
+env:
+  FIXTURE_PRIVATE: ${{ github.event.repository.private }}
+  FIXTURE_REPO_ID: ${{ github.event.repository.id }}
+  FIXTURE_OWNER_ID: ${{ github.event.repository.owner.id }}
+  FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
+  PR_HEAD_SHA: ''
+  PR_BASE_SHA: ''
+  PUBLIC_COMMIT: 037315483dbf63d41f8084f0c8a21d64dab94a0b
+  PUBLIC_TREE: effd8b9cbcc22fad5251765f0b1e8cab60164a43
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+jobs:
+  package:
+    name: Reproduce independently pinned diagnostic candidate once
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      package_sha: ${{ steps.package.outputs.package_sha }}
+      artifact-id: ${{ steps.package-upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.package-upload.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Require exact owner-public fixture and pinned public product source
+        run: bash ci/current-product-qa-association-diagnostic-bootstrap.sh
+      - name: Separate diagnostic identity and independent producer pins
+        run: node --test ci/current-product-qa-association-diagnostic.test.mjs
+      - name: Existing native observer plus current hash-only QA regressions
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          cp ../ci/private-fixture-output-observation.mjs ../ci/private-fixture-output-observation.test.mjs ../ci/private-fixture-pdf-viewport.test.mjs test/
+          cp ../ci/current-product-qa-*.mjs test/
+          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs
+      - uses: actions/cache@v4
+        with:
+          path: harness/model-cache
+          key: embedded-model-v2-${{ hashFiles('harness/assets.sha256.json', 'harness/scripts/fetch-model.sh', 'harness/scripts/fetch-ocr.sh') }}
+      - name: Existing exact public bundle builder and independent diagnostic producer verify
+        id: package
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-model.sh
+          npm run build
+          npm run build -- --ci-test-fixture
+          (cd dist && sha256sum *.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          node test/current-product-qa-association-diagnostic-package.mjs producer
+          (cd dist && sha256sum -c SHA256SUMS)
+          node scripts/verify-dist.mjs
+          rm -- dist/ci-no-model-test-fixture.html
+          (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          node scripts/verify-dist.mjs --full-only
+          mkdir "$RUNNER_TEMP/current-product"
+          package_sha=$(node test/current-product-qa-association-diagnostic-package.mjs seal "$RUNNER_TEMP/current-product")
+          test "$package_sha" = 6eecd67b3385628c02f4034a91d3c3c448bde2b0bbfb336b21880d356b6359d0
+          echo "package_sha=$package_sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        id: package-upload
+        with:
+          name: association-diagnostic-full-package
+          path: ${{ runner.temp }}/current-product/
+          retention-days: 1
+          if-no-files-found: error
+      - name: Build/identity first failure
+        if: failure()
+        run: |
+          echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
+  output:
+    name: Actual chooser, body, Save and independent reopen shard ${{ matrix.shard }}
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+    env:
+      PUBLIC_BATCH_PACKAGE_SHA: ${{ needs.package.outputs.package_sha }}
+      PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
+      PACKAGE_ARTIFACT_ID: ${{ needs.package.outputs.artifact-id }}
+      PACKAGE_ARTIFACT_DIGEST: ${{ needs.package.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact same source and fixed registry
+        run: bash ci/current-product-qa-association-diagnostic-bootstrap.sh
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact-id }}
+          digest-mismatch: error
+          path: harness/dist/
+      - name: Verify shared product-only package exact bytes and run
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          cp ../ci/private-fixture-output-observation.mjs test/
+          cp ../ci/current-product-qa-*.mjs test/
+          [[ "$PACKAGE_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PACKAGE_ARTIFACT_DIGEST" =~ ^(sha256:)?[0-9a-f]{64}$ ]]
+          node test/current-product-qa-association-diagnostic-package.mjs verify "$PWD/dist"
+      - name: Existing browser and independent PDF/OCR readers
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          if ! command -v pdftoppm >/dev/null || ! command -v tesseract >/dev/null || [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng fonts-noto-cjk
+          fi
+          command -v pdftoppm >/dev/null
+          tesseract --list-langs | grep -Fx eng
+          test -n "$(fc-list ':lang=zh-tw' family)"
+      - name: Actual fixed originals and independent output observation
+        id: proof
+        working-directory: harness
+        run: node test/current-product-qa-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: current-product-qa-${{ matrix.shard }}
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Actual output first failure
+        if: failure()
+        run: |
+          echo 'Expected each shard fixed edition, complete displayed body pair, ordinary Save and independent native reopen. Actual: first named setup/identity step or typed document stage below/above; unknown or missing output is not accepted. No source, target snippets or output PDF artifact.' >> "$GITHUB_STEP_SUMMARY"
+  aggregate:
+    name: Diagnostic all51 exact source/target/output and current association observation
+    needs: [package,output]
+    if: always() && needs.package.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PUBLIC_BATCH_PACKAGE_SHA: ${{ needs.package.outputs.package_sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Validate exact owner public fixture and same repository checkout
+        run: bash ci/current-product-qa-association-diagnostic-bootstrap.sh --identity-only
+      - name: Verify typed defect ledger and strict aggregate integration regressions
+        run: node --test ci/current-product-qa-aggregate.test.mjs ci/typed-defect-ledger.test.mjs ci/current-product-qa-aggregate-ledger.test.mjs ci/current-product-qa-association.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: current-product-qa-[0-9]*
+          path: qa-proof-shards
+      - name: Validate exact current run/shards/package and emit count/hash-only result
+        id: proof
+        run: node ci/current-product-qa-aggregate-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        with:
+          name: association-diagnostic-current51-summary
+          path: ${{ steps.proof.outputs.receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Required current actual matrix result
+        if: always()
+        env:
+          OUTPUT_RESULT: ${{ needs.output.result }}
+        run: |
+          printf 'Expected all twelve current exact fixture shards and strict 51-document/384-page aggregate. Actual shard job conclusion = %s. Diagnostic only, not formal product acceptance. Independent semantic and complete visual acceptance are separate; typed defect ledger derivation is mandatory on a complete aggregate, and reports only evidence-backed stages.\n' "$OUTPUT_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          test "$OUTPUT_RESULT" = success
