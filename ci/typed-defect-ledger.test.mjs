@@ -254,3 +254,22 @@ test('current typed ledger validates positive crop source+target and exact page 
  assert.ok(evidence.source[0].row);assert.ok(evidence.source[0].pageResidual);
  evidence.source[0].row.ordinal=2;assert.throws(()=>buildTypedDefectLedger(x.input()));
 });
+
+test('effective source work routes only uncovered individual regions; completed group context remains classification held',()=>{
+ const complete=groupedContextFixture(),a=buildTypedDefectLedger(complete.input()),r=a.completionReport.graphicSourceRouting;
+ assert.equal(a.summary.regionFirstStage['source-scan-incomplete'],1);
+ assert.equal(r.individualCropIncomplete,1);assert.equal(r.contextScannedClassificationHeld,1);assert.equal(r.uncoveredSourceCropCount,0);
+ assert.deepEqual(r.targetedSourceCrops,[]);assert.equal(r.sourceCoverageAcceptance,'unknown');
+ const g=a.documents[0].pages[0].graphics.groupContext.groups[0];
+ assert.deepEqual(a.documents[0].pages[0].graphics.regions[0].sourceWork,{state:'context-scanned-classification-held',groupSHA:g.groupSHA,contextCropSHA:g.contextCropSHA});
+ for(const makeHeld of [()=>groupedContextFixture(false),make]){
+  const v=buildTypedDefectLedger(makeHeld().input()),q=v.completionReport.graphicSourceRouting,region=v.documents[0].pages[0].graphics.regions[0];
+  assert.equal(q.individualCropIncomplete,1);assert.equal(q.contextScannedClassificationHeld,0);assert.equal(q.uncoveredSourceCropCount,1);
+  assert.equal(q.targetedSourceCrops.length,1);assert.equal(q.targetedSourceCrops[0].regionKey,region.id);
+  assert.equal(region.sourceWork.state,'uncovered-source-crop-pending');
+  assert.equal(v.completionReport.graphicAcceptance,'unknown');
+ }
+ for(const mutate of [x=>x.graphics.sourceGroupContexts.groups[0].members[0].pixelBox[0]++,x=>x.graphics.sourceGroupContexts.groups[0].pixelBox[2]--,x=>x.graphics.sourceGroupContexts.groups[0].members.pop()]){
+  const x=groupedContextFixture();mutate(x);assert.throws(()=>buildTypedDefectLedger(x.input()));
+ }
+});
