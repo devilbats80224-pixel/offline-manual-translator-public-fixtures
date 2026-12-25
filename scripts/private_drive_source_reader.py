@@ -76,7 +76,7 @@ def no_write(caps):
     return type(caps) is dict and all(caps.get(k) is False for k in
         ('canEdit','canShare','canDelete'))
 
-def prove_source(token, folder, operation, read=request_read):
+def prove_source(token, folder, operation, read=request_read, *, verified_payload_sink=None):
     need(type(token) is str and 10 <= len(token) <= 8192 and
          '\n' not in token and '\r' not in token, 'token-missing-held')
     need(type(folder) is str and ID.fullmatch(folder) and digest(folder)==FOLDER_SHA, 'folder-identity-held')
@@ -123,6 +123,9 @@ def prove_source(token, folder, operation, read=request_read):
              payload.startswith(b'%PDF-') and digest(payload) == NOVELLUS_SHA,
              'exact-novellus-bytes-held')
         receipt['bytesRead'] = True
+        if verified_payload_sink is not None:
+            verified_payload_sink(payload)
+            receipt['rawRetained'] = True
         del payload
     return receipt
 

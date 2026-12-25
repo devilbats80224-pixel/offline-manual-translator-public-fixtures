@@ -79,11 +79,19 @@ tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).deco
 expected.update({'.github/workflows/graphic-negative-five.yml', 'ci/graphic-negative-artifact.py', 'ci/graphic-negative-artifact.test.py', 'ci/graphic-negative-pass-plan.json', 'ci/graphic-negative-pass-run.mjs', 'ci/graphic-negative-pass.mjs', 'ci/graphic-negative-pass.test.mjs'})
 expected.update({'.github/workflows/graphic-followup-remaining.yml', 'ci/graphic-followup-artifact.py', 'ci/graphic-followup-grouping.mjs', 'ci/graphic-followup-grouping.test.mjs', 'ci/graphic-followup-run.mjs', 'ci/remaining615-unscreened2779-scope.json'})
 expected.update({'.github/workflows/private-drive-source-read.yml', 'scripts/private_drive_source_reader.py', 'scripts/test_private_drive_source_reader.py'})
+expected.update({'scripts/private_drive_runner_handoff.py', 'scripts/test_private_drive_runner_handoff.py', 'scripts/private_drive_candidate_lane.py', 'scripts/test_private_drive_candidate_lane.py', 'scripts/test_private_drive_candidate_pin.py', 'scripts/private_drive_candidate_pin.py', 'scripts/private_drive_candidate_pin.json'})
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
-    '.github/workflows/private-drive-source-read.yml':'fe1e11dac5679e00360be5c780d80ecb0b6eecc64f279cde05b25cfc60f41150',
-    'scripts/private_drive_source_reader.py':'53772c419624e23bb28d2211792528b4523dee1343fcbc72017a0b8a2bd60e2d',
-    'scripts/test_private_drive_source_reader.py':'78f0258f11b32dbd40eff0b3fd8c6642e69047054823f78ed221490a81cd31ff',
+    'scripts/private_drive_runner_handoff.py':'16d28652acb248b54deef8b5d271d33ef63dd036cd5ec04969ce181297423403',
+    'scripts/test_private_drive_runner_handoff.py':'70a46f5fbe072fd2b161e227d495c677f0aeb290baebfe2d4689535cc73cd41f',
+    'scripts/private_drive_candidate_pin.py':'4f4e482633bef1ae1cedd60c10dc2d64d535fe64cce1f8ba5cf45f591590c7dd',
+    'scripts/private_drive_candidate_pin.json':'f4e0c366cdad013ede12d7b6e24497295379c7402f0125c0ad0fed8be93efeaa',
+    'scripts/test_private_drive_candidate_pin.py':'8201c6ebcd2198ca77c5d649be567c883e718e520c358e22b6d22914e49f92c4',
+    'scripts/private_drive_candidate_lane.py':'69c1f4da3ca695a1596f25bcb1611de038112816d87036d50432db1709d46338',
+    'scripts/test_private_drive_candidate_lane.py':'1d0cc7d53bd6c8a1c91b922521b05c57f1e4f1ba33031f108687116750107ee7',
+    '.github/workflows/private-drive-source-read.yml':'37a682f69738de355d74290869ef60bfe48add792e1e21e17ed319b7af7da00e',
+    'scripts/private_drive_source_reader.py':'c0af8b9578c47f6ea14fcc1b01073c7a40a64df83ff27979bcf272b3328f98b7',
+    'scripts/test_private_drive_source_reader.py':'ce1fdd39e99f9efce1833db686de20b1584378d211c457157a7f6c28c48b780f',
     'ci/current-product-qa-aggregate-ledger.test.mjs':'04edcea95882e18e788e48fe2ac49534a0ec636b46420f5791060e117817e32c',
     'ci/current-product-qa-aggregate-ledger.mjs':'f53be9f3e96e6eb149bfb4c839fc639f3c5a43acb3859cacaf200589a8777f53',
     'ci/typed-defect-ledger.test.mjs':'a2d4fd6b138414cd502ffa0a51abcae1835509f837fcf8c386e81a6d74d6e418',
@@ -94,7 +102,7 @@ for name,pin in {
     'ci/graphic-followup-grouping.test.mjs': 'f82a57d7933debed034639d9371ffbe7782f2d7524462202cc6ac65d08e65aac',
     'ci/graphic-followup-run.mjs': 'aaec2060d682dad392f9a402ffa986a1e7ae2ccfa75685f5d398f7b55284b379',
     'ci/remaining615-unscreened2779-scope.json': '6584cad0f41011bc43bb5d012f27fd2096b2d8f8f1f16267f7330ef30d2e965a',
-    '.github/workflows/verify-fixtures.yml':'a5eba588fbdc6be87a3c889d22aa741df205c3b9f1a8327c807e80645ea7a973',
+    '.github/workflows/verify-fixtures.yml':'63da9f1258badb1dabf7937d586f7b8da95cb37fe12a88211791f7d62f1b5aa4',
     'scripts/test_fixture_visibility_guard.py':'eee4ef5a7e6cce3b5b16cf37033a3f6816d161b4df6877a4df589d2a2358d292',
     '.github/workflows/private-asml12-merged-source.yml':'7eebde268db8bd55c48077ba33fee23e46ea3bb6546cdd39ab41ffde879bffcc',
     'ci/asml12-merged-image-source-plan.json':'8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043',
