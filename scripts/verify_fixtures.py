@@ -74,7 +74,7 @@ expected.update({'ci/asml12-merged-image-source.test.mjs', 'ci/asml12-merged-ima
 expected.update({'scripts/test_fixture_visibility_guard.py'})
 expected.update({'.github/workflows/private-concrete-five-source.yml', 'ci/concrete-five-source-qa-reviewed.patch', 'ci/private-concrete-five-source-run.mjs'})
 expected.update({'.github/workflows/current-product-qa.yml', 'ci/current-product-qa-aggregate-run.mjs', 'ci/current-product-qa-aggregate.mjs', 'ci/current-product-qa-aggregate.test.mjs', 'ci/current-product-qa-bootstrap.sh', 'ci/current-product-qa-graphics.mjs', 'ci/current-product-qa-graphics.test.mjs', 'ci/current-product-qa-identity.mjs', 'ci/current-product-qa-identity.test.mjs', 'ci/current-product-qa-package.mjs', 'ci/current-product-qa-package.test.mjs', 'ci/current-product-qa-placement.mjs', 'ci/current-product-qa-project.mjs', 'ci/current-product-qa-project.test.mjs', 'ci/current-product-qa-run.mjs', 'ci/current-product-qa-screen.mjs', 'ci/current-product-qa-shards.mjs', 'ci/current-product-qa-shards.test.mjs'})
-expected.update({'ci/current-product-qa-save-action.mjs','ci/current-product-qa-save-action.test.mjs'})
+expected.update({'ci/current-product-qa-save-action.mjs','ci/current-product-qa-save-action.test.mjs','ci/current-product-qa-save-action-browser.mjs'})
 expected.update({'ci/current-product-qa-association.mjs','ci/current-product-qa-association.test.mjs'})
 expected.update({'ci/current-product-qa-association-context.mjs','ci/current-product-qa-association-context.test.mjs'})
 expected.update({'ci/current-product-qa-native-reading-groups.mjs','ci/current-product-qa-native-reading-groups.test.mjs'})
@@ -130,7 +130,7 @@ for name,pin in {
     'ci/graphic-negative-pass-run.mjs': '4c0220ad4696172f9cf18c7f03829b7fdd56ff687c06e757f055ec0f90e612cb',
     'ci/graphic-negative-pass.mjs': '23d1e71d1dac3754243585aaca8f08df7184e176c70d22ae266fc5edeb349c4a',
     'ci/graphic-negative-pass.test.mjs': '67f5d7c5c7dcee1c9126d037af54042fa701492169cedbf89b572af3f6f8f804',
-    '.github/workflows/current-product-qa.yml':'cbc2f0b05e7f780eb2ab7e75f5c130fa839fdff69deacd4922bc19586de54efb',
+    '.github/workflows/current-product-qa.yml':'91050f003cb257db0c62f44b9a15c02a60465ceac037eef5ed639992e96f5090',
     'ci/current-product-qa-native-reading-groups.mjs':'632fc00a6b91ff4b177f3087301723eca169b4aee6e667ed2c2f4879448a623b',
     'ci/current-product-qa-native-reading-groups.test.mjs':'301f7c56a487fce363ff645b5cb2242fae3334110fb2a343ed8f69e6a831dabe',
     'ci/current-product-qa-association-context.mjs':'8cde0b6d327c408141ce00ccbfa347d480e888638ab74dbdcb9159a2bf0c6a0b',
@@ -150,9 +150,10 @@ for name,pin in {
     'ci/current-product-qa-placement.mjs':'d8a9f77ef81da4cff339f09c601f84c3475a296434d0c9092d47b7c1dafff833',
     'ci/current-product-qa-project.mjs':'cc28bf8128aa2b5cead579b8a7070e582c26f62668ebb5d722ffaccd9fd3f099',
     'ci/current-product-qa-project.test.mjs':'ce16720ad31b8e86493d2f2eabae3411891457a505ed7e46a720d447fe81af56',
-    'ci/current-product-qa-save-action.mjs':'4c91baab7ac14ba349cb96c43cf1a3afa07cf3c59dc80d37151e9190b80a968d',
-    'ci/current-product-qa-save-action.test.mjs':'2b4620283f644f066ec54ba8e97dd01f37caadd1bae0c37c31ee299109b292ff',
-    'ci/current-product-qa-run.mjs':'0a9a5072182c8efdee90b831cf248d1f62a513978b5bdebe2920dc2384662be4',
+    'ci/current-product-qa-save-action-browser.mjs':'dcd8c543a2c008b29d26f87184d6c9160d62ea06a23249cabb6c687239343ff1',
+    'ci/current-product-qa-save-action.mjs':'595fb4b351ac3fd6c4e9480cb453d2ad253c746502b92a81b7b3177cbf53388f',
+    'ci/current-product-qa-save-action.test.mjs':'c3dfc8a907bd28cbeecb0f4cbe7a0ee5e1ad636f13a25aff13961d2a7b14be1c',
+    'ci/current-product-qa-run.mjs':'ac4037bca95ad1db52d8b525478b31f7706f9d22680d0aa66525216411e534dc',
     'ci/current-product-qa-screen.mjs':'7edb69d74776e2bf7ccfb2c8c1faf00d17bcacb0e2b60d7241f5ff3adbcf96e8',
     'ci/current-product-qa-shards.mjs':'6820ddde209e7730f5302fa01f0c84c5185422c6dde80b9b50eeb5e172c185cc',
     'ci/current-product-qa-shards.test.mjs':'fc11b5e63fee7b7cd040c5998be128b6334740bf83be07848ef4e127ee491a99',

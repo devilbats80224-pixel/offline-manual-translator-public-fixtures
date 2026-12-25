@@ -139,7 +139,7 @@ try{
      if(shown.error)throw Error('actual application reported error');
     }
    }finally{observation=await page.evaluate(domWitness);({body,ocr}=observation);}
-   stage='ordinary-save';const download=await ordinarySaveDownload(page,detail=>console.log(JSON.stringify({id:row.id,stage:'ordinary-save-diagnostic',...detail})),observation?.saveActionability);
+   stage='ordinary-save';const download=await ordinarySaveDownload(page,detail=>console.log(JSON.stringify({id:row.id,stage:'ordinary-save-diagnostic',...detail})),observation?.saveActionability,{edition:row.sha256,terminal:associationTerminal});
    let out;try{out=await readFile(await download.path());need(out.length>0&&out.length<=96*1024*1024);}finally{await download.delete();}
    // Recheck the same terminal and actual independent local durable readback
    // after the real Save; a superseded job/output does not count.

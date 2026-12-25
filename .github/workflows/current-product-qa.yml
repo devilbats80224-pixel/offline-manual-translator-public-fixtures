@@ -120,6 +120,10 @@ jobs:
           command -v pdftoppm >/dev/null
           tesseract --list-langs | grep -Fx eng
           test -n "$(fc-list ':lang=zh-tw' family)"
+      - name: Controlled actual one-use Save pointer completion regression
+        if: matrix.shard == 0
+        working-directory: harness
+        run: node test/current-product-qa-save-action-browser.mjs
       - name: Actual fixed originals and independent output observation
         id: proof
         working-directory: harness

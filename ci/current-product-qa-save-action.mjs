@@ -1,3 +1,4 @@
+import {randomBytes} from 'node:crypto';
 import {domWitness} from './current-product-qa-dom-witness.mjs';
 // Observe the real user action; this helper never forces, retries, dispatches
 // a synthetic click or extends the existing click/download deadlines.
@@ -47,8 +48,48 @@ async function observeAfterFailure(page){
   return await Promise.race([attempt,timeout]);
  }catch{return {status:'unavailable',snapshot:null};}finally{clearTimeout(timer);}
 }
-export async function ordinarySaveDownload(page,observe=()=>{},before=null){
+// Browser-side passive one-use evidence. The fixture never dispatches a click.
+// The existing product observation event refreshes its current job/edition
+// terminal marker; a stale marker, changed element or document is refused.
+export function armOrdinarySaveWitness({token,edition,terminalJSON}){
+ try{
+  const key='__fixtureOrdinarySaveWitnessV1',doc=document,controls=doc.querySelectorAll('#save'),progresses=doc.querySelectorAll('#progress');
+  if(Object.hasOwn(globalThis,key)||controls.length!==1||progresses.length!==1)return false;
+  const button=controls[0],progress=progresses[0];
+  const current=()=>{if(document!==doc||!button.isConnected||!progress.isConnected||doc.querySelectorAll('#save').length!==1||doc.querySelector('#save')!==button||doc.querySelectorAll('#progress').length!==1||doc.querySelector('#progress')!==progress)return false;
+   progress.dispatchEvent(new Event('paperflow-association-terminal-observe'));
+   const terminal=JSON.parse(progress.dataset.associationBatchTerminal??'null');return terminal?.edition===edition&&JSON.stringify(terminal)===terminalJSON;};
+  if(button.disabled!==false||!current())return false;
+  const start=performance.now();let count=0,accepted=false,elapsedMs=null,invalid=false,consumed=false;
+  const listener=e=>{try{
+   // Count every observed click on the exact control, including synthetic or
+   // duplicate events. Only one trusted primary pointer click can qualify.
+   if(!(e.target===button||button.contains(e.target)))return;
+   count++;const elapsed=performance.now()-start;
+   if(count!==1||e.isTrusted!==true||e.button!==0||e.detail!==1||!Number.isFinite(elapsed)||elapsed<0||elapsed>10000||button.disabled!==false||!current()){invalid=true;return;}
+   accepted=true;elapsedMs=elapsed;
+  }catch{invalid=true;}};
+  doc.addEventListener('click',listener,true);
+  const consume=(given,discard)=>{if(consumed||given!==token)return null;consumed=true;doc.removeEventListener('click',listener,true);delete globalThis[key];if(discard)return null;
+   return {count,accepted:accepted&&!invalid&&count===1&&current(),elapsedMs};};
+  Object.defineProperty(globalThis,key,{value:Object.freeze({consume}),configurable:true});return true;
+ }catch{return false;}
+}
+export function consumeOrdinarySaveWitness({token,discard=false}){
+ try{return Object.getOwnPropertyDescriptor(globalThis,'__fixtureOrdinarySaveWitnessV1')?.value?.consume(token,discard)??null;}catch{return null;}
+}
+const validTrustedReceipt=x=>{try{return x&&Object.getPrototypeOf(x)===Object.prototype&&Reflect.ownKeys(x).length===3&&['count','accepted','elapsedMs'].every(k=>Object.hasOwn(Object.getOwnPropertyDescriptor(x,k)??{},'value'))&&x.count===1&&x.accepted===true&&Number.isFinite(x.elapsedMs)&&x.elapsedMs>=0&&x.elapsedMs<=10000;}catch{return false;}};
+async function boundedWitness(page,token,ms,discard=false){
+ let timer;try{if(ms<=0)return null;return await Promise.race([Promise.resolve().then(()=>page.evaluate(consumeOrdinarySaveWitness,{token,discard})).catch(()=>null),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),ms);})]);}finally{clearTimeout(timer);}
+}
+export async function ordinarySaveDownload(page,observe=()=>{},before=null,identity=null){
  let clicked=false,downloadReceived=false,firstFailure=null;
+ let token=null,deadline=null;
+ if(identity!==null){
+  if(typeof identity.edition!=='string'||!/^([0-9a-f]{64})$/u.test(identity.edition)||identity.terminal?.edition!==identity.edition||typeof page?.evaluate!=='function')throw Error('exact ordinary Save identity refused');
+  token=randomBytes(16).toString('hex');
+  if(await page.evaluate(armOrdinarySaveWitness,{token,edition:identity.edition,terminalJSON:JSON.stringify(identity.terminal)})!==true)throw Error('exact ordinary Save witness refused');
+ }
  const track=(phase,call,success)=>Promise.resolve().then(call).then(value=>{success();return value;},error=>{
   firstFailure??={phase,reason:failureKind(error,phase)};throw error;
  });
@@ -57,12 +98,26 @@ export async function ordinarySaveDownload(page,observe=()=>{},before=null){
   // succeed. Preserve the original timeout on each branch.
   const download=track('download-event',()=>page.waitForEvent('download',{timeout:60000}),()=>{downloadReceived=true;});
   const click=track('button-click',()=>page.locator('#save').click({timeout:10000}),()=>{clicked=true;});
-  const [result]=await Promise.all([download,click]);
-  return result;
+  if(token===null){const [result]=await Promise.all([download,click]);return result;}
+  deadline=Date.now()+60000;
+  // A click call can time out waiting for renderer/handler completion after
+  // a genuine trusted event was delivered. Do not issue a second action.
+  // The original download listener must still resolve inside its own bound.
+  const outcome=p=>p.then(value=>({ok:true,value}),error=>({ok:false,error}));
+  const d=outcome(download),c=await outcome(click);
+  if(!c.ok&&c.error?.name!=='TimeoutError')throw c.error;
+  const received=await d;
+  if(!received.ok)throw received.error;
+  const remaining=Math.min(1000,deadline-Date.now()),proof=await boundedWitness(page,token,remaining);
+  if(!validTrustedReceipt(proof)){firstFailure??={phase:'trusted-click-proof',reason:'trusted-click-receipt-refused'};throw c.ok?Error('ordinary Save trusted click receipt refused'):c.error;}
+  token=null;
+  if(!c.ok)try{observe({phase:'trusted-click-download-confirmed',reason:'pointer-completion-timeout',clicked:false,downloadReceived:true,trustedClickCount:1});}catch{}
+  return received.value;
  }catch(error){
-  // The user action has already failed. Observation cannot retry, replace or
-  // extend either original deadline, and a blocked renderer is only evidence
+  // A failed actual action cannot be retried, replaced or extended beyond the
+  // original deadlines; a blocked renderer is only evidence
   // that this follow-up observation was unavailable, not proof of its cause.
+  if(token!==null)await boundedWitness(page,token,Math.min(1000,Math.max(0,(deadline??Date.now())-Date.now())),true);
   try{const after=await observeAfterFailure(page);observe({...firstFailure,clicked,downloadReceived,before:projectSaveWitness(before),after});}catch{/* Passive diagnostics cannot mask the original failure. */}
   throw error;
  }
