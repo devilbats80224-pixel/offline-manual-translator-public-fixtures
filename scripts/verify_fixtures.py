@@ -77,6 +77,7 @@ expected.update({'.github/workflows/current-product-qa.yml', 'ci/current-product
 expected.update({'ci/current-product-qa-save-action.mjs','ci/current-product-qa-save-action.test.mjs'})
 expected.update({'ci/current-product-qa-association.mjs','ci/current-product-qa-association.test.mjs'})
 expected.update({'ci/current-product-qa-association-context.mjs','ci/current-product-qa-association-context.test.mjs'})
+expected.update({'ci/current-product-qa-native-reading-groups.mjs','ci/current-product-qa-native-reading-groups.test.mjs'})
 expected.update({'ci/typed-tm-provenance.mjs','ci/typed-defect-ledger.mjs','ci/typed-defect-ledger.test.mjs','ci/current-product-qa-aggregate-ledger.mjs','ci/current-product-qa-aggregate-ledger.test.mjs'})
 expected.update({'ci/graphic-durable-source-plan.json','ci/graphic-durable-source.mjs','ci/graphic-durable-source-run.mjs','ci/graphic-durable-source.test.mjs'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
@@ -129,11 +130,13 @@ for name,pin in {
     'ci/graphic-negative-pass-run.mjs': '4c0220ad4696172f9cf18c7f03829b7fdd56ff687c06e757f055ec0f90e612cb',
     'ci/graphic-negative-pass.mjs': '23d1e71d1dac3754243585aaca8f08df7184e176c70d22ae266fc5edeb349c4a',
     'ci/graphic-negative-pass.test.mjs': '67f5d7c5c7dcee1c9126d037af54042fa701492169cedbf89b572af3f6f8f804',
-    '.github/workflows/current-product-qa.yml':'7633137676155b85bc90d42323a3df1142f4f5638da64c7c8f0889c0cef16dbb',
-    'ci/current-product-qa-association-context.mjs':'ff57337846e1967449fc82d2466764d6206ed9262939fec77b00cc7a54e96081',
+    '.github/workflows/current-product-qa.yml':'3ca3c378075539cd234771c65a144f95c57e2f67c7645d9bd236ab191e1d114e',
+    'ci/current-product-qa-native-reading-groups.mjs':'632fc00a6b91ff4b177f3087301723eca169b4aee6e667ed2c2f4879448a623b',
+    'ci/current-product-qa-native-reading-groups.test.mjs':'301f7c56a487fce363ff645b5cb2242fae3334110fb2a343ed8f69e6a831dabe',
+    'ci/current-product-qa-association-context.mjs':'8cde0b6d327c408141ce00ccbfa347d480e888638ab74dbdcb9159a2bf0c6a0b',
     'ci/current-product-qa-association-context.test.mjs':'f86737b6c0e5079e7a8437ee12b83f91d3537e0c9c17bf608c000e1bba6e527a',
-    'ci/current-product-qa-association.mjs':'05d37a0c43b8523604b46bd83e85466e70d135977f4c226cce46a234e0378079',
-    'ci/current-product-qa-association.test.mjs':'acc7831d62cf5dd6b695c0919c02ea3cc680acaf75ca6a9917dc45f1c47a528f',
+    'ci/current-product-qa-association.mjs':'52b3dc3c7290a2bdf73e10f903cb1dae79090a5c4f139ddc2cb82447a334a478',
+    'ci/current-product-qa-association.test.mjs':'0baac928ae51db78d560782b2c587e2c7efe2eaa113e56316094bb88c92f0ebc',
     'ci/current-product-qa-aggregate-run.mjs':'58a5bbe1aada07a25640af9109ec6c12028ddfefb3c0ee3415d4e5717d14c55b',
     'ci/current-product-qa-aggregate.mjs':'f2552d3a04a5a161458c3cb054d85fc2bf82b71d3d9e741bebc846120fec21a5',
     'ci/current-product-qa-aggregate.test.mjs':'3be65161381dcfe2daddfb4d5e09a3b510e9803da9d6888ab0398740ee75e34a',
@@ -149,7 +152,7 @@ for name,pin in {
     'ci/current-product-qa-project.test.mjs':'ce16720ad31b8e86493d2f2eabae3411891457a505ed7e46a720d447fe81af56',
     'ci/current-product-qa-save-action.mjs':'4c91baab7ac14ba349cb96c43cf1a3afa07cf3c59dc80d37151e9190b80a968d',
     'ci/current-product-qa-save-action.test.mjs':'2b4620283f644f066ec54ba8e97dd01f37caadd1bae0c37c31ee299109b292ff',
-    'ci/current-product-qa-run.mjs':'900a5ba54fb817df6867df39c951d3852b551b348999538fb4b2766462014559',
+    'ci/current-product-qa-run.mjs':'d807fc55912e019345d47ca2b84c5f4163a6e5b7e01e9bbbdc4f07078eb5fa2f',
     'ci/current-product-qa-screen.mjs':'7edb69d74776e2bf7ccfb2c8c1faf00d17bcacb0e2b60d7241f5ff3adbcf96e8',
     'ci/current-product-qa-shards.mjs':'6820ddde209e7730f5302fa01f0c84c5185422c6dde80b9b50eeb5e172c185cc',
     'ci/current-product-qa-shards.test.mjs':'fc11b5e63fee7b7cd040c5998be128b6334740bf83be07848ef4e127ee491a99',

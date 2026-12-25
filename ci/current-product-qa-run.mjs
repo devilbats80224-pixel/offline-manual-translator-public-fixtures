@@ -18,6 +18,9 @@ import {verifyAutomaticRelation,parseGlossary} from '../src/core.mjs';
 import {detectDocumentProfile} from '../src/document-profile.mjs';
 import {defaultTerms} from '../src/glossary.mjs';
 import {readAssociationTerms,independentAssociationReproof} from './current-product-qa-association-context.mjs';
+import {captureNativeReadingGroups} from './current-product-qa-native-reading-groups.mjs';
+import {extractNativePdfPageText} from '../src/native-page-text.mjs';
+import {nativeItemOwnershipForPage,nativeLineSourceProjection} from '../src/native-item-ownership.mjs';
 import {deriveConsumableTerms} from '../src/document-consumables.mjs';
 import {reviewedCorpusTerms} from '../src/verified-corpus-terms.mjs';
 import {verifiedPublicSource} from '../src/verified-public-query.mjs';
@@ -57,7 +60,7 @@ const packageSha=process.env.PUBLIC_BATCH_PACKAGE_SHA;
 need(hex(packageSha)&&Number.isInteger(shard)&&shard>=0&&shard<SHARDS&&/^\d+$/u.test(run??'')&&/^\d+$/u.test(attempt??'')&&path.isAbsolute(process.env.RUNNER_TEMP??'')&&path.isAbsolute(process.env.GITHUB_OUTPUT??''));
 const directory=path.join(process.env.RUNNER_TEMP,`served-51-${run}-${attempt}-${shard}`);await mkdir(directory,{mode:0o700});
 const html=await readFile('dist/維修手冊_離線翻譯.html');need(sha(html)===packageSha);
-async function inspect(input,{sourceGraph=false}={}){
+async function inspect(input,{sourceGraph=false,edition=null}={}){
  const task=getDocument({data:new Uint8Array(input),isEvalSupported:false,disableFontFace:true,useSystemFonts:false,verbosity:VerbosityLevel.ERRORS});
  try{
   const pdf=await task.promise,pages=[];
@@ -71,7 +74,10 @@ async function inspect(input,{sourceGraph=false}={}){
      const list=await page.getOperatorList(),annotations=await page.getAnnotations({intent:'display'});
      graphicPlan=planSourceGraphics(list,OPS,viewport,annotations.length);
     }catch{} // Explicit unknown source graphic inventory; no false exemption.
-    pages.push({graphicPlan,geometry:JSON.stringify([page.view,page.rotate]),rasterSize:[viewport.width,viewport.height],items:t.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height,pixelBox=viewportPixelBox(viewport,x,y,w,h);return {text:i.str,x,y,w,h,pixelBox,upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};})});
+    const geometry=JSON.stringify([page.view,page.rotate]),items=t.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height,pixelBox=viewportPixelBox(viewport,x,y,w,h);return {text:i.str,x,y,w,h,pixelBox,upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};});
+    let readingGroups=null;
+    if(sourceGraph)try{const {section}=await extractNativePdfPageText({pg:page,raw:t,view:page.getViewport({scale:1}),p,OPS});readingGroups=captureNativeReadingGroups({raw:t,section,native:items,geometry,edition,page:p,ownershipForPage:nativeItemOwnershipForPage,lineProjection:nativeLineSourceProjection});}catch{}
+    pages.push({graphicPlan,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups});
    }finally{page.cleanup();}
   }
   return pages;
@@ -88,7 +94,7 @@ try{
  for(const row of selected){
   let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null;
   try{
-   const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true});need(sourcePages.length===row.pages);
+   const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true,edition:row.sha256});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
    await context.route(/^https?:/u,r=>{const req=r.request();return req.method()==='GET'&&req.url()===url&&req.isNavigationRequest()?r.continue():(outward++,r.abort());});
    await context.routeWebSocket('**/*',async socket=>{outward++;await socket.close();});
@@ -191,7 +197,7 @@ try{
     const sections=Array.from({length:row.pages},(_,i)=>({units:(body[i+1]?.source??[]).map(text=>({text}))}));
     const scope=detectAutomaticMemoryScope(sections),profile=detectDocumentProfile(sections);
     const reusable=associationAfter.memoryRows.length?await independentAssociationReproof({edition:row.sha256,pages,sourcePages,body,witnesses:associationWitnesses,snapshot:associationTerms,readers:{detectAutomaticMemoryScope,detectDocumentProfile,automaticReuseSourceEligible,verifyAutomaticRelation,parseGlossary,defaultTerms,deriveConsumableTerms,reviewedCorpusTerms,verifiedPublicSource,resolveScopedLexicalTerms,applyCatalogFacts,applyCorroboratedPublicTerms,maintenanceContext,detectDocumentChamber,cassetteFeedProcedureContext,identifyReviewedPdf,normalizeSourcePage,exactNativeSpan}}):{scope:null,verifyReusable:()=>false};
-    association=await projectAssociation({edition:row.sha256,terminal:associationTerminal,before:associationBefore,after:associationAfter,pages,body,pins:bundledReviewedPairSourcePins(),scope,profile,reusableScope:reusable.scope,verifyReusable:reusable.verifyReusable});
+    association=await projectAssociation({edition:row.sha256,terminal:associationTerminal,before:associationBefore,after:associationAfter,pages,body,pins:bundledReviewedPairSourcePins(),scope,profile,reusableScope:reusable.scope,verifyReusable:reusable.verifyReusable,readingGroups:reusable.readingGroups});
    }catch{failureReason='stage-refused';}
   }
   const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,

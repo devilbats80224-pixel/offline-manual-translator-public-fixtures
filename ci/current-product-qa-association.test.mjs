@@ -52,3 +52,13 @@ test('old procedure screen may be held while fresh exact generic proof independe
  x.args.verifyReusable=async()=>true;const held=await projectAssociation(x.args);assert.equal(held.rows[0].memoryState,'stored-context-held');assert.equal(validateAssociationProjection(held,x.d),true);
  x.row.sourceAnchorSHA=null;const unbound=await projectAssociation(x.args);assert.equal(unbound.rows[0].memoryState,'stored-source-or-quality-held');assert.equal(validateAssociationProjection(unbound,x.d),true);
 });
+
+test('exact original group is a separate reading-only witness; durable target still independently reproofed',async()=>{
+ const x=make();x.row.sourceAnchorSHA=null;x.row.category='unboundSource';x.row.procedureRelation=false;x.p.sourceNativeItems=2;
+ const group={ordinal:1,sourceSHA:x.row.sourceSHA,geometrySHA:sha('group geometry'),memberIndices:[0,1],memberSHA:sha('members'),lineItemSHAs:[sha('line')]};group.groupSHA=sha(JSON.stringify(['independent-native-reading-group-v1',x.p.edition,1,x.p.sourceNativeSHA,x.p.sourceGeometrySHA,1,group.sourceSHA,group.geometrySHA,group.memberIndices,group.memberSHA,group.lineItemSHAs]));
+ x.args.readingGroups=new Map([['1:1',group]]);x.args.verifyReusable=async()=>{const termsSHA=sha('terms'),nativePageLinesSHA=sha('lines'),adjacentPageLinesSHA=sha('adjacent'),documentLinesSHA=sha('document'),profile='fab';return {termsSHA,nativePageLinesSHA,adjacentPageLinesSHA,documentLinesSHA,profile,contextSHA:sha(JSON.stringify(['independent-native-reusable-context-v1',x.p.edition,1,1,group.groupSHA,x.p.sourceNativeSHA,x.p.sourceGeometrySHA,nativePageLinesSHA,adjacentPageLinesSHA,documentLinesSHA,termsSHA,x.args.scope,profile]))};};
+ const r=await projectAssociation(x.args);assert.equal(r.rows[0].state,'held');assert.equal(r.rows[0].nativeAnchorSHA,null);assert.equal(r.rows[0].memoryState,'new-durable-readback');assert.equal(r.automaticPromotion,false);assert.equal(validateAssociationProjection(r,x.d),true);
+ const forged=structuredClone(r);forged.rows[0].nativeReadingGroup.memberIndices=[1];assert.equal(validateAssociationProjection(forged,x.d),false);
+ x.args.verifyReusable=async()=>false;const hold=await projectAssociation(x.args);assert.equal(hold.rows[0].memoryState,'stored-context-held');assert.equal(validateAssociationProjection(hold,x.d),true);
+ x.row.qaFlags=['number-mismatch'];assert.equal((await projectAssociation(x.args)).rows[0].memoryState,'stored-source-or-quality-held');
+});

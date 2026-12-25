@@ -2,6 +2,7 @@
 // can authorize a pair; the caller must independently bind actual native
 // source and current displayed target and run the existing local verifier.
 import {createHash} from 'node:crypto';
+import {validNativeReadingGroup} from './current-product-qa-native-reading-groups.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
@@ -70,7 +71,7 @@ const memoryMap=rows=>{
  return new Map(rows.map(r=>[r.key,r.targetSHA]));
 };
 const pinKey=(p,r)=>JSON.stringify([p.edition,p.page,r.ordinal,r.sourceSHA,r.targetSHA,p.sourceNativeSHA,p.sourceGeometrySHA,r.sourceAnchorSHA]);
-export async function projectAssociation({edition,terminal,before,after,pages,body,pins,verifyReusable,scope,profile,reusableScope=scope}){
+export async function projectAssociation({edition,terminal,before,after,pages,body,pins,verifyReusable,scope,profile,reusableScope=scope,readingGroups=new Map()}){
  if(!hex(edition)||!exact(terminal,['edition','historySaved','state','batch'])||terminal.edition!==edition||typeof terminal.historySaved!=='boolean'||!terminalStates.includes(terminal.state)||!validBatch(terminal.batch))throw Error('association terminal identity');
  const prior=memoryMap(before.memoryRows),next=memoryMap(after.memoryRows);
  const revisions=[before.revision,after.revision];
@@ -106,6 +107,8 @@ export async function projectAssociation({edition,terminal,before,after,pages,bo
    const native=p.bodyPaired&&p.omittedRows===0&&p.observedPairIdentityComplete&&hex(r.sourceAnchorSHA)&&bodyRows.filter(q=>q.sourceAnchorSHA===r.sourceAnchorSHA).length===1;
    const clean=native&&r.sourceSHA!==r.targetSHA&&r.category==='chineseScreenClear'&&r.qaFlags.length===0;
    const independentlyReproved=clean&&r.procedureRelation===true;
+   const candidateGroup=readingGroups.get(p.page+':'+r.ordinal),group=(!native&&r.sourceAnchorSHA===null&&p.bodyPaired&&p.omittedRows===0&&p.observedPairIdentityComplete&&validNativeReadingGroup(candidateGroup,p,r))?candidateGroup:null;
+   const memoryClean=clean||!!group&&r.sourceSHA!==r.targetSHA&&['unboundSource','chineseScreenClear'].includes(r.category)&&r.qaFlags.length===0&&/[\p{Script=Han}]/u.test(t);
    const ctx=independentlyReproved?context(p,r):null;
    const state=clean&&active.length===1&&(evidence?.state==='existing-reviewed-context'||independentlyReproved&&evidence?.state==='verified-current-relation')?'already-pinned':
     independentlyReproved&&ctx&&evidence?.state==='verified-current-relation'&&candidates.length===0&&!(pinsByContext.get(ctx.contextSHA)??[]).some(x=>x.targetSHA!==r.targetSHA)?'new-context-review-input':'held';
@@ -117,35 +120,37 @@ export async function projectAssociation({edition,terminal,before,after,pages,bo
     const key=sha(JSON.stringify(['verified-automatic-phrase-v1',scope,s.trim().replace(/\s+/gu,' ')]));
     if(next.get(key)===r.targetSHA&&terminal.state==='readback-confirmed'){
      memoryPairSHA=sha(JSON.stringify(['memory-pair-observation-v1',key,r.targetSHA]));
-     memoryState=clean?'stored-context-held':'stored-source-or-quality-held';
-     if(clean&&reusableScope===scope){
+     memoryState=memoryClean?'stored-context-held':'stored-source-or-quality-held';
+     if(memoryClean&&reusableScope===scope){
       const proof=await verifyReusable(s,t,scope,p.page,r.ordinal);
-      if(reusableProof(proof,{edition,page:p.page,ordinal:r.ordinal,anchor:r.sourceAnchorSHA,nativeSHA:p.sourceNativeSHA,geometrySHA:p.sourceGeometrySHA,scope})){
+      if(reusableProof(proof,{edition,page:p.page,ordinal:r.ordinal,anchor:group?.groupSHA??r.sourceAnchorSHA,nativeSHA:p.sourceNativeSHA,geometrySHA:p.sourceGeometrySHA,scope})){
        memoryReproof=proof;memoryState=prior.get(key)===r.targetSHA?'already-bound':'new-durable-readback';
       }
      }
     }else if(independentlyReproved)memoryState='not-found';
    }
    const memoryScopeSHA=['new-durable-readback','already-bound','stored-source-or-quality-held','stored-context-held'].includes(memoryState)?sha(JSON.stringify(scope)):null;
-   const memoryProofSHA=memoryScopeSHA===null?null:sha(JSON.stringify(['actual-local-memory-readback-v2',edition,p.page,r.ordinal,r.sourceSHA,r.targetSHA,memoryScopeSHA,before.revision,after.revision,memoryState,memoryPairSHA,memoryReproof]));
-   rows.push({page:p.page,ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,nativeAnchorSHA:r.sourceAnchorSHA,sourceNativeSHA:p.sourceNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,pageReceiptSHA:live?.pageSHA??null,liveState:evidence?.state??null,context:state==='new-context-review-input'?ctx:null,state,memoryState,memoryScopeSHA,memoryProofSHA,memoryPairSHA,memoryReproof});
+   const proofGroup=group&&memoryPairSHA?group:null;
+   const memoryProofSHA=memoryScopeSHA===null?null:sha(JSON.stringify([proofGroup?'actual-local-memory-readback-v3-group':'actual-local-memory-readback-v2',edition,p.page,r.ordinal,r.sourceSHA,r.targetSHA,memoryScopeSHA,before.revision,after.revision,memoryState,memoryPairSHA,memoryReproof,...(proofGroup?[proofGroup.groupSHA]:[])]));
+   rows.push({page:p.page,ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,nativeAnchorSHA:r.sourceAnchorSHA,...(proofGroup?{nativeReadingGroup:proofGroup}:{}),sourceNativeSHA:p.sourceNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,pageReceiptSHA:live?.pageSHA??null,liveState:evidence?.state??null,context:state==='new-context-review-input'?ctx:null,state,memoryState,memoryScopeSHA,memoryProofSHA,memoryPairSHA,memoryReproof});
   }
  }
  if(terminal.historySaved&&seen.size!==stored.length)throw Error('unbound history page');
- return {schema:'fresh-association-observer-v2',edition,terminalState:terminal.state,historyReadback:terminal.historySaved,batch:terminal.batch,baselineMemoryCount:prior.size,finalMemoryCount:next.size,beforeRevision:before.revision,afterRevision:after.revision,rows,automaticPromotion:false};
+ return {schema:rows.some(r=>r.nativeReadingGroup)?'fresh-association-observer-v3-group':'fresh-association-observer-v2',edition,terminalState:terminal.state,historyReadback:terminal.historySaved,batch:terminal.batch,baselineMemoryCount:prior.size,finalMemoryCount:next.size,beforeRevision:before.revision,afterRevision:after.revision,rows,automaticPromotion:false};
 }
 export function validateAssociationProjection(a,d){
- if(!exact(a,['schema','edition','terminalState','historyReadback','batch','baselineMemoryCount','finalMemoryCount','beforeRevision','afterRevision','rows','automaticPromotion'])||a.schema!=='fresh-association-observer-v2'||a.edition!==d.sourceSha||!terminalStates.includes(a.terminalState)||typeof a.historyReadback!=='boolean'||!validBatch(a.batch)||a.baselineMemoryCount!==0||!nat(a.finalMemoryCount)||a.finalMemoryCount>240||a.automaticPromotion!==false||![a.beforeRevision,a.afterRevision].every(x=>x===null||nat(x)&&x>0)||!Array.isArray(a.rows))return false;
+ if(!exact(a,['schema','edition','terminalState','historyReadback','batch','baselineMemoryCount','finalMemoryCount','beforeRevision','afterRevision','rows','automaticPromotion'])||!['fresh-association-observer-v2','fresh-association-observer-v3-group'].includes(a.schema)||a.edition!==d.sourceSha||!terminalStates.includes(a.terminalState)||typeof a.historyReadback!=='boolean'||!validBatch(a.batch)||a.baselineMemoryCount!==0||!nat(a.finalMemoryCount)||a.finalMemoryCount>240||a.automaticPromotion!==false||![a.beforeRevision,a.afterRevision].every(x=>x===null||nat(x)&&x>0)||!Array.isArray(a.rows))return false;
  if(a.terminalState==='readback-confirmed'&&(!a.batch?.durableReadback||a.finalMemoryCount===0||!nat(a.afterRevision)||a.afterRevision<2||a.beforeRevision!==null&&a.afterRevision<=a.beforeRevision||a.batch.newPairs>a.finalMemoryCount))return false;
  const expected=d.pagesObserved.flatMap(p=>(p.rows??[]).filter(r=>r.kind==='body').map(r=>({p,r})));
- if(a.rows.length!==expected.length)return false;
+ if(a.rows.length!==expected.length||(a.schema==='fresh-association-observer-v3-group')!==a.rows.some(r=>!!r?.nativeReadingGroup))return false;
+ const groupClaims=new Map();for(const q of a.rows)if(q?.nativeReadingGroup){const g=q.nativeReadingGroup;if(!Array.isArray(g.memberIndices)||g.memberIndices.length>256)return false;for(const n of g.memberIndices){const k=q.page+':'+n;if(groupClaims.has(k))return false;groupClaims.set(k,true);}};
  const bound=v=>v&&v.p.bodyPaired&&v.p.omittedRows===0&&v.p.observedPairIdentityComplete&&hex(v.r.sourceAnchorSHA)&&v.p.rows.filter(q=>q.kind==='body'&&q.sourceAnchorSHA===v.r.sourceAnchorSHA).length===1;
- return expected.every(({p,r},i)=>{const q=a.rows[i];return exact(q,['page','ordinal','sourceSHA','targetSHA','nativeAnchorSHA','sourceNativeSHA','sourceGeometrySHA','pageReceiptSHA','liveState','context','state','memoryState','memoryScopeSHA','memoryProofSHA','memoryPairSHA','memoryReproof'])&&q.page===p.page&&q.ordinal===r.ordinal&&q.sourceSHA===r.sourceSHA&&q.targetSHA===r.targetSHA&&q.nativeAnchorSHA===r.sourceAnchorSHA&&q.sourceNativeSHA===p.sourceNativeSHA&&q.sourceGeometrySHA===p.sourceGeometrySHA&&(q.pageReceiptSHA===null||hex(q.pageReceiptSHA))&&(q.liveState===null||receiptStates.includes(q.liveState))&&states.includes(q.state)&&memoryStates.includes(q.memoryState)&&
+ return expected.every(({p,r},i)=>{const q=a.rows[i];const g=q?.nativeReadingGroup,groupBound=!!g&&r.sourceAnchorSHA===null&&p.bodyPaired&&p.omittedRows===0&&p.observedPairIdentityComplete&&validNativeReadingGroup(g,p,r)&&hex(q.memoryPairSHA)&&['new-durable-readback','stored-context-held','stored-source-or-quality-held'].includes(q.memoryState);return exact(q,['page','ordinal','sourceSHA','targetSHA','nativeAnchorSHA','sourceNativeSHA','sourceGeometrySHA','pageReceiptSHA','liveState','context','state','memoryState','memoryScopeSHA','memoryProofSHA','memoryPairSHA','memoryReproof',...(g?['nativeReadingGroup']:[])])&&(!g||groupBound)&&q.page===p.page&&q.ordinal===r.ordinal&&q.sourceSHA===r.sourceSHA&&q.targetSHA===r.targetSHA&&q.nativeAnchorSHA===r.sourceAnchorSHA&&q.sourceNativeSHA===p.sourceNativeSHA&&q.sourceGeometrySHA===p.sourceGeometrySHA&&(q.pageReceiptSHA===null||hex(q.pageReceiptSHA))&&(q.liveState===null||receiptStates.includes(q.liveState))&&states.includes(q.state)&&memoryStates.includes(q.memoryState)&&
   (q.state!=='new-context-review-input'?q.context===null:exact(q.context,['profile','scopeSHA','previousSHA','nextSHA','contextSHA'])&&['fab','litho'].includes(q.context.profile)&&scopeForSHA.has(q.context.scopeSHA)&&q.context.contextSHA===sha(JSON.stringify(['reviewed-native-context-v1',q.context.profile,scopeForSHA.get(q.context.scopeSHA),'complete-native-prose',q.context.previousSHA,q.sourceSHA,q.context.nextSHA]))&&bound(expected[i])&&(expected[i-1]?bound(expected[i-1])&&expected[i-1].p.page>=p.page-1&&q.context.previousSHA===expected[i-1].r.sourceSHA:p.page===1&&q.context.previousSHA==='document-start')&&(expected[i+1]?bound(expected[i+1])&&expected[i+1].p.page<=p.page+1&&q.context.nextSHA===expected[i+1].r.sourceSHA:p.page===d.pagesObserved.length&&q.context.nextSHA==='document-end'))&&
   (q.state==='held'||bound(expected[i])&&a.historyReadback&&hex(q.pageReceiptSHA)&&hex(q.nativeAnchorSHA)&&r.category==='chineseScreenClear'&&r.qaFlags.length===0&&r.sourceSHA!==r.targetSHA&&(q.state==='already-pinned'?(q.liveState==='existing-reviewed-context'||q.liveState==='verified-current-relation'&&r.procedureRelation===true):q.liveState==='verified-current-relation'&&r.procedureRelation===true))&&
-  (['new-durable-readback','already-bound','stored-source-or-quality-held','stored-context-held'].includes(q.memoryState)?scopeForSHA.has(q.memoryScopeSHA)&&scopeForSHA.get(q.memoryScopeSHA)!==null&&hex(q.memoryPairSHA)&&q.memoryProofSHA===sha(JSON.stringify(['actual-local-memory-readback-v2',a.edition,q.page,q.ordinal,q.sourceSHA,q.targetSHA,q.memoryScopeSHA,a.beforeRevision,a.afterRevision,q.memoryState,q.memoryPairSHA,q.memoryReproof])):q.memoryScopeSHA===null&&q.memoryProofSHA===null&&q.memoryPairSHA===null)&&
+  (['new-durable-readback','already-bound','stored-source-or-quality-held','stored-context-held'].includes(q.memoryState)?scopeForSHA.has(q.memoryScopeSHA)&&scopeForSHA.get(q.memoryScopeSHA)!==null&&hex(q.memoryPairSHA)&&q.memoryProofSHA===sha(JSON.stringify([g?'actual-local-memory-readback-v3-group':'actual-local-memory-readback-v2',a.edition,q.page,q.ordinal,q.sourceSHA,q.targetSHA,q.memoryScopeSHA,a.beforeRevision,a.afterRevision,q.memoryState,q.memoryPairSHA,q.memoryReproof,...(g?[g.groupSHA]:[])])):q.memoryScopeSHA===null&&q.memoryProofSHA===null&&q.memoryPairSHA===null)&&
   (q.memoryState!=='already-bound')&&
-  (q.memoryState==='new-durable-readback'?reusableProof(q.memoryReproof,{edition:a.edition,page:q.page,ordinal:q.ordinal,anchor:q.nativeAnchorSHA,nativeSHA:q.sourceNativeSHA,geometrySHA:q.sourceGeometrySHA,scope:scopeForSHA.get(q.memoryScopeSHA)}):q.memoryReproof===null)&&
+  (q.memoryState==='new-durable-readback'?reusableProof(q.memoryReproof,{edition:a.edition,page:q.page,ordinal:q.ordinal,anchor:g?.groupSHA??q.nativeAnchorSHA,nativeSHA:q.sourceNativeSHA,geometrySHA:q.sourceGeometrySHA,scope:scopeForSHA.get(q.memoryScopeSHA)}):q.memoryReproof===null)&&
   (!['stored-source-or-quality-held','stored-context-held'].includes(q.memoryState)||a.historyReadback&&hex(q.pageReceiptSHA)&&q.liveState==='verified-current-relation'&&a.terminalState==='readback-confirmed'&&a.batch?.durableReadback)&&
-  (q.memoryState!=='new-durable-readback'||bound(expected[i])&&r.category==='chineseScreenClear'&&r.qaFlags.length===0&&r.sourceSHA!==r.targetSHA&&a.terminalState==='readback-confirmed'&&a.batch?.durableReadback&&q.liveState==='verified-current-relation'&&a.historyReadback&&hex(q.pageReceiptSHA)&&hex(q.nativeAnchorSHA));});
+  (q.memoryState!=='new-durable-readback'||(bound(expected[i])&&r.category==='chineseScreenClear'||groupBound&&['unboundSource','chineseScreenClear'].includes(r.category))&&r.qaFlags.length===0&&r.sourceSHA!==r.targetSHA&&a.terminalState==='readback-confirmed'&&a.batch?.durableReadback&&q.liveState==='verified-current-relation'&&a.historyReadback&&hex(q.pageReceiptSHA)&&(hex(q.nativeAnchorSHA)||groupBound));});
 }

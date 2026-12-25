@@ -1,3 +1,4 @@
+import {readNativeReadingGroups} from './current-product-qa-native-reading-groups.mjs';
 // Rebuild only source-derived current terms and native reading context in the
 // independent hosted observer. Raw source/term text stays in process memory.
 import {createHash} from 'node:crypto';
@@ -14,9 +15,9 @@ export function readAssociationTerms(){
 // A projected row alone is not source authority. Rebind its exact span to
 // original independently read PDF.js items, reject any shared/changed span,
 // and retain every unclaimed original item in the contextual source order.
-export function independentNativeAssociationPages({pages,sourcePages,body,witnesses,exactNativeSpan}){
+export function independentNativeAssociationPages({edition,pages,sourcePages,body,witnesses,exactNativeSpan}){
  if(!Array.isArray(pages)||pages.length!==sourcePages.length||witnesses.length!==pages.length||typeof exactNativeSpan!=='function')return null;
- const sections=[],bound=new Map();
+ const sections=[],bound=new Map(),readingGroups=new Map();
  for(const [i,p] of pages.entries()){
   const source=sourcePages[i],pair=body[i+1],native=source?.items;
   if(p.page!==i+1||!Array.isArray(native)||hash(native)!==p.sourceNativeSHA||H(source.geometry)!==p.sourceGeometrySHA||!Array.isArray(pair?.source)||!p.bodyPaired||p.omittedRows!==0||!p.observedPairIdentityComplete)return null;
@@ -34,26 +35,39 @@ export function independentNativeAssociationPages({pages,sourcePages,body,witnes
    if(hash(members)!==w.itemsSha||hash(members.map(({x,y,w,h})=>[x,y,w,h]))!==hash(w.boxes))continue;
    spans.push({r,w,text});for(let n=w.start;n<=w.end;n++)count.set(n,(count.get(n)??0)+1);
   }
+  const independentlyGrouped=readNativeReadingGroups(source.readingGroups,{edition,page:i+1,native,geometry:source.geometry,source:pair.source});
+  // Add only independently verified contiguous original groups that do not
+  // compete with existing exact spans. The same original-order replay keeps
+  // EVERY unclaimed native item (including source outside displayed rows).
+  if(independentlyGrouped?.groups.length){
+   const entries=new Map(independentlyGrouped.groups.map(g=>[g.ordinal,g]));
+   for(const r of rows){const g=entries.get(r.ordinal);if(!g||g.sourceSHA!==r.sourceSHA||r.sourceAnchorSHA!==null||spans.some(s=>s.r!==r&&g.memberIndices.some(n=>n>=s.w.start&&n<=s.w.end)))continue;
+    const w={start:g.memberIndices[0],end:g.memberIndices.at(-1)};
+    spans.push({r,w,text:pair.source[r.ordinal-1],group:g});for(const n of g.memberIndices)count.set(n,(count.get(n)??0)+1);
+   }
+  }
   const start=new Map();
   for(const s of spans)if(native.slice(s.w.start,s.w.end+1).every((_x,n)=>count.get(n+s.w.start)===1))start.set(s.w.start,s);
   const units=[];
   for(let n=0;n<native.length;n++){
    const s=start.get(n);
-   if(s){bound.set(i+1+':'+s.r.ordinal,{p,r:s.r,index:units.length});units.push({text:s.text});n=s.w.end;}
+   if(s){if(s.group)readingGroups.set(i+1+':'+s.r.ordinal,s.group);bound.set(i+1+':'+s.r.ordinal,{p,r:s.r,index:units.length,anchor:s.group?.groupSHA??s.r.sourceAnchorSHA});units.push({text:s.text});n=s.w.end;}
    else {if(typeof native[n].text!=='string')return null;units.push({text:native[n].text});}
   }
   sections.push({p:i+1,units});
  }
- return {sections,bound};
+ return {sections,bound,readingGroups};
 }
 export async function independentAssociationReproof({edition,pages,sourcePages,body,witnesses,snapshot,readers}){
  const unbound=()=>false;
  try{
-  const actual=independentNativeAssociationPages({pages,sourcePages,body,witnesses,exactNativeSpan:readers.exactNativeSpan});
-  if(!actual||snapshot?.preset!=='auto'||snapshot.terms!==readers.defaultTerms('auto')||snapshot.publicAuto!==false||snapshot.memoryEnabled!==true)return {scope:null,profile:null,verifyReusable:unbound};
+  const actual=independentNativeAssociationPages({edition,pages,sourcePages,body,witnesses,exactNativeSpan:readers.exactNativeSpan});
+  if(!actual)return {scope:null,profile:null,verifyReusable:unbound};
+  const held={scope:null,profile:null,verifyReusable:unbound,readingGroups:actual.readingGroups};
+  if(snapshot?.preset!=='auto'||snapshot.terms!==readers.defaultTerms('auto')||snapshot.publicAuto!==false||snapshot.memoryEnabled!==true)return held;
   const sections=actual.sections,bodySections=pages.map((p,i)=>({p:i+1,units:body[i+1].source.map(text=>({text}))}));
   const scope=readers.detectAutomaticMemoryScope(sections),profile=readers.detectDocumentProfile(sections);
-  if(scope!==readers.detectAutomaticMemoryScope(bodySections)||profile!==readers.detectDocumentProfile(bodySections))return {scope:null,profile:null,verifyReusable:unbound};
+  if(scope!==readers.detectAutomaticMemoryScope(bodySections)||profile!==readers.detectDocumentProfile(bodySections))return held;
   // Fresh offline fixture has no external catalogue data or custom user terms.
   // Reconstruct both independent original context and the displayed source,
   // and refuse if their fully resolved term sets or authority context differ.
@@ -63,14 +77,14 @@ export async function independentAssociationReproof({edition,pages,sourcePages,b
    return readers.resolveScopedLexicalTerms({defaults:readers.parseGlossary(readers.defaultTerms(profile)),current:readers.parseGlossary(readers.defaultTerms(profile)),catalogue,reviewed:readers.reviewedCorpusTerms(s,edition),reviewedAuthoritative:!!readers.verifiedPublicSource(edition)});
   };
   const termResolution=resolve(sections),termSHA=termsStamp(termResolution);
-  if(termSHA!==termsStamp(resolve(bodySections)))return {scope:null,profile:null,verifyReusable:unbound};
+  if(termSHA!==termsStamp(resolve(bodySections)))return held;
   const identity=await readers.identifyReviewedPdf(sourcePages.map(p=>{const [view,rotate]=JSON.parse(p.geometry);return readers.normalizeSourcePage({view,rotate,items:p.items.map(x=>({str:x.text}))});}));
   const chamber=profile==='fab'?readers.detectDocumentChamber(sections,profile)?.scope??null:null;
-  if(chamber!==(profile==='fab'?readers.detectDocumentChamber(bodySections,profile)?.scope??null:null))return {scope:null,profile:null,verifyReusable:unbound};
+  if(chamber!==(profile==='fab'?readers.detectDocumentChamber(bodySections,profile)?.scope??null:null))return held;
   const cassette=readers.cassetteFeedProcedureContext(sections,identity);
-  if(hash(cassette)!==hash(readers.cassetteFeedProcedureContext(bodySections,identity)))return {scope:null,profile:null,verifyReusable:unbound};
+  if(hash(cassette)!==hash(readers.cassetteFeedProcedureContext(bodySections,identity)))return held;
   const lines=sections.map(s=>s.units.map(u=>u.text)),documentLines=lines.slice(0,2).flat();
-  return {scope,profile,verifyReusable:async(source,target,claimedScope,page,ordinal)=>{
+  return {scope,profile,readingGroups:actual.readingGroups,verifyReusable:async(source,target,claimedScope,page,ordinal)=>{
    const owner=actual.bound.get(page+':'+ordinal);
    if(!owner||claimedScope!==scope||!scope||owner.r.sourceSHA!==H(source)||owner.r.targetSHA!==H(target)||lines[page-1][owner.index]!==source||!readers.automaticReuseSourceEligible(scope,source))return false;
    const adjacent=offset=>lines[page-1+offset]?{page:page+offset,lines:lines[page-1+offset]}:null;
@@ -79,7 +93,7 @@ export async function independentAssociationReproof({edition,pages,sourcePages,b
    // context-free deterministic agreement, and throws if inference invoked.
    if(await readers.verifyAutomaticRelation(source,target,termResolution.terms,context)!==true)return false;
    const nativePageLinesSHA=hash(lines[page-1]),adjacentPageLinesSHA=hash(context.nativeAdjacentPageLines),documentLinesSHA=hash(documentLines);
-   return {termsSHA:termSHA,nativePageLinesSHA,adjacentPageLinesSHA,documentLinesSHA,profile,contextSHA:hash(['independent-native-reusable-context-v1',edition,page,ordinal,owner.r.sourceAnchorSHA,owner.p.sourceNativeSHA,owner.p.sourceGeometrySHA,nativePageLinesSHA,adjacentPageLinesSHA,documentLinesSHA,termSHA,scope,profile])};
+   return {termsSHA:termSHA,nativePageLinesSHA,adjacentPageLinesSHA,documentLinesSHA,profile,contextSHA:hash(['independent-native-reusable-context-v1',edition,page,ordinal,owner.anchor,owner.p.sourceNativeSHA,owner.p.sourceGeometrySHA,nativePageLinesSHA,adjacentPageLinesSHA,documentLinesSHA,termSHA,scope,profile])};
   }};
  }catch{return {scope:null,profile:null,verifyReusable:unbound};}
 }
