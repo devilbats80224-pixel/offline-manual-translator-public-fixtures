@@ -16,8 +16,8 @@ env:
   FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-  PUBLIC_COMMIT: 1f9c1bdf8dfe8c436589141a31492ccdde9b8d78
-  PUBLIC_TREE: 9b5bc472f4ff3ddaaba25b15cc515441126e62b4
+  PUBLIC_COMMIT: d2234981c54a94029818aa281f78960ead36facd
+  PUBLIC_TREE: 707b1be18dfcdce1c8aca4ea4cfa81a340fdd496
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -42,7 +42,7 @@ jobs:
           npm ci --ignore-scripts
           cp ../ci/private-fixture-output-observation.mjs ../ci/private-fixture-output-observation.test.mjs ../ci/private-fixture-pdf-viewport.test.mjs test/
           cp ../ci/current-product-qa-*.mjs test/
-          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs
+          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs
       - name: Existing exact public bundle builder and independent distribution verify
         id: package
         working-directory: harness

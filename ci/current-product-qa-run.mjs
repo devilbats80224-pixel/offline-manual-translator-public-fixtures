@@ -12,6 +12,7 @@ import {projectCurrentPageQA} from './current-product-qa-project.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox} from './private-fixture-output-observation.mjs';
 import {installPublisherInferenceWitness} from './publisher-inference-witness.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
+import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
 const need=x=>{if(!x)throw Error('served output guard');};
 const hex=x=>/^[a-f0-9]{64}$/u.test(x??'');
 const shard=Number(process.env.PUBLIC_BATCH_SHARD),run=process.env.GITHUB_RUN_ID,attempt=process.env.GITHUB_RUN_ATTEMPT;
@@ -117,7 +118,7 @@ try{
      if(shown.error)throw Error('actual application reported error');
     }
    }finally{observation=await page.evaluate(domWitness);({body,ocr}=observation);}
-   stage='ordinary-save';const [download]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.locator('#save').click({timeout:10000})]);
+   stage='ordinary-save';const download=await ordinarySaveDownload(page,detail=>console.log(JSON.stringify({id:row.id,stage:'ordinary-save-diagnostic',...detail})));
    let out;try{out=await readFile(await download.path());need(out.length>0&&out.length<=96*1024*1024);}finally{await download.delete();}
    stage='independent-reopen';outputBytes=out;outputSha=sha(out);outPages=await inspect(out);need(outPages.length===row.pages&&outward===0);
    stage='layout-report';const more=page.locator('#result-more'),feature=page.locator('#layout-download-option');
