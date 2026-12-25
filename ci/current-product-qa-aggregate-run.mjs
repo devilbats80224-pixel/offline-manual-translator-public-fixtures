@@ -23,5 +23,5 @@ const out=path.join(process.env.RUNNER_TEMP,'current-product-qa-aggregate');awai
 const body=JSON.stringify(result);await writeFile(path.join(out,'receipt.json'),body,{flag:'wx',mode:0o600});
 await writeFile(path.join(out,'receipt.sha256'),sha(body)+'\n',{flag:'wx',mode:0o600});
 await appendFile(process.env.GITHUB_OUTPUT,'receipt_ready=true\nreceipt_path='+out+'\n');
-console.log(JSON.stringify({expectedDocuments:51,expectedPages:384,observedDocuments:result.observedDocuments,missingShards:result.missingShards,completeActualPairedOutput:result.completeActualPairedOutput,totals:result.totals,heldDocuments:result.documents.filter(d=>!d.successful).map(d=>({id:d.id,stage:d.stage,expectedPages:d.expectedPages,observedPages:d.observedPages}))}));
-if(!result.completeActualPairedOutput)process.exitCode=1;
+console.log(JSON.stringify({expectedDocuments:51,expectedPages:384,observedDocuments:result.observedDocuments,missingShards:result.missingShards,completeActualPairedOutput:result.completeActualPairedOutput,totals:result.totals,telReadingRegression:result.telReadingRegression,heldDocuments:result.documents.filter(d=>!d.successful).map(d=>({id:d.id,stage:d.stage,expectedPages:d.expectedPages,observedPages:d.observedPages}))}));
+if(!result.completeActualPairedOutput||!result.telReadingRegression.complete)process.exitCode=1;

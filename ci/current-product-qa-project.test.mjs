@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
+import {observePrivatePage} from './private-fixture-output-observation.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const body={source:['Use 10 nm'],target:['使用 10 mm']};
 function args(){
@@ -22,4 +23,164 @@ test('altered pair, incorrect count, duplicate row and omitted row distinguished
 test('native source without nonempty displayed body cannot pass paired-output completeness',()=>{
  const a=args();a.body={source:[''],target:['']};a.observation.rows[0].sourceSha=sha('');a.observation.rows[0].targetSha=sha('');
  const r=projectCurrentPageQA(a);assert.equal(r.bodyPaired,true);assert.equal(r.bodySourceNonemptyCount,0);assert.equal(r.observedPairIdentityComplete,false);
+});
+
+test('only source-bound byte-identical standalone URL is an immutable literal; mixed and ordinary words remain untranslated',()=>{
+ const cases=[['https://example.com/a?part=10',true],['www.example.com',true],['HTTP://example.com',true],['www.example.com Clean valve',false],['Read https://example.com',false],['Clean valve',false],['AMAT WxP',false]];
+ for(const [source,legal] of cases){
+  const a=args();a.body={source:[source],target:[source]};const r=a.observation.rows[0];r.sourceSha=r.targetSha=sha(source);r.category='definiteTextUntranslated';r.nativeWitness={start:0,end:0,itemsSha:'a'.repeat(64),boxes:[[0,0,20,10]]};a.observation.counts.qualityFlag=0;a.observation.counts.definiteTextUntranslated=1;
+  const x=projectCurrentPageQA(a);assert.equal(x.rows[0].category,legal?'approvedLiteral':'definiteTextUntranslated');assert.equal(x.counts.approvedLiteral,Number(legal));assert.equal(x.counts.definiteTextUntranslated,Number(!legal));assert.equal(x.rows[0].placement,'placementUnknown');assert.equal(x.counts.placementUnknown,1);assert.equal(x.observedPairIdentityComplete,true);assert.equal(x.visualAcceptance,'unknown');
+  if(legal){
+   const native=r.nativeWitness;delete r.nativeWitness;assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');r.nativeWitness=native;
+   a.body.target[0]=source+' ';r.targetSha=sha(a.body.target[0]);assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');a.body.target[0]=source;r.targetSha=sha(source);
+   a.body.source.push('Clean valve');a.body.target.push('Clean valve');a.observation.omittedRows=1;a.observation.counts.definiteTextUntranslated++;a.observation.counts.placementUnknown++;assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');assert.equal(projectCurrentPageQA(a).observedPairIdentityComplete,false);
+  }
+ }
+});
+
+test('reclassification requires actual typed native or visual source witness, not a truthy object',async()=>{
+ const a=args(),source='www.example.com',it={text:source,x:2,y:4,w:20,h:10,upright:true};a.body={source:[source],target:[source]};
+ a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[it]});const r=a.observation.rows[0],valid=r.nativeWitness;assert.equal(r.category,'definiteTextUntranslated');assert.equal(projectCurrentPageQA(a).rows[0].category,'approvedLiteral');
+ for(const bad of [{},{...valid,itemsSha:'bad'},{...valid,end:1},{...valid,start:-1},{...valid,boxes:[]},{...valid,boxes:[[0,0,20,0]]},{...valid,boxes:[[0,0,NaN,2]]},{...valid,boxes:[new Array(4)]},{...valid,foreign:true}]){r.nativeWitness=bad;assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');}
+ a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[],visualSourceLines:[{text:source,box:[2,4,22,14],confidence:95}]});const v=a.observation.rows[0],visual=v.visualWitness;assert.equal(projectCurrentPageQA(a).rows[0].category,'approvedLiteral');
+ for(const bad of [{},{...visual,confidence:84},{...visual,confidence:101},{...visual,box:[2,4,2,14]},{...visual,box:[2,4,Infinity,14]},{...visual,foreign:true}]){v.visualWitness=bad;assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');}
+ a.ocr=a.body;a.body=null;a.observation=await observePrivatePage({page:1,sourceSha:a.edition,ocr:a.ocr,native:[it],visualSourceLines:[{text:source,box:[2,4,22,14],confidence:95}]});const o=a.observation.rows[0];o.visualWitness=null;o.nativeWitness=valid;assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');
+});
+
+test('the current corpus QA uses the shared product literal decision without asserting uncertain identity or numeric translation',async()=>{
+ const make=async source=>{const a=args();a.body={source:[source],target:[source]};a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[{text:source,x:2,y:4,w:20,h:10,upright:true}]});return a;};
+ for(const x of ['RIT SMFL','WWW.example.test','40 nm','LAM 2300']){const a=await make(x),p=projectCurrentPageQA(a);assert.equal(p.rows[0].category,'approvedLiteral');assert.equal(p.counts.approvedLiteral,1);assert.equal(p.visualAcceptance,'unknown');}
+ for(const x of ['HT999999','HT5790S']){const a=await make(x),p=projectCurrentPageQA(a);assert.equal(p.rows[0].category,'other');assert.equal(p.counts.approvedLiteral,0);assert.ok(p.rows[0].qaFlags.includes('printed-identity-role-review'));}
+ const a=await make('Read https://example.test');assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');
+ const n=projectCurrentPageQA(await make('N'));assert.equal(n.rows[0].category,'other');assert.ok(n.rows[0].qaFlags.includes('printed-symbol-role-review'));
+ for(const bad of ['https:///example.test','https://example.test/a\0b','https://example.test/a\x7fb'])assert.equal(projectCurrentPageQA(await make(bad)).rows[0].category,'definiteTextUntranslated');
+ const {screenPair}=await import('./current-product-qa-screen.mjs');assert.ok(screenPair('Wait 15 seconds','等待 15 分鐘','actual-displayed-pair').flags.includes('printed-numeric-order-screen'));assert.equal(screenPair('Wait 15 seconds','等待 15 秒','actual-displayed-pair').flags.length,0);
+ for(const [s,t] of [['Keep ≤ .25 µm','保持 > .25 µm'],['Use -2.50 V','使用 2.50 V'],['Use 2 V and 5 V','使用 5 V 與 2 V'],['Use 12 nm','使用 12 mm']])assert.ok(screenPair(s,t,'actual-displayed-pair').flags.includes('printed-numeric-order-screen'));
+});
+
+test('contextual filename role is only admitted from complete native body evidence',async()=>{
+ const a=args(),f='LAM 2300 POLY ETCH Wet Scrub PM 20261224.docx',prose='Chamber PM procedure';a.body={source:[f,prose],target:[f,prose]};
+ const item=(text,y)=>({text,x:0,y,w:100,h:10,upright:true});a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[item(f,100),item(prose,50)]});
+ assert.equal(projectCurrentPageQA(a).rows[0].category,'approvedLiteral');assert.equal(projectCurrentPageQA(a).rows[1].category,'definiteTextUntranslated');
+ a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[item(f,100)]});assert.equal(projectCurrentPageQA(a).rows[0].category,'definiteTextUntranslated');
+});
+
+test('legacy contextual-table or normalized-equal approval never bypasses current complete identity and shared role',async()=>{
+ const make=async(source,target,native)=>{const a=args();a.body={source,target};a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native});return a;};
+ const item=(text,y)=>({text,x:0,y,w:100,h:10,upright:true}),table=['Required Supplies:','1 ea.','HT1234','UltraSOLV® Sponge'];
+ const partial=await make(table,table,[item(table[1],100)]);assert.equal(partial.observation.rows[1].category,'approvedLiteral');assert.equal(partial.observation.rows[1].literalReason,'package-bound-literal-table');
+ const held=projectCurrentPageQA(partial);assert.equal(held.rows[1].category,'other');assert.ok(held.rows[1].qaFlags.includes('legacy-approved-literal-unconfirmed'));assert.equal(partial.observation.rows[1].category,'approvedLiteral');assert.equal(held.counts.approvedLiteral,0);
+ const full=await make(table,table,table.map((s,i)=>item(s,100-i*20)));assert.equal(projectCurrentPageQA(full).rows[1].category,'approvedLiteral');
+ const drift=await make(['40 nm'],['40  nm'],[item('40 nm',100)]);assert.equal(drift.observation.rows[0].category,'approvedLiteral');const changed=projectCurrentPageQA(drift);assert.equal(changed.rows[0].category,'other');assert.ok(changed.rows[0].qaFlags.includes('printed-literal-source-target-drift'));
+ const exact=await make(['40 nm'],['40 nm'],[item('40 nm',100)]);assert.equal(projectCurrentPageQA(exact).rows[0].category,'approvedLiteral');
+ const mixed=await make(['Use 40 nm'],['Use 40 nm'],[item('Use 40 nm',100)]);assert.equal(projectCurrentPageQA(mixed).rows[0].category,'definiteTextUntranslated');
+ const legacy=await make(['Chamber'],['Chamber'],[item('Chamber',100)]);assert.equal(legacy.observation.rows[0].category,'approvedLiteral');assert.equal(projectCurrentPageQA(legacy).rows[0].category,'other');
+});
+
+test('actual uniquely matched layout failures expose only typed reason and bound hash; ambiguous reasons never fabricated',async()=>{
+ const source='Clean valve',target='清潔閥門',b={page:1,source,translation:target},it={text:source,x:2,y:4,w:20,h:10,upright:true};
+ const make=async(layout,body={source:[source],target:[target]},ocr=null)=>{
+  const a=args();a.body=body;a.ocr=ocr;a.layout=layout;
+  a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body,ocr,native:[it],layout});return a;
+ };
+ const cases=[
+  [{state:'overflow'},'fit-overflow'],
+  [{state:'image-overlap',reason:'譯文會蓋住原圖；改看中英閱讀版'},'raster-overlap'],
+  [{state:'style-unresolved',reason:'無法確認原行的字色或字型變化，保留原樣並列出譯文'},'style-ink-or-font-unconfirmed'],
+  [{state:'unsupported-layout',kind:'public-primary-body-reading-only'},'primary-reading-only'],
+  [{state:'unsupported-layout',kind:'fo17-compact-adjacent-source-protected'},'protected-adjacent-native-source'],
+  [{state:'image-caption-unplaced',blocker:'budget-deferred'},'image-placement-budget-deferred']
+ ];
+ for(const [extra,kind] of cases){
+  const a=await make([{...b,...extra}]),before=JSON.stringify(a.observation),p=projectCurrentPageQA(a),r=p.rows[0];
+  assert.equal(r.placement,'actualUnplacedReport');assert.equal(r.placementFailureKind,kind);assert.match(r.placementFailureAnchorSHA,/^[a-f0-9]{64}$/);assert.equal(p.counts.actualUnplacedReport,1);assert.equal(JSON.stringify(a.observation),before);assert.ok(!JSON.stringify(p).includes(source));assert.ok(!JSON.stringify(p).includes(target));
+ }
+ const unknown=await make([{...b,state:'style-unresolved',reason:'invented private diagnostic'}]);const held=projectCurrentPageQA(unknown);assert.equal(held.rows[0].placementFailureKind,'unknown');assert.match(held.rows[0].placementFailureAnchorSHA,/^[a-f0-9]{64}$/);assert.ok(!JSON.stringify(held).includes('invented private diagnostic'));
+ const drift=await make([{...b,source:source+' ',state:'overflow'}]);const stale=projectCurrentPageQA(drift);assert.equal(stale.rows[0].placement,'actualUnplacedReport');assert.equal(stale.rows[0].placementFailureKind,'unknown');assert.equal(stale.rows[0].placementFailureAnchorSHA,null);
+ for(const layout of [[],[{...b,page:2,state:'overflow'}],[{...b,state:'overflow'},{...b,state:'overflow'}],[{...b,translation:target+'其他',state:'overflow'}]]){const a=await make(layout),r=projectCurrentPageQA(a).rows[0];assert.equal(r.placementFailureKind,null);assert.equal(r.placementFailureAnchorSHA,null);}
+ const dup=await make([{...b,state:'overflow'}],{source:[source,source],target:[target,target]});assert.ok(projectCurrentPageQA(dup).rows.every(r=>r.placementFailureKind===null&&r.placementFailureAnchorSHA===null));
+ const cross=await make([{...b,state:'overflow'}],{source:[source],target:[target]},{source:[source],target:[target]});assert.ok(projectCurrentPageQA(cross).rows.every(r=>r.placementFailureKind==='unknown'&&r.placementFailureAnchorSHA===null));
+ const crossDifferent=await make([{...b,state:'overflow'}],{source:[source],target:[target]},{source:[source],target:[target+'其他']});assert.equal(projectCurrentPageQA(crossDifferent).rows[0].placementFailureKind,'unknown');assert.equal(projectCurrentPageQA(crossDifferent).rows[0].placementFailureAnchorSHA,null);
+});
+
+test('exact current style failure projects only evaluated closed subtype, never raw or unbound diagnostics',async()=>{
+ const source='Clean valve',target='清潔閥門',base={page:1,source,translation:target,state:'style-unresolved',reason:'無法確認原行的字色或字型變化，保留原樣並列出譯文'};
+ const make=async layout=>{const a=args();a.body={source:[source],target:[target]};a.layout=layout;a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[{text:source,x:2,y:4,w:20,h:10,upright:true}],layout});return projectCurrentPageQA(a);};
+ const p=await make([{...base,styleDiagnostic:{styleAt:'ink-unconfirmed',colorPlan:'paired-label-unbound'}}]);assert.equal(p.rows[0].placementFailureKind,'style-ink-or-font-unconfirmed');assert.deepEqual(p.rows[0].placementStyleDiagnostic,{styleAt:'ink-unconfirmed',colorPlan:'paired-label-unbound'});assert.equal(p.counts.actualUnplacedReport,1);
+ for(const bad of [undefined,{styleAt:'secret text',colorPlan:'available'},{styleAt:'ink-unconfirmed',colorPlan:'available',box:[1,2,3,4]},{styleAt:'ink-unconfirmed'},Object.create({styleAt:'ink-unconfirmed',colorPlan:'available'})]){
+  const r=(await make([{...base,styleDiagnostic:bad}])).rows[0];assert.deepEqual(r.placementStyleDiagnostic,{styleAt:'unknown',colorPlan:'unknown'});assert.ok(!JSON.stringify(r).includes('secret text'));assert.ok(!JSON.stringify(r).includes('box'));
+ }
+ const d=(await make([{...base,source:source+' ',styleDiagnostic:{styleAt:'ink-unconfirmed',colorPlan:'available'}}])).rows[0];assert.equal(d.placementFailureKind,'unknown');assert.equal(d.placementStyleDiagnostic,null);
+ const foreign=(await make([{...base,state:'overflow',styleDiagnostic:{styleAt:'ink-unconfirmed',colorPlan:'available'}}])).rows[0];assert.equal(foreign.placementFailureKind,'fit-overflow');assert.equal(foreign.placementStyleDiagnostic,null);
+});
+
+test('RIT institution header requires exact edition, ordinal, three native companion rows and preserved native/output visual proof',async()=>{
+ const edition='5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7';
+ const title='Title: P5000 Chamber A - TEOS',institution='RIT SMFL';
+ const pageLines=(page=1)=>{
+  const source=Array.from({length:page===1?26:24},(_,i)=>'Synthetic body line '+(i+1));
+  source[0]='RIT';source[1]=title;source[page===1?8:5]=institution;return source;
+ };
+ const make=async({page=1,source=pageLines(page),target=source.slice(),nativeSource=source,documentEdition=edition,ocr=null}={})=>{
+  const a=args();a.document='rit-teos';a.page=page;a.edition=documentEdition;a.body={source,target};a.ocr=ocr;
+  const native=nativeSource.map((text,i)=>({text,x:10,y:1000-i*22,w:120,h:10,pixelBox:[20,20+i*44,260,40+i*44],upright:true}));
+  const output=structuredClone(native),visible={status:'independent-ocr-and-raster-observed',rows:[{kind:'independent-visible-unchanged-english',sourceSha:sha('RIT'),targetSha:sha('RIT'),sourceBox:[22,22,100,38],targetBox:[22,22,100,38],confidence:[98,98]}]};
+  a.sourceNative=native;a.outputNative=output;a.sourceNativeSHA=sha(JSON.stringify(native));a.outputNativeSHA=sha(JSON.stringify(output));
+  a.outputSHA='b'.repeat(64);
+  a.observation=await observePrivatePage({page,sourceSha:documentEdition,body:a.body,ocr,native,output,samePageGeometry:true,visible,visualSourceLines:[{text:'RIT',box:[22,22,100,38],confidence:98}]});return a;
+ };
+ for(const page of [1,2]){
+  const a=await make({page}),before=JSON.stringify(a.observation),x=projectCurrentPageQA(a);
+  assert.equal(a.observation.rows[0].category,'definiteTextUntranslated');
+  assert.ok(a.observation.rows.every(r=>r.nativeWitness));
+  assert.equal(x.rows[0].category,'approvedLiteral');
+  const unscoped=projectCurrentPageQA(await make({page,documentEdition:'a'.repeat(64)}));
+  assert.equal(x.counts.approvedLiteral,unscoped.counts.approvedLiteral+1);
+  assert.equal(x.counts.definiteTextUntranslated,unscoped.counts.definiteTextUntranslated-1);
+  assert.deepEqual(x.rows.slice(1).map(r=>r.category),unscoped.rows.slice(1).map(r=>r.category));
+  assert.equal(x.rows[0].placement,a.observation.rows[0].placement);
+  assert.equal(x.visualAcceptance,'unknown');assert.equal(JSON.stringify(a.observation),before);
+  assert.ok(!JSON.stringify(x).includes(title));assert.ok(!JSON.stringify(x).includes('Synthetic body line'));
+ }
+ const held=a=>assert.notEqual(projectCurrentPageQA(a).rows[0].category,'approvedLiteral');
+ held(await make({documentEdition:'a'.repeat(64)}));
+ held(await make({page:2,source:pageLines(1)}));
+ const mixed=pageLines();mixed[0]='RIT maintenance';held(await make({source:mixed}));
+ const wrongTitle=pageLines();wrongTitle[1]='Synthetic different title';held(await make({source:wrongTitle}));
+ const duplicate=pageLines();duplicate[3]='RIT';held(await make({source:duplicate}));
+ const late=pageLines();[late[0],late[2]]=[late[2],late[0]];const lateProjection=projectCurrentPageQA(await make({source:late}));assert.notEqual(lateProjection.rows[2].category,'approvedLiteral');
+ const changed=pageLines();changed[0]='RIT ';held(await make({target:changed}));
+ const fragmented=pageLines(),partial=await make({nativeSource:fragmented.filter((_,i)=>i!==10)});
+ assert.ok(partial.observation.rows.some(r=>r.kind==='body'&&!r.nativeWitness));
+ assert.equal(projectCurrentPageQA(partial).rows[0].category,'approvedLiteral');
+ const missing=pageLines();held(await make({nativeSource:missing.filter((_,i)=>i!==8)}));
+ const duplicateNative=await make({nativeSource:[...pageLines(),'RIT']});held(duplicateNative);
+ const missingTitle=await make({nativeSource:pageLines().filter((_,i)=>i!==1)});held(missingTitle);
+ for(const mutate of [
+  a=>delete a.outputNative,
+  a=>a.sourceNativeSHA='9'.repeat(64),
+  a=>a.outputNativeSHA='9'.repeat(64),
+  a=>a.outputGeometrySHA='9'.repeat(64),
+  a=>{a.outputNative[0].text='Other';a.outputNativeSHA=sha(JSON.stringify(a.outputNative));},
+  a=>{a.outputNative[0].x+=1;a.outputNativeSHA=sha(JSON.stringify(a.outputNative));},
+  a=>{a.outputNative.push({...a.outputNative[0]});a.outputNativeSHA=sha(JSON.stringify(a.outputNative));},
+  a=>{a.observation.rows[1].nativeWitness={...a.observation.rows[1].nativeWitness,itemsSha:'9'.repeat(64)};},
+  a=>a.observation.visible.rows[0].targetBox[0]++,
+  a=>a.observation.visible.rows[0].targetSha='9'.repeat(64),
+  a=>{a.observation.visible.rows[0].sourceBox=[300,300,350,350];a.observation.visible.rows[0].targetBox=[300,300,350,350];},
+  a=>a.observation.visible.rows[0].confidence=[84,98],
+  a=>delete a.observation.rows[0].visualWitness,
+  a=>a.observation.rows[0].visualWitness.confidence=97,
+  a=>a.observation.rows[0].visualWitness.box[0]++,
+  ...[['20','20','260','40'],[20,20,NaN,40],[-1,20,260,40],[20,20,20,40],[20,20,260,20]].map(box=>a=>{
+   a.sourceNative[0].pixelBox=box.slice();a.outputNative[0].pixelBox=box.slice();
+   a.sourceNativeSHA=sha(JSON.stringify(a.sourceNative));a.outputNativeSHA=sha(JSON.stringify(a.outputNative));
+   a.observation.rows[0].nativeWitness.itemsSha=sha(JSON.stringify([a.sourceNative[0]]));
+  }),
+  a=>a.observation.visible.rows=[]
+ ]){const a=await make();mutate(a);held(a);}
+ const visual=await make();delete visual.observation.rows[0].nativeWitness;visual.observation.rows[0].visualWitness={box:[10,20,130,30],confidence:95};held(visual);
+ const omitted=await make();omitted.observation.rows.pop();omitted.observation.omittedRows=1;held(omitted);
+ const cross=await make({ocr:{source:['RIT'],target:['RIT']}});const o=projectCurrentPageQA(cross).rows.find(r=>r.kind==='ocr');assert.ok(o);assert.notEqual(o.category,'approvedLiteral');
+ const {printedLiteralPolicy}=await import('../src/printed-literal-policy.mjs');assert.equal(printedLiteralPolicy('RIT').approved,false);
 });
