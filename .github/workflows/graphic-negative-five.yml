@@ -53,7 +53,7 @@ jobs:
           test "$(sha256sum ci/graphic-negative-pass.mjs|cut -d' ' -f1)" = 23d1e71d1dac3754243585aaca8f08df7184e176c70d22ae266fc5edeb349c4a
           test "$(sha256sum ci/graphic-negative-pass.test.mjs|cut -d' ' -f1)" = 67f5d7c5c7dcee1c9126d037af54042fa701492169cedbf89b572af3f6f8f804
           test "$(sha256sum ci/graphic-negative-pass-run.mjs|cut -d' ' -f1)" = 4c0220ad4696172f9cf18c7f03829b7fdd56ff687c06e757f055ec0f90e612cb
-          test "$(sha256sum ci/current-product-qa-graphics.mjs|cut -d' ' -f1)" = 818190f39d349778d8947130284b1d0b223e16efc182a512f7a571bded96791d
+          test "$(sha256sum ci/current-product-qa-graphics.mjs|cut -d' ' -f1)" = 11e7fa6aa176ad4be0471f74b3d49ac34885a008ba24e1afba726fe3c8f4a78d
           test "$(sha256sum ci/private-fixture-output-observation.mjs|cut -d' ' -f1)" = 1796722edc74d81029aa22115d5294f2c2689844a777b0192fe7f3e1c828439a
           node --test ci/graphic-negative-pass.test.mjs
           python3 -B ci/graphic-negative-artifact.test.py

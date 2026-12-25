@@ -7,7 +7,7 @@ import {chromium} from '@playwright/test';
 import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
 import {fixedShards,SHARDS} from './current-product-qa-shards.mjs';
-import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,projectGraphicObservation} from './current-product-qa-graphics.mjs';
+import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox,exactNativeSpan} from './private-fixture-output-observation.mjs';
 import {installPublisherInferenceWitness} from './publisher-inference-witness.mjs';
@@ -176,7 +176,7 @@ try{
      }else visual={status:'output-geometry-or-output-unavailable',rows:[],sourceVisualLines:visualSourceLines.length,nativeOverlapVisual,visualOnlySourceCandidates:visualSourceLines.length-nativeOverlapVisual};
     }catch{visual={status:'independent-ocr-or-raster-held',rows:[]};}
    }
-   const graphicObservation=p.graphicPlan===null?null:{...p.graphicPlan,regions:observeGraphicRegions(p.graphicPlan,sourceFrame,targetFrame,visualOcr,visibleResiduals,{edition:row.sha256,page:i+1,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputSHA:outputSha}),...observeGraphicGroupContextFields(p.graphicPlan,sourceFrame)};
+   const graphicObservation=p.graphicPlan===null?null:{...p.graphicPlan,...observeGraphicRegionsWithContinuation(p.graphicPlan,sourceFrame,targetFrame,visualOcr,visibleResiduals,{edition:row.sha256,page:i+1,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputSHA:outputSha})};
    const observer=needsVisual&&visual.status!=='not-observed'?await observePrivatePage({...inArgs,visualSourceLines,visible:visual}):preliminary;
    associationWitnesses[i]=observer.rows.filter(r=>r.kind==='body').map(r=>({ordinal:r.ordinal,nativeWitness:r.nativeWitness}));
    pages.push(projectCurrentPageQA({document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNative:p.items,outputNative:out?.items??null,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputNativeSHA:out?sha(JSON.stringify(out.items)):null,outputGeometrySHA:out?sha(out.geometry):null,graphicObservation,body:body[i+1],ocr:ocr[i+1],layout,observation:observer}));
