@@ -7,9 +7,9 @@ import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {runPackageCustody} from './current-product-qa-package.mjs';
-import {verifyProducerFiles,verifiedProducerManifest,officialProducer,full,ciFixture,sidecar} from './current-product-qa-producer.mjs';
+import {verifyProducerFiles,verifiedProducerManifest,officialProducer,officialProducerIdentity,full,ciFixture,sidecar} from './current-product-qa-producer.mjs';
 const script=fileURLToPath(new URL('./current-product-qa-package.mjs',import.meta.url)),H=x=>createHash('sha256').update(x).digest('hex');
-const source={publicCommit:'ca520761f86d5989e1b39eeb2d093757fe125c7f',publicTree:'3f31265100666ab4128513448fdac5133a6ea9b6',publicBranchHead:'b47fb1946def6d653bcb86bc0798a1274f182f78',publicBaseCommit:'58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1',run:'1',attempt:'1',fixtureCheckoutSHA:'a'.repeat(40),prHeadSHA:'b'.repeat(40),prBaseSHA:'c'.repeat(40)};
+const source={...officialProducerIdentity,publicCommit:'caf8942c69d30ab3cdc9bbb5902799694bafb5d9',publicTree:'f4b8ac8d6261f25e7d55dbe48638e52bbc78d7b6',publicBranchHead:'3d968942ed8394d26e6033cd1912c093167cbf4f',publicBaseCommit:'58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1',run:'1',attempt:'1',fixtureCheckoutSHA:'a'.repeat(40),prHeadSHA:'b'.repeat(40),prBaseSHA:'c'.repeat(40)};
 const synthetic=async scratch=>{
  const dist=join(scratch,'dist'),product=join(scratch,'product');await mkdir(dist);await mkdir(product);
  const values={[ciFixture]:'synthetic non-published CI test fixture',[full]:'synthetic QA fixture only',[sidecar]:'synthetic sidecar'};
@@ -30,7 +30,7 @@ test('product-only receipt exact SHA/run/source/producer and no unexpected file'
   const args={root:product,cwd:scratch,pinned,expected:source},packageShaEnv=await runPackageCustody({...args,mode:'seal'});assert.equal(packageShaEnv,pinned.htmlSHA);
   const verify=over=>runPackageCustody({...args,mode:'verify',packageShaEnv,...over});
   assert.equal(await verify({}),packageShaEnv);
-  for(const [k,v] of Object.entries({attempt:'2',fixtureCheckoutSHA:'d'.repeat(40),prHeadSHA:'d'.repeat(40),publicBranchHead:'d'.repeat(40),publicCommit:'d'.repeat(40)}))await assert.rejects(verify({expected:{...source,[k]:v}}));
+  for(const [k,v] of Object.entries({officialProducerRun:'9',officialProducerArtifactId:'9',officialProducerArtifactSHA:'0'.repeat(64),officialProducerFontArtifactId:'9',attempt:'2',fixtureCheckoutSHA:'d'.repeat(40),prHeadSHA:'d'.repeat(40),publicBranchHead:'d'.repeat(40),publicCommit:'d'.repeat(40)}))await assert.rejects(verify({expected:{...source,[k]:v}}));
   await assert.rejects(verify({packageShaEnv:H('foreign bytes')}));
   const receiptPath=join(product,'candidate.json'),receipt=await readFile(receiptPath,'utf8');
   await writeFile(receiptPath,JSON.stringify({...JSON.parse(receipt),node:'v24.untrusted'}));await assert.rejects(verify({}),'malformed Node version is not a valid package receipt');

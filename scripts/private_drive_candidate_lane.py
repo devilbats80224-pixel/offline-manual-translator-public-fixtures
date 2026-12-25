@@ -37,7 +37,7 @@ def gh_json(path,cwd):
     # Public metadata only. GitHub documents anonymous artifact metadata but
     # requires target-repo Actions:read for archive bytes; never try that route.
     import re
-    need(re.fullmatch(r'(?:actions/(?:runs|jobs|artifacts)/[1-9][0-9]*|commits/[a-f0-9]{40}|pulls/[1-9][0-9]*)',path),'candidate-public-metadata-path-held')
+    need(re.fullmatch(r'(?:actions/(?:runs|jobs|artifacts)/[1-9][0-9]*|git/commits/[a-f0-9]{40}|pulls/[1-9][0-9]*)',path),'candidate-public-metadata-path-held')
     url='https://api.github.com/repos/'+PRODUCT_REPO+'/'+path
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
     request=urllib.request.Request(url,headers={'Accept':'application/vnd.github+json','User-Agent':'trusted-source-custody'})
@@ -72,7 +72,7 @@ def prepare(pin,runner):
     build=gh_json(f'actions/jobs/{pin["buildJobId"]}',base);font=gh_json(f'actions/jobs/{pin["fontJobId"]}',base)
     artifact=gh_json(f'actions/artifacts/{pin["artifactId"]}',base);fa=gh_json(f'actions/artifacts/{pin["fontArtifactId"]}',base)
     verify_artifact_metadata(pin,run,artifact,build,fa,font)
-    checkout=gh_json(f"commits/{pin['checkoutCommit']}",base)
+    checkout=gh_json(f"git/commits/{pin['checkoutCommit']}",base)
     pr=gh_json(f"pulls/{pin['prNumber']}",base) if pin['event']=='pull_request' else None
     verify_checkout_relation(pin,run,checkout,pr)
     # Rebuild the exact already-reviewed public source on the trusted fixture

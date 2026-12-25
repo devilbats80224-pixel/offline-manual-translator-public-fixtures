@@ -11,7 +11,9 @@ const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hashFile=async p=>{const h=createHash('sha256');for await(const b of createReadStream(p))h.update(b);return h.digest('hex');};
 export const full='維修手冊_離線翻譯.html',ciFixture='ci-no-model-test-fixture.html',sidecar='sop-contextual-session-v1.mjs';
-export const officialProducer=Object.freeze({manifestSHA:'9ffb66704764ae98e055888198af1ff05c49d59a1799fd570ebd8daeaa620bb8',manifestBytes:289,htmlSHA:'1b8a4c80228cd9c74a3ffa52244856b2221f8ae5baa474903b99683935969367',htmlBytes:131916597,ciFixtureSHA:'2a0531b7dbc9884d5bc6937e9beceef822e2d9d70cf2a363a59d765b17834b48'});
+export const officialProducer=Object.freeze({manifestSHA:'c85884f8dcf27bd65da8151c5aa0fe99cebe47709868c405c83287fff829cba4',manifestBytes:289,htmlSHA:'10332876552259ddc939296715bd24c7765a1baaa444210aa45e63103e2c9aea',htmlBytes:131916597,ciFixtureSHA:'998326929b82d36cd735d1de820dead5c354957f2b845b1310de9af736789c00'});
+// Independently verified official GitHub artifact identity, not an archive fetched by this QA.
+export const officialProducerIdentity=Object.freeze({officialProducerRun:'51824454020',officialProducerAttempt:'1',officialProducerArtifactId:'17864100337',officialProducerArtifactSHA:'92cd7a4574b49aa9a19cd7061a172b3c7df4fb12b10bdde1e24bd1c2eb27012d',officialProducerFontArtifactId:'17863143283',officialProducerFontArtifactSHA:'e9399bf95068f36fef212c22e4d9639810acc86eadc3717b1e85d2443a6aa8dc'});
 const keys=['manifestSHA','manifestBytes','htmlSHA','htmlBytes','ciFixtureSHA','sidecarSHA','manifestText'];
 export function verifiedProducerManifest(text,pinned=officialProducer){
  need(typeof text==='string'&&Buffer.byteLength(text)===pinned.manifestBytes&&sha(text)===pinned.manifestSHA&&text.endsWith('\n'),'official producer manifest byte identity');

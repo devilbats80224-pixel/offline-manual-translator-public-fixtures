@@ -28,7 +28,8 @@ class CandidateLaneTests(unittest.TestCase):
         with self.assertRaisesRegex(Held,'candidate-public-metadata-size-held'):
             lane.bounded_metadata(io.BytesIO(b'x'*(lane.MAX_METADATA+2)))
         with patch.object(lane.urllib.request,'build_opener') as network:
-            with self.assertRaises(Held):lane.gh_json('actions/artifacts/123/zip',self.root)
+            for endpoint in ('actions/artifacts/123/zip','commits/'+'a'*40,'git/commits/'+'a'*40+'?page=2'):
+                with self.assertRaises(Held):lane.gh_json(endpoint,self.root)
             network.assert_not_called()
         self.assertFalse(hasattr(lane,'fetch_archive'))
         wf=(ROOT/'.github/workflows/private-drive-source-read.yml').read_text()
@@ -40,8 +41,10 @@ class CandidateLaneTests(unittest.TestCase):
         def checkout(_,product):
             product.mkdir();(product/'test').mkdir()
         def cmd(argv,cwd,**kwargs):calls.append(argv)
-        with patch.dict(lane.os.environ,{'CI':'true','GITHUB_ACTIONS':'true','PATH':'/usr/bin'}),             patch.object(lane,'gh_json',return_value={}),patch.object(lane,'verify_artifact_metadata'),patch.object(lane,'verify_checkout_relation'),             patch.object(lane,'source_checkout',side_effect=checkout),patch.object(lane,'file_digest',return_value='x'),             patch.object(lane,'command',side_effect=cmd),patch.object(lane,'verify_current',side_effect=Held('candidate-package-bytes-held')):
+        with patch.dict(lane.os.environ,{'CI':'true','GITHUB_ACTIONS':'true','PATH':'/usr/bin'}),             patch.object(lane,'gh_json',return_value={}) as metadata,patch.object(lane,'verify_artifact_metadata'),patch.object(lane,'verify_checkout_relation'),             patch.object(lane,'source_checkout',side_effect=checkout),patch.object(lane,'file_digest',return_value='x'),             patch.object(lane,'command',side_effect=cmd),patch.object(lane,'verify_current',side_effect=Held('candidate-package-bytes-held')):
             with self.assertRaisesRegex(Held,'candidate-package-bytes-held'):lane.prepare(pin,self.root)
+        self.assertIn('git/commits/'+'a'*40,[call.args[0] for call in metadata.call_args_list])
+        self.assertNotIn('commits/'+'a'*40,[call.args[0] for call in metadata.call_args_list])
         self.assertEqual(calls[:4],[['npm','ci','--ignore-scripts'],['bash','scripts/fetch-model.sh'],
             ['npm','run','build'],['npm','run','build','--','--ci-test-fixture']])
         self.assertFalse(any('ubuntu-cjk' in str(c) or 'playwright' in str(c) for c in calls))
@@ -69,3 +72,43 @@ class CandidateLaneTests(unittest.TestCase):
         raw=json.dumps(report).encode();out=lane.project_report(raw,pin,'ordinary');self.assertNotIn('private source disguised',json.dumps(out))
         for key,val in [('assetSHA','0'*64),('outward',1),('pages',[]),('completeTranslationAcceptance',True),('mode','sop')]:
             with self.assertRaises(Held):lane.project_report(json.dumps({**report,key:val}).encode(),pin,'ordinary')
+
+    def test_novellus_poppler_tools_required_before_original_prepare_and_auth(self):
+        wf=(ROOT/'.github/workflows/private-drive-source-read.yml').read_text()
+        name='      - name: Require independent Poppler tools for reviewed candidate only'
+        a=wf.index(name)
+        b=wf.index('      - name: Require reviewed fixed candidate and independent producer-byte-identical build before Drive auth')
+        self.assertLess(a,b)
+        step=wf[a:b]
+        self.assertIn("if: inputs.operation == 'novellus-browser'",step)
+        self.assertIn('if ! command -v pdfinfo >/dev/null || ! command -v pdftoppm >/dev/null; then',step)
+        self.assertIn('sudo timeout --kill-after=10s 180s apt-get',step)
+        self.assertIn('install -y poppler-utils',step)
+        self.assertTrue(step.rstrip().endswith('command -v pdftoppm >/dev/null'))
+        self.assertIn('command -v pdfinfo >/dev/null\n',step)
+        self.assertLess(b,wf.index('      - name: Keyless dedicated read-only identity'))
+
+    def test_actual_poppler_preparation_shell_missing_ready_and_error_paths(self):
+        import subprocess,textwrap
+        wf=(ROOT/'.github/workflows/private-drive-source-read.yml').read_text()
+        a=wf.index('      - name: Require independent Poppler tools')
+        b=wf.index('      - name: Require reviewed fixed candidate',a)
+        shell=textwrap.dedent(wf[a:b].split('        run: |\n',1)[1])
+        for ready,fail,expected in [(True,False,0),(False,False,0),(False,True,1)]:
+            with self.subTest(ready=ready,fail=fail):
+                d=self.root/('ready' if ready else 'fail' if fail else 'missing');d.mkdir()
+                sudo=d/'sudo';trace=d/'trace'
+                sudo.write_text('#!/bin/sh\n'+'printf "%s\n" "$*" >> "$TRACE"\n'+'[ "$FAIL" = 0 ] || exit 1\n'+
+                    'case "$*" in *"install -y poppler-utils"*) /usr/bin/touch "$PATH/pdfinfo" "$PATH/pdftoppm"; /bin/chmod +x "$PATH/pdfinfo" "$PATH/pdftoppm";; esac\n')
+                sudo.chmod(0o700)
+                if ready:
+                    for name in ('pdfinfo','pdftoppm'):(d/name).touch();(d/name).chmod(0o700)
+                result=subprocess.run(['/bin/bash','-c',shell],env={'PATH':str(d),'TRACE':str(trace),'FAIL':str(int(fail))},capture_output=True)
+                self.assertEqual(result.returncode,expected)
+                commands=trace.read_text().splitlines() if trace.exists() else []
+                self.assertEqual(len(commands),0 if ready else 1 if fail else 2)
+                if not ready:
+                    self.assertTrue(commands[0].startswith('timeout --kill-after=10s 180s apt-get '))
+                    self.assertTrue(commands[0].endswith('update -qq'))
+                    self.assertIn('APT::Get::AllowUnauthenticated=false',commands[0])
+                if not ready and not fail:self.assertTrue(commands[1].endswith('install -y poppler-utils'))

@@ -80,8 +80,8 @@ def verify_artifact_metadata(pin, run, artifact, producer, font_artifact, font_p
 def verify_checkout_relation(pin,run,checkout,pr=None):
     validate_pin(pin)
     need(type(checkout) is dict and checkout.get('sha')==pin['checkoutCommit'] and
-         type(checkout.get('commit')) is dict and type(checkout['commit'].get('tree')) is dict and
-         checkout['commit']['tree'].get('sha')==pin['tree'],'candidate-checkout-tree-held')
+         type(checkout.get('tree')) is dict and
+         checkout['tree'].get('sha')==pin['tree'],'candidate-checkout-tree-held')
     if pin['event']=='push':
         need(run.get('head_branch')=='main' and pr is None,'candidate-main-checkout-held');return
     parents=checkout.get('parents')
