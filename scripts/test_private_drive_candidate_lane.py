@@ -136,3 +136,13 @@ class CandidateLaneTests(unittest.TestCase):
         result=json.loads(out.getvalue());self.assertEqual(result,{'stage':'candidate-lane-held','code':'unexpected-held','phase':'pdf-runtime','category':'local-io','errno':2})
         self.assertEqual([x[0] for x in calls],['npm','bash','npm','npm','bash','python3','npx','pdftoppm'])
         self.assertNotIn('private',out.getvalue())
+
+    def test_full_diagnostic_scope_literal_matches_actual_manifest_and_names_first_failure(self):
+        import hashlib,re
+        wf=(ROOT/'.github/workflows/trusted-preauth-full-diagnostic-0ba6.yml').read_text()
+        expected=re.search(r'sha256sum manifest\.json[^\n]*?= ([a-f0-9]+)',wf).group(1)
+        self.assertEqual(len(expected),64)
+        self.assertEqual(expected,hashlib.sha256((ROOT/'manifest.json').read_bytes()).hexdigest())
+        for phase in ('event','ref','workflow-sha','checkout-sha','parent','no-token','manifest-sha'):
+            self.assertIn("diagnostic-scope-held:"+phase,wf)
+        self.assertIn("parent edcce31307fc70e97a2bd6c9951cb0ec72e56b75",wf)

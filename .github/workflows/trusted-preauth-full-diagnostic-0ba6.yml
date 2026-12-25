@@ -17,13 +17,13 @@ jobs:
       - name: Exact reviewed diagnostic scope and focused regression
         run: |
           set -euo pipefail
-          test "$GITHUB_EVENT_NAME" = push
-          test "$GITHUB_REF" = refs/heads/review/trusted-preauth-full-diagnostic-0ba6
-          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git cat-file -p HEAD | sed -n '/^parent /p')" = 'parent 0ba6b4ec6d49ea3bcdce2225ccb190b61cb2615d'
-          test -z "${PRIVATE_DRIVE_ACCESS_TOKEN:-}"
-          test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e498a5
+          test "$GITHUB_EVENT_NAME" = push || { echo 'diagnostic-scope-held:event' >&2; exit 1; }
+          test "$GITHUB_REF" = refs/heads/review/trusted-preauth-full-diagnostic-0ba6 || { echo 'diagnostic-scope-held:ref' >&2; exit 1; }
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA" || { echo 'diagnostic-scope-held:workflow-sha' >&2; exit 1; }
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo 'diagnostic-scope-held:checkout-sha' >&2; exit 1; }
+          test "$(git cat-file -p HEAD | sed -n '/^parent /p')" = 'parent edcce31307fc70e97a2bd6c9951cb0ec72e56b75' || { echo 'diagnostic-scope-held:parent' >&2; exit 1; }
+          test -z "${PRIVATE_DRIVE_ACCESS_TOKEN:-}" || { echo 'diagnostic-scope-held:no-token' >&2; exit 1; }
+          test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5 || { echo 'diagnostic-scope-held:manifest-sha' >&2; exit 1; }
           python3 -B -m unittest discover -s scripts -p test_private_drive_candidate_lane.py
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
