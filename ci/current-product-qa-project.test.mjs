@@ -76,3 +76,29 @@ test('legacy contextual-table or normalized-equal approval never bypasses curren
  const mixed=await make(['Use 40 nm'],['Use 40 nm'],[item('Use 40 nm',100)]);assert.equal(projectCurrentPageQA(mixed).rows[0].category,'definiteTextUntranslated');
  const legacy=await make(['Chamber'],['Chamber'],[item('Chamber',100)]);assert.equal(legacy.observation.rows[0].category,'approvedLiteral');assert.equal(projectCurrentPageQA(legacy).rows[0].category,'other');
 });
+
+test('actual uniquely matched layout failures expose only typed reason and bound hash; ambiguous reasons never fabricated',async()=>{
+ const source='Clean valve',target='清潔閥門',b={page:1,source,translation:target},it={text:source,x:2,y:4,w:20,h:10,upright:true};
+ const make=async(layout,body={source:[source],target:[target]},ocr=null)=>{
+  const a=args();a.body=body;a.ocr=ocr;a.layout=layout;
+  a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body,ocr,native:[it],layout});return a;
+ };
+ const cases=[
+  [{state:'overflow'},'fit-overflow'],
+  [{state:'image-overlap',reason:'譯文會蓋住原圖；改看中英閱讀版'},'raster-overlap'],
+  [{state:'style-unresolved',reason:'無法確認原行的字色或字型變化，保留原樣並列出譯文'},'style-ink-or-font-unconfirmed'],
+  [{state:'unsupported-layout',kind:'public-primary-body-reading-only'},'primary-reading-only'],
+  [{state:'unsupported-layout',kind:'fo17-compact-adjacent-source-protected'},'protected-adjacent-native-source'],
+  [{state:'image-caption-unplaced',blocker:'budget-deferred'},'image-placement-budget-deferred']
+ ];
+ for(const [extra,kind] of cases){
+  const a=await make([{...b,...extra}]),before=JSON.stringify(a.observation),p=projectCurrentPageQA(a),r=p.rows[0];
+  assert.equal(r.placement,'actualUnplacedReport');assert.equal(r.placementFailureKind,kind);assert.match(r.placementFailureAnchorSHA,/^[a-f0-9]{64}$/);assert.equal(p.counts.actualUnplacedReport,1);assert.equal(JSON.stringify(a.observation),before);assert.ok(!JSON.stringify(p).includes(source));assert.ok(!JSON.stringify(p).includes(target));
+ }
+ const unknown=await make([{...b,state:'style-unresolved',reason:'invented private diagnostic'}]);const held=projectCurrentPageQA(unknown);assert.equal(held.rows[0].placementFailureKind,'unknown');assert.match(held.rows[0].placementFailureAnchorSHA,/^[a-f0-9]{64}$/);assert.ok(!JSON.stringify(held).includes('invented private diagnostic'));
+ const drift=await make([{...b,source:source+' ',state:'overflow'}]);const stale=projectCurrentPageQA(drift);assert.equal(stale.rows[0].placement,'actualUnplacedReport');assert.equal(stale.rows[0].placementFailureKind,'unknown');assert.equal(stale.rows[0].placementFailureAnchorSHA,null);
+ for(const layout of [[],[{...b,page:2,state:'overflow'}],[{...b,state:'overflow'},{...b,state:'overflow'}],[{...b,translation:target+'其他',state:'overflow'}]]){const a=await make(layout),r=projectCurrentPageQA(a).rows[0];assert.equal(r.placementFailureKind,null);assert.equal(r.placementFailureAnchorSHA,null);}
+ const dup=await make([{...b,state:'overflow'}],{source:[source,source],target:[target,target]});assert.ok(projectCurrentPageQA(dup).rows.every(r=>r.placementFailureKind===null&&r.placementFailureAnchorSHA===null));
+ const cross=await make([{...b,state:'overflow'}],{source:[source],target:[target]},{source:[source],target:[target]});assert.ok(projectCurrentPageQA(cross).rows.every(r=>r.placementFailureKind==='unknown'&&r.placementFailureAnchorSHA===null));
+ const crossDifferent=await make([{...b,state:'overflow'}],{source:[source],target:[target]},{source:[source],target:[target+'其他']});assert.equal(projectCurrentPageQA(crossDifferent).rows[0].placementFailureKind,'unknown');assert.equal(projectCurrentPageQA(crossDifferent).rows[0].placementFailureAnchorSHA,null);
+});

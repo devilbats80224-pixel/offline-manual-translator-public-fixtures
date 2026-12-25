@@ -73,7 +73,7 @@ expected.update({'ci/reviewed-image-missed4-source.patch', 'ci/reviewed-image-mi
 expected.update({'ci/asml12-merged-image-source.test.mjs', 'ci/asml12-merged-image-source-plan.json', 'ci/asml12-merged-image-source.patch', 'ci/private-asml12-source-browser.mjs', '.github/workflows/private-asml12-merged-source.yml'})
 expected.update({'scripts/test_fixture_visibility_guard.py'})
 expected.update({'.github/workflows/private-concrete-five-source.yml', 'ci/concrete-five-source-qa-reviewed.patch', 'ci/private-concrete-five-source-run.mjs'})
-expected.update({'.github/workflows/current-product-qa.yml', 'ci/current-product-qa-aggregate-run.mjs', 'ci/current-product-qa-aggregate.mjs', 'ci/current-product-qa-aggregate.test.mjs', 'ci/current-product-qa-bootstrap.sh', 'ci/current-product-qa-graphics.mjs', 'ci/current-product-qa-graphics.test.mjs', 'ci/current-product-qa-identity.mjs', 'ci/current-product-qa-identity.test.mjs', 'ci/current-product-qa-package.mjs', 'ci/current-product-qa-package.test.mjs', 'ci/current-product-qa-project.mjs', 'ci/current-product-qa-project.test.mjs', 'ci/current-product-qa-run.mjs', 'ci/current-product-qa-screen.mjs', 'ci/current-product-qa-shards.mjs', 'ci/current-product-qa-shards.test.mjs'})
+expected.update({'.github/workflows/current-product-qa.yml', 'ci/current-product-qa-aggregate-run.mjs', 'ci/current-product-qa-aggregate.mjs', 'ci/current-product-qa-aggregate.test.mjs', 'ci/current-product-qa-bootstrap.sh', 'ci/current-product-qa-graphics.mjs', 'ci/current-product-qa-graphics.test.mjs', 'ci/current-product-qa-identity.mjs', 'ci/current-product-qa-identity.test.mjs', 'ci/current-product-qa-package.mjs', 'ci/current-product-qa-package.test.mjs', 'ci/current-product-qa-placement.mjs', 'ci/current-product-qa-project.mjs', 'ci/current-product-qa-project.test.mjs', 'ci/current-product-qa-run.mjs', 'ci/current-product-qa-screen.mjs', 'ci/current-product-qa-shards.mjs', 'ci/current-product-qa-shards.test.mjs'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 expected.update({'.github/workflows/graphic-negative-five.yml', 'ci/graphic-negative-artifact.py', 'ci/graphic-negative-artifact.test.py', 'ci/graphic-negative-pass-plan.json', 'ci/graphic-negative-pass-run.mjs', 'ci/graphic-negative-pass.mjs', 'ci/graphic-negative-pass.test.mjs'})
 expected.update({'.github/workflows/graphic-followup-remaining.yml', 'ci/graphic-followup-artifact.py', 'ci/graphic-followup-grouping.mjs', 'ci/graphic-followup-grouping.test.mjs', 'ci/graphic-followup-run.mjs', 'ci/remaining615-unscreened2779-scope.json'})
@@ -100,20 +100,21 @@ for name,pin in {
     'ci/graphic-negative-pass-run.mjs': '4c0220ad4696172f9cf18c7f03829b7fdd56ff687c06e757f055ec0f90e612cb',
     'ci/graphic-negative-pass.mjs': '55668aa4a8eb497a749428750a8e797aff3479c41a1bb26214ccd86bbef273bb',
     'ci/graphic-negative-pass.test.mjs': '67f5d7c5c7dcee1c9126d037af54042fa701492169cedbf89b572af3f6f8f804',
-    '.github/workflows/current-product-qa.yml':'c66fc9f1955ae7d854469f5392631a0dc6c04f4b0369adf9034f4bd4b258442d',
+    '.github/workflows/current-product-qa.yml':'8102f116e46526f4d57ce028dbea16c65d138c00ccc3629bf2fcdde1c7f00dd5',
     'ci/current-product-qa-aggregate-run.mjs':'4afb486d714046a38ca3f9a11b5b797c4b2af634dca46f0ac8691bcb8afe92b3',
-    'ci/current-product-qa-aggregate.mjs':'95dc3b8cade64d37e3c9894ba56df877ce547d0e3058ccb3d709546ecebecc3e',
-    'ci/current-product-qa-aggregate.test.mjs':'802a75f15be8a2b999b8bb4fb145c80c73c84b96452b4d4e586102105b3807bc',
-    'ci/current-product-qa-bootstrap.sh':'7e254edbb5cb0361d248782973748dee32f76d845add5edbf6184f2e07ad611a',
+    'ci/current-product-qa-aggregate.mjs':'57b5988bc546430817e01112bf8f9d07fa5b5f76ad6312aedc400f7b633f3f45',
+    'ci/current-product-qa-aggregate.test.mjs':'4d1db1d3f09ff90523fc7dd7ae23e68641de8cee63625206477e4fdac96117d3',
+    'ci/current-product-qa-bootstrap.sh':'9794f01d10d3821f48a2c02de4a285d408425945c0dd0a67cabe08133681406e',
     'ci/current-product-qa-graphics.mjs':'97ebd1efd52d5d1db6bbd01f435d3a52b7a576d2fe075b1416f716dc761428ef',
     'ci/current-product-qa-graphics.test.mjs':'bc208721d80de1f3b096e0ffdf960053a128937775635853e4a883ae88ca7ea3',
     'ci/current-product-qa-identity.mjs':'5dfd3e78c804df22e76fa2d2a8b127ab5a3279f7daddad4d1746dd43a9505a46',
     'ci/current-product-qa-identity.test.mjs':'f4d2f388925839d96fad520cd1a3913ebe239c1e88260e57be5f9889ab2a8eb2',
-    'ci/current-product-qa-package.mjs':'82e21c4d84b26f115e466cd30fc0c2a81cdf85c0bdd12bcad4f222bcd7af5294',
-    'ci/current-product-qa-package.test.mjs':'ab845c1e09d844f37293486f4ebe78e0caa2315f9a5cf7c165663c94671e589b',
-    'ci/current-product-qa-project.mjs':'b210bfd36cdf2c3cc5883d7b768fb061525a08853386ee919170281a5430ad2c',
-    'ci/current-product-qa-project.test.mjs':'77efffb0dbbe302b712298fe305a51d4e3ae0e419b7441e4005c23328363e220',
-    'ci/current-product-qa-run.mjs':'6badbbc4b59ef33c5396cfcdf101145d562a6caba3bfc9356a4a1db906bea9dd',
+    'ci/current-product-qa-package.mjs':'75c64460cdafdf394c7e528ed5129328a3d39c1354bcabd78e63ca6e1693d7aa',
+    'ci/current-product-qa-package.test.mjs':'27f02b559fb2cb7342fd78fe9ad2a46dc7dd47d57dc0378244a75f2c1041772d',
+    'ci/current-product-qa-placement.mjs':'d10d1a1a03e77da1a216e7354bbe39c9dd8223cf777f5f6f965f16d186b3425c',
+    'ci/current-product-qa-project.mjs':'c7d497aec6a3d707f0707ef82e207aa7fd259319db37efe241bd1ca6cbd887ca',
+    'ci/current-product-qa-project.test.mjs':'2274332d540c0360359dec01bddc54acee0c4f95fd46f5f8ca894f7f92826877',
+    'ci/current-product-qa-run.mjs':'e7a69e562dae725d7b546bcbe3a9c795b7d24b944f5d8546ac98cb00f1cc6649',
     'ci/current-product-qa-screen.mjs':'7edb69d74776e2bf7ccfb2c8c1faf00d17bcacb0e2b60d7241f5ff3adbcf96e8',
     'ci/current-product-qa-shards.mjs':'6820ddde209e7730f5302fa01f0c84c5185422c6dde80b9b50eeb5e172c185cc',
     'ci/current-product-qa-shards.test.mjs':'fc11b5e63fee7b7cd040c5998be128b6334740bf83be07848ef4e127ee491a99',

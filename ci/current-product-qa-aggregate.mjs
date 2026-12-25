@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {placementFailureKinds,placementFailureAnchorSHA} from './current-product-qa-placement.mjs';
 import {projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {fixedShards,SHARDS} from './current-product-qa-shards.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -21,11 +22,15 @@ function validatePage(p,d,i,packageSHA){
  }
  need(p.schema==='actual-current-page-qa-projection-v1'&&exact(p,['schema','document','page','edition','packageSHA','outputSHA','sourceNativeSHA','outputNativeSHA','sourceGeometrySHA','outputGeometrySHA','bodySourceNonemptyCount','bodyPaired','ocrPaired','sourceNativeItems','sourceNativeBoundItems','sourceNativeUnboundItems','omittedRows','counts','rows','visualStatus','sourceGraphicObservation','independentVisualCounts','visibleResiduals','observedPairIdentityComplete','sourceRegionAcceptance','semanticAcceptance','visualAcceptance']),'projected page allowlist mismatch');
  need(nullableHex(p.outputNativeSHA)&&nullableHex(p.outputGeometrySHA)&&[p.sourceNativeItems,p.sourceNativeBoundItems,p.sourceNativeUnboundItems,p.omittedRows].every(int)&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems&&typeof p.bodyPaired==='boolean'&&typeof p.ocrPaired==='boolean'&&int(p.bodySourceNonemptyCount)&&p.observedPairIdentityComplete===(p.bodyPaired&&p.omittedRows===0&&(p.sourceNativeItems===0||p.bodySourceNonemptyCount>0))&&exact(p.counts,counters)&&Object.values(p.counts).every(int)&&Array.isArray(p.rows)&&p.rows.length<=2500&&visualStates.has(p.visualStatus)&&Array.isArray(p.visibleResiduals)&&p.visibleResiduals.length<=1200,'page counters or completeness mismatch');
- const seen=new Set();for(const r of p.rows){
+ const seen=new Set();let reportedUnplaced=0;for(const r of p.rows){
   const key=r.kind+':'+r.ordinal;
-  need(exact(r,['kind','ordinal','sourceSHA','targetSHA','sourceAnchorSHA','visualAnchorSHA','category','placement','procedureRelation','qaFlags'])&&['body','ocr'].includes(r.kind)&&int(r.ordinal)&&r.ordinal>0&&!seen.has(key)&&hex(r.sourceSHA)&&hex(r.targetSHA)&&nullableHex(r.sourceAnchorSHA)&&nullableHex(r.visualAnchorSHA)&&cats.has(r.category)&&places.has(r.placement)&&typeof r.procedureRelation==='boolean'&&Array.isArray(r.qaFlags)&&r.qaFlags.every(f=>typeof f==='string'&&/^[a-z0-9-]{1,100}$/.test(f)),'projected row identity/allowlist mismatch');
+  need(exact(r,['kind','ordinal','sourceSHA','targetSHA','sourceAnchorSHA','visualAnchorSHA','category','placement','placementFailureKind','placementFailureAnchorSHA','procedureRelation','qaFlags'])&&['body','ocr'].includes(r.kind)&&int(r.ordinal)&&r.ordinal>0&&!seen.has(key)&&hex(r.sourceSHA)&&hex(r.targetSHA)&&nullableHex(r.sourceAnchorSHA)&&nullableHex(r.visualAnchorSHA)&&cats.has(r.category)&&places.has(r.placement)&&typeof r.procedureRelation==='boolean'&&Array.isArray(r.qaFlags)&&r.qaFlags.every(f=>typeof f==='string'&&/^[a-z0-9-]{1,100}$/.test(f)),'projected row identity/allowlist mismatch');
+  if(r.placement==='actualUnplacedReport'){
+   reportedUnplaced++;need(placementFailureKinds.includes(r.placementFailureKind)&&(r.placementFailureAnchorSHA===null?r.placementFailureKind==='unknown':r.placementFailureAnchorSHA===placementFailureAnchorSHA({...r,edition:p.edition,page:p.page})),'invalid placement failure diagnostic');
+  }else need(r.placementFailureKind===null&&r.placementFailureAnchorSHA===null,'unplaced reason on non-unplaced row');
   seen.add(key);
  }
+ need(reportedUnplaced<=p.counts.actualUnplacedReport&&p.counts.actualUnplacedReport-reportedUnplaced<=p.omittedRows,'placement diagnostic total mismatch');
  for(const r of p.visibleResiduals)need(exact(r,['sourceSHA','targetSHA','sourceBoxSHA','targetBoxSHA'])&&Object.values(r).every(hex),'visible residual allowlist mismatch');
  const visualKeys=['sourceVisualLines','targetVisualLines','nativeOverlapVisual','visualOnlySourceCandidates','unmatchedVisual','literalVisual','sameTextChangedPixels'];
  need(exact(p.independentVisualCounts,visualKeys)&&Object.values(p.independentVisualCounts).every(x=>x===null||int(x)),'independent visual count scope');
@@ -36,7 +41,7 @@ function validatePage(p,d,i,packageSHA){
 export function aggregateCurrentQA(manifest,shards,expected){
  const groups=fixedShards(manifest);
  need(hex(expected.packageSha)&&hex(expected.manifestSha)&&/^[a-f0-9]{40}$/.test(expected.publicCommit)&&/^[a-f0-9]{40}$/.test(expected.fixtureCheckoutSHA)&&[expected.prHeadSHA,expected.prBaseSHA].every(x=>x===''||/^[a-f0-9]{40}$/.test(x))&&/^\d+$/.test(expected.run)&&/^\d+$/.test(expected.attempt),'aggregate expected identity');
- const map=new Map(),seenDocs=new Set(),documents=[],totals={observedPages:0,completePairedPages:0,independentVisualObservedPages:0,visualUnknownPages:0,outputGeometryMismatchPages:0,heldPages:0,missingPages:0,rows:0,omittedRows:0,nativeSourceItems:0,nativeSourceBoundItems:0,nativeSourceUnboundItems:0,ocrPairedPages:0,ocrPairUnavailablePages:0,visibleResidualRows:0,graphicInventoryUnknownPages:0,noGraphicPaintObservedPages:0,graphicPlanPages:0,vectorPaintPages:0,unboundRasterPages:0,annotationPages:0,rasterRegionsPlanned:0,rasterSourceCropsCompleted:0,rasterTargetCropsCompleted:0,rasterSourceCropUnknown:0,rasterNegativeUnverifiedRegions:0,rasterPositiveReviewRegions:0,rasterVisibleResidualRows:0,independentVisualCounts:{},counts:{},qaFlags:{}};
+ const map=new Map(),seenDocs=new Set(),documents=[],totals={observedPages:0,completePairedPages:0,independentVisualObservedPages:0,visualUnknownPages:0,outputGeometryMismatchPages:0,heldPages:0,missingPages:0,rows:0,omittedRows:0,nativeSourceItems:0,nativeSourceBoundItems:0,nativeSourceUnboundItems:0,ocrPairedPages:0,ocrPairUnavailablePages:0,visibleResidualRows:0,graphicInventoryUnknownPages:0,noGraphicPaintObservedPages:0,graphicPlanPages:0,vectorPaintPages:0,unboundRasterPages:0,annotationPages:0,rasterRegionsPlanned:0,rasterSourceCropsCompleted:0,rasterTargetCropsCompleted:0,rasterSourceCropUnknown:0,rasterNegativeUnverifiedRegions:0,rasterPositiveReviewRegions:0,rasterVisibleResidualRows:0,independentVisualCounts:{},counts:{},qaFlags:{},placementFailureKinds:{}};
  for(const s of shards){
   need(exact(s,['schema','run','attempt','shard','packageSha','manifestSha','publicCommit','fixtureCheckoutSHA','prHeadSHA','prBaseSHA','receipts'])&&s.schema===4&&s.run===expected.run&&s.attempt===expected.attempt&&s.packageSha===expected.packageSha&&s.manifestSha===expected.manifestSha&&s.publicCommit===expected.publicCommit&&s.fixtureCheckoutSHA===expected.fixtureCheckoutSHA&&s.prHeadSHA===expected.prHeadSHA&&s.prBaseSHA===expected.prBaseSHA&&int(s.shard)&&s.shard<SHARDS&&!map.has(s.shard)&&Array.isArray(s.receipts),'foreign/duplicate shard receipt');
   map.set(s.shard,s);
@@ -71,7 +76,8 @@ export function aggregateCurrentQA(manifest,shards,expected){
      totals.ocrPairedPages+=Number(p.ocrPaired);totals.visibleResidualRows+=p.visibleResiduals.length;
      for(const [k,v] of Object.entries(p.independentVisualCounts))if(v!==null)add(totals.independentVisualCounts,k,v);
      for(const [k,v] of Object.entries(p.counts))add(totals.counts,k,v);
-     for(const row of p.rows)for(const f of row.qaFlags)add(totals.qaFlags,f);
+     let unplaced=0;for(const row of p.rows){for(const f of row.qaFlags)add(totals.qaFlags,f);if(row.placement==='actualUnplacedReport'){unplaced++;add(totals.placementFailureKinds,row.placementFailureKind);}}
+     const omittedUnplaced=p.counts.actualUnplacedReport-unplaced;if(omittedUnplaced)add(totals.placementFailureKinds,'unknown',omittedUnplaced);
     }
    }
    const successful=d.stage==='observed'&&d.outward===0&&complete===r.pages&&hex(d.outputSha);

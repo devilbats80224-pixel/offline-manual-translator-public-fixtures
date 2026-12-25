@@ -24,3 +24,18 @@ test('actual saved page geometry mismatch remains held even with valid pair dige
  const a=make(),d=a[0].receipts[0];d.pagesObserved[0].outputGeometrySHA='d'.repeat(64);d.resultSha=sha(JSON.stringify([d.sourceSha,d.packageSha,d.outputSha,d.pagesObserved]));d.successful=false;
  const r=aggregateCurrentQA(manifest,a,expected);assert.equal(r.completeActualPairedOutput,false);assert.equal(r.totals.outputGeometryMismatchPages,1);
 });
+
+test('unplaced diagnostic totals preserve original counts and reject invented reason, foreign anchor or raw fields',async()=>{
+ const {placementFailureAnchorSHA}=await import('./current-product-qa-placement.mjs');
+ const setup=()=>{const all=make(),d=all[0].receipts[0],p=d.pagesObserved[0];
+  const row={kind:'body',ordinal:1,sourceSHA:'1'.repeat(64),targetSHA:'2'.repeat(64),sourceAnchorSHA:null,visualAnchorSHA:null,category:'chineseScreenClear',placement:'actualUnplacedReport',placementFailureKind:'fit-overflow',placementFailureAnchorSHA:null,procedureRelation:false,qaFlags:[]};
+  row.placementFailureAnchorSHA=placementFailureAnchorSHA({...row,edition:p.edition,page:p.page});p.rows=[row];p.counts={...p.counts,chineseScreenClear:1,actualUnplacedReport:1};p.bodySourceNonemptyCount=1;
+  const repin=()=>{d.resultSha=sha(JSON.stringify([d.sourceSha,d.packageSha,d.outputSha,d.pagesObserved]));};repin();return {all,d,p,row,repin};
+ };
+ const a=setup(),r=aggregateCurrentQA(manifest,a.all,expected);assert.equal(r.totals.counts.actualUnplacedReport,1);assert.deepEqual(r.totals.placementFailureKinds,{'fit-overflow':1});
+ const held=setup();held.row.placementFailureKind='unknown';held.row.placementFailureAnchorSHA=null;held.repin();assert.deepEqual(aggregateCurrentQA(manifest,held.all,expected).totals.placementFailureKinds,{unknown:1});
+ for(const mutate of [x=>x.row.placementFailureKind='made-up',x=>x.row.placementFailureAnchorSHA='3'.repeat(64),x=>x.row.placementFailureAnchorSHA=null,x=>x.row.reason='private raw',x=>{x.row.placement='placementUnknown';x.p.counts.actualUnplacedReport=0;x.p.counts.placementUnknown=1;},x=>x.p.counts.actualUnplacedReport=0]){
+  const x=setup();mutate(x);x.repin();assert.throws(()=>aggregateCurrentQA(manifest,x.all,expected));
+ }
+ const omitted=setup();omitted.p.rows=[];omitted.p.omittedRows=1;omitted.p.observedPairIdentityComplete=false;omitted.d.successful=false;omitted.repin();const partial=aggregateCurrentQA(manifest,omitted.all,expected);assert.equal(partial.completeActualPairedOutput,false);assert.equal(partial.totals.counts.actualUnplacedReport,1);assert.deepEqual(partial.totals.placementFailureKinds,{unknown:1});
+});
