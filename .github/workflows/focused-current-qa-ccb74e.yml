@@ -1,0 +1,70 @@
+name: Supplemental focused actual product QA (not corpus acceptance)
+on:
+  push:
+    branches: [review/focused-qa-ccb74e]
+permissions:
+  contents: read
+jobs:
+  focused:
+    name: Exact official package reproduction and bounded Fo14 Save observation
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.event.repository.id == 1509056338 && github.event.repository.owner.id == 260052141 && github.ref == 'refs/heads/review/focused-qa-ccb74e'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      FIXTURE_PRIVATE: ${{ github.event.repository.private }}
+      FIXTURE_REPO_ID: ${{ github.event.repository.id }}
+      FIXTURE_OWNER_ID: ${{ github.event.repository.owner.id }}
+      FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
+      FOCUSED_PRODUCER_RECEIPT_SHA: 0942a108e74a90d5815336d44644a49e1e8b435e6f201fd078392b5be2403f49
+      PUBLIC_COMMIT: 9d973bfa620f657c70f44dbf737a4cf2a9216353
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact fixed fixtures and focused contract regressions
+        run: |
+          set -euo pipefail
+          if ! command -v pdfinfo >/dev/null || ! command -v pdftoppm >/dev/null || ! command -v tesseract >/dev/null || [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng fonts-noto-cjk
+          fi
+          command -v pdfinfo >/dev/null
+          command -v pdftoppm >/dev/null
+          tesseract --list-langs | grep -Fx eng
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          python3 -B scripts/verify_fixtures.py
+          node --test ci/focused-current-qa-contract.test.mjs ci/focused-current-qa-hosted.test.mjs
+      - name: Materialize reviewed source and exact passive observer
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null GIT_NO_REPLACE_OBJECTS=1
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          node ci/focused-current-qa-hosted-prepare.mjs
+      - name: Existing locked runtime and official bundle reproducibility
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          bash scripts/fetch-model.sh
+          npm run build
+          npm run build -- --ci-test-fixture
+          (cd dist && sha256sum *.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          test "$(sha256sum dist/SHA256SUMS | cut -d' ' -f1)" = c85884f8dcf27bd65da8151c5aa0fe99cebe47709868c405c83287fff829cba4
+          (cd dist && sha256sum -c SHA256SUMS)
+          node scripts/verify-dist.mjs
+      - name: Existing independent PDF/OCR readers and real browser
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+      - name: Actual bounded Fo14 Save and independent reopen
+        run: node ci/focused-current-qa-run.mjs fixture:foamtec-14 "$PWD/harness" "$PWD/ci/focused-current-qa-producer-receipt.json"
+      - name: First failure and scope
+        if: failure()
+        run: |
+          echo 'Expected exact producer manifest and three asset byte identities, fixed original shard, real Save and independent reopen. Actual: first named failing step or typed focused diagnostic above. Not 51/384 acceptance; no raw logs or PDFs published.' >> "$GITHUB_STEP_SUMMARY"
