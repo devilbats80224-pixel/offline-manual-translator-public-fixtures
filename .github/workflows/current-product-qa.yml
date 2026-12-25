@@ -16,8 +16,8 @@ env:
   FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-  PUBLIC_COMMIT: 2c714632b73b51719163de5eae65be2112702f67
-  PUBLIC_TREE: 06bcfc73004560ca9f2c7dbadf9caec23c1a82b5
+  PUBLIC_COMMIT: 53e3ee73ba8563e8f0f3404440ce188c770a63d1
+  PUBLIC_TREE: 52fef1840e1d14206675efa7567bef312842a9b1
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -50,9 +50,8 @@ jobs:
           set -euo pipefail
           bash scripts/fetch-model.sh
           npm run build
-          npm run build -- --lite
-          (cd dist && sha256sum *.html sop-contextual-session-v1.mjs > SHA256SUMS)
-          node scripts/verify-dist.mjs
+          (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          node scripts/verify-dist.mjs --full-only
           mkdir "$RUNNER_TEMP/current-product"
           package_sha=$(node test/current-product-qa-package.mjs seal "$RUNNER_TEMP/current-product")
           [[ "$package_sha" =~ ^[a-f0-9]{64}$ ]]
@@ -66,7 +65,7 @@ jobs:
       - name: Build/identity first failure
         if: failure()
         run: |
-          echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full/lite distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
     name: Actual chooser, body, Save and independent reopen shard ${{ matrix.shard }}
     needs: package

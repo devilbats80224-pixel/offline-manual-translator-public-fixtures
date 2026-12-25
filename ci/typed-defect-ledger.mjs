@@ -73,7 +73,7 @@ function rowLedger(p,doc){
   // exact failure reason is not classified. A non-null anchor must equal
   // the producer's full row digest; unknown with no match stays null.
   const diag=r.placementStyleDiagnostic;
-  need(r.placementFailureKind==='style-ink-or-font-unconfirmed'?validPlacementStyleDiagnostic(diag):diag===null,'row-style');
+  need(r.placementFailureKind==='style-ink-or-font-unconfirmed'?validPlacementStyleDiagnostic(diag,{...r,edition:p.edition,page:p.page}):diag===null,'row-style');
   need(r.placement==='actualUnplacedReport'?failureKinds.includes(r.placementFailureKind)&&(r.placementFailureAnchorSHA===null?r.placementFailureKind==='unknown':r.placementFailureAnchorSHA===placementFailureAnchorSHA({...r,edition:p.edition,page:p.page})):r.placementFailureKind===null&&r.placementFailureAnchorSHA===null,'row-placement');
   const rowKey=r.kind+':'+r.ordinal;need(!ordinal.has(rowKey),'row-ordinal');ordinal.add(rowKey);
   increment(counts,r.category);increment(counts,r.placement);if(r.procedureRelation)increment(counts,'verifiedProcedureRelation');
@@ -92,7 +92,7 @@ function rowLedger(p,doc){
   if(previous!==undefined&&previous!==signature)ownerSource.set(id,'conflict');else if(previous===undefined)ownerSource.set(id,signature);
   const o=occurrences.get(id)||{id,nativeOwnerBound:nativeBound,visualObservationBound:visualBound,physicalOwnerProven:nativeBound,kind:r.kind,sourceAnchorSHA:r.sourceAnchorSHA,observations:[]};
   o.visualObservationBound ||= visualBound;
-  o.observations.push({ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,visualAnchorSHA:r.visualAnchorSHA,category:r.category,placement:r.placement,procedureRelation:r.procedureRelation,qaFlags:r.qaFlags.map(f=>flags.includes(f)?f:'unrecognised-qa-flag').filter((f,i,a)=>a.indexOf(f)===i).sort(),unrecognisedQAFlagSHA:r.qaFlags.filter(f=>!flags.includes(f)).map(f=>sha(f)).sort(),placementFailureKind:r.placementFailureKind,placementFailureAnchorSHA:r.placementFailureAnchorSHA,styleDiagnostic:diag===null?null:{styleAt:diag.styleAt,colorPlan:diag.colorPlan}});
+  o.observations.push({ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,visualAnchorSHA:r.visualAnchorSHA,category:r.category,placement:r.placement,procedureRelation:r.procedureRelation,qaFlags:r.qaFlags.map(f=>flags.includes(f)?f:'unrecognised-qa-flag').filter((f,i,a)=>a.indexOf(f)===i).sort(),unrecognisedQAFlagSHA:r.qaFlags.filter(f=>!flags.includes(f)).map(f=>sha(f)).sort(),placementFailureKind:r.placementFailureKind,placementFailureAnchorSHA:r.placementFailureAnchorSHA,styleDiagnostic:diag===null?null:{styleAt:diag.styleAt,colorPlan:diag.colorPlan,...(Object.hasOwn(diag,'inkProbe')?{inkProbe:diag.inkProbe}:{})}});
   occurrences.set(id,o);
  }
  for(const k of [...categories,...placements,'verifiedProcedureRelation'])need(p.counts[k]===(counts[k]||0),'row-count');

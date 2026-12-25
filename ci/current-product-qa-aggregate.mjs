@@ -26,7 +26,7 @@ function validatePage(p,d,i,packageSHA){
   const key=r.kind+':'+r.ordinal;
   need(exact(r,['kind','ordinal','sourceSHA','targetSHA','sourceAnchorSHA','visualAnchorSHA','category','placement','placementFailureKind','placementFailureAnchorSHA','placementStyleDiagnostic','procedureRelation','qaFlags'])&&['body','ocr'].includes(r.kind)&&int(r.ordinal)&&r.ordinal>0&&!seen.has(key)&&hex(r.sourceSHA)&&hex(r.targetSHA)&&nullableHex(r.sourceAnchorSHA)&&nullableHex(r.visualAnchorSHA)&&cats.has(r.category)&&places.has(r.placement)&&typeof r.procedureRelation==='boolean'&&Array.isArray(r.qaFlags)&&r.qaFlags.every(f=>typeof f==='string'&&/^[a-z0-9-]{1,100}$/.test(f)),'projected row identity/allowlist mismatch');
   if(r.placement==='actualUnplacedReport'){
-   need(r.placementFailureKind==='style-ink-or-font-unconfirmed'?validPlacementStyleDiagnostic(r.placementStyleDiagnostic):r.placementStyleDiagnostic===null,'invalid placement style subtype');
+   need(r.placementFailureKind==='style-ink-or-font-unconfirmed'?validPlacementStyleDiagnostic(r.placementStyleDiagnostic,{...r,edition:p.edition,page:p.page}):r.placementStyleDiagnostic===null,'invalid placement style subtype');
    reportedUnplaced++;need(placementFailureKinds.includes(r.placementFailureKind)&&(r.placementFailureAnchorSHA===null?r.placementFailureKind==='unknown':r.placementFailureAnchorSHA===placementFailureAnchorSHA({...r,edition:p.edition,page:p.page})),'invalid placement failure diagnostic');
   }else need(r.placementFailureKind===null&&r.placementFailureAnchorSHA===null&&r.placementStyleDiagnostic===null,'unplaced reason on non-unplaced row');
   seen.add(key);

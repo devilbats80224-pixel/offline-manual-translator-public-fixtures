@@ -137,3 +137,36 @@ test('known TEL whole-English regressions stay distinct from actual corpus compl
  }
  const actual=aggregateCurrentQA(manifest,make(),expected);assert.equal(actual.completeActualPairedOutput,true);assert.equal(actual.telReadingRegression.complete,false);assert.equal(actual.telReadingRegression.unknownRows,12);assert.equal(actual.semanticAcceptance,'unknown');assert.equal(actual.visualAcceptance,'unknown');
 });
+
+test('Yale ink telemetry only accepts exact original physical identity and typed bounded metadata',async()=>{
+ const {validPlacementStyleDiagnostic}=await import('./current-product-qa-placement.mjs');
+ const identity={edition:'74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c',page:3,kind:'body',ordinal:30,
+ sourceSHA:'017adcb58439cd600c0feefa22d331b0ddaab24b25d2f2c38dd7453349e9acd4',targetSHA:'e0fd5e3d33b0766dc5a3249613fc8f4c3e9ae5f79c3a8e78c3e175b3992d064f',
+ sourceAnchorSHA:'b5b4606de95432a8e2b2ff572ebb14f0a856c3fa8ccfcc9ff08f0330b4dfc857',visualAnchorSHA:'4ff70fa8d54eb37590309653a0b858dabba5659764430ea3698a7f910141099a'};
+ const good={styleAt:'ink-unconfirmed',colorPlan:'paired-label-unbound',inkProbe:[{stage:'style',reason:'mixed-hue',changed:10,leaders:[{hue:'neutral',count:5,energy:200},{hue:'red',count:3,energy:150}],crop:[100,200,100,20]}]};
+ assert.equal(validPlacementStyleDiagnostic(good,identity),true);
+ const otherIdentities=[
+  {...identity,page:4,ordinal:21,sourceSHA:'5ef2df64d54f2e9e464061cb82ae3e7b1d82df713c0eeac5bdc82e310361a8c9',targetSHA:'1ba84a3ffdf7e7bd6f8a53e184d81c2917cb9560bf1631d20b870ec7eda0ba1e',sourceAnchorSHA:'70a614a04eb9d5321e6de53f2caad5ee1050b5d63f1d2de49d18e5710a841281',visualAnchorSHA:'ac48dd1ecab39afbb912fd9c60403a0384113c7e778b4763196b7b4929e93495'},
+  {...identity,page:7,ordinal:25,sourceSHA:'05dbebd874df092d6bca462943641c94d14ebfaf8d5effb1502a3ae1f788a3cc',targetSHA:'de3729de43508e0a8ff207b670ce565b1944aa9dd973462d1eb5c19c993fc076',sourceAnchorSHA:'7dd420fde71994ff4db2a4ea78cc0eabd490aa8421845048c53f6ddf47abda1f',visualAnchorSHA:'286bcc4debabf68e8c0e6a3fcdfaac2a86f19221feeff8e3a2ecc681074fd7cf'},
+ ];
+ for(const exact of [identity,...otherIdentities]){
+  assert.equal(validPlacementStyleDiagnostic(good,exact),true);
+  for(const key of Object.keys(exact)){
+   let calls=0;const getter={...exact};Object.defineProperty(getter,key,{get(){calls++;return exact[key];}});
+   assert.equal(validPlacementStyleDiagnostic(good,getter),false);assert.equal(calls,0);
+   const inherited={...exact};delete inherited[key];Object.setPrototypeOf(inherited,{[key]:exact[key]});
+   assert.equal(validPlacementStyleDiagnostic(good,inherited),false);
+  }
+  for(const key of ['page','ordinal']){
+   let calls=0;assert.equal(validPlacementStyleDiagnostic(good,{...exact,[key]:{valueOf(){calls++;return exact[key];}}}),false);assert.equal(calls,0);
+   assert.equal(validPlacementStyleDiagnostic(good,{...exact,[key]:String(exact[key])}),false);
+  }
+ }
+
+ assert.equal(validPlacementStyleDiagnostic({styleAt:good.styleAt,colorPlan:good.colorPlan}),true);
+ for(const k of ['edition','sourceSHA','targetSHA','sourceAnchorSHA','visualAnchorSHA','kind','page','ordinal'])assert.equal(validPlacementStyleDiagnostic(good,{...identity,[k]:null}),false);
+ for(const mutate of [x=>x.inkProbe[0].raw='private',x=>x.inkProbe[0].leaders[0].rgb=[0,0,0],x=>x.inkProbe[0].crop=[1,2,0,3],x=>x.inkProbe[0].changed=1e10,x=>x.inkProbe[0].leaders[1].count=1,x=>delete x.inkProbe[0],x=>x.inkProbe.push(...Array(16).fill(x.inkProbe[0]))]){
+  const v=structuredClone(good);mutate(v);assert.equal(validPlacementStyleDiagnostic(v,identity),false);
+ }
+ const v=structuredClone(good);let invoked=0;Object.defineProperty(v.inkProbe[0],'crop',{get(){invoked++;return [1,2,3,4];}});assert.equal(validPlacementStyleDiagnostic(v,identity),false);assert.equal(invoked,0);
+});
