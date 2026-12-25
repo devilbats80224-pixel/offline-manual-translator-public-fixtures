@@ -12,7 +12,7 @@ test('product-only receipt exact SHA/run and no unexpected file',async()=>{
  try{
   const dist=join(scratch,'dist'),product=join(scratch,'product');await mkdir(dist);await mkdir(product);
   const f='維修手冊_離線翻譯.html';await writeFile(join(dist,f),'synthetic QA fixture only');
-  const env={...process.env,PUBLIC_COMMIT:'e581d7674a032e79da8dbdf233dc8c17390a4ecb',PUBLIC_TREE:'26c516129b7469dc1ba0516bf813a33657b991ff',GITHUB_RUN_ID:'1',GITHUB_RUN_ATTEMPT:'1',FIXTURE_CHECKOUT_SHA:'a'.repeat(40),PR_HEAD_SHA:'b'.repeat(40),PR_BASE_SHA:'c'.repeat(40)};
+  const env={...process.env,PUBLIC_COMMIT:'7d121506e59cfc2fe259b83b5731a390e4fc6bf5',PUBLIC_TREE:'a0093062a610acb0c2262ab362840d0f07753a9d',GITHUB_RUN_ID:'1',GITHUB_RUN_ATTEMPT:'1',FIXTURE_CHECKOUT_SHA:'a'.repeat(40),PR_HEAD_SHA:'b'.repeat(40),PR_BASE_SHA:'c'.repeat(40)};
   const run=(mode,over={})=>spawnSync(process.execPath,[script,mode,product],{cwd:scratch,env:{...env,...over},encoding:'utf8'});
   const sealed=run('seal');assert.equal(sealed.status,0);const PUBLIC_BATCH_PACKAGE_SHA=sealed.stdout.trim();assert.match(PUBLIC_BATCH_PACKAGE_SHA,/^[a-f0-9]{64}$/);
   assert.equal(run('verify',{PUBLIC_BATCH_PACKAGE_SHA}).status,0);
