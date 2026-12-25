@@ -94,7 +94,7 @@ for name,pin in {
     'ci/graphic-followup-grouping.test.mjs': 'f82a57d7933debed034639d9371ffbe7782f2d7524462202cc6ac65d08e65aac',
     'ci/graphic-followup-run.mjs': 'aaec2060d682dad392f9a402ffa986a1e7ae2ccfa75685f5d398f7b55284b379',
     'ci/remaining615-unscreened2779-scope.json': '6584cad0f41011bc43bb5d012f27fd2096b2d8f8f1f16267f7330ef30d2e965a',
-    '.github/workflows/verify-fixtures.yml':'aa1a43bb9804eae03874516d0d1f2e8122f9b67b12acd0feb8bda6942e5aa934',
+    '.github/workflows/verify-fixtures.yml':'a5eba588fbdc6be87a3c889d22aa741df205c3b9f1a8327c807e80645ea7a973',
     'scripts/test_fixture_visibility_guard.py':'eee4ef5a7e6cce3b5b16cf37033a3f6816d161b4df6877a4df589d2a2358d292',
     '.github/workflows/private-asml12-merged-source.yml':'7eebde268db8bd55c48077ba33fee23e46ea3bb6546cdd39ab41ffde879bffcc',
     'ci/asml12-merged-image-source-plan.json':'8131401e46108a30726d7fcf79419dae3b46fdc53ed4929c39c2b70f08210043',
