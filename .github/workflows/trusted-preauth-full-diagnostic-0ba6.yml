@@ -1,0 +1,40 @@
+name: Supplemental full trusted candidate preauth diagnosis (no Drive)
+on:
+  push:
+    branches: [review/trusted-preauth-full-diagnostic-0ba6]
+permissions:
+  contents: read
+jobs:
+  preauth:
+    name: Exact existing candidate full preauth only
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.event.repository.id == 1509056338 && github.event.repository.owner.id == 260052141 && github.ref == 'refs/heads/review/trusted-preauth-full-diagnostic-0ba6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Exact reviewed diagnostic scope and focused regression
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/review/trusted-preauth-full-diagnostic-0ba6
+          test "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git cat-file -p HEAD | sed -n '/^parent /p')" = 'parent 0ba6b4ec6d49ea3bcdce2225ccb190b61cb2615d'
+          test -z "${PRIVATE_DRIVE_ACCESS_TOKEN:-}"
+          test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e498a5
+          python3 -B -m unittest discover -s scripts -p test_private_drive_candidate_lane.py
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24.22.3'
+      - name: Observe original runner PDF-tool availability without changing it
+        run: |
+          if command -v pdfinfo >/dev/null; then echo 'pdfinfo available=true'; else echo 'pdfinfo available=false'; fi
+          if command -v pdftoppm >/dev/null; then echo 'pdftoppm available=true'; else echo 'pdftoppm available=false'; fi
+      - name: Original exact full preauth with fixed typed first failure
+        run: python3 -B scripts/private_drive_candidate_lane.py prepare-diagnostic
+      - name: Scope and first failure
+        if: always()
+        run: |
+          printf '%s\n' 'Supplemental preauth-only diagnosis, not trusted receipt or source/translation acceptance. Expected exact original producer metadata, source, package, font and runtime; actual typed first phase above. No Drive or browser observation.' >> "$GITHUB_STEP_SUMMARY"
