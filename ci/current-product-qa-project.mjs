@@ -3,7 +3,8 @@
 // Never serialize raw text, snippets, rendered PDFs, or correction contents.
 import {createHash} from 'node:crypto';
 import {screenPair} from './current-product-qa-screen.mjs';
-import {printedLiteralPolicy} from '../src/printed-literal-policy.mjs';
+import {printedLiteralPolicy,verifiedInstitutionHeaderLiteral} from '../src/printed-literal-policy.mjs';
+import {exactNativeSpan} from './private-fixture-output-observation.mjs';
 import {maintenanceContext} from '../src/translation-quality.mjs';
 import {placementFailureReader} from './current-product-qa-placement.mjs';
 import {projectGraphicObservation} from './current-product-qa-graphics.mjs';
@@ -39,7 +40,45 @@ function sourceWitness(r,p){
   return native||visual;
  }catch{return false;}
 }
-export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,graphicObservation=null,body,ocr,layout=null,observation:p}){
+// The edition-bound header has exactly three independent source anchors.
+// Unrelated fragmented prose cannot invalidate their source role, but does
+// not gain native authority. The output header must also remain unchanged
+// at the exact original native geometry and independent same-pixel OCR box.
+function institutionHeaderContext({r,p,body,bodyRows,edition,page,sourceNative,outputNative,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,outputSHA}){
+ try{
+  if(r.kind!=='body'||r.ordinal!==1||!p.bodyPaired||p.omittedRows!==0||bodyRows.length!==body.source.length||
+     !hex(outputSHA)||sourceGeometrySHA!==outputGeometrySHA||!Array.isArray(sourceNative)||!Array.isArray(outputNative)||
+     sourceNative.length!==p.sourceNativeItems||sourceNative.length>20000||outputNative.length>20000||
+     sha(JSON.stringify(sourceNative))!==sourceNativeSHA||sha(JSON.stringify(outputNative))!==outputNativeSHA)return null;
+  const context={documentDigest:edition,sourcePage:page,sourceOrdinal:0,nativePageLines:body.source};
+  if(body.source[0]!==body.target[0]||!verifiedInstitutionHeaderLiteral(body.source[0],context))return null;
+  const used=new Set();
+  for(const ordinal of [1,2,page===1?9:6]){
+   const found=bodyRows.filter(q=>q.ordinal===ordinal);
+   if(found.length!==1||found[0].sourceSha!==sha(body.source[ordinal-1])||!found[0].nativeWitness||!sourceWitness(found[0],p))return null;
+   const witness=exactNativeSpan(sourceNative,body.source[ordinal-1]);
+   if(!witness||JSON.stringify(witness)!==JSON.stringify(found[0].nativeWitness))return null;
+   for(let i=witness.start;i<=witness.end;i++){if(used.has(i))return null;used.add(i);}
+  }
+  const original=exactNativeSpan(sourceNative,body.source[0]),output=exactNativeSpan(outputNative,body.target[0]);
+  if(!output||original.start!==original.end||output.start!==output.end)return null;
+  const a=sourceNative[original.start],b=outputNative[output.start];
+  const pixelBox=q=>dense(q,4)&&q.every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0)&&q[2]>q[0]&&q[3]>q[1];
+  if(a.text!==body.source[0]||b.text!==body.target[0]||
+     !['x','y','w','h'].every(k=>a[k]===b[k])||!pixelBox(a.pixelBox)||!pixelBox(b.pixelBox)||
+     JSON.stringify(a.pixelBox)!==JSON.stringify(b.pixelBox))return null;
+  if(p.visible?.status!=='independent-ocr-and-raster-observed'||!Array.isArray(p.visible.rows))return null;
+  const matching=p.visible.rows.filter(v=>v.kind==='independent-visible-unchanged-english'&&v.sourceSha===r.sourceSha&&v.targetSha===r.targetSha);
+  if(matching.length!==1)return null;
+  const v=matching[0],q=v.sourceBox,w=r.visualWitness;
+  if(!dense(q,4)||!q.every(int)||q[2]<=q[0]||q[3]<=q[1]||
+     JSON.stringify(q)!==JSON.stringify(v.targetBox)||!dense(v.confidence,2)||!v.confidence.every(c=>Number.isFinite(c)&&c>=85&&c<=100)||
+     !record(w,['box','confidence'])||JSON.stringify(w.box)!==JSON.stringify(q)||w.confidence!==v.confidence[0]||
+     !(Math.min(q[2],a.pixelBox[2])>Math.max(q[0],a.pixelBox[0])&&Math.min(q[3],a.pixelBox[3])>Math.max(q[1],a.pixelBox[1])))return null;
+  return context;
+ }catch{return null;}
+}
+export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,sourceNative=null,outputNative=null,graphicObservation=null,body,ocr,layout=null,observation:p}){
  need(/^[a-z0-9][a-z0-9-]{0,100}$/.test(document)&&Number.isInteger(page)&&page>0&&hex(edition)&&hex(packageSHA)&&(outputSHA===null||hex(outputSHA))&&hex(sourceNativeSHA)&&hex(sourceGeometrySHA)&&(outputNativeSHA===null||hex(outputNativeSHA))&&(outputGeometrySHA===null||hex(outputGeometrySHA)),'invalid current fixture identity');
  need(p?.page===page&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems&&[p.sourceNativeItems,p.sourceNativeBoundItems,p.sourceNativeUnboundItems,p.omittedRows].every(int)&&Array.isArray(p.rows)&&p.rows.length<=2500&&p.counts&&counters.every(k=>int(p.counts[k])),'invalid observer page totals');
  need(p.bodyPaired===(pairValid(body)===true)&&p.ocrPaired===(pairValid(ocr)===true),'observer pair witness mismatch');
@@ -61,10 +100,10 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
   // current shared role; normalized equality or incomplete table data cannot.
   let category=r.category;const flags=screenPair(s,t,'actual-displayed-pair').flags;
   const exactBound=p.omittedRows===0&&sourceWitness(r,p)&&s===t;
-  // A source-scoped institution header is possible only when every body
-  // row has a typed native witness and this exact row retains its original
-  // bytes. OCR/visual-only or incomplete pages never receive that context.
-  const institutionContext=r.kind==='body'&&nativePageLines&&r.nativeWitness?{documentDigest:edition,sourcePage:page,sourceOrdinal:r.ordinal-1}:{};
+  // Do not extend contextual table/maintenance authority. Only the shared,
+  // exact edition-bound institution header role can use its three native
+  // anchors plus an independently preserved output witness.
+  const institutionContext=exactBound&&s==='RIT'?institutionHeaderContext({r,p,body,bodyRows,edition,page,sourceNative,outputNative,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,outputSHA}):null;
   const policy=exactBound?printedLiteralPolicy(s,{maintenanceContext:r.kind==='body'&&maintenance,nativePageLines:r.kind==='body'?nativePageLines:null,...institutionContext}):null;
   if(r.category==='approvedLiteral'&&!policy?.approved){
    category='other';flags.push('legacy-approved-literal-unconfirmed');

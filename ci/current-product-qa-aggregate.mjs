@@ -56,6 +56,8 @@ const telRegressionRows=[
  [3,"ocr",2,"9c6af228bba384031c95dac777856d69d453e292af2b7414b7c95d41f2b8f452","492a7823f554ef1daf13126425c85fd1a4c4cf43eab5611a84b9a1d847cb00f5","4d6248cea1a6f8211e672a65f98ac1444bafc0bde48ccbaf37eaa518964ee29f"],
  [4,"ocr",3,"003a6d8cc7b9980c87104cc8d7d9c9c337bfbbe96da6544b0a8fa5e70ae9e6e7","30ce84c998a8273c7d8db2cdcc38329621a8afbcba29f071683c5804065f060b","cabed03b66534225e2957941b1c819d5160e403d3a987f7671feb6befd749d43"],
  [16,"ocr",2,"e2a11fa1f402e7aa63d110dd9c0e27dac5c1478ebcaf6487c33e27dae6565194","9a855e8db39470be1accdeede37ab4e0c883020e3a0179479a3d0257dbdd9151","12334620a27f0c80ac01900dce7dc90ac6267aeee6da8dc1b1d3bf5dc33c638c"],
+ [1,"body",25,"143a7ddebb0e73f890a2dcc0a9faa621ef60076e962bca1c16e4c086d91256db","342081aa7b9d4b60143ea0ec7202d61a94ffa8c11fec453602968d0479be9c89","ea9203076466701a7c12f179d9b1e9b32dcc75d4d6f4d59a9bf662735b439fa6"],
+ [16,"body",9,"8c75f43d18b5c9e075ad35f7d51c7efffdad98ff541579358006a28e53098593","e6695da07eaffe1d5fc6319dfbf972069edd86978fa04157ad1b9ecb8d8f0a9c","8afc76cd81d7a522ade891ab57f61f8726f795a209569c85e17304cf20614287"],
 ];
 export function telReadingRegression(documents){
  const d=documents.filter(x=>x.id==='tel-lithius-pm');
@@ -79,7 +81,7 @@ export function telReadingRegression(documents){
    !bound?'unknown':row.targetSHA!==targetSHA?'review-required':'exact-reviewed-reading';
   return {page,kind,ordinal,status};
  });
- return {expectedRows:10,exactReviewedRows:rows.filter(r=>r.status==='exact-reviewed-reading').length,
+ return {expectedRows:12,exactReviewedRows:rows.filter(r=>r.status==='exact-reviewed-reading').length,
   unchangedRows:rows.filter(r=>r.status==='unchanged-source-regression').length,
   unknownRows:rows.filter(r=>r.status==='unknown').length,reviewRequiredRows:rows.filter(r=>r.status==='review-required').length,
   complete:rows.every(r=>r.status==='exact-reviewed-reading'),rows};

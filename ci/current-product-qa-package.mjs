@@ -7,7 +7,7 @@ const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const file='維修手冊_離線翻譯.html';
 const shaFile=async p=>{const h=createHash('sha256');for await(const b of createReadStream(p))h.update(b);return h.digest('hex');};
 const publicCommit=process.env.PUBLIC_COMMIT,publicTree=process.env.PUBLIC_TREE,run=process.env.GITHUB_RUN_ID,attempt=process.env.GITHUB_RUN_ATTEMPT;
-need(publicCommit==='16d9c8ce194401b782bbae51ef9f8b8b1ae2660c'&&publicTree==='6c7453209e5fb196ab98b43f666bda05b7332e15'&&/^\d+$/.test(run)&&/^\d+$/.test(attempt),'package build identity mismatch');
+need(publicCommit==='fe1f50c5e98493f6db2389b12b7c4d21dca25f0e'&&publicTree==='74685d449420388da2ecfe873444556e5fd1b3ad'&&/^\d+$/.test(run)&&/^\d+$/.test(attempt),'package build identity mismatch');
 const [mode,root]=process.argv.slice(2);need(['seal','verify'].includes(mode)&&path.isAbsolute(root??''),'package command scope');
 const fixtureCheckoutSHA=process.env.FIXTURE_CHECKOUT_SHA,prHeadSHA=process.env.PR_HEAD_SHA??'',prBaseSHA=process.env.PR_BASE_SHA??'';
 need(/^[a-f0-9]{40}$/.test(fixtureCheckoutSHA)&&[prHeadSHA,prBaseSHA].every(x=>x===''||/^[a-f0-9]{40}$/.test(x)),'fixture package checkout identity');

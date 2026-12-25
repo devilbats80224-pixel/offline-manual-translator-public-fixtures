@@ -70,6 +70,8 @@ test('known TEL whole-English regressions stay distinct from actual corpus compl
   [15,"body",10,"f5c4f6d9f72500f9814f25fd8608cf650384736120166dd0617c2c4813874618","36056e43b455678feb4d9c1c70ab59b1fe5c8b0d4423812579f6ff40d2e73840",null,"23ec3718bec0faa0c4425de18d39b622e8f4507c1573b0c43db1acefb9141070"],
   [16,"body",13,"799e9712432c20af7fcf04dbda82a38e6fe1672709a2683c2f9c3a68cbe92c22","bc7e4af86f458d50e3a104075fd946e6a9fbedd1559aed65cc8d223e8273b237",null,"a808226e9a3038a33e33ed34c6caf612693aecdf04155db41af9cc723c06b912"],
   [16,"ocr",2,"e2a11fa1f402e7aa63d110dd9c0e27dac5c1478ebcaf6487c33e27dae6565194",null,"9a855e8db39470be1accdeede37ab4e0c883020e3a0179479a3d0257dbdd9151","12334620a27f0c80ac01900dce7dc90ac6267aeee6da8dc1b1d3bf5dc33c638c"],
+  [1,"body",25,"143a7ddebb0e73f890a2dcc0a9faa621ef60076e962bca1c16e4c086d91256db","342081aa7b9d4b60143ea0ec7202d61a94ffa8c11fec453602968d0479be9c89",null,"ea9203076466701a7c12f179d9b1e9b32dcc75d4d6f4d59a9bf662735b439fa6"],
+  [16,"body",9,"8c75f43d18b5c9e075ad35f7d51c7efffdad98ff541579358006a28e53098593","e6695da07eaffe1d5fc6319dfbf972069edd86978fa04157ad1b9ecb8d8f0a9c",null,"8afc76cd81d7a522ade891ab57f61f8726f795a209569c85e17304cf20614287"],
  ];
  const makeTel=(correct=false)=>{
   const pagesObserved=[];
@@ -80,8 +82,32 @@ test('known TEL whole-English regressions stay distinct from actual corpus compl
   }
   return [{id,sourceSha:edition,pagesObserved}];
  };
- const old=telReadingRegression(makeTel());assert.equal(old.complete,false);assert.equal(old.unchangedRows,10);
- const good=telReadingRegression(makeTel(true));assert.equal(good.complete,true);assert.equal(good.exactReviewedRows,10);assert.equal(good.reviewRequiredRows,0);
+ const old=telReadingRegression(makeTel());assert.equal(old.complete,false);assert.equal(old.unchangedRows,12);
+ const good=telReadingRegression(makeTel(true));assert.equal(good.complete,true);assert.equal(good.exactReviewedRows,12);assert.equal(good.reviewRequiredRows,0);
+ // Preserve the previous ten exact expected rows; even if all ten are
+ // corrected, two newly known native rows remaining in English must fail.
+ // The actual latest typed artifact has seven corrected body rows and all
+ // three older OCR plus these two new body rows still unchanged.
+ const latest=makeTel(true),newRows=prior.slice(-2);
+ const lookup=(docs,[page,kind,ordinal])=>docs[0].pagesObserved.find(x=>x.page===page).rows.find(x=>x.kind===kind&&x.ordinal===ordinal);
+ for(const spec of newRows){const r=lookup(latest,spec);r.targetSHA=r.sourceSHA;}
+ const latestHeld=telReadingRegression(latest);
+ assert.equal(latestHeld.expectedRows,12);assert.equal(latestHeld.exactReviewedRows,10);assert.equal(latestHeld.unchangedRows,2);assert.equal(latestHeld.complete,false);
+ for(const spec of prior.filter(row=>row[1]==='ocr')){const r=lookup(latest,spec);r.targetSHA=r.sourceSHA;}
+ const priorActual=telReadingRegression(latest);assert.equal(priorActual.exactReviewedRows,7);assert.equal(priorActual.unchangedRows,5);assert.equal(priorActual.complete,false);
+ for(const spec of newRows){
+  for(const mutate of [
+   (r,p)=>r.targetSHA='a'.repeat(64),(r,p)=>r.sourceSHA='a'.repeat(64),
+   (r,p)=>r.sourceAnchorSHA=null,(r,p)=>r.sourceAnchorSHA='a'.repeat(64),
+   (r,p)=>r.ordinal++, (r,p)=>p.bodyPaired=false,
+   (r,p)=>p.rows.splice(p.rows.indexOf(r),1),
+   (r,p)=>p.rows.push({...r,ordinal:r.ordinal+100}),
+   (r,p)=>{r.kind='ocr';r.visualAnchorSHA=r.sourceAnchorSHA;r.sourceAnchorSHA=null;} // OCR cannot substitute native
+  ]){const x=makeTel(true),r=lookup(x,spec),p=x[0].pagesObserved.find(q=>q.page===spec[0]);mutate(r,p);
+    assert.equal(telReadingRegression(x).complete,false);
+  }
+ }
+
  for(const mutate of [
   x=>x[0].sourceSha='a'.repeat(64),
   x=>x[0].pagesObserved[0].omittedRows=1,
@@ -109,5 +135,5 @@ test('known TEL whole-English regressions stay distinct from actual corpus compl
   const held=telReadingRegression(x);assert.equal(held.complete,false);assert.equal(held.reviewRequiredRows,1);
   r.targetSHA=r.sourceSHA;assert.equal(telReadingRegression(x).unchangedRows,1);
  }
- const actual=aggregateCurrentQA(manifest,make(),expected);assert.equal(actual.completeActualPairedOutput,true);assert.equal(actual.telReadingRegression.complete,false);assert.equal(actual.telReadingRegression.unknownRows,10);assert.equal(actual.semanticAcceptance,'unknown');assert.equal(actual.visualAcceptance,'unknown');
+ const actual=aggregateCurrentQA(manifest,make(),expected);assert.equal(actual.completeActualPairedOutput,true);assert.equal(actual.telReadingRegression.complete,false);assert.equal(actual.telReadingRegression.unknownRows,12);assert.equal(actual.semanticAcceptance,'unknown');assert.equal(actual.visualAcceptance,'unknown');
 });

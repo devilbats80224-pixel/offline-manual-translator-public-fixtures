@@ -114,7 +114,7 @@ test('exact current style failure projects only evaluated closed subtype, never 
  const foreign=(await make([{...base,state:'overflow',styleDiagnostic:{styleAt:'ink-unconfirmed',colorPlan:'available'}}])).rows[0];assert.equal(foreign.placementFailureKind,'fit-overflow');assert.equal(foreign.placementStyleDiagnostic,null);
 });
 
-test('RIT institution header requires exact current body edition, ordinal and all native companion rows',async()=>{
+test('RIT institution header requires exact edition, ordinal, three native companion rows and preserved native/output visual proof',async()=>{
  const edition='5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7';
  const title='Title: P5000 Chamber A - TEOS',institution='RIT SMFL';
  const pageLines=(page=1)=>{
@@ -123,8 +123,11 @@ test('RIT institution header requires exact current body edition, ordinal and al
  };
  const make=async({page=1,source=pageLines(page),target=source.slice(),nativeSource=source,documentEdition=edition,ocr=null}={})=>{
   const a=args();a.document='rit-teos';a.page=page;a.edition=documentEdition;a.body={source,target};a.ocr=ocr;
-  const native=nativeSource.map((text,i)=>({text,x:10,y:1000-i*22,w:120,h:10,upright:true}));
-  a.observation=await observePrivatePage({page,sourceSha:documentEdition,body:a.body,ocr,native});return a;
+  const native=nativeSource.map((text,i)=>({text,x:10,y:1000-i*22,w:120,h:10,pixelBox:[20,20+i*44,260,40+i*44],upright:true}));
+  const output=structuredClone(native),visible={status:'independent-ocr-and-raster-observed',rows:[{kind:'independent-visible-unchanged-english',sourceSha:sha('RIT'),targetSha:sha('RIT'),sourceBox:[22,22,100,38],targetBox:[22,22,100,38],confidence:[98,98]}]};
+  a.sourceNative=native;a.outputNative=output;a.sourceNativeSHA=sha(JSON.stringify(native));a.outputNativeSHA=sha(JSON.stringify(output));
+  a.outputSHA='b'.repeat(64);
+  a.observation=await observePrivatePage({page,sourceSha:documentEdition,body:a.body,ocr,native,output,samePageGeometry:true,visible,visualSourceLines:[{text:'RIT',box:[22,22,100,38],confidence:98}]});return a;
  };
  for(const page of [1,2]){
   const a=await make({page}),before=JSON.stringify(a.observation),x=projectCurrentPageQA(a);
@@ -147,7 +150,35 @@ test('RIT institution header requires exact current body edition, ordinal and al
  const duplicate=pageLines();duplicate[3]='RIT';held(await make({source:duplicate}));
  const late=pageLines();[late[0],late[2]]=[late[2],late[0]];const lateProjection=projectCurrentPageQA(await make({source:late}));assert.notEqual(lateProjection.rows[2].category,'approvedLiteral');
  const changed=pageLines();changed[0]='RIT ';held(await make({target:changed}));
- const missing=pageLines();held(await make({nativeSource:missing.filter((_,i)=>i!==9)}));
+ const fragmented=pageLines(),partial=await make({nativeSource:fragmented.filter((_,i)=>i!==10)});
+ assert.ok(partial.observation.rows.some(r=>r.kind==='body'&&!r.nativeWitness));
+ assert.equal(projectCurrentPageQA(partial).rows[0].category,'approvedLiteral');
+ const missing=pageLines();held(await make({nativeSource:missing.filter((_,i)=>i!==8)}));
+ const duplicateNative=await make({nativeSource:[...pageLines(),'RIT']});held(duplicateNative);
+ const missingTitle=await make({nativeSource:pageLines().filter((_,i)=>i!==1)});held(missingTitle);
+ for(const mutate of [
+  a=>delete a.outputNative,
+  a=>a.sourceNativeSHA='9'.repeat(64),
+  a=>a.outputNativeSHA='9'.repeat(64),
+  a=>a.outputGeometrySHA='9'.repeat(64),
+  a=>{a.outputNative[0].text='Other';a.outputNativeSHA=sha(JSON.stringify(a.outputNative));},
+  a=>{a.outputNative[0].x+=1;a.outputNativeSHA=sha(JSON.stringify(a.outputNative));},
+  a=>{a.outputNative.push({...a.outputNative[0]});a.outputNativeSHA=sha(JSON.stringify(a.outputNative));},
+  a=>{a.observation.rows[1].nativeWitness={...a.observation.rows[1].nativeWitness,itemsSha:'9'.repeat(64)};},
+  a=>a.observation.visible.rows[0].targetBox[0]++,
+  a=>a.observation.visible.rows[0].targetSha='9'.repeat(64),
+  a=>{a.observation.visible.rows[0].sourceBox=[300,300,350,350];a.observation.visible.rows[0].targetBox=[300,300,350,350];},
+  a=>a.observation.visible.rows[0].confidence=[84,98],
+  a=>delete a.observation.rows[0].visualWitness,
+  a=>a.observation.rows[0].visualWitness.confidence=97,
+  a=>a.observation.rows[0].visualWitness.box[0]++,
+  ...[['20','20','260','40'],[20,20,NaN,40],[-1,20,260,40],[20,20,20,40],[20,20,260,20]].map(box=>a=>{
+   a.sourceNative[0].pixelBox=box.slice();a.outputNative[0].pixelBox=box.slice();
+   a.sourceNativeSHA=sha(JSON.stringify(a.sourceNative));a.outputNativeSHA=sha(JSON.stringify(a.outputNative));
+   a.observation.rows[0].nativeWitness.itemsSha=sha(JSON.stringify([a.sourceNative[0]]));
+  }),
+  a=>a.observation.visible.rows=[]
+ ]){const a=await make();mutate(a);held(a);}
  const visual=await make();delete visual.observation.rows[0].nativeWitness;visual.observation.rows[0].visualWitness={box:[10,20,130,30],confidence:95};held(visual);
  const omitted=await make();omitted.observation.rows.pop();omitted.observation.omittedRows=1;held(omitted);
  const cross=await make({ocr:{source:['RIT'],target:['RIT']}});const o=projectCurrentPageQA(cross).rows.find(r=>r.kind==='ocr');assert.ok(o);assert.notEqual(o.category,'approvedLiteral');
