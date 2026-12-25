@@ -7,7 +7,7 @@ import {chromium} from '@playwright/test';
 import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
 import {fixedShards,SHARDS} from './current-product-qa-shards.mjs';
-import {planSourceGraphics,observeGraphicRegions,projectGraphicObservation} from './current-product-qa-graphics.mjs';
+import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox} from './private-fixture-output-observation.mjs';
 import {installPublisherInferenceWitness} from './publisher-inference-witness.mjs';
@@ -58,7 +58,7 @@ async function inspect(input,{sourceGraph=false}={}){
   return pages;
  }finally{await task.destroy();}
 }
-function heldGraphic(plan){try{return plan===null?null:projectGraphicObservation({...plan,regions:observeGraphicRegions(plan,null,null,visualOcr,visibleResiduals)});}catch{return null;}}
+function heldGraphic(plan){try{return plan===null?null:projectGraphicObservation({...plan,regions:observeGraphicRegions(plan,null,null,visualOcr,visibleResiduals),...observeGraphicGroupContextFields(plan,null)});}catch{return null;}}
 function domWitness(){
  const result={body:{},ocr:{}};
  for(const [id,key] of [['results','body'],['ocr-results','ocr']]){
@@ -153,7 +153,7 @@ try{
      }else visual={status:'output-geometry-or-output-unavailable',rows:[],sourceVisualLines:visualSourceLines.length,nativeOverlapVisual,visualOnlySourceCandidates:visualSourceLines.length-nativeOverlapVisual};
     }catch{visual={status:'independent-ocr-or-raster-held',rows:[]};}
    }
-   const graphicObservation=p.graphicPlan===null?null:{...p.graphicPlan,regions:observeGraphicRegions(p.graphicPlan,sourceFrame,targetFrame,visualOcr,visibleResiduals)};
+   const graphicObservation=p.graphicPlan===null?null:{...p.graphicPlan,regions:observeGraphicRegions(p.graphicPlan,sourceFrame,targetFrame,visualOcr,visibleResiduals),...observeGraphicGroupContextFields(p.graphicPlan,sourceFrame)};
    const observer=needsVisual&&visual.status!=='not-observed'?await observePrivatePage({...inArgs,visualSourceLines,visible:visual}):preliminary;
    pages.push(projectCurrentPageQA({document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNative:p.items,outputNative:out?.items??null,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputNativeSHA:out?sha(JSON.stringify(out.items)):null,outputGeometrySHA:out?sha(out.geometry):null,graphicObservation,body:body[i+1],ocr:ocr[i+1],layout,observation:observer}));
    }catch{pages.push({schema:'actual-current-page-qa-held-v1',document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),stage:'independent-page-observation-refused',sourceGraphicObservation:heldGraphic(p.graphicPlan),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'});}

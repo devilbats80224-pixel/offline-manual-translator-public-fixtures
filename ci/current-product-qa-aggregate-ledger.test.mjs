@@ -23,16 +23,22 @@ test('same 51/384 aggregate unchanged, derives only compact deterministic diagno
  const a=make(),old=aggregateCurrentQA(manifest,a,expected),v=run(a);
  const {defectLedger,...base}=v;assert.deepEqual(base,old);assert.equal(defectLedger.status,'derived');assert.equal(defectLedger.summary.graphicInventoryUnknownPages,384);assert.equal(defectLedger.summary.ocrUnpairedUnknownPages,384);assert.equal(defectLedger.visualAcceptance,'unknown');assert.equal(defectLedger.automaticPromotion,false);assert.equal(defectLedger.documents,undefined);assert.deepEqual(run([...a].reverse()),v);
  assert.equal(currentQARequiredSuccess(v),false); // TEL reviewed reading gate is still required.
+ const c=defectLedger.completionReport;
+ assert.equal(c.rowObservations,0);assert.equal(c.findingKeys,0);
+ assert.equal(c.pagesWithNoBodyMarker,384);assert.equal(c.graphicsInventoryUnknownPages,384);
+ assert.equal(c.completeTranslationAcceptance,false);assert.equal(c.semanticAcceptance,'unknown');assert.equal(c.visualAcceptance,'unknown');
+ assert.equal(currentQARequiredSuccess({...v,telReadingRegression:{complete:true}}),true);
+
 });
 test('missing shard retains original partial diagnostic and cannot pass; digest/foreign identity refuses',()=>{
- const a=make().slice(1),v=run(a);assert.equal(v.completeActualPairedOutput,false);assert.equal(v.defectLedger.status,'not-derived-incomplete-aggregate');assert.equal(currentQARequiredSuccess(v),false);
+ const a=make().slice(1),v=run(a);assert.equal(v.completeActualPairedOutput,false);assert.equal(v.defectLedger.status,'not-derived-incomplete-aggregate');assert.equal(v.defectLedger.completionReport.status,'held-incomplete-evidence');assert.equal(v.defectLedger.completionReport.completeTranslationAcceptance,false);assert.equal(currentQARequiredSuccess(v),false);
  const clean=make(),receipts=encode(clean);receipts[0].receiptSHA=sha('stale');assert.throws(()=>aggregateCurrentQAWithLedger({manifestBytes,receipts,expected}),/digest/);
  clean[0].run='foreign';assert.throws(()=>run(clean));
 });
 test('identity inconsistent with claimed protected literal is old aggregate compatible but ledger refusal holds mandatory result',()=>{
  const a=make(),d=a[0].receipts[0],p=d.pagesObserved[0];p.bodySourceNonemptyCount=1;p.sourceNativeItems=1;p.sourceNativeBoundItems=1;p.rows=[{kind:'body',ordinal:1,sourceSHA:sha('s'),targetSHA:sha('wrong'),sourceAnchorSHA:sha('native'),visualAnchorSHA:null,category:'approvedLiteral',placement:'originalNativeStillSearchable',placementFailureKind:null,placementFailureAnchorSHA:null,placementStyleDiagnostic:null,procedureRelation:false,qaFlags:[]}];p.counts.approvedLiteral=1;p.counts.originalNativeStillSearchable=1;repin(d);
  assert.equal(aggregateCurrentQA(manifest,a,expected).completeActualPairedOutput,true);
- const v=run(a);assert.equal(v.defectLedger.status,'refused-typed-ledger');assert.equal(v.defectLedger.summary,null);assert.equal(currentQARequiredSuccess({...v,telReadingRegression:{complete:true}}),false);
+ const v=run(a);assert.equal(v.defectLedger.status,'refused-typed-ledger');assert.equal(v.defectLedger.completionReport.completeTranslationAcceptance,false);assert.equal(v.defectLedger.summary,null);assert.equal(currentQARequiredSuccess({...v,telReadingRegression:{complete:true}}),false);
 });
 test('raised-degree component exact typed flag no auto promotion; unknown future flag not emitted raw or accepted',()=>{
  const a=make(),d=a[0].receipts[0],p=d.pagesObserved[0];p.bodySourceNonemptyCount=2;p.sourceNativeItems=2;p.sourceNativeBoundItems=2;

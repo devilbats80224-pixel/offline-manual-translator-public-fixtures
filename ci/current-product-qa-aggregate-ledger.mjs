@@ -19,7 +19,7 @@ export function aggregateCurrentQAWithLedger({manifestBytes,receipts,expected}){
  const result=aggregateCurrentQA(JSON.parse(manifestBytes),shards,expected);
  const inputReceiptSHAs=receipts.map(r=>({shard:r.shard,receiptSHA:r.receiptSHA})).sort((a,b)=>a.shard-b.shard);
  const common={schema:'typed-defect-ledger-summary-v1',inputReceiptSHAs,semanticAcceptance:'unknown',visualAcceptance:'unknown',automaticPromotion:false};
- if(!result.completeActualPairedOutput)return {...result,defectLedger:{...common,status:'not-derived-incomplete-aggregate',ledgerSHA:null,summary:null}};
+ if(!result.completeActualPairedOutput)return {...result,defectLedger:{...common,status:'not-derived-incomplete-aggregate',ledgerSHA:null,summary:null,completionReport:{schema:'translation-completion-report-v1',status:'held-incomplete-evidence',completeTranslationAcceptance:false,sourceCoverageAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown',graphicAcceptance:'unknown',automaticPromotion:false}}};
  try{
   const ordered=[...receipts].sort((a,b)=>a.shard-b.shard);
   const ledger=buildTypedDefectLedger({manifestBytes,receiptBytes:ordered.map(r=>r.bytes),expected:{...expected,documents:result.expectedDocuments,pages:result.expectedPages,shards:inputReceiptSHAs}});
@@ -27,11 +27,11 @@ export function aggregateCurrentQAWithLedger({manifestBytes,receipts,expected}){
   need(s.rows===t.rows&&s.regions===t.rasterRegionsPlanned&&s.sourceNativeUnboundItems===t.nativeSourceUnboundItems&&s.omittedRows===t.omittedRows&&s.residualObservations===t.visibleResidualRows&&s.unknownPages===result.expectedPages&&s.graphicInventoryUnknownPages===t.graphicInventoryUnknownPages,'ledger census mismatch');
   for(const [k,v] of Object.entries(s.rowCategory))need(v===t.counts[k],'ledger row category mismatch');
   for(const [k,v] of Object.entries(t.placementFailureKinds))need(v===s.placementCause[k],'ledger placement cause mismatch');
-  return {...result,defectLedger:{...common,status:'derived',ledgerSHA:sha(JSON.stringify(ledger)),summary:s}};
+  return {...result,defectLedger:{...common,status:'derived',ledgerSHA:sha(JSON.stringify(ledger)),summary:s,completionReport:ledger.completionReport}};
  }catch{
   // Do not print input values, parser text, stack traces, or caller strings.
   // Preserve the old aggregate diagnostic and fail the required job separately.
-  return {...result,defectLedger:{...common,status:'refused-typed-ledger',ledgerSHA:null,summary:null}};
+  return {...result,defectLedger:{...common,status:'refused-typed-ledger',ledgerSHA:null,summary:null,completionReport:{schema:'translation-completion-report-v1',status:'held-incomplete-evidence',completeTranslationAcceptance:false,sourceCoverageAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown',graphicAcceptance:'unknown',automaticPromotion:false}}};
  }
 }
 export const currentQARequiredSuccess=result=>result.completeActualPairedOutput===true&&result.telReadingRegression.complete===true&&result.defectLedger?.status==='derived';

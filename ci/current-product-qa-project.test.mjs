@@ -107,6 +107,18 @@ test('exact current style failure projects only evaluated closed subtype, never 
  const source='Clean valve',target='清潔閥門',base={page:1,source,translation:target,state:'style-unresolved',reason:'無法確認原行的字色或字型變化，保留原樣並列出譯文'};
  const make=async layout=>{const a=args();a.body={source:[source],target:[target]};a.layout=layout;a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[{text:source,x:2,y:4,w:20,h:10,upright:true}],layout});return projectCurrentPageQA(a);};
  const p=await make([{...base,styleDiagnostic:{styleAt:'ink-unconfirmed',colorPlan:'paired-label-unbound'}}]);assert.equal(p.rows[0].placementFailureKind,'style-ink-or-font-unconfirmed');assert.deepEqual(p.rows[0].placementStyleDiagnostic,{styleAt:'ink-unconfirmed',colorPlan:'paired-label-unbound'});assert.equal(p.counts.actualUnplacedReport,1);
+ // New contextual role holds distinguish the known broad ink family,
+ // without guessing a more specific failed crop/proof stage.
+ const contextualReason='原文強調字色尚未逐一確認，保留原行供校對';
+ const held=await make([{...base,reason:contextualReason}]);
+ assert.equal(held.rows[0].placementFailureKind,'style-ink-or-font-unconfirmed');
+ assert.deepEqual(held.rows[0].placementStyleDiagnostic,{styleAt:'unknown',colorPlan:'unknown'});
+ assert.equal(held.rows[0].placement,'actualUnplacedReport');assert.equal(held.counts.actualUnplacedReport,1);
+ assert.equal(held.semanticAcceptance,'unknown');assert.equal(held.visualAcceptance,'unknown');assert.ok(!JSON.stringify(held).includes(contextualReason));
+ const different=await make([{...base,reason:contextualReason+'。'}]);assert.equal(different.rows[0].placementFailureKind,'unknown');
+ const wrongState=await make([{...base,reason:contextualReason,state:'overflow'}]);assert.equal(wrongState.rows[0].placementFailureKind,'fit-overflow');
+ const wrongSource=await make([{...base,reason:contextualReason,source:source+' '}]);assert.equal(wrongSource.rows[0].placementFailureKind,'unknown');
+
  for(const bad of [undefined,{styleAt:'secret text',colorPlan:'available'},{styleAt:'ink-unconfirmed',colorPlan:'available',box:[1,2,3,4]},{styleAt:'ink-unconfirmed'},Object.create({styleAt:'ink-unconfirmed',colorPlan:'available'})]){
   const r=(await make([{...base,styleDiagnostic:bad}])).rows[0];assert.deepEqual(r.placementStyleDiagnostic,{styleAt:'unknown',colorPlan:'unknown'});assert.ok(!JSON.stringify(r).includes('secret text'));assert.ok(!JSON.stringify(r).includes('box'));
  }

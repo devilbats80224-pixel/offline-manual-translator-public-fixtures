@@ -81,7 +81,13 @@ function kindFor(row,state){
  if(state==='image-overlap')return 'raster-overlap';
  if(state==='native-paper-safety-unplaced')return 'native-paper-safety-held';
  if(state==='manual-image-caption-unplaced')return 'manual-image-caption-held';
- if(state==='style-unresolved')return reasons.get(own(row,'reason'))??'unknown';
+ if(state==='style-unresolved'){
+  const reason=own(row,'reason');
+  // Contextual per-run ink was held; the broad family is known, but no
+  // particular unavailable crop, role mismatch, or pixel cause is inferred.
+  if(reason==='原文強調字色尚未逐一確認，保留原行供校對')return 'style-ink-or-font-unconfirmed';
+  return reasons.get(reason)??'unknown';
+ }
  if(state==='unsupported-layout'){
   const k=own(row,'kind');
   if(k==='public-primary-body-reading-only')return 'primary-reading-only';

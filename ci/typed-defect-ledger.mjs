@@ -2,6 +2,7 @@
 // Input bytes must be pinned by the caller's already verified receipt index;
 // no source text, image, URL or unrecognised data is emitted.
 import {createHash} from 'node:crypto';
+import {projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {placementFailureKinds as failureKinds,placementFailureAnchorSHA,validPlacementStyleDiagnostic} from './current-product-qa-placement.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -21,6 +22,20 @@ const parsePinned=(raw,pin,max,code)=>{
  need(Buffer.isBuffer(raw)&&raw.length<=max&&hex(pin)&&sha(raw)===pin,code+'-digest');
  try{return JSON.parse(raw);}catch{throw new Error(code+'-json');}
 };
+// Group source context is an additional observation, not an individual OCR
+// result. Retain only verified geometry hashes, physical member keys and the
+// observed source crop digest. No prior/historical context becomes current.
+function groupContextLedger(g,regions){
+ if(!Object.hasOwn(g,'sourceGroupContexts'))return undefined;
+ const verified=projectGraphicObservation(g),c=verified.sourceGroupContexts;
+ need(c&&JSON.stringify(c)===JSON.stringify(g.sourceGroupContexts)&&verified.sourceWidth===g.sourceWidth&&verified.sourceHeight===g.sourceHeight,'graphic-context-projection');
+ const byIdentity=new Map(regions.map(r=>[r.operatorIndex+':'+r.boundOrdinal,r]));
+ const groups=c.groups.map(q=>{
+  const members=q.members.map(m=>{const r=byIdentity.get(m.operatorIndex+':'+m.boundOrdinal);need(r&&r.boxSHA===key(m.pixelBox),'graphic-context-member');return {regionKey:r.id,operatorIndex:r.operatorIndex,boundOrdinal:r.boundOrdinal,boxSHA:r.boxSHA,individualFirstStage:r.firstStage};});
+  return {groupSHA:q.groupSHA,boxSHA:key(q.pixelBox),contextCropSHA:q.contextCropSHA,state:q.state,members,sourceCoverageAcceptance:'unknown'};
+ });
+ return {schema:c.schema,width:c.width,height:c.height,status:c.status,eligibleTinyRegions:c.eligibleTinyRegions,groupedMemberCount:c.groupedMemberCount,ungroupedMemberCount:c.ungroupedMemberCount,completedMemberContexts:c.completedMemberContexts,heldMemberContexts:c.heldMemberContexts,groups,sourceCoverageAcceptance:'unknown'};
+}
 function regionLedger(g,doc,page){
  if(g===null)return {regions:[],inventory:'unknown',operatorSequenceSHA:null,unboundRaster:null,malformedOperators:null,unboundOperatorRegions:null,vectorPaint:null,annotationCount:null,noGraphicPaintObserved:false,needsGraphicScan:null,acceptance:'unknown'};
  need(g&&hex(g.operatorSequenceSHA)&&nat(g.operatorCount)&&nat(g.rasterOperatorCount)&&nat(g.rasterRegionCount)&&nat(g.annotationCount)&&
@@ -47,7 +62,8 @@ function regionLedger(g,doc,page){
   regions.push({id:key([doc,page,g.operatorSequenceSHA,r.operatorIndex,r.boundOrdinal]),operatorIndex:r.operatorIndex,boundOrdinal:r.boundOrdinal,boxSHA:key(r.pixelBox),state,firstStage:first,sources:r.sourceEnglishLines,targets:r.targetEnglishLines,residuals:r.visibleResidualCount});
  }
  for(const op of ops.values())need(op.seen.size===op.bound,'graphic-owner-coverage');
- return {inventory:'observed',regions:regions.sort((a,b)=>a.operatorIndex-b.operatorIndex||a.boundOrdinal-b.boundOrdinal),operatorSequenceSHA:g.operatorSequenceSHA,unboundRaster:g.unboundRaster,malformedOperators:[...ops.values()].filter(x=>x.malformed).length,unboundOperatorRegions:[...ops.values()].reduce((n,x)=>n+x.expected-x.bound,0),vectorPaint:g.vectorPaint,annotationCount:g.annotationCount,noGraphicPaintObserved:g.noGraphicPaintObserved,needsGraphicScan:g.needsGraphicScan,acceptance:'unknown'};
+ const context=groupContextLedger(g,regions);
+ return {inventory:'observed',regions:regions.sort((a,b)=>a.operatorIndex-b.operatorIndex||a.boundOrdinal-b.boundOrdinal),operatorSequenceSHA:g.operatorSequenceSHA,unboundRaster:g.unboundRaster,malformedOperators:[...ops.values()].filter(x=>x.malformed).length,unboundOperatorRegions:[...ops.values()].reduce((n,x)=>n+x.expected-x.bound,0),vectorPaint:g.vectorPaint,annotationCount:g.annotationCount,noGraphicPaintObserved:g.noGraphicPaintObserved,needsGraphicScan:g.needsGraphicScan,acceptance:'unknown',...(context===undefined?{}:{groupContext:context})};
 }
 function firstStage(c,sourceBound,placement,qaFlags,conflict){
  if(conflict)return 'source-identity-conflict';
@@ -109,6 +125,146 @@ function rowLedger(p,doc){
  });
  return result.sort((a,b)=>a.id.localeCompare(b.id));
 }
+// A report of what the pinned observations can and cannot establish. It
+// cannot confer acceptance: there is no independent whole-source/target
+// semantic and visual positive-proof format in these receipts.
+const actions=Object.freeze({
+ 'source-identity-conflict':'reconcile-exact-owner-and-source-target-pair',
+ 'source-unbound':'bind-original-source-or-complete-fragment-group',
+ 'visual-observation-not-owner':'prove-original-graphic-or-native-owner',
+ 'unchanged-nonliteral-review':'prove-protected-literal-role-or-translate-complete-prose',
+ 'partial-reading-review':'verify-complete-context-and-protected-tokens',
+ 'empty-or-no-chinese-review':'verify-source-role-or-supply-complete-reading',
+ 'quality-review':'resolve-source-linked-numbers-units-conditions-and-terms',
+ 'target-role-unproved':'resolve-source-linked-group-or-literal-role',
+ 'placement-unplaced':'repair-exact-original-position-without-protected-overlap',
+ 'original-still-searchable':'verify-target-placement-and-original-source-preservation',
+ 'placement-unknown':'prove-independent-output-anchor',
+});
+const graphicActions=Object.freeze({
+ 'source-region-outside':'reconcile-original-page-and-operator-bound-geometry',
+ 'source-scan-incomplete':'complete-individual-original-source-crop',
+ 'source-negative-unverified':'independently-check-source-crop-and-context-no-text-not-inferred',
+ 'output-scan-incomplete':'check-exact-target-crop-after-save-reopen',
+ 'output-residual-review':'reconcile-original-and-target-reading-plus-exact-placement',
+ 'output-no-residual-observed':'independently-verify-source-meaning-and-visible-target-no-acceptance-inferred',
+});
+const graphicInventoryActions=Object.freeze({
+ 'inventory-unknown':'recover-original-graphic-operator-inventory',
+ 'raster-ownership-unbound':'resolve-unbound-raster-operator-and-region-custody',
+ 'malformed-operator':'review-unsupported-or-malformed-raster-operator',
+ 'vector-paint-observed':'inspect-vector-text-or-graphic-source-without-assuming-no-text',
+ 'annotation-observed':'inspect-annotation-and-protected-source-geometry',
+});
+const contextActions=Object.freeze({
+ 'context-crop-only-unverified':'review-exact-source-context-without-individual-ocr-or-no-text-inference',
+ 'context-crop-held':'recover-exact-source-frame-and-context-crop',
+});
+function completionGroupContext(documents){
+ const total={evidencePages:0,pagesWithoutContextEvidence:0,heldPlanPages:0,eligibleTinyRegions:0,groupedMemberCount:0,ungroupedMemberCount:0,completedGroups:0,heldGroups:0,completedMemberContexts:0,heldMemberContexts:0,individualStagesWithinGroups:{},individualStagesWithinCompletedContexts:{}};
+ const families=new Map();
+ for(const doc of documents)for(const page of doc.pages){
+  const c=page.graphics.groupContext;if(!c){total.pagesWithoutContextEvidence++;continue;}
+  total.evidencePages++;total.heldPlanPages+=Number(c.status==='context-plan-held');
+  for(const k of ['eligibleTinyRegions','groupedMemberCount','ungroupedMemberCount','completedMemberContexts','heldMemberContexts'])total[k]+=c[k];
+  for(const g of c.groups){
+   const complete=g.state==='context-crop-only-unverified';total[complete?'completedGroups':'heldGroups']++;
+   need(Object.hasOwn(contextActions,g.state),'completion-graphic-context-state');
+   const x=families.get(g.state)??{groups:0,memberContexts:0,documents:new Set(),pages:new Set(),individualStages:{},sampleLocators:[]};
+   x.groups++;x.memberContexts+=g.members.length;x.documents.add(doc.id);x.pages.add(doc.id+':'+page.page);
+   for(const member of g.members){increment(total.individualStagesWithinGroups,member.individualFirstStage);increment(x.individualStages,member.individualFirstStage);if(complete)increment(total.individualStagesWithinCompletedContexts,member.individualFirstStage);}
+   if(x.sampleLocators.length<5)x.sampleLocators.push({document:doc.id,page:page.page,sourceNativeSHA:page.sourceNativeSHA,sourceGeometrySHA:page.sourceGeometrySHA,operatorSequenceSHA:page.graphics.operatorSequenceSHA,groupSHA:g.groupSHA,boxSHA:g.boxSHA,contextCropSHA:g.contextCropSHA,memberCount:g.members.length});
+   families.set(g.state,x);
+  }
+ }
+ if(total.evidencePages===0)return undefined;
+ need(total.groupedMemberCount===total.completedMemberContexts+total.heldMemberContexts&&total.eligibleTinyRegions===total.groupedMemberCount+total.ungroupedMemberCount&&Object.values(total.individualStagesWithinGroups).reduce((a,b)=>a+b,0)===total.groupedMemberCount&&Object.values(total.individualStagesWithinCompletedContexts).reduce((a,b)=>a+b,0)===total.completedMemberContexts,'completion-graphic-context-census');
+ const actions={};for(const [state,x] of families)actions[state]={nextAction:contextActions[state],groups:x.groups,memberContexts:x.memberContexts,documents:x.documents.size,pages:x.pages.size,individualStages:ordered(x.individualStages),sampleLocators:x.sampleLocators,sourceCoverageAcceptance:'unknown'};
+ return {...total,individualStagesWithinGroups:ordered(total.individualStagesWithinGroups),individualStagesWithinCompletedContexts:ordered(total.individualStagesWithinCompletedContexts),actionFamilies:ordered(actions),contextOnly:true,sourceCoverageAcceptance:'unknown'};
+}
+function completionReport(documents,summary){
+ const families=new Map(),roles={},placements={},primaryStages={},graphicFamilies={},graphicActionGroups=new Map(),graphicInventoryGroups=new Map();
+ let rowKeys=0,observations=0,findingKeys=0,findingObservations=0,overlap=0,
+     pages=0,pagesWithNoBodyMarker=0,sourcePairIncompletePages=0,geometryChangedPages=0,
+     vectorPaintPages=0,annotationPages=0,graphicUnboundRegions=0,malformedGraphicOperators=0;
+ const mark=(family,doc,page,row,o)=>{
+  const x=families.get(family)??{observations:0,rows:new Set(),nativeOwners:new Set(),visualOnly:new Set(),unbound:new Set(),documents:new Set(),pages:new Set(),sampleLocators:[]};
+  x.observations++;x.rows.add(row.id);(row.nativeOwnerBound?x.nativeOwners:row.visualObservationBound?x.visualOnly:x.unbound).add(row.id);
+  x.documents.add(doc.id);x.pages.add(doc.id+':'+page.page);
+  if(x.sampleLocators.length<5&&!x.sampleLocators.some(q=>q.rowKey===row.id))x.sampleLocators.push({document:doc.id,page:page.page,kind:row.kind,ordinal:o.ordinal,rowKey:row.id,sourceSHA:o.sourceSHA,targetSHA:o.targetSHA});
+  families.set(family,x);
+ };
+ for(const doc of documents)for(const page of doc.pages){
+  pages++;if(page.bodySourceNonemptyCount===0)pagesWithNoBodyMarker++;
+  if(page.firstPageStage==='source-pair-incomplete')sourcePairIncompletePages++;
+  if(page.sourceGeometrySHA!==page.outputGeometrySHA)geometryChangedPages++;
+  if(page.graphics.vectorPaint===true)vectorPaintPages++;
+  if(page.graphics.annotationCount>0)annotationPages++;
+  graphicUnboundRegions+=page.graphics.unboundOperatorRegions??0;
+  malformedGraphicOperators+=page.graphics.malformedOperators??0;
+  const g=page.graphics;
+  // Exact individual operator-bound regions only. A historical grouped
+  // reading or negative/zero OCR result is not source- or target-acceptance.
+  for(const r of g.regions){
+   const family=r.firstStage;need(Object.hasOwn(graphicActions,family),'completion-graphic-stage');
+   increment(graphicFamilies,family);
+   const x=graphicActionGroups.get(family)??{regions:0,sourceCropCompleted:0,targetCropCompleted:0,regionVisibleResidualObservations:0,documents:new Set(),pages:new Set(),sampleLocators:[]};
+   x.regions++;x.sourceCropCompleted+=Number(r.sources!==null);x.targetCropCompleted+=Number(r.targets!==null);x.regionVisibleResidualObservations+=r.residuals??0;
+   x.documents.add(doc.id);x.pages.add(doc.id+':'+page.page);
+   if(x.sampleLocators.length<5)x.sampleLocators.push({document:doc.id,page:page.page,operatorSequenceSHA:g.operatorSequenceSHA,operatorIndex:r.operatorIndex,boundOrdinal:r.boundOrdinal,regionKey:r.id,boxSHA:r.boxSHA});
+   graphicActionGroups.set(family,x);
+  }
+  const inventory=(family,count)=>{
+   const x=graphicInventoryGroups.get(family)??{pages:0,observedCount:0,documents:new Set(),sampleLocators:[]};
+   x.pages++;x.observedCount+=count;x.documents.add(doc.id);
+   if(x.sampleLocators.length<5)x.sampleLocators.push({document:doc.id,page:page.page,operatorSequenceSHA:g.operatorSequenceSHA,sourceNativeSHA:page.sourceNativeSHA,sourceGeometrySHA:page.sourceGeometrySHA});
+   graphicInventoryGroups.set(family,x);
+  };
+  if(g.inventory==='unknown')inventory('inventory-unknown',0);
+  if(g.unboundRaster===true||g.unboundOperatorRegions>0)inventory('raster-ownership-unbound',g.unboundOperatorRegions??0);
+  if(g.malformedOperators>0)inventory('malformed-operator',g.malformedOperators);
+  if(g.vectorPaint===true)inventory('vector-paint-observed',0);
+  if(g.annotationCount>0)inventory('annotation-observed',g.annotationCount);
+  for(const row of page.rows){
+   rowKeys++;const role=roles[row.targetStage]??{observations:0,nativeOwnerKeys:0,visualOnlyKeys:0,unboundKeys:0};
+   role.observations+=row.observations.length;role[row.nativeOwnerBound?'nativeOwnerKeys':row.visualObservationBound?'visualOnlyKeys':'unboundKeys']++;roles[row.targetStage]=role;
+   increment(primaryStages,row.firstStage);
+   const all=new Set();
+   for(const o of row.observations){
+    observations++;increment(placements,o.placement);const f=new Set();
+    if(row.sourceStage==='conflict')f.add('source-identity-conflict');
+    if(row.sourceStage==='unknown')f.add('source-unbound');
+    if(row.sourceStage==='visual-observation-bound')f.add('visual-observation-not-owner');
+    if(o.category==='definiteTextUntranslated'||o.category==='unboundIdenticalEnglish')f.add('unchanged-nonliteral-review');
+    else if(o.category==='partialEnglishLeft')f.add('partial-reading-review');
+    else if(o.category==='emptyBound'||o.category==='noChineseBound')f.add('empty-or-no-chinese-review');
+    if(o.category==='qualityFlag'||o.qaFlags.some(x=>!['reviewed-native-filename-footer','reviewed-raised-degree-component'].includes(x)))f.add('quality-review');
+    if(['unboundSource','other','duplicateRecognizedSource'].includes(o.category)||o.category==='approvedLiteral'&&row.targetStage!=='protected-literal')f.add('target-role-unproved');
+    if(o.placement==='actualUnplacedReport')f.add('placement-unplaced');
+    else if(o.placement==='originalNativeStillSearchable'&&row.targetStage!=='protected-literal')f.add('original-still-searchable');
+    else if(o.placement==='placementUnknown')f.add('placement-unknown');
+    if(f.size)findingObservations++;
+    for(const family of f){all.add(family);mark(family,doc,page,row,o);}
+   }
+   if(all.size)findingKeys++;
+   if(all.size>1)overlap++;
+  }
+ }
+ const output={};
+ for(const [family,x] of families)output[family]={nextAction:actions[family],observations:x.observations,rowKeys:x.rows.size,nativeOwnerKeys:x.nativeOwners.size,visualOnlyKeys:x.visualOnly.size,unboundKeys:x.unbound.size,documents:x.documents.size,pages:x.pages.size,sampleLocators:x.sampleLocators};
+ const graphicActionFamilies={},graphicInventoryActionFamilies={},groupContext=completionGroupContext(documents);
+ for(const [family,x] of graphicActionGroups)graphicActionFamilies[family]={nextAction:graphicActions[family],regions:x.regions,sourceCropCompleted:x.sourceCropCompleted,targetCropCompleted:x.targetCropCompleted,regionVisibleResidualObservations:x.regionVisibleResidualObservations,documents:x.documents.size,pages:x.pages.size,sampleLocators:x.sampleLocators,acceptance:'unknown'};
+ for(const [family,x] of graphicInventoryGroups)graphicInventoryActionFamilies[family]={nextAction:graphicInventoryActions[family],pages:x.pages,observedCount:x.observedCount,documents:x.documents.size,sampleLocators:x.sampleLocators,acceptance:'unknown'};
+ need(observations===summary.rows&&rowKeys===Object.values(summary.rowFirstStage).reduce((a,b)=>a+b,0)&&pages===summary.unknownPages&&Object.values(graphicFamilies).reduce((a,b)=>a+b,0)===summary.regions,'completion-census');
+ return {schema:'translation-completion-report-v1',status:'held-unproved-complete-translation',completeTranslationAcceptance:false,
+  sourceCoverageAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown',graphicAcceptance:'unknown',automaticPromotion:false,
+  documents:documents.length,pages,pairedOutputReopenObservedPages:pages,pagesWithNoBodyMarker,sourcePairIncompletePages,geometryChangedPages,
+  sourceNativeUnboundItems:summary.sourceNativeUnboundItems,omittedRows:summary.omittedRows,ocrUnpairedUnknownPages:summary.ocrUnpairedUnknownPages,
+  rowObservations:observations,rowKeys,nativeOwnerKeys:summary.physicalOwnerKeys,duplicateBoundObservations:summary.duplicateBoundObservations,
+  findingObservations,findingKeys,overlappingFindingKeys:overlap,observedCategories:{...summary.rowCategory},targetRoles:ordered(roles),observedPlacements:ordered(placements),primaryStages:ordered(primaryStages),families:ordered(output),
+  graphicsInventoryUnknownPages:summary.graphicInventoryUnknownPages,graphicRegions:summary.regions,graphicFamilies:ordered(graphicFamilies),graphicActionFamilies:ordered(graphicActionFamilies),graphicInventoryActionFamilies:ordered(graphicInventoryActionFamilies),graphicPriorContextUsed:false,graphicGroupContextEvidence:groupContext?(groupContext.pagesWithoutContextEvidence?'partial-current-typed-receipt-context-only':'current-typed-receipt-context-only'):'not-in-current-typed-receipt',...(groupContext===undefined?{}:{graphicGroupContext:groupContext}),graphicUnboundRegions,malformedGraphicOperators,vectorPaintPages,annotationPages,visibleResidualObservations:summary.residualObservations,
+  missingAcceptanceProof:['whole-original-source-coverage','exact-contextual-target-and-protected-role','original-position-owner-and-protection','independent-visible-output-comparison']};
+}
 export function buildTypedDefectLedger({manifestBytes,receiptBytes,expected}){
  need(expected&&typeof expected.run==='string'&&/^\d+$/.test(expected.run)&&typeof expected.attempt==='string'&&/^\d+$/.test(expected.attempt)&&hex(expected.packageSha)&&hex(expected.manifestSha)&&[expected.publicCommit,expected.fixtureCheckoutSHA].every(commit)&&((expected.prHeadSHA===''&&expected.prBaseSHA==='')||[expected.prHeadSHA,expected.prBaseSHA].every(commit))&&list(expected.shards,100)&&expected.shards.length>0,'expected-scope');
  const manifest=parsePinned(manifestBytes,expected.manifestSha,2_000_000,'manifest');
@@ -138,12 +294,13 @@ export function buildTypedDefectLedger({manifestBytes,receiptBytes,expected}){
     }
     for(const r of graphics.regions)increment(summary.regionFirstStage,r.firstStage);
     summary.regions+=graphics.regions.length;if(graphics.inventory==='unknown')summary.graphicInventoryUnknownPages++;summary.sourceNativeUnboundItems+=p.sourceNativeUnboundItems;summary.omittedRows+=p.omittedRows;summary.unknownPages++;summary.residualObservations+=residuals.length;
-    pages.push({page:p.page,sourceNativeSHA:p.sourceNativeSHA,outputNativeSHA:p.outputNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,outputGeometrySHA:p.outputGeometrySHA,firstPageStage,ocrStage,sourceNativeCoverage:p.sourceNativeUnboundItems>0?'incomplete':'no-unbound-native-items-observed',sourceNativeUnboundItems:p.sourceNativeUnboundItems,omittedRows:p.omittedRows,rows,graphics,residuals,acceptance:'unknown'});
+    pages.push({page:p.page,sourceNativeSHA:p.sourceNativeSHA,outputNativeSHA:p.outputNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,outputGeometrySHA:p.outputGeometrySHA,firstPageStage,ocrStage,bodySourceNonemptyCount:p.bodySourceNonemptyCount,sourceNativeCoverage:p.sourceNativeUnboundItems>0?'incomplete':'no-unbound-native-items-observed',sourceNativeUnboundItems:p.sourceNativeUnboundItems,omittedRows:p.omittedRows,rows,graphics,residuals,acceptance:'unknown'});
    }
    documents.push({id:d.id,edition:spec.sha256,outputSHA:d.outputSha,pages:pages.sort((a,b)=>a.page-b.page)});
   }
  }
  need(received.size===specs.size&&summary.unknownPages===expected.pages,'universe-incomplete');
  for(const k of ['rowFirstStage','regionFirstStage','rowCategory','placementCause','qaFlagCause'])summary[k]=ordered(summary[k]);
- return {schema:'typed-defect-ledger-v1',run:expected.run,attempt:expected.attempt,publicCommit:expected.publicCommit,packageSha:expected.packageSha,manifestSha:expected.manifestSha,fixtureCheckoutSHA:expected.fixtureCheckoutSHA,prHeadSHA:expected.prHeadSHA,prBaseSHA:expected.prBaseSHA,summary,documents:documents.sort((a,b)=>a.id.localeCompare(b.id)),semanticAcceptance:'unknown',visualAcceptance:'unknown',automaticPromotion:false};
+ documents.sort((a,b)=>a.id.localeCompare(b.id));
+ return {schema:'typed-defect-ledger-v1',run:expected.run,attempt:expected.attempt,publicCommit:expected.publicCommit,packageSha:expected.packageSha,manifestSha:expected.manifestSha,fixtureCheckoutSHA:expected.fixtureCheckoutSHA,prHeadSHA:expected.prHeadSHA,prBaseSHA:expected.prBaseSHA,summary,documents,completionReport:completionReport(documents,summary),semanticAcceptance:'unknown',visualAcceptance:'unknown',automaticPromotion:false};
 }

@@ -100,3 +100,86 @@ test('actual unique unplaced observation with unknown reason keeps exact anchor 
  r.placementFailureAnchorSHA=null;assert.equal(buildTypedDefectLedger(x.input()).summary.placementCause.unknown,1);
  r.placementFailureKind='fit-overflow';assert.throws(()=>buildTypedDefectLedger(x.input()),/row-placement/);
 });
+
+test('completion report separates protected literals and every overlapping unresolved family without calling a screen clear row translated',()=>{
+ const x=make();x.rows.push(bindFailure({...x.rows[1],ordinal:8,placement:'actualUnplacedReport',placementFailureKind:'fit-overflow'}));
+ const l=buildTypedDefectLedger(x.input()),r=l.completionReport;
+ assert.equal(r.completeTranslationAcceptance,false);assert.equal(r.semanticAcceptance,'unknown');assert.equal(r.visualAcceptance,'unknown');
+ assert.equal(r.rowObservations,8);assert.equal(r.rowKeys,7);assert.equal(r.overlappingFindingKeys,3);
+ assert.equal(r.targetRoles['protected-literal'].observations,1);
+ assert.equal(r.families['unchanged-nonliteral-review'].observations,2);assert.equal(r.families['unchanged-nonliteral-review'].nativeOwnerKeys,1);
+ assert.equal(r.families['placement-unplaced'].observations,4);
+ assert.equal(r.families['original-still-searchable'].observations,1); // literal original is not an omission
+ assert.equal(r.families['partial-reading-review'].observations,1);
+ assert.equal(r.families['quality-review'].observations,1);
+ assert.equal(r.graphicFamilies['output-residual-review'],1);
+ assert.equal(r.graphicFamilies['output-no-residual-observed'],1);
+ assert.equal(r.graphicAcceptance,'unknown');
+ assert.equal(r.sourceCoverageAcceptance,'unknown');
+ assert.ok(!JSON.stringify(r).includes('private-field-never-output'));
+});
+
+test('empty and no-Han native observations remain individually reviewable; visual-only OCR never becomes a native owner',()=>{
+ const x=make();x.rows.push({...x.rows[1],ordinal:8,kind:'ocr',sourceAnchorSHA:null,visualAnchorSHA:h('observed-only')});
+ x.rows.push({...x.rows[1],ordinal:9,sourceAnchorSHA:h('new-native'),category:'noChineseBound',targetSHA:h('nonhan')});
+ x.rows.push({...x.rows[1],ordinal:10,sourceAnchorSHA:h('another-native'),category:'emptyBound',targetSHA:h('')});
+ const r=buildTypedDefectLedger(x.input()).completionReport;
+ assert.equal(r.observedCategories.definiteTextUntranslated,2);
+ assert.equal(r.observedCategories.noChineseBound,1);assert.equal(r.observedCategories.emptyBound,1);
+ assert.equal(r.families['unchanged-nonliteral-review'].nativeOwnerKeys,1);
+ assert.equal(r.families['unchanged-nonliteral-review'].visualOnlyKeys,1);
+ assert.equal(r.families['empty-or-no-chinese-review'].nativeOwnerKeys,2);
+ assert.equal(r.completeTranslationAcceptance,false);
+});
+
+test('graphic action report preserves individual source and target crop state plus physical locator; zero never proves no-text or translation',()=>{
+ const x=make(),r=buildTypedDefectLedger(x.input()).completionReport;
+ const f=r.graphicActionFamilies;
+ assert.equal(f['source-scan-incomplete'].regions,1);
+ assert.equal(f['source-scan-incomplete'].sourceCropCompleted,0);
+ assert.equal(f['source-negative-unverified'].sourceCropCompleted,1);
+ assert.equal(f['source-negative-unverified'].targetCropCompleted,0);
+ assert.equal(f['output-residual-review'].targetCropCompleted,1);
+ assert.equal(f['output-residual-review'].regionVisibleResidualObservations,1);
+ assert.equal(f['output-no-residual-observed'].targetCropCompleted,1);
+ assert.equal(f['output-no-residual-observed'].regionVisibleResidualObservations,0);
+ for(const [family,q] of Object.entries(f)){
+  assert.equal(q.documents,1);assert.equal(q.pages,1);assert.equal(q.sampleLocators.length,1);
+  assert.equal(q.acceptance,'unknown');assert.equal(typeof q.nextAction,'string');
+  const l=q.sampleLocators[0];assert.deepEqual(Object.keys(l),['document','page','operatorSequenceSHA','operatorIndex','boundOrdinal','regionKey','boxSHA']);
+  for(const k of ['operatorSequenceSHA','regionKey','boxSHA'])assert.match(l[k],/^[a-f0-9]{64}$/);
+ }
+ assert.equal(r.graphicAcceptance,'unknown');assert.equal(r.completeTranslationAcceptance,false);
+ assert.equal(r.graphicPriorContextUsed,false);assert.equal(r.graphicGroupContextEvidence,'not-in-current-typed-receipt');
+ // Context-only grouped crop evidence must not become an individual scan.
+ const grouped=make();Object.assign(grouped.graphics.regions[0],{groupContextCropCompleted:true,groupContextState:'group-context-negative-unverified',groupContextSHA:h('synthetic-context')});
+ const g=buildTypedDefectLedger(grouped.input()).completionReport;
+ assert.equal(g.graphicActionFamilies['source-scan-incomplete'].sourceCropCompleted,0);
+ assert.equal(g.graphicActionFamilies['source-scan-incomplete'].targetCropCompleted,0);
+ assert.equal(g.graphicPriorContextUsed,false);assert.equal(g.graphicAcceptance,'unknown');
+ assert.ok(!JSON.stringify(g).includes(h('synthetic-context')));
+ grouped.graphics.regions[0].state='group-context-negative-unverified';
+ assert.throws(()=>buildTypedDefectLedger(grouped.input()),/graphic-state/);
+ // Even a completed negative source scan cannot accept that region as no-text.
+ x.graphics.regions[1].state='no-text';assert.throws(()=>buildTypedDefectLedger(x.input()),/graphic-state/);
+});
+
+import {observeGraphicGroupContextFields} from './current-product-qa-graphics.mjs';
+function groupedContextFixture(frame=true){
+ const x=make(),p={...x.graphics,sourceWidth:100,sourceHeight:100},source=frame?{width:100,height:100,pixels:Buffer.alloc(30000,77)}:null;
+ Object.assign(x.graphics,observeGraphicGroupContextFields(p,source));return x;
+}
+test('current grouped source context is separately counted and carries exact hashes, never consumes an individual OCR unknown',()=>{
+ const old=buildTypedDefectLedger(make().input());assert.equal(old.completionReport.graphicGroupContextEvidence,'not-in-current-typed-receipt');assert.equal(old.completionReport.graphicGroupContext,undefined);assert.equal(old.documents[0].pages[0].graphics.groupContext,undefined);
+ const x=groupedContextFixture(),v=buildTypedDefectLedger(x.input()),r=v.completionReport,g=r.graphicGroupContext;
+ assert.deepEqual(v.summary,old.summary);assert.deepEqual(r.graphicFamilies,old.completionReport.graphicFamilies);assert.deepEqual(r.graphicActionFamilies,old.completionReport.graphicActionFamilies);assert.equal(r.graphicGroupContextEvidence,'current-typed-receipt-context-only');
+ assert.equal(g.evidencePages,1);assert.equal(g.pagesWithoutContextEvidence,0);assert.equal(g.groupedMemberCount,4);assert.equal(g.completedMemberContexts,4);assert.equal(g.completedGroups,1);assert.equal(g.heldMemberContexts,0);assert.equal(g.sourceCoverageAcceptance,'unknown');assert.equal(g.contextOnly,true);
+ assert.deepEqual(g.individualStagesWithinCompletedContexts,{'output-no-residual-observed':1,'output-residual-review':1,'source-negative-unverified':1,'source-scan-incomplete':1});
+ const locator=g.actionFamilies['context-crop-only-unverified'].sampleLocators[0];assert.equal(locator.sourceNativeSHA,x.page.sourceNativeSHA);assert.equal(locator.sourceGeometrySHA,x.page.sourceGeometrySHA);assert.equal(locator.operatorSequenceSHA,x.graphics.operatorSequenceSHA);assert.equal(locator.groupSHA,x.graphics.sourceGroupContexts.groups[0].groupSHA);assert.equal(locator.contextCropSHA,x.graphics.sourceGroupContexts.groups[0].contextCropSHA);assert.equal(locator.memberCount,4);
+ assert.equal(v.documents[0].pages[0].graphics.groupContext.groups[0].members[0].boxSHA,h(JSON.stringify(x.graphics.regions[0].pixelBox)));assert.equal(r.completeTranslationAcceptance,false);assert.equal(r.automaticPromotion,false);assert.equal(r.graphicAcceptance,'unknown');
+});
+test('held group context remains separate, absent context remains unknown, forged source or context completion is refused',()=>{
+ const x=groupedContextFixture(false),r=buildTypedDefectLedger(x.input()).completionReport,g=r.graphicGroupContext;assert.equal(g.completedGroups,0);assert.equal(g.heldGroups,1);assert.equal(g.completedMemberContexts,0);assert.equal(g.heldMemberContexts,4);assert.equal(g.actionFamilies['context-crop-held'].sampleLocators[0].contextCropSHA,null);assert.equal(g.individualStagesWithinCompletedContexts['source-scan-incomplete'],undefined);assert.equal(r.graphicFamilies['source-scan-incomplete'],1);
+ for(const mutate of [q=>q.graphics.sourceGroupContexts.width++,q=>delete q.graphics.sourceWidth,q=>q.graphics.sourceGroupContexts.groups[0].members[0].operatorIndex++,q=>q.graphics.sourceGroupContexts.groups[0].contextCropSHA=h('fake'),q=>q.graphics.sourceGroupContexts.completedMemberContexts++,q=>q.graphics.sourceGroupContexts.sourceCoverageAcceptance='accepted']){const q=groupedContextFixture(false);mutate(q);assert.throws(()=>buildTypedDefectLedger(q.input()));}
+ const absent=make();const legacy=buildTypedDefectLedger(absent.input()).completionReport;assert.equal(legacy.graphicGroupContextEvidence,'not-in-current-typed-receipt');assert.equal(legacy.graphicGroupContext,undefined);
+});
