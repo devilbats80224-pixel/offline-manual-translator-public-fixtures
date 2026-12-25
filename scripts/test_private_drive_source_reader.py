@@ -1,4 +1,7 @@
 import copy
+import hashlib
+import re
+import subprocess
 import json
 import pathlib
 import unittest
@@ -88,6 +91,14 @@ class ReaderTests(unittest.TestCase):
             reader.NoRedirect().redirect_request(None,None,302,'redirect',{},'https://example.invalid')
         with self.assertRaisesRegex(reader.Held,'endpoint-held'):
             reader.request_read(TOKEN,'https://example.invalid',{},100)
+    def test_workflow_manifest_pin_matches_exact_git_tree_bytes(self):
+        workflow=(ROOT/'.github/workflows/private-drive-source-read.yml').read_text()
+        pins=re.findall(r"test \"\$\(sha256sum manifest\.json \| cut -d' ' -f1\)\" = ([a-f0-9]+)",workflow)
+        self.assertEqual(len(pins),1)
+        raw=subprocess.check_output(['git','show','HEAD:manifest.json'],cwd=ROOT)
+        self.assertEqual(raw,(ROOT/'manifest.json').read_bytes())
+        self.assertEqual(pins[0],hashlib.sha256(raw).hexdigest())
+
     def test_workflow_main_sha_guard_keyless_and_no_artifact_or_provider_candidate(self):
         workflow=(ROOT/'.github/workflows/private-drive-source-read.yml').read_text()
         self.assertIn('workflow_dispatch:',workflow)

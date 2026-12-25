@@ -30,16 +30,16 @@ jobs:
           OWNER_ID: ${{ github.event.repository.owner.id }}
         run: |
           set -euo pipefail
-          [[ "$TRUSTED_READER_SHA" =~ ^[a-f0-9]{40}$ ]]
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$GITHUB_SHA" = "$TRUSTED_READER_SHA"
-          test "$GITHUB_WORKFLOW_SHA" = "$TRUSTED_READER_SHA"
-          test "$GITHUB_WORKFLOW_REF" = 'devilbats80224-pixel/offline-manual-translator-public-fixtures/.github/workflows/private-drive-source-read.yml@refs/heads/main'
-          test "$GITHUB_EVENT_NAME" = workflow_dispatch
-          test "$GITHUB_REF" = refs/heads/main
-          test "$REPO_ID" = 1509056338
-          test "$OWNER_ID" = 260052141
-          test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e498a5
+          [[ "$TRUSTED_READER_SHA" =~ ^[a-f0-9]{40}$ ]] || { echo 'Trusted reader guard failed: trusted-sha-format' >&2; exit 1; }
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo 'Trusted reader guard failed: checkout-sha' >&2; exit 1; }
+          test "$GITHUB_SHA" = "$TRUSTED_READER_SHA" || { echo 'Trusted reader guard failed: trusted-commit-sha' >&2; exit 1; }
+          test "$GITHUB_WORKFLOW_SHA" = "$TRUSTED_READER_SHA" || { echo 'Trusted reader guard failed: trusted-workflow-sha' >&2; exit 1; }
+          test "$GITHUB_WORKFLOW_REF" = 'devilbats80224-pixel/offline-manual-translator-public-fixtures/.github/workflows/private-drive-source-read.yml@refs/heads/main' || { echo 'Trusted reader guard failed: trusted-workflow-ref' >&2; exit 1; }
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch || { echo 'Trusted reader guard failed: manual-dispatch' >&2; exit 1; }
+          test "$GITHUB_REF" = refs/heads/main || { echo 'Trusted reader guard failed: main-ref' >&2; exit 1; }
+          test "$REPO_ID" = 1509056338 || { echo 'Trusted reader guard failed: repository-id' >&2; exit 1; }
+          test "$OWNER_ID" = 260052141 || { echo 'Trusted reader guard failed: owner-id' >&2; exit 1; }
+          test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5 || { echo 'Trusted reader guard failed: manifest-sha' >&2; exit 1; }
       - name: Keyless dedicated read-only identity (no credentials file)
         id: drive-auth
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
