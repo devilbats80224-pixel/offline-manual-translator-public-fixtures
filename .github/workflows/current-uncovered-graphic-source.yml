@@ -1,0 +1,113 @@
+name: Current uncovered graphic source only
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/current-uncovered-graphic-source.yml'
+      - 'ci/current-uncovered-graphic-*'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  uncovered-source:
+    name: Current uncovered graphic source shard ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [1,5,6,10]
+    env:
+      PRIVATE_REPO: ${{ github.event.repository.private }}
+      PRIVATE_REPO_ID: ${{ github.event.repository.id }}
+      REPO_OWNER_ID: ${{ github.event.repository.owner.id }}
+      PR_HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
+      PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+      SHARD: ${{ matrix.shard }}
+      UNCOVERED_PLAN_SHA: 51d82299c0918f5eacd181b101fc2e14dc711941b0f80cc5bdfd59339850768b
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact current public source scope and bounded selector
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = false
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$REPO_OWNER_ID" = 260052141
+          test "$PR_HEAD_REPO_ID" = 1509056338
+          test "$GITHUB_EVENT_NAME" = pull_request
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          test "$(sha256sum ci/current-uncovered-graphic-plan.json|cut -d' ' -f1)" = "$UNCOVERED_PLAN_SHA"
+          test "$(sha256sum ci/current-product-qa-graphics.mjs|cut -d' ' -f1)" = 818190f39d349778d8947130284b1d0b223e16efc182a512f7a571bded96791d
+          test "$(sha256sum ci/graphic-followup-grouping.mjs|cut -d' ' -f1)" = 6d6e8fdc9e16da82a81d536c2dbf6d50b5f93ff1870eaf0539b48ac271e434af
+          test "$(sha256sum ci/graphic-negative-pass.mjs|cut -d' ' -f1)" = 23d1e71d1dac3754243585aaca8f08df7184e176c70d22ae266fc5edeb349c4a
+          test "$(sha256sum ci/private-fixture-output-observation.mjs|cut -d' ' -f1)" = 1796722edc74d81029aa22115d5294f2c2689844a777b0192fe7f3e1c828439a
+          test "$(sha256sum ci/graphic-negative-artifact.py|cut -d' ' -f1)" = 31de9f7da1d179f43262da40f00d045238c7b6c107ae7f26433d80eb751727d1
+          test "$(sha256sum ci/current-uncovered-graphic-scope.mjs|cut -d' ' -f1)" = 5916330834c69c18895bab43f05506638ba35baade9219a1276a477e78cfd21e
+          test "$(sha256sum ci/current-uncovered-graphic-run.mjs|cut -d' ' -f1)" = fb6fea91a0b4f94836ada67732b4278679d9f78d291830e11f3e5de5d1d85400
+          node --test ci/current-uncovered-graphic-scope.test.mjs ci/graphic-followup-grouping.test.mjs ci/graphic-negative-pass.test.mjs
+          umask 077
+          d=$(mktemp -d "$RUNNER_TEMP/current-uncovered.XXXXXXXX")
+          echo "UNCOVERED_DIR=$d" >> "$GITHUB_ENV"
+          echo "UNCOVERED_RECEIPT=$d/current.receipt.json" >> "$GITHUB_ENV"
+          echo "UNCOVERED_OUTPUT=$d/source-only.receipt.json" >> "$GITHUB_ENV"
+      - name: Exact existing current receipt artifact, no package or originals fetched
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          set +x
+          plan=ci/current-uncovered-graphic-plan.json
+          p=$(jq -ce --argjson s "$SHARD" '.shards[]|select(.shard==$s)' "$plan")
+          artifact=$(jq -er '.artifactId' <<< "$p")
+          run=$(jq -er '.run' "$plan")
+          [[ "$artifact" =~ ^[0-9]+$ && "$run" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact" > "$UNCOVERED_DIR/artifact.json"
+          jq -e --argjson aid "$artifact" --argjson rid "$run" --arg name "current-product-qa-$SHARD" '.id==$aid and .workflow_run.id==$rid and .name==$name and .expired==false' "$UNCOVERED_DIR/artifact.json" >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$UNCOVERED_DIR/receipt.zip"
+          # Existing exact ZIP extractor is only a transport validator; the
+          # current uncovered selection remains independently verified below.
+          jq --argjson r "$p" '{schema:"graphic-negative-followup-prior-artifact-plan-v1",acceptance:false,run,attempt,manifestSHA,shards:[($r+{packageSHA,publicCommit,fixtureCheckoutSHA,prHeadSHA,prBaseSHA,negativeCount:$r.selectedCount})]}' "$plan" > "$UNCOVERED_DIR/transport.json"
+          pin=$(sha256sum "$UNCOVERED_DIR/transport.json"|cut -d' ' -f1)
+          python3 -B ci/graphic-negative-artifact.py "$UNCOVERED_DIR/transport.json" "$pin" "$SHARD" "$UNCOVERED_DIR/receipt.zip" "$UNCOVERED_RECEIPT"
+      - name: Exact existing public parser and independent source tools, no browser or model
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          commit=$(jq -er .publicCommit ci/current-uncovered-graphic-plan.json)
+          tree=$(jq -er .publicTree ci/current-uncovered-graphic-plan.json)
+          [[ "$commit" =~ ^[a-f0-9]{40}$ && "$tree" =~ ^[a-f0-9]{40}$ ]]
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$commit"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$commit"
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$tree"
+          test "$(sha256sum harness/package-lock.json|cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          cp ci/current-uncovered-graphic-run.mjs ci/current-uncovered-graphic-scope.mjs ci/current-product-qa-graphics.mjs ci/private-fixture-output-observation.mjs ci/graphic-followup-grouping.mjs ci/graphic-negative-pass.mjs harness/test/
+          cd harness
+          npm ci --ignore-scripts
+          if ! command -v pdftoppm >/dev/null || ! command -v tesseract >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng
+          fi
+          command -v pdftoppm >/dev/null
+          tesseract --list-langs | grep -Fx eng
+      - name: Rebind original and observe only currently uncovered source ROIs
+        working-directory: harness
+        run: node test/current-uncovered-graphic-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: current-uncovered-graphic-source-${{ matrix.shard }}
+          path: ${{ env.UNCOVERED_OUTPUT }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Source-only scope and outcome
+        if: always()
+        run: |
+          echo 'Requires the exact original current artifact, source page geometry and selected uncovered ROI set; no current group-context member or already-completed individual crop is retried. Source-only typed observations remain unverified; model and paint authority are absent.' >> "$GITHUB_STEP_SUMMARY"
