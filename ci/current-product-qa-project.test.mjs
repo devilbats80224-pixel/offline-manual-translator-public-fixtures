@@ -102,3 +102,14 @@ test('actual uniquely matched layout failures expose only typed reason and bound
  const cross=await make([{...b,state:'overflow'}],{source:[source],target:[target]},{source:[source],target:[target]});assert.ok(projectCurrentPageQA(cross).rows.every(r=>r.placementFailureKind==='unknown'&&r.placementFailureAnchorSHA===null));
  const crossDifferent=await make([{...b,state:'overflow'}],{source:[source],target:[target]},{source:[source],target:[target+'其他']});assert.equal(projectCurrentPageQA(crossDifferent).rows[0].placementFailureKind,'unknown');assert.equal(projectCurrentPageQA(crossDifferent).rows[0].placementFailureAnchorSHA,null);
 });
+
+test('exact current style failure projects only evaluated closed subtype, never raw or unbound diagnostics',async()=>{
+ const source='Clean valve',target='清潔閥門',base={page:1,source,translation:target,state:'style-unresolved',reason:'無法確認原行的字色或字型變化，保留原樣並列出譯文'};
+ const make=async layout=>{const a=args();a.body={source:[source],target:[target]};a.layout=layout;a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[{text:source,x:2,y:4,w:20,h:10,upright:true}],layout});return projectCurrentPageQA(a);};
+ const p=await make([{...base,styleDiagnostic:{styleAt:'ink-unconfirmed',colorPlan:'paired-label-unbound'}}]);assert.equal(p.rows[0].placementFailureKind,'style-ink-or-font-unconfirmed');assert.deepEqual(p.rows[0].placementStyleDiagnostic,{styleAt:'ink-unconfirmed',colorPlan:'paired-label-unbound'});assert.equal(p.counts.actualUnplacedReport,1);
+ for(const bad of [undefined,{styleAt:'secret text',colorPlan:'available'},{styleAt:'ink-unconfirmed',colorPlan:'available',box:[1,2,3,4]},{styleAt:'ink-unconfirmed'},Object.create({styleAt:'ink-unconfirmed',colorPlan:'available'})]){
+  const r=(await make([{...base,styleDiagnostic:bad}])).rows[0];assert.deepEqual(r.placementStyleDiagnostic,{styleAt:'unknown',colorPlan:'unknown'});assert.ok(!JSON.stringify(r).includes('secret text'));assert.ok(!JSON.stringify(r).includes('box'));
+ }
+ const d=(await make([{...base,source:source+' ',styleDiagnostic:{styleAt:'ink-unconfirmed',colorPlan:'available'}}])).rows[0];assert.equal(d.placementFailureKind,'unknown');assert.equal(d.placementStyleDiagnostic,null);
+ const foreign=(await make([{...base,state:'overflow',styleDiagnostic:{styleAt:'ink-unconfirmed',colorPlan:'available'}}])).rows[0];assert.equal(foreign.placementFailureKind,'fit-overflow');assert.equal(foreign.placementStyleDiagnostic,null);
+});
