@@ -92,7 +92,7 @@ for name,pin in {
     'scripts/test_private_drive_candidate_lane.py':'90cf5ce6de52dc8a0838c9cd820fd412cd4f4529b154f68dca46ffaad7c1d4ce',
     'scripts/private_drive_runner_handoff.py':'16d28652acb248b54deef8b5d271d33ef63dd036cd5ec04969ce181297423403',
     'scripts/private_drive_candidate_pin.py':'71a7053bb1dff270112d8098d4a5c85c314c5159752ee1b4c03dfb870e1d77d2',
-    'scripts/private_drive_candidate_pin.json':'ac4528d899061237eac5fff73a07f68f4b35f063baf7062c0fdd43c179ac5c77',
+    'scripts/private_drive_candidate_pin.json':'1d7dcdbab65dbbf69706efc9cc9b8c04df5307ea974526c7d0bfc61a5c96771f',
     'scripts/private_drive_candidate_lane.py':'590df4c73b519771c5a6beeee55d302a8b98ad89d850d580ef3c7bc7b94b15f9',
     'ci/current-product-qa-dom-witness.mjs':'6c95020dd723b89d29ea2a5eb036562fe57997e91c26c1e5d898fb8e5f69d73c',
     'ci/current-product-qa-producer.mjs':'e7a3d90ca0e9a56009d7314cfdf3fc62eb429520b9d159a8e27a4e09c73ae0ac',
