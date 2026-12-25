@@ -53,7 +53,7 @@ jobs:
       - name: Verify manifest, all SHA and page counts without raw output
         run: python3 -B scripts/verify_fixtures.py
       - name: Verify exact private Drive reader guards without credentials or network
-        run: python3 -B -m unittest discover -s scripts -p test_private_drive_source_reader.py -v
+        run: python3 -B -m unittest discover -s scripts -p 'test_private_drive_*.py' -v
       - name: First failure summary
         if: failure()
         run: |

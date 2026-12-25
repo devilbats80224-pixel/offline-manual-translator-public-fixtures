@@ -7,7 +7,7 @@ on:
         required: true
         type: choice
         default: metadata
-        options: [metadata, novellus]
+        options: [metadata, novellus, novellus-browser]
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,7 @@ jobs:
     name: Trusted private Drive source custody (no publication)
     if: github.event_name == 'workflow_dispatch' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.event.repository.id == 1509056338 && github.event.repository.owner.id == 260052141 && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: ${{ inputs.operation == 'novellus-browser' && 45 || 5 }}
     permissions:
       contents: read
       id-token: write
@@ -40,6 +40,14 @@ jobs:
           test "$REPO_ID" = 1509056338 || { echo 'Trusted reader guard failed: repository-id' >&2; exit 1; }
           test "$OWNER_ID" = 260052141 || { echo 'Trusted reader guard failed: owner-id' >&2; exit 1; }
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5 || { echo 'Trusted reader guard failed: manifest-sha' >&2; exit 1; }
+      - name: Set exact installed Node runtime for reviewed candidate only
+        if: inputs.operation == 'novellus-browser'
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24.22.3'
+      - name: Require reviewed fixed candidate and independent producer-byte-identical build before Drive auth
+        if: inputs.operation == 'novellus-browser'
+        run: python3 -B scripts/private_drive_candidate_lane.py prepare
       - name: Keyless dedicated read-only identity (no credentials file)
         id: drive-auth
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
@@ -53,6 +61,7 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Read only approved original folder and optional exact Novellus bytes in memory
+        if: inputs.operation != 'novellus-browser'
         id: drive-read
         env:
           PRIVATE_DRIVE_ACCESS_TOKEN: ${{ steps.drive-auth.outputs.access_token }}
@@ -62,6 +71,21 @@ jobs:
           set -euo pipefail
           trap 'unset PRIVATE_DRIVE_ACCESS_TOKEN PRIVATE_DRIVE_FOLDER_ID' EXIT
           python3 -B scripts/private_drive_source_reader.py
+      - name: Token-only process creates exact private ephemeral source and exits
+        if: inputs.operation == 'novellus-browser'
+        env:
+          PRIVATE_DRIVE_ACCESS_TOKEN: ${{ steps.drive-auth.outputs.access_token }}
+          PRIVATE_DRIVE_FOLDER_ID: ${{ secrets.TRANSLATOR_PRIVATE_DRIVE_FOLDER_ID }}
+        run: python3 -B scripts/private_drive_candidate_lane.py handoff
+      - name: Actual ordinary on same verified package without Drive credentials
+        if: inputs.operation == 'novellus-browser'
+        run: python3 -B scripts/private_drive_candidate_lane.py browser-ordinary
+      - name: Actual SOP on same verified package without Drive credentials
+        if: inputs.operation == 'novellus-browser'
+        run: python3 -B scripts/private_drive_candidate_lane.py browser-sop
+      - name: Always clean exact ephemeral source
+        if: always() && inputs.operation == 'novellus-browser'
+        run: python3 -B scripts/private_drive_candidate_lane.py cleanup
       - name: Confirm no credential or raw fixture output was retained
         run: |
           set -euo pipefail

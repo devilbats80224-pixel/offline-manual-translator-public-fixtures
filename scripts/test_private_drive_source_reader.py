@@ -24,7 +24,7 @@ class ReaderTests(unittest.TestCase):
                    'capabilities':{**CAPS,'canDownload':True}}
         self.listing={'files':[self.file],'incompleteSearch':False}
         self.calls=[]
-    def run_reader(self, operation='novellus', folder=FOLDER, token=TOKEN, payload=PDF):
+    def run_reader(self, operation='novellus', folder=FOLDER, token=TOKEN, payload=PDF, sink=None):
         def fake_read(t,path,query,max_bytes):
             self.assertEqual(t,TOKEN)
             self.calls.append((path,query,max_bytes))
@@ -40,7 +40,7 @@ class ReaderTests(unittest.TestCase):
             return payload
         with patch.multiple(reader,FOLDER_SHA=reader.digest(FOLDER),NOVELLUS_ID_SHA=reader.digest(FILE),
                             NOVELLUS_SHA=reader.digest(PDF),NOVELLUS_BYTES=len(PDF)):
-            return reader.prove_source(token,folder,operation,fake_read)
+            return reader.prove_source(token,folder,operation,fake_read,verified_payload_sink=sink)
     def test_metadata_and_exact_media_stay_in_memory(self):
         proof=self.run_reader('metadata')
         self.assertEqual(len(self.calls),2)
@@ -81,6 +81,16 @@ class ReaderTests(unittest.TestCase):
             with self.assertRaises(reader.Held):
                 self.run_reader()
             self.assertLessEqual(len(self.calls),2)
+    def test_handoff_sink_only_after_exact_complete_media(self):
+        outputs=[]
+        self.run_reader('metadata',sink=outputs.append)
+        self.assertEqual(outputs,[])
+        with self.assertRaises(reader.Held):
+            self.run_reader(payload=PDF[:-1],sink=outputs.append)
+        self.assertEqual(outputs,[])
+        proof=self.run_reader(sink=outputs.append)
+        self.assertEqual(outputs,[PDF])
+        self.assertTrue(proof['rawRetained'])
     def test_wrong_media_bytes_held(self):
         for bad in [PDF[:-1],PDF+b'x',b'X'+PDF[1:]]:
             self.setUp()
