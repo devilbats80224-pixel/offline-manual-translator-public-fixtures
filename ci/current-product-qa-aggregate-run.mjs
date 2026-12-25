@@ -23,5 +23,7 @@ const out=path.join(process.env.RUNNER_TEMP,'current-product-qa-aggregate');awai
 const body=JSON.stringify(result);await writeFile(path.join(out,'receipt.json'),body,{flag:'wx',mode:0o600});
 await writeFile(path.join(out,'receipt.sha256'),sha(body)+'\n',{flag:'wx',mode:0o600});
 await appendFile(process.env.GITHUB_OUTPUT,'receipt_ready=true\nreceipt_path='+out+'\n');
-console.log(JSON.stringify({expectedDocuments:51,expectedPages:384,observedDocuments:result.observedDocuments,missingShards:result.missingShards,completeActualPairedOutput:result.completeActualPairedOutput,totals:result.totals,telReadingRegression:result.telReadingRegression,defectLedger:result.defectLedger,heldDocuments:result.documents.filter(d=>!d.successful).map(d=>({id:d.id,stage:d.stage,expectedPages:d.expectedPages,observedPages:d.observedPages}))}));
+const {tmProvenance,...defectLedger}=result.defectLedger;
+const tmSummary=tmProvenance?{schema:tmProvenance.schema,indexSHA:tmProvenance.indexSHA,summary:tmProvenance.summary,automaticPromotion:false}:null;
+console.log(JSON.stringify({expectedDocuments:51,expectedPages:384,observedDocuments:result.observedDocuments,missingShards:result.missingShards,completeActualPairedOutput:result.completeActualPairedOutput,totals:result.totals,telReadingRegression:result.telReadingRegression,defectLedger:{...defectLedger,tmProvenance:tmSummary},heldDocuments:result.documents.filter(d=>!d.successful).map(d=>({id:d.id,stage:d.stage,expectedPages:d.expectedPages,observedPages:d.observedPages}))}));
 if(!currentQARequiredSuccess(result))process.exitCode=1;

@@ -183,3 +183,58 @@ test('held group context remains separate, absent context remains unknown, forge
  for(const mutate of [q=>q.graphics.sourceGroupContexts.width++,q=>delete q.graphics.sourceWidth,q=>q.graphics.sourceGroupContexts.groups[0].members[0].operatorIndex++,q=>q.graphics.sourceGroupContexts.groups[0].contextCropSHA=h('fake'),q=>q.graphics.sourceGroupContexts.completedMemberContexts++,q=>q.graphics.sourceGroupContexts.sourceCoverageAcceptance='accepted']){const q=groupedContextFixture(false);mutate(q);assert.throws(()=>buildTypedDefectLedger(q.input()));}
  const absent=make();const legacy=buildTypedDefectLedger(absent.input()).completionReport;assert.equal(legacy.graphicGroupContextEvidence,'not-in-current-typed-receipt');assert.equal(legacy.graphicGroupContext,undefined);
 });
+
+// The current receipt relation classifier is only reproof intake. It is
+// neither approval nor a semantic-context-aware translation memory entry.
+test('TM provenance retains only exact native complete relation reproof inputs; all semantic authority stays unknown',async()=>{
+ const {buildTypedTMProvenance}=await import('./typed-tm-provenance.mjs');
+ const x=make(),l=buildTypedDefectLedger(x.input()),v=buildTypedTMProvenance(l);
+ assert.equal(v.summary.observations,7);
+ assert.equal(v.summary.scopedReproofInputs,1);
+ assert.equal(v.summary.explicitReviewedReadingReproofInputs,0);
+ assert.equal(v.summary.automaticMemoryEligible,0);
+ assert.equal(v.summary.reasons['screen-clear-only-review-required'],2);
+ assert.equal(v.summary.reasons['quality-review-required'],1);
+ assert.equal(v.summary.reasons['protected-literal-no-translation-memory'],1);
+ assert.equal(v.entries[0].ordinal,4);
+ assert.equal(v.entries[0].semanticContextSHA,null);
+ assert.equal(v.entries[0].state,'source-only');
+ assert.equal(v.entries[0].automaticPromotion,false);
+ assert.equal(v.entries[0].occurrenceSHA,h(JSON.stringify([h('edition'),1,h('source-native'),h('geometry'),4,h('native4')])));
+ assert.ok(!JSON.stringify(v).includes('private-field-never-output'));
+ assert.deepEqual(buildTypedTMProvenance(l),v);
+});
+test('TM provenance holds distinct same-source conflicting targets even if one relation verified; same pair distinct anchors remain separate',async()=>{
+ const {buildTypedTMProvenance}=await import('./typed-tm-provenance.mjs');
+ const x=make(),original=x.rows[3];
+ x.rows.push(bindFailure({...original,ordinal:8,sourceAnchorSHA:h('independent-native8')}));
+ let v=buildTypedTMProvenance(buildTypedDefectLedger(x.input()));
+ assert.equal(v.summary.repeatedPairGroups,1);
+ assert.equal(v.summary.scopedReproofInputs,2);
+ assert.notEqual(v.entries[0].occurrenceSHA,v.entries[1].occurrenceSHA);
+ x.rows[7]=bindFailure({...x.rows[7],targetSHA:h('alternate-sense')});
+ v=buildTypedTMProvenance(buildTypedDefectLedger(x.input()));
+ assert.equal(v.summary.conflictSourceGroups,1);
+ assert.equal(v.summary.reasons['same-source-different-target-review'],2);
+ assert.equal(v.summary.scopedReproofInputs,0);
+});
+test('TM provenance refuses duplicate physical ownership, missing complete pair and unbound OCR; explicit review remains reading-only',async()=>{
+ const {buildTypedTMProvenance}=await import('./typed-tm-provenance.mjs');
+ const x=make();
+ x.rows.push(bindFailure({...x.rows[3],ordinal:8}));
+ let v=buildTypedTMProvenance(buildTypedDefectLedger(x.input()));
+ assert.equal(v.summary.reasons['physical-occurrence-ambiguous'],2);
+ assert.equal(v.summary.scopedReproofInputs,0);
+ x.rows.pop();x.page.bodyPaired=false;
+ v=buildTypedTMProvenance(buildTypedDefectLedger(x.input()));
+ assert.equal(v.summary.scopedReproofInputs,0);
+ x.page.bodyPaired=true;
+ const l=buildTypedDefectLedger(x.input());
+ // A fake external reviewed label, matching document name, wrong real
+ // edition and pair still cannot grant even explicit reviewed intake.
+ l.documents[0].id='tel-lithius-pm';
+ v=buildTypedTMProvenance(l,{rows:[{page:1,ordinal:4,kind:'body',status:'exact-reviewed-reading'}]});
+ assert.equal(v.summary.explicitReviewedReadingReproofInputs,0);
+ assert.equal(v.summary.automaticMemoryEligible,0);
+ assert.equal(v.entries[0].authority,'verified-relation-reproof-required');
+});

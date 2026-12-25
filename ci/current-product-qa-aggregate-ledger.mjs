@@ -3,6 +3,7 @@
 import {createHash} from 'node:crypto';
 import {aggregateCurrentQA} from './current-product-qa-aggregate.mjs';
 import {buildTypedDefectLedger} from './typed-defect-ledger.mjs';
+import {buildTypedTMProvenance} from './typed-tm-provenance.mjs';
 import {SHARDS} from './current-product-qa-shards.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -27,7 +28,9 @@ export function aggregateCurrentQAWithLedger({manifestBytes,receipts,expected}){
   need(s.rows===t.rows&&s.regions===t.rasterRegionsPlanned&&s.sourceNativeUnboundItems===t.nativeSourceUnboundItems&&s.omittedRows===t.omittedRows&&s.residualObservations===t.visibleResidualRows&&s.unknownPages===result.expectedPages&&s.graphicInventoryUnknownPages===t.graphicInventoryUnknownPages,'ledger census mismatch');
   for(const [k,v] of Object.entries(s.rowCategory))need(v===t.counts[k],'ledger row category mismatch');
   for(const [k,v] of Object.entries(t.placementFailureKinds))need(v===s.placementCause[k],'ledger placement cause mismatch');
-  return {...result,defectLedger:{...common,status:'derived',ledgerSHA:sha(JSON.stringify(ledger)),summary:s,completionReport:ledger.completionReport}};
+  const ledgerSHA=sha(JSON.stringify(ledger));
+  const tm={...buildTypedTMProvenance(ledger),ledgerSHA,inputReceiptSHAs};
+  return {...result,defectLedger:{...common,status:'derived',ledgerSHA,summary:s,completionReport:ledger.completionReport,tmProvenance:{...tm,indexSHA:sha(JSON.stringify(tm))}}};
  }catch{
   // Do not print input values, parser text, stack traces, or caller strings.
   // Preserve the old aggregate diagnostic and fail the required job separately.

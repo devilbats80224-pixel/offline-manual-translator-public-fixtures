@@ -59,6 +59,12 @@ const telRegressionRows=[
  [1,"body",25,"143a7ddebb0e73f890a2dcc0a9faa621ef60076e962bca1c16e4c086d91256db","342081aa7b9d4b60143ea0ec7202d61a94ffa8c11fec453602968d0479be9c89","ea9203076466701a7c12f179d9b1e9b32dcc75d4d6f4d59a9bf662735b439fa6"],
  [16,"body",9,"8c75f43d18b5c9e075ad35f7d51c7efffdad98ff541579358006a28e53098593","e6695da07eaffe1d5fc6319dfbf972069edd86978fa04157ad1b9ecb8d8f0a9c","8afc76cd81d7a522ade891ab57f61f8726f795a209569c85e17304cf20614287"],
 ];
+// Exact existing reviewed native reading scope, not a TM approval or OCR
+// authority. Reuse the same single pinned source/target table, not labels
+// supplied by an external caller.
+export function matchesReviewedTelNativeReading({document,edition,page,kind,ordinal,sourceSHA,nativeAnchorSHA,targetSHA}){
+ return document==='tel-lithius-pm'&&edition===telEdition&&kind==='body'&&telRegressionRows.some(r=>r[0]===page&&r[1]===kind&&r[2]===ordinal&&r[3]===sourceSHA&&r[4]===nativeAnchorSHA&&r[5]===targetSHA);
+}
 export function telReadingRegression(documents){
  const d=documents.filter(x=>x.id==='tel-lithius-pm');
  const exact=d.length===1&&d[0].sourceSha===telEdition?d[0]:null;

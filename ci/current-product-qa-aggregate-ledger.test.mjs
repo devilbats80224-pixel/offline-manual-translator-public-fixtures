@@ -21,7 +21,7 @@ const run=shards=>aggregateCurrentQAWithLedger({manifestBytes,receipts:encode(sh
 const repin=d=>{d.resultSha=sha(JSON.stringify([d.sourceSha,d.packageSha,d.outputSha,d.pagesObserved]));};
 test('same 51/384 aggregate unchanged, derives only compact deterministic diagnostic and retains unknown inventory',()=>{
  const a=make(),old=aggregateCurrentQA(manifest,a,expected),v=run(a);
- const {defectLedger,...base}=v;assert.deepEqual(base,old);assert.equal(defectLedger.status,'derived');assert.equal(defectLedger.summary.graphicInventoryUnknownPages,384);assert.equal(defectLedger.summary.ocrUnpairedUnknownPages,384);assert.equal(defectLedger.visualAcceptance,'unknown');assert.equal(defectLedger.automaticPromotion,false);assert.equal(defectLedger.documents,undefined);assert.deepEqual(run([...a].reverse()),v);
+ const {defectLedger,...base}=v;assert.deepEqual(base,old);assert.equal(defectLedger.status,'derived');assert.equal(defectLedger.summary.graphicInventoryUnknownPages,384);assert.equal(defectLedger.summary.ocrUnpairedUnknownPages,384);assert.equal(defectLedger.visualAcceptance,'unknown');assert.equal(defectLedger.automaticPromotion,false);assert.equal(defectLedger.documents,undefined);assert.equal(defectLedger.tmProvenance.summary.automaticMemoryEligible,0);assert.equal(defectLedger.tmProvenance.entries.length,0);assert.deepEqual(run([...a].reverse()),v);
  assert.equal(currentQARequiredSuccess(v),false); // TEL reviewed reading gate is still required.
  const c=defectLedger.completionReport;
  assert.equal(c.rowObservations,0);assert.equal(c.findingKeys,0);
