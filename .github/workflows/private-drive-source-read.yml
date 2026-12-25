@@ -1,0 +1,102 @@
+name: Private Drive source custody proof only
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Verify folder metadata or also read the exact approved Novellus bytes
+        required: true
+        type: choice
+        default: metadata
+        options: [metadata, novellus, novellus-browser]
+permissions:
+  contents: read
+jobs:
+  private-drive-source-custody:
+    name: Trusted private Drive source custody (no publication)
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.event.repository.id == 1509056338 && github.event.repository.owner.id == 260052141 && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.operation == 'novellus-browser' && 45 || 5 }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Require the exact reviewed trusted workflow and immutable source manifest
+        env:
+          TRUSTED_READER_SHA: ${{ vars.TRANSLATOR_DRIVE_READER_SHA }}
+          REPO_ID: ${{ github.event.repository.id }}
+          OWNER_ID: ${{ github.event.repository.owner.id }}
+        run: |
+          set -euo pipefail
+          [[ "$TRUSTED_READER_SHA" =~ ^[a-f0-9]{40}$ ]] || { echo 'Trusted reader guard failed: trusted-sha-format' >&2; exit 1; }
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo 'Trusted reader guard failed: checkout-sha' >&2; exit 1; }
+          test "$GITHUB_SHA" = "$TRUSTED_READER_SHA" || { echo 'Trusted reader guard failed: trusted-commit-sha' >&2; exit 1; }
+          test "$GITHUB_WORKFLOW_SHA" = "$TRUSTED_READER_SHA" || { echo 'Trusted reader guard failed: trusted-workflow-sha' >&2; exit 1; }
+          test "$GITHUB_WORKFLOW_REF" = 'devilbats80224-pixel/offline-manual-translator-public-fixtures/.github/workflows/private-drive-source-read.yml@refs/heads/main' || { echo 'Trusted reader guard failed: trusted-workflow-ref' >&2; exit 1; }
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch || { echo 'Trusted reader guard failed: manual-dispatch' >&2; exit 1; }
+          test "$GITHUB_REF" = refs/heads/main || { echo 'Trusted reader guard failed: main-ref' >&2; exit 1; }
+          test "$REPO_ID" = 1509056338 || { echo 'Trusted reader guard failed: repository-id' >&2; exit 1; }
+          test "$OWNER_ID" = 260052141 || { echo 'Trusted reader guard failed: owner-id' >&2; exit 1; }
+          test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5 || { echo 'Trusted reader guard failed: manifest-sha' >&2; exit 1; }
+      - name: Set exact installed Node runtime for reviewed candidate only
+        if: inputs.operation == 'novellus-browser'
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24.22.3'
+      - name: Require reviewed fixed candidate and independent producer-byte-identical build before Drive auth
+        if: inputs.operation == 'novellus-browser'
+        run: python3 -B scripts/private_drive_candidate_lane.py prepare
+      - name: Keyless dedicated read-only identity (no credentials file)
+        id: drive-auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          project_id: devilbats80224
+          workload_identity_provider: projects/694779527529/locations/global/workloadIdentityPools/translator-ci-reader/providers/github-fixed-reader
+          service_account: translator-ci-drive-read@devilbats80224.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 300s
+          access_token_scopes: https://www.googleapis.com/auth/drive.readonly
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Read only approved original folder and optional exact Novellus bytes in memory
+        if: inputs.operation != 'novellus-browser'
+        id: drive-read
+        env:
+          PRIVATE_DRIVE_ACCESS_TOKEN: ${{ steps.drive-auth.outputs.access_token }}
+          PRIVATE_DRIVE_FOLDER_ID: ${{ secrets.TRANSLATOR_PRIVATE_DRIVE_FOLDER_ID }}
+          DRIVE_OPERATION: ${{ inputs.operation }}
+        run: |
+          set -euo pipefail
+          trap 'unset PRIVATE_DRIVE_ACCESS_TOKEN PRIVATE_DRIVE_FOLDER_ID' EXIT
+          python3 -B scripts/private_drive_source_reader.py
+      - name: Token-only process creates exact private ephemeral source and exits
+        if: inputs.operation == 'novellus-browser'
+        env:
+          PRIVATE_DRIVE_ACCESS_TOKEN: ${{ steps.drive-auth.outputs.access_token }}
+          PRIVATE_DRIVE_FOLDER_ID: ${{ secrets.TRANSLATOR_PRIVATE_DRIVE_FOLDER_ID }}
+        run: python3 -B scripts/private_drive_candidate_lane.py handoff
+      - name: Actual ordinary on same verified package without Drive credentials
+        if: inputs.operation == 'novellus-browser'
+        run: python3 -B scripts/private_drive_candidate_lane.py browser-ordinary
+      - name: Actual SOP on same verified package without Drive credentials
+        if: inputs.operation == 'novellus-browser'
+        run: python3 -B scripts/private_drive_candidate_lane.py browser-sop
+      - name: Always clean exact ephemeral source
+        if: always() && inputs.operation == 'novellus-browser'
+        run: python3 -B scripts/private_drive_candidate_lane.py cleanup
+      - name: Confirm no credential or raw fixture output was retained
+        run: |
+          set -euo pipefail
+          test -z "${PRIVATE_DRIVE_ACCESS_TOKEN:-}"
+          test -z "${GOOGLE_APPLICATION_CREDENTIALS:-}"
+          test -z "${GOOGLE_GHA_CREDS_PATH:-}"
+          test -z "$(git status --porcelain --untracked-files=all)"
+      - name: Report first source custody failure
+        if: failure()
+        env:
+          AUTH_RESULT: ${{ steps.drive-auth.outcome }}
+          READ_RESULT: ${{ steps.drive-read.outcome }}
+        run: |
+          printf 'Expected: exact keyless read-only folder and requested exact public-origin PDF bytes in memory; actual auth=%s read=%s. No raw publication or production acceptance.\n' "$AUTH_RESULT" "$READ_RESULT" >> "$GITHUB_STEP_SUMMARY"

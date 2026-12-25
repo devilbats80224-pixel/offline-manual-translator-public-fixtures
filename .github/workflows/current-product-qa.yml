@@ -16,8 +16,10 @@ env:
   FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-  PUBLIC_COMMIT: d2234981c54a94029818aa281f78960ead36facd
-  PUBLIC_TREE: 707b1be18dfcdce1c8aca4ea4cfa81a340fdd496
+  PUBLIC_COMMIT: ca520761f86d5989e1b39eeb2d093757fe125c7f
+  PUBLIC_BRANCH_HEAD: b47fb1946def6d653bcb86bc0798a1274f182f78
+  PUBLIC_BASE_COMMIT: 58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1
+  PUBLIC_TREE: 3f31265100666ab4128513448fdac5133a6ea9b6
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -50,11 +52,17 @@ jobs:
           set -euo pipefail
           bash scripts/fetch-model.sh
           npm run build
+          npm run build -- --ci-test-fixture
+          (cd dist && sha256sum *.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          node test/current-product-qa-producer.mjs
+          (cd dist && sha256sum -c SHA256SUMS)
+          node scripts/verify-dist.mjs
+          rm -- dist/ci-no-model-test-fixture.html
           (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
           node scripts/verify-dist.mjs --full-only
           mkdir "$RUNNER_TEMP/current-product"
           package_sha=$(node test/current-product-qa-package.mjs seal "$RUNNER_TEMP/current-product")
-          [[ "$package_sha" =~ ^[a-f0-9]{64}$ ]]
+          test "$package_sha" = 1b8a4c80228cd9c74a3ffa52244856b2221f8ae5baa474903b99683935969367
           echo "package_sha=$package_sha" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
