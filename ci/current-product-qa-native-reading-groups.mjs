@@ -46,3 +46,23 @@ export function readNativeReadingGroups(capability,{edition,page,native,geometry
 export function validNativeReadingGroup(g,p,r){
  return keys(g,['ordinal','sourceSHA','geometrySHA','memberIndices','memberSHA','lineItemSHAs','groupSHA'])&&g.ordinal===r.ordinal&&g.sourceSHA===r.sourceSHA&&hex(g.sourceSHA)&&hex(g.geometrySHA)&&hex(g.memberSHA)&&Array.isArray(g.memberIndices)&&g.memberIndices.length>0&&g.memberIndices.length<=256&&g.memberIndices.every((n,i)=>nat(n)&&n<p.sourceNativeItems&&(i===0||n===g.memberIndices[i-1]+1))&&Array.isArray(g.lineItemSHAs)&&g.lineItemSHAs.length>0&&g.lineItemSHAs.length<=256&&g.lineItemSHAs.every(hex)&&g.groupSHA===digest(p,g);
 }
+
+// Rebind an already pinned historical source-only occurrence to a fresh
+// independent PDF.js extraction. Its process-local fontName-bearing owner
+// digest is retained, never used as a cross-process identity or rewritten.
+// The caller must already verify the historical receipt bytes. This return
+// has no target, memory, placement, or paint authority.
+export function rebindNativeReadingSource(capability,current,prior){
+ try{
+  const k=['edition','page','ordinal','sourceSHA','sourceNativeSHA','sourceGeometrySHA','memberSHA','memberCount','ownerSHA','receiptSHA'];
+  if(!keys(prior,k)||!['edition','sourceSHA','sourceNativeSHA','sourceGeometrySHA','memberSHA','ownerSHA','receiptSHA'].every(n=>hex(prior[n]))||!nat(prior.page)||prior.page<1||!nat(prior.ordinal)||prior.ordinal<1||!nat(prior.memberCount)||prior.memberCount<1||prior.memberCount>256||current.edition!==prior.edition||current.page!==prior.page||hash(current.native)!==prior.sourceNativeSHA||H(current.geometry)!==prior.sourceGeometrySHA)return null;
+  const fresh=readNativeReadingGroups(capability,current);
+  if(!fresh)return null;
+  const candidates=fresh.groups.filter(g=>g.ordinal===prior.ordinal&&g.sourceSHA===prior.sourceSHA);
+  if(candidates.length!==1)return null;
+  const g=candidates[0],p={edition:prior.edition,page:prior.page,sourceNativeSHA:prior.sourceNativeSHA,sourceGeometrySHA:prior.sourceGeometrySHA,sourceNativeItems:current.native.length};
+  if(g.memberIndices.length!==prior.memberCount||g.memberSHA!==prior.memberSHA||!validNativeReadingGroup(g,p,prior))return null;
+  const stableSourceSHA=hash(['native-reading-source-rebind-v1',p.edition,p.page,p.sourceNativeSHA,p.sourceGeometrySHA,g.ordinal,g.sourceSHA,g.geometrySHA,g.memberIndices,g.memberSHA]);
+  return Object.freeze({schema:'native-reading-source-rebind-v1',edition:p.edition,page:p.page,ordinal:g.ordinal,sourceSHA:g.sourceSHA,sourceNativeSHA:p.sourceNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,memberSHA:g.memberSHA,memberCount:g.memberIndices.length,stableSourceSHA,historicalOwnerSHA:prior.ownerSHA,historicalReceiptSHA:prior.receiptSHA,currentGroupSHA:g.groupSHA,sourceOnly:true,targetAuthority:false,paintAuthority:false,automaticPromotion:false});
+ }catch{return null;}
+}

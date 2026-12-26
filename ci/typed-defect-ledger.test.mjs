@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {buildTypedDefectLedger} from './typed-defect-ledger.mjs';
+import {buildCompletionWorkPlan,selectCompletionExecutorPackets} from './current-product-qa-completion-work.mjs';
 import {placementFailureAnchorSHA,placementFailureReader} from './current-product-qa-placement.mjs';
 const h=x=>createHash('sha256').update(x).digest('hex');
 const b=x=>Buffer.from(JSON.stringify(x));
@@ -283,6 +284,37 @@ test('source-only extraction owner advances partial reading work but does not ch
  q.ownerSHA=h(JSON.stringify(['native-reading-owner-only-v1',p.edition,p.page,p.sourceNativeSHA,p.sourceGeometrySHA,q.ordinal,q.sourceSHA,q.targetSHA,q.readingState,q.geometrySHA,q.kind,q.memberIndices,q.memberSHA,q.lineItemSHAs]));
  p.nativeReadingOwnership={schema:'native-reading-owner-only-v1',edition:p.edition,page:p.page,sourceNativeSHA:p.sourceNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,sourceNativeItems:p.sourceNativeItems,additionalItems:1,rows:[q],physicalOwnerAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'};
  const v=buildTypedDefectLedger(x.input()),r=v.documents[0].pages[0].rows.find(r=>r.observations[0].ordinal===3);
- assert.equal(r.sourceStage,'native-reading-owner-only');assert.equal(r.firstStage,'translation-relation-unproved');assert.equal(r.nativeReadingOwnerSHA,q.ownerSHA);assert.equal(r.physicalOwnerProven,false);assert.equal(r.targetStage,'unknown');assert.equal(v.summary.physicalOwnerKeys,6);assert.equal(v.summary.additionalReadingOwnedItems,1);assert.equal(v.summary.sourceNativeUnboundItems,1);assert.equal(v.semanticAcceptance,'unknown');
+ assert.equal(r.sourceStage,'native-reading-owner-only');assert.equal(r.firstStage,'grouped-reading-partial-review');assert.equal(r.nativeReadingOwnerSHA,q.ownerSHA);assert.equal(r.physicalOwnerProven,false);assert.equal(r.targetStage,'unknown');assert.equal(v.summary.physicalOwnerKeys,6);assert.equal(v.summary.additionalReadingOwnedItems,1);assert.equal(v.summary.sourceNativeUnboundItems,1);assert.equal(v.semanticAcceptance,'unknown');
  q.targetSHA=h('stale');assert.throws(()=>buildTypedDefectLedger(x.input()),/native-reading-owner-only/);
+});
+
+test('source-only grouped reading routes exact state separately, never changes legacy physical, target, placement, or approval',()=>{
+ const cases=[['unchanged-nonliteral-candidate','unboundIdenticalEnglish','grouped-reading-unchanged-review'],['possible-protected-literal-review','unboundIdenticalEnglish','grouped-reading-literal-review'],['partial-review','partialEnglishLeft','grouped-reading-partial-review'],['target-present-review','unboundSource','grouped-reading-target-review']];
+ for(const [state,category,stage] of cases)for(const visual of [false,true]){
+  const x=make(),p=x.page,row=x.rows[2];row.category=category;if(visual)row.visualAnchorSHA=h('independent-visual-observation');
+  if(state.startsWith('unchanged')||state.startsWith('possible'))row.targetSHA=row.sourceSHA;
+  const baseline=buildTypedDefectLedger(x.input()),q={ordinal:3,sourceSHA:row.sourceSHA,targetSHA:row.targetSHA,readingState:state,geometrySHA:h('reading-geometry'),kind:'native-extraction-source-items-only',memberIndices:[1],memberSHA:h('member'),lineItemSHAs:[h('line')]};
+  q.ownerSHA=h(JSON.stringify(['native-reading-owner-only-v1',p.edition,p.page,p.sourceNativeSHA,p.sourceGeometrySHA,q.ordinal,q.sourceSHA,q.targetSHA,q.readingState,q.geometrySHA,q.kind,q.memberIndices,q.memberSHA,q.lineItemSHAs]));
+  p.nativeReadingOwnership={schema:'native-reading-owner-only-v1',edition:p.edition,page:p.page,sourceNativeSHA:p.sourceNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,sourceNativeItems:p.sourceNativeItems,additionalItems:1,rows:[q],physicalOwnerAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'};
+  const v=buildTypedDefectLedger(x.input()),r=v.documents[0].pages[0].rows.find(r=>r.observations[0].ordinal===3);
+  assert.equal(r.firstStage,stage);assert.equal(r.sourceStage,'native-reading-owner-only');assert.equal(r.targetStage,'unknown');assert.equal(r.physicalOwnerProven,false);assert.equal(r.sourceAnchorSHA,null);assert.equal(r.groupBinding,'not-observed');
+  assert.equal(r.observations[0].category,category);assert.equal(r.visualObservationBound,visual);assert.equal(r.observations[0].visualAnchorSHA,row.visualAnchorSHA);assert.equal(r.observations[0].placement,'placementUnknown');assert.equal(r.observations[0].procedureRelation,false);
+  assert.equal(v.completionReport.families[stage].observations,1);assert.equal(v.completionReport.families[stage].nativeOwnerKeys,0);
+  assert.deepEqual(v.summary.rowCategory,baseline.summary.rowCategory);assert.deepEqual(v.summary.placementCause,baseline.summary.placementCause);assert.equal(v.summary.physicalOwnerKeys,baseline.summary.physicalOwnerKeys);assert.equal(v.summary.unboundObservations,baseline.summary.unboundObservations);assert.equal(v.summary.visualOnlyObservations,baseline.summary.visualOnlyObservations);
+  assert.equal(v.semanticAcceptance,'unknown');assert.equal(v.visualAcceptance,'unknown');assert.equal(v.automaticPromotion,false);
+  // Run the real downstream planner from the actual ledger projection and
+  // same synthetic raw receipt, not a manually copied first-stage packet.
+  const planArgs={ledger:v,shards:[x.receipt],associationReport:{newContextReviewInputs:[]},ledgerSHA:h(b(v)),inputReceiptSHAs:x.input().expected.shards};
+  const route=state==='possible-protected-literal-review'?'source-ownership':'complete-reading';
+  const executor=route==='source-ownership'?'native-source-group-proof':'current-context-translation';
+  const plan=buildCompletionWorkPlan(planArgs),selected=selectCompletionExecutorPackets(plan,plan.planSHA,executor);
+  const actual=selected.documents.flatMap(d=>d.pages.flatMap(p=>p.routePackets.flatMap(q=>q.items))).filter(i=>i.rowKey===r.id);
+  assert.equal(actual.length,1);assert.equal(actual[0].firstStage,stage);assert.equal(actual[0].nativeReadingOwnerSHA,q.ownerSHA);assert.equal(actual[0].sourceAnchorSHA,null);assert.equal(actual[0].observations[0].visualAnchorSHA,row.visualAnchorSHA);assert.equal(actual[0].targetStage,'unknown');
+  assert.equal(plan.automaticPromotion,false);assert.equal(plan.completeTranslationAcceptance,false);assert.equal(selected.modelRequestsAllowed,false);
+  const altered=structuredClone(v),bad=altered.documents[0].pages[0].rows.find(z=>z.id===r.id);bad.firstStage='unknown-stage';
+  assert.throws(()=>buildCompletionWorkPlan({...planArgs,ledger:altered,ledgerSHA:h(b(altered))}),/completion row stage/);
+  bad.firstStage='grouped-reading-target-review';if(stage!=='grouped-reading-target-review')assert.throws(()=>buildCompletionWorkPlan({...planArgs,ledger:altered,ledgerSHA:h(b(altered))}),/completion row stage/);
+  const retained=structuredClone(p.nativeReadingOwnership);delete p.nativeReadingOwnership;assert.equal(buildTypedDefectLedger(x.input()).documents[0].pages[0].rows.find(r=>r.observations[0].ordinal===3).sourceStage,visual?'visual-observation-bound':'unknown');
+  p.nativeReadingOwnership=retained;retained.rows[0].readingState='foreign';assert.throws(()=>buildTypedDefectLedger(x.input()),/native-reading-owner-only/);
+ }
 });

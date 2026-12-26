@@ -100,6 +100,14 @@ function firstStage(c,sourceBound,placement,qaFlags,conflict){
  if(placement==='placementUnknown')return 'output-placement-unknown';
  return 'output-visual-unknown'; // exact native target still isn't visible-output acceptance
 }
+// Source-only extraction custody selects the next reading review, never
+// a native paint anchor, semantic pass, or reusable relation.
+const readingStages=Object.freeze({
+ 'unchanged-nonliteral-candidate':'grouped-reading-unchanged-review',
+ 'possible-protected-literal-review':'grouped-reading-literal-review',
+ 'partial-review':'grouped-reading-partial-review',
+ 'target-present-review':'grouped-reading-target-review',
+});
 function rowLedger(p,doc){
  need(list(p.rows,40000)&&p.counts&&nat(p.omittedRows)&&bool(p.bodyPaired)&&bool(p.ocrPaired)&&bool(p.observedPairIdentityComplete)&&nat(p.bodySourceNonemptyCount)&&nat(p.sourceNativeItems)&&nat(p.sourceNativeBoundItems)&&nat(p.sourceNativeUnboundItems)&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems,'page-row-shape');
  const reading=p.nativeReadingOwnership;
@@ -139,9 +147,10 @@ function rowLedger(p,doc){
  const result=[...occurrences.values()].map(o=>{
   const conflict=ownerSource.get(o.id)==='conflict';
   const seen=o.observations.map(r=>firstStage(r.category,(o.nativeOwnerBound||o.visualObservationBound),r.placement,r.qaFlags,conflict));
-  const earliest=o.nativeReadingOwnerSHA&&!o.nativeOwnerBound&&!conflict?'translation-relation-unproved':seen.sort((a,b)=>stages.indexOf(a)-stages.indexOf(b))[0];
+  const readingStage=o.nativeReadingOwnerSHA&&!o.nativeOwnerBound&&!conflict?readingStages[o.nativeReadingState]:null;
+  const earliest=readingStage??seen.sort((a,b)=>stages.indexOf(a)-stages.indexOf(b))[0];
   const sourceStage=conflict?'conflict':o.nativeOwnerBound?'native-owner-bound':o.nativeReadingOwnerSHA?'native-reading-owner-only':o.visualObservationBound?'visual-observation-bound':'unknown';
-  const targetStage=conflict||!(o.nativeOwnerBound||o.visualObservationBound)?'unknown':o.observations.every(r=>r.category==='approvedLiteral'&&r.qaFlags.every(f=>f==='reviewed-native-filename-footer'))?'protected-literal':
+  const targetStage=conflict||o.nativeReadingOwnerSHA&&!o.nativeOwnerBound||!(o.nativeOwnerBound||o.visualObservationBound)?'unknown':o.observations.every(r=>r.category==='approvedLiteral'&&r.qaFlags.every(f=>f==='reviewed-native-filename-footer'))?'protected-literal':
    o.observations.every(r=>r.category==='other'&&r.qaFlags.length===1&&r.qaFlags[0]==='reviewed-raised-degree-component')?'reviewed-group-component-observed':
    o.observations.every(r=>r.category==='chineseScreenClear'&&r.procedureRelation&&r.qaFlags.length===0)?'verified-relation':
    o.observations.every(r=>r.category==='chineseScreenClear'&&r.qaFlags.length===0)?'screen-clear-only':'review-required';
@@ -153,6 +162,10 @@ function rowLedger(p,doc){
 // cannot confer acceptance: there is no independent whole-source/target
 // semantic and visual positive-proof format in these receipts.
 const actions=Object.freeze({
+ 'grouped-reading-unchanged-review':'review-complete-grouped-source-and-supply-reading-or-prove-literal-role',
+ 'grouped-reading-literal-review':'independently-prove-grouped-printed-literal-role',
+ 'grouped-reading-partial-review':'review-complete-grouped-source-and-target-protected-tokens',
+ 'grouped-reading-target-review':'independently-verify-grouped-source-target-relation-before-reuse',
  'source-identity-conflict':'reconcile-exact-owner-and-source-target-pair',
  'source-unbound':'bind-original-source-or-complete-fragment-group',
  'visual-observation-not-owner':'prove-original-graphic-or-native-owner',
@@ -259,11 +272,13 @@ function completionReport(documents,summary){
     if(row.sourceStage==='conflict')f.add('source-identity-conflict');
     if(row.sourceStage==='unknown')f.add('source-unbound');
     if(row.sourceStage==='visual-observation-bound')f.add('visual-observation-not-owner');
-    if(o.category==='definiteTextUntranslated'||o.category==='unboundIdenticalEnglish')f.add('unchanged-nonliteral-review');
+    const groupedReading=row.sourceStage==='native-reading-owner-only'?readingStages[row.nativeReadingState]:null;
+    if(groupedReading)f.add(groupedReading);
+    else if(o.category==='definiteTextUntranslated'||o.category==='unboundIdenticalEnglish')f.add('unchanged-nonliteral-review');
     else if(o.category==='partialEnglishLeft')f.add('partial-reading-review');
     else if(o.category==='emptyBound'||o.category==='noChineseBound')f.add('empty-or-no-chinese-review');
     if(o.category==='qualityFlag'||o.qaFlags.some(x=>!['reviewed-native-filename-footer','reviewed-raised-degree-component'].includes(x)))f.add('quality-review');
-    if(['unboundSource','other','duplicateRecognizedSource'].includes(o.category)||o.category==='approvedLiteral'&&row.targetStage!=='protected-literal')f.add('target-role-unproved');
+    if(!groupedReading&&(['unboundSource','other','duplicateRecognizedSource'].includes(o.category)||o.category==='approvedLiteral'&&row.targetStage!=='protected-literal'))f.add('target-role-unproved');
     if(o.placement==='actualUnplacedReport')f.add('placement-unplaced');
     else if(o.placement==='originalNativeStillSearchable'&&row.targetStage!=='protected-literal')f.add('original-still-searchable');
     else if(o.placement==='placementUnknown')f.add('placement-unknown');

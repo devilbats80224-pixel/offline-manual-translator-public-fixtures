@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {captureNativeReadingGroups} from './current-product-qa-native-reading-groups.mjs';
-import {projectNativeParagraphs,validateNativeParagraphProjection} from './current-product-qa-native-paragraph.mjs';
+import {projectNativeParagraphs,validateNativeParagraphProjection,nativeParagraphFailureReport} from './current-product-qa-native-paragraph.mjs';
 const H=x=>createHash('sha256').update(x).digest('hex'),hash=x=>H(JSON.stringify(x));
 function fixture(){
  const edition=H('edition'),page=1,geometry='[view,0]';
@@ -54,4 +54,17 @@ test('attempted screened then stale redraw before/after Save stays stale, never 
   args.observed={1:{groups:[x],visible:null}};args.saved=structuredClone(args.observed);args.live=[x];args.savedLive=structuredClone(args.live);
   assert.equal(projectNativeParagraphs(args).rows[0].status,'whole-reading-unbound');
  }
+});
+
+test('live held group failure is a closed stage only, independently bound before and after Save',()=>{
+ const {args,d}=fixture(),held={...args.observed[1].groups[0],status:'whole-reading-held',target:null,failure:{stage:'local-renderer',issue:'protected-anchor-unmatched'}};
+ const apply=x=>{args.observed={1:{groups:[x],visible:null}};args.saved=structuredClone(args.observed);args.live=[x];args.savedLive=structuredClone(args.live);};
+ apply(held);
+ let r=projectNativeParagraphs(args);assert.equal(r.rows[0].status,'whole-reading-held');assert.deepEqual(r.rows[0].failure,held.failure);assert.equal(r.rows[0].targetSHA,null);assert.equal(validateNativeParagraphProjection(r,d),true);
+ const xdoc={...d,id:'synthetic',nativeParagraphs:r};assert.deepEqual(nativeParagraphFailureReport([xdoc]),{rows:[{document:'synthetic',edition:d.sourceSha,page:1,ordinals:[1,2],sourceSHA:H('A B'),stage:'local-renderer',issue:'protected-anchor-unmatched'}],sourceOnly:true,semanticAcceptance:'unknown',paintAuthority:false,automaticPromotion:false});
+ for(const x of [{...held,failure:{stage:'local-renderer',issue:'foreign raw text'}},{...held,failure:{...held.failure,extra:'forbidden'}},{...held,status:'whole-reading-stale'}]){
+  apply(x);r=projectNativeParagraphs(args);assert.equal(r.rows[0].status,'whole-reading-unbound');assert.equal(Object.hasOwn(r.rows[0],'failure'),false);
+ }
+ apply(held);args.savedLive[0].failure.issue='draft-empty';r=projectNativeParagraphs(args);assert.equal(r.rows[0].status,'whole-reading-unbound');assert.equal(Object.hasOwn(r.rows[0],'failure'),false);
+ apply(held);r=projectNativeParagraphs(args);r.rows[0].failure.issue='foreign raw text';r.indexSHA=hash(r.rows);assert.equal(validateNativeParagraphProjection(r,d),false);
 });

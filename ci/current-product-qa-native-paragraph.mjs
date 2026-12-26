@@ -5,6 +5,13 @@ import {readNativeReadingGroups,validNativeReadingGroup} from './current-product
 const sha=x=>createHash('sha256').update(x).digest('hex'),hash=x=>sha(JSON.stringify(x));
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const failureStages=new Set(['source-plan','local-renderer','whole-source-qa']);
+const failureIssues=new Set(['other','draft-empty','draft-source-echo','draft-no-target-script','protected-anchor-unmatched','english-clause-left','changed-trademark','printed-numeric-order-screen','number-mismatch','number-unit-binding','printed-measurement-changed','missing-condition','missing-prohibition','printed-model-prose-echo','data-intent-unverified','whole-source-instruction-unverified','whole-source-group-unproved','marian-input-token-limit','marian-output-token-limit','source-context-conflict','inconsistent-procedure-source','mirawipe-material-role','native-continued-paragraph-reading-only']);
+function validFailure(v){
+ if(!v||Object.getPrototypeOf(v)!==Object.prototype||Reflect.ownKeys(v).length!==2)return false;
+ const stage=Object.getOwnPropertyDescriptor(v,'stage'),issue=Object.getOwnPropertyDescriptor(v,'issue');
+ return !!stage&&!!issue&&Object.hasOwn(stage,'value')&&Object.hasOwn(issue,'value')&&failureStages.has(stage.value)&&failureIssues.has(issue.value);
+}
 const statuses=['whole-reading-screened','whole-reading-held','whole-reading-stale','whole-reading-absent','whole-reading-unbound'];
 export function projectNativeParagraphs({edition,sourcePages,body,observed,saved,live,savedLive,doc,groupsForPage,screen,maintenance=false}){
  const rows=[];
@@ -23,19 +30,22 @@ export function projectNativeParagraphs({edition,sourcePages,body,observed,saved
    const independentlyBound=!!exact&&Array.isArray(pair?.source)&&members.every((m,k)=>m.page===page&&typeof pair.source[m.ordinal-1]==='string'&&memberSources[k]?.sourceSHA===sha(pair.source[m.ordinal-1]))&&g.source===members.map(m=>pair.source[m.ordinal-1]).join(' ');
    const matched=Array.isArray(local)?local.filter(x=>eq(x?.members,members)):[];
    const now=Array.isArray(live)?live.filter(x=>eq(x?.members,members)):[];
-   let status='whole-reading-unbound',targetSHA=null;
+   let status='whole-reading-unbound',targetSHA=null,failure=null;
    if(independentlyBound&&current&&visible){
     if(!matched.length&&!now.length)status='whole-reading-absent';
     else if(matched.length===1&&now.length===1&&eq(matched[0],now[0])&&matched[0].source===g.source){
      const x=matched[0];
-     if(['whole-reading-held','whole-reading-stale'].includes(x.status)&&x.target===null)status=x.status;
-     if(x.status==='whole-reading-screened'&&typeof x.target==='string'&&screen(g,doc,{text:x.target},{maintenance})?.reading==='whole-reading-screened'){
+     if(['whole-reading-held','whole-reading-stale'].includes(x.status)&&x.target===null){
+      if(!Object.hasOwn(x,'failure'))status=x.status;
+      else if(x.status==='whole-reading-held'&&validFailure(x.failure)){status=x.status;failure={stage:x.failure.stage,issue:x.failure.issue};}
+     }
+     if(x.status==='whole-reading-screened'&&!Object.hasOwn(x,'failure')&&typeof x.target==='string'&&screen(g,doc,{text:x.target},{maintenance})?.reading==='whole-reading-screened'){
       status='whole-reading-screened';targetSHA=sha(x.target);
      }
     }
    }
    const memberRows=members.map((m,k)=>({page:m.page,ordinal:m.ordinal,sourceSHA:memberSources[k]?.sourceSHA??null,proof:memberSources[k]??null}));
-   rows.push({page,members:memberRows,sourceSHA:sha(g.source),targetSHA,status,physicalMemberState:independentlyBound&&members.every(m=>pair.target?.[m.ordinal-1]===pair.source[m.ordinal-1])?'all-original':'not-all-original-or-unknown',semanticAcceptance:'unknown',placementAcceptance:'unknown',automaticPromotion:false});
+   rows.push({page,members:memberRows,sourceSHA:sha(g.source),targetSHA,status,...(failure?{failure}:{}),physicalMemberState:independentlyBound&&members.every(m=>pair.target?.[m.ordinal-1]===pair.source[m.ordinal-1])?'all-original':'not-all-original-or-unknown',semanticAcceptance:'unknown',placementAcceptance:'unknown',automaticPromotion:false});
   }
  }
  return {schema:'native-paragraph-observation-v1',edition,rows,indexSHA:hash(rows)};
@@ -44,7 +54,7 @@ export function validateNativeParagraphProjection(v,d){
  try{
  if(v?.schema!=='native-paragraph-observation-v1'||v.edition!==d.sourceSha||!Array.isArray(v.rows)||v.rows.length>2000||v.indexSHA!==hash(v.rows)||Object.keys(v).length!==4)return false;
  const seen=new Set();
- return v.rows.every(r=>Object.keys(r).length===9&&Number.isSafeInteger(r.page)&&r.page>=1&&r.page<=d.pages&&hex(r.sourceSHA)&&statuses.includes(r.status)&&
+ return v.rows.every(r=>Object.keys(r).length===(Object.hasOwn(r,'failure')?10:9)&&(!Object.hasOwn(r,'failure')||r.status==='whole-reading-held'&&validFailure(r.failure))&&Number.isSafeInteger(r.page)&&r.page>=1&&r.page<=d.pages&&hex(r.sourceSHA)&&statuses.includes(r.status)&&
   (r.status==='whole-reading-screened'?hex(r.targetSHA):r.targetSHA===null)&&['all-original','not-all-original-or-unknown'].includes(r.physicalMemberState)&&r.semanticAcceptance==='unknown'&&r.placementAcceptance==='unknown'&&r.automaticPromotion===false&&
   Array.isArray(r.members)&&r.members.length>=2&&r.members.length<=4&&r.members.every((m,i)=>{
    if(Object.keys(m).length!==4||m.page!==r.page||!Number.isSafeInteger(m.ordinal)||m.ordinal<1||i&&m.ordinal!==r.members[i-1].ordinal+1||seen.has(m.page+':'+m.ordinal))return false;
@@ -53,4 +63,14 @@ export function validateNativeParagraphProjection(v,d){
    return hex(m.sourceSHA)&&validNativeReadingGroup(m.proof,p,row)&&row?.sourceSHA===m.sourceSHA&&(r.physicalMemberState!=='all-original'||row.targetSHA===row.sourceSHA);
   }));
  }catch{return false;}
+}
+
+// The aggregate receives only independently validated group projections.
+export function nativeParagraphFailureReport(documents){
+ const rows=[];
+ for(const d of documents){
+  const projection=d.nativeParagraphs;if(!projection||!validateNativeParagraphProjection(projection,d))continue;
+  for(const r of projection.rows)if(r.status==='whole-reading-held'&&validFailure(r.failure))rows.push({document:d.id,edition:d.sourceSha,page:r.page,ordinals:r.members.map(m=>m.ordinal),sourceSHA:r.sourceSHA,stage:r.failure.stage,issue:r.failure.issue});
+ }
+ return rows.length?{rows,sourceOnly:true,semanticAcceptance:'unknown',paintAuthority:false,automaticPromotion:false}:undefined;
 }

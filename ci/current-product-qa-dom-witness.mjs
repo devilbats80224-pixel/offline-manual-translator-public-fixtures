@@ -30,7 +30,7 @@ export function domWitness(mode='reading'){
     const groups=[];
     for(const node of card.querySelectorAll(':scope > aside[data-native-paragraph-observation]')){
      try{
-      groups.push({members:JSON.parse(node.dataset.members),status:node.dataset.nativeParagraphObservation,source:node.querySelector(':scope > pre[data-native-paragraph-source]')?.textContent??null,target:node.querySelector(':scope > pre[data-native-paragraph-target]')?.textContent??null});
+      groups.push({members:JSON.parse(node.dataset.members),status:node.dataset.nativeParagraphObservation,source:node.querySelector(':scope > pre[data-native-paragraph-source]')?.textContent??null,target:node.querySelector(':scope > pre[data-native-paragraph-target]')?.textContent??null,...(node.dataset.nativeParagraphFailure!==undefined?{failure:JSON.parse(node.dataset.nativeParagraphFailure)}:{})});
      }catch{groups.push(null);}
     }
     const logical=card.querySelectorAll(':scope > aside[data-native-split-clip-source-only]');

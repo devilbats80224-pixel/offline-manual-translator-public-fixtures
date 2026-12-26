@@ -15,6 +15,10 @@ const firstRoutes=Object.freeze({
  'translation-empty-or-no-chinese':'complete-reading',
  'translation-quality-review':'complete-reading',
  'translation-relation-unproved':'complete-reading',
+ 'grouped-reading-unchanged-review':'complete-reading',
+ 'grouped-reading-literal-review':'source-ownership',
+ 'grouped-reading-partial-review':'complete-reading',
+ 'grouped-reading-target-review':'complete-reading',
  'placement-unplaced':'original-position',
  'output-original-searchable':'original-position',
  'output-placement-unknown':'original-position',
@@ -102,7 +106,22 @@ function manualCompletion(doc,raw){
  const status={document:doc.id,edition:doc.edition,outputSHA:doc.outputSHA,actualOrdinaryOutput:'same-run-reopened',actualSopOutput:'not-observed-in-this-corpus-run',body:{...body,missingOrPartialObservations:missing,sourceOwnership:body.unboundNativeItems||body.omittedRows||body.sourceOwnerUnknownKeys||body.sourceOwnerConflictKeys?'held':'all-observed-native-body-owners-bound',allObservedTargetsScreenedOrProtected:missing===0&&body.otherOrQualityReview===0,wholeContextSemanticAcceptance:'unknown'},table:{sourceOwnerInventory:'not-observed-separately',targetReadingAcceptance:'unknown',placementAcceptance:'unknown'},graphics:{...graphics,sourceCoverageAcceptance:'unknown',targetReadingAcceptance:'unknown',placementAcceptance:'unknown'},readingGroups:{wholeReadingScreened:groupReadings.length,wholeReadingAllOriginal:groupReadings.filter(g=>g.physicalMemberState==='all-original').length,logicalReadingObserved:logicalReadings.length,logicalOriginalBodyRetained:logicalReadings.filter(g=>g.physical==='original-body-retained').length,semanticAcceptance:'unknown',placementAcceptance:'unknown'},output:{...output,independentWholePagePositionAcceptance:'unknown'},association:{terminalState:association?.terminalState??'unobserved',historyReadback:association?.historyReadback===true,states:ordered(associationStates),memoryStates:ordered(memoryStates),automaticPromotion:false},pageReceipts,holds,completeTranslationAcceptance:false};
  return {...status,manualEvidenceSHA:H(status)};
 }
-const sourceAction=(row)=>row.nativeReadingState==='possible-protected-literal-review'?'source-ownership':row.sourceStage==='visual-observation-bound'?'source-ownership':firstRoutes[row.firstStage];
+const readingStages=Object.freeze({
+ 'unchanged-nonliteral-candidate':'grouped-reading-unchanged-review',
+ 'possible-protected-literal-review':'grouped-reading-literal-review',
+ 'partial-review':'grouped-reading-partial-review',
+ 'target-present-review':'grouped-reading-target-review',
+});
+const sourceAction=row=>{
+ if(!Object.hasOwn(firstRoutes,row.firstStage))return undefined;
+ // Distinct source-only proof stays held until current complete reading or
+ // printed-role reproof. Never route it as an observed approved literal.
+ if(row.sourceStage==='native-reading-owner-only'){
+  if(!hex(row.nativeReadingOwnerSHA)||row.nativeOwnerBound||row.physicalOwnerProven||row.sourceAnchorSHA!==null||
+     row.targetStage!=='unknown'||!Object.hasOwn(readingStages,row.nativeReadingState)||readingStages[row.nativeReadingState]!==row.firstStage)return undefined;
+ }else if(Object.values(readingStages).includes(row.firstStage))return undefined;
+ return row.sourceStage==='visual-observation-bound'?'source-ownership':firstRoutes[row.firstStage];
+};
 const rowProof=(r)=>({kind:r.kind,rowKey:r.id,sourceAnchorSHA:r.sourceAnchorSHA,sourceStage:r.sourceStage,...(r.nativeReadingOwnerSHA?{nativeReadingOwnerSHA:r.nativeReadingOwnerSHA,nativeReadingOwnerKind:r.nativeReadingOwnerKind,nativeReadingState:r.nativeReadingState}:{}),targetStage:r.targetStage,firstStage:r.firstStage,observations:r.observations.map(o=>({ordinal:o.ordinal,sourceSHA:o.sourceSHA,targetSHA:o.targetSHA,visualAnchorSHA:o.visualAnchorSHA,category:o.category,placement:o.placement,procedureRelation:o.procedureRelation,qaFlags:o.qaFlags,placementFailureKind:o.placementFailureKind,placementFailureAnchorSHA:o.placementFailureAnchorSHA}))});
 const contextPair=(r)=>[r.sourceSHA,r.targetSHA,r.context?.contextSHA];
 export function buildCompletionWorkPlan({ledger,shards,associationReport,ledgerSHA,inputReceiptSHAs}){
