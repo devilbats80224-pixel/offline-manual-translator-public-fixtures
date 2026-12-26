@@ -17,7 +17,7 @@ export function domWitness(mode='reading'){
   }catch{return null;}
  })();
  if(mode==='save-only')return saveActionability;
- const result={body:{},ocr:{},nativeParagraphs:{},saveActionability};
+ const result={body:{},ocr:{},nativeParagraphs:{},nativeLogical:{},saveActionability};
  for(const [id,key] of [['results','body'],['ocr-results','ocr']]){
   for(const card of document.querySelectorAll('#'+id+' > section')){
    const title=card.querySelector('h3')?.textContent??'',m=title.match(/^PDF 第 (\d+) 頁(?:$| · 圖片辨識)/u);
@@ -32,6 +32,12 @@ export function domWitness(mode='reading'){
       groups.push({members:JSON.parse(node.dataset.members),status:node.dataset.nativeParagraphObservation,source:node.querySelector(':scope > pre[data-native-paragraph-source]')?.textContent??null,target:node.querySelector(':scope > pre[data-native-paragraph-target]')?.textContent??null});
      }catch{groups.push(null);}
     }
+    const logical=card.querySelectorAll(':scope > aside[data-native-split-clip-source-only]');
+    result.nativeLogical[p]=logical.length===0?{state:'not-rendered'}:logical.length!==1?{state:'ambiguous'}:{
+     state:'rendered',
+     source:logical[0].querySelector(':scope > pre[data-native-logical-source]')?.textContent??null,
+     target:logical[0].querySelector(':scope > pre[data-native-logical-translation]')?.textContent??null
+    };
     const asides=card.querySelectorAll(':scope > aside[data-native-continued-paragraph-reading]');
     result.nativeParagraphs[p]={groups,visible:asides.length===1?{source:asides[0].querySelector('[data-native-group-source]')?.textContent,target:asides[0].querySelector('[data-native-group-translation]')?.textContent}:null};
    }

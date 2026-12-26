@@ -44,7 +44,7 @@ jobs:
           npm ci --ignore-scripts
           cp ../ci/private-fixture-output-observation.mjs ../ci/private-fixture-output-observation.test.mjs ../ci/private-fixture-pdf-viewport.test.mjs test/
           cp ../ci/current-product-qa-*.mjs test/
-          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-paragraph.test.mjs
+          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
       - name: Existing exact public bundle builder and independent distribution verify
         id: package
         working-directory: harness

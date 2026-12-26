@@ -35,6 +35,11 @@ import {publisherDomWitness} from './publisher-stage-witness.mjs';
 import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
 import {projectNativeParagraphs} from './current-product-qa-native-paragraph.mjs';
 import {nativeSemanticGroupsForPage,screenNativeSemanticGroup} from '../src/source-semantic-group.mjs';
+import {projectNativeLogical} from './current-product-qa-native-logical.mjs';
+import {recoverNativeDamagedLigatureSource} from '../src/native-damaged-ligature-source.mjs';
+import {splitClipNativeSource} from '../src/native-split-clip-source.mjs';
+import {repeatedNativeGlyphLogicalSource} from '../src/native-repeated-glyph-logical-source.mjs';
+import {screenClosedSourceOnlyDraft} from '../src/source-semantic-group.mjs';
 import {domWitness} from './current-product-qa-dom-witness.mjs';
 const need=x=>{if(!x)throw Error('served output guard');};
 const hex=x=>/^[a-f0-9]{64}$/u.test(x??'');
@@ -71,15 +76,39 @@ async function inspect(input,{sourceGraph=false,edition=null}={}){
    const page=await pdf.getPage(p);
    try{
     const t=await page.getTextContent(),viewport=page.getViewport({scale:2});need(t.items.length<=20000);
-    let graphicPlan=null;
+    let graphicPlan=null,operatorList=null;
     if(sourceGraph)try{
-     const list=await page.getOperatorList(),annotations=await page.getAnnotations({intent:'display'});
+     const list=await page.getOperatorList();operatorList=list;const annotations=await page.getAnnotations({intent:'display'});
      graphicPlan=planSourceGraphics(list,OPS,viewport,annotations.length);
     }catch{} // Explicit unknown source graphic inventory; no false exemption.
     const geometry=JSON.stringify([page.view,page.rotate]),items=t.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height,pixelBox=viewportPixelBox(viewport,x,y,w,h);return {text:i.str,x,y,w,h,pixelBox,upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};});
-    let readingGroups=null,sourceSection=null;
-    if(sourceGraph)try{const {section}=await extractNativePdfPageText({pg:page,raw:t,view:page.getViewport({scale:1}),p,OPS});sourceSection=section;readingGroups=captureNativeReadingGroups({raw:t,section,native:items,geometry,edition,page:p,ownershipForPage:nativeItemOwnershipForPage,lineProjection:nativeLineSourceProjection});}catch{}
-    pages.push({graphicPlan,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection});
+    let readingGroups=null,sourceSection=null,logicalSourceProofs=null,logicalCandidateCount=null;
+    if(sourceGraph)try{const {section}=await extractNativePdfPageText({pg:page,raw:t,view:page.getViewport({scale:1}),p,OPS});sourceSection=section;readingGroups=captureNativeReadingGroups({raw:t,section,native:items,geometry,edition,page:p,ownershipForPage:nativeItemOwnershipForPage,lineProjection:nativeLineSourceProjection});
+     // Same exact original source page/list, before cleanup. No second PDF
+     // realm, raster, OCR, model, or unproved source text in receipt.
+     const potential=section.units.map((unit,i)=>({unit,ordinal:i+1})).filter(({unit})=>typeof unit.orig==='string'&&unit.orig===unit.text&&(page.rotate===0&&unit.orig.includes('\ufffd')&&unit.orig.length<=4096||page.rotate===90&&unit.orig.length>2&&unit.orig.length<=240&&unit.orig.length%2===0&&unit.orig.slice(0,unit.orig.length/2)===unit.orig.slice(unit.orig.length/2)&&unit.boxes?.length===1));
+     logicalCandidateCount=potential.length;logicalSourceProofs=[];
+     if(operatorList&&potential.length<=32){
+      const resolveFont=id=>page.commonObjs.get(id),resolvePath=(f,c)=>page.commonObjs.get(f.loadedName+'_path_'+c)?.path;
+      const owners=nativeItemOwnershipForPage(section)?.rows;
+      for(const {unit,ordinal} of potential)try{
+       let proof;
+       if(page.rotate===0){
+        const q=recoverNativeDamagedLigatureSource({section,unit,raw:t,list:operatorList,OPS,resolveFont,resolvePath});
+        if(q)proof={kind:'damaged-ligature',source:q.source,rawIndices:[...new Set(q.occurrences.map(x=>x.rawIndex))],operators:[...new Set(q.occurrences.map(x=>x.operator))]};
+       }else{
+        const input={unit,items:t.items,list:operatorList,OPS,rotation:page.rotate,resolveFont,resolvePath};
+        const repeat=['overprint','multi-clip'].map(kind=>repeatedNativeGlyphLogicalSource({...input,kind})).filter(Boolean);
+        if(repeat.length===1)proof=repeat[0];
+        else if(!repeat.length){const q=splitClipNativeSource({...input,resolvePath:(f,c)=>Array.from(resolvePath(f,c)??[])});if(q)proof={...q,kind:'split-clip'};}
+       }
+       if(!proof||typeof proof.source!=='string'||proof.source===unit.orig||!proof.source.trim())continue;
+       const manufacturerSource=proof.kind==='overprint'&&proof.source==='AMAT'&&unit.orig==='AMATAMAT'&&section.units.slice(Math.max(0,ordinal-3),ordinal-1).filter(u=>typeof u.orig==='string'&&u.orig===u.text&&/\bApplied\s+Materials\b/iu.test(u.orig)&&owners?.[section.units.indexOf(u)]?.role==='native-oriented-extraction-source-items-only'&&owners[section.units.indexOf(u)].sourceSHA===sha(u.orig)).length===1;
+       logicalSourceProofs.push({ordinal,kind:proof.kind,source:proof.source,originalSource:unit.orig,rawIndices:proof.rawIndices,operators:proof.operators,manufacturerSource});
+      }catch{} // missing source/font proof remains unproved, never absent.
+     }
+    }catch{}
+    pages.push({graphicPlan,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection,logicalSourceProofs,logicalCandidateCount});
    }finally{page.cleanup();}
   }
   return pages;
@@ -210,8 +239,12 @@ try{
     nativeParagraphs=projectNativeParagraphs({edition:row.sha256,sourcePages,body,observed:observation?.nativeParagraphs,saved:savedParagraphDom?.nativeParagraphs,live:observation?.liveNativeParagraphs,savedLive:savedParagraphDom?.liveNativeParagraphs,doc,groupsForPage:nativeSemanticGroupsForPage,screen:screenNativeSemanticGroup,maintenance:maintenanceContext(doc.sections.flatMap(s=>s.units.map(u=>u.text)))});
    }catch{} // Unknown observation never changes physical or semantic acceptance.
   }
+  let nativeLogical=null;
+  if(sourcePages.length===row.pages&&sourcePages.every(p=>p.logicalCandidateCount!==null)){
+   try{nativeLogical=projectNativeLogical({edition:row.sha256,sourcePages,body,observed:observation?.nativeLogical,saved:savedParagraphDom?.nativeLogical,screen:screenClosedSourceOnlyDraft,maintenance:maintenanceContext(sourcePages.flatMap(p=>p.sourceSection.units.map(u=>u.text)))});}catch{}
+  }
   const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
-   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,association,nativeParagraphs};
+   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,association,nativeParagraphs,nativeLogical};
   receipts.push(receipt);
   const summary={};for(const p of pages)for(const [k,v] of Object.entries(p.counts??{}))summary[k]=(summary[k]??0)+v;
   console.log(JSON.stringify({id:row.id,stage,failureReason,successful,pagesObserved:pages.length,expectedPages:row.pages,outward,memoryHits:receipt.memoryHits,procedureHits:receipt.procedureHits,modelRequests,visibleResiduals:pages.reduce((n,p)=>n+(p.visibleResiduals?.length??0),0),...summary}));
