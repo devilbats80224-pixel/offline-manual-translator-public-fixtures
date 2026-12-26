@@ -47,6 +47,17 @@ export function domWitness(mode='reading'){
      attempts.push({state,edition:d.edition,page,ordinal,ownerSHA:d.ownerSha,originalSourceSHA:d.originalSourceSha,logicalSourceSHA:d.logicalSourceSha});
     }
     result.nativeLogical[p].attempts=attempts;
+    // A reconstructed whole reading is displayed once separately from its
+    // original physical rows. Capture it independently; never infer a row
+    // target from the group text or the per-member placeholder.
+    result.nativeLogical[p].adjacent=Array.from(card.querySelectorAll(':scope > aside[data-native-adjacent-logical-reading]')).slice(0,33).map(node=>{
+     const visible=e=>{
+      if(e?.isConnected!==true||!Array.from(e.getClientRects()).some(r=>[r.left,r.top,r.width,r.height].every(Number.isFinite)&&r.width>0&&r.height>0))return false;
+      for(let x=e;x;x=x.parentElement){const style=getComputedStyle(x),opacity=Number(style.opacity);if(x.hidden||style.display==='none'||['hidden','collapse'].includes(style.visibility)||style.contentVisibility==='hidden'||!Number.isFinite(opacity)||opacity<=0)return false;}
+      return true;
+     };
+     const pre=node.querySelectorAll(':scope > pre');return pre.length===2&&visible(node)&&visible(pre[0])&&visible(pre[1])?{target:pre[0].textContent,source:pre[1].textContent}:null;
+    });
     const asides=card.querySelectorAll(':scope > aside[data-native-continued-paragraph-reading]');
     result.nativeParagraphs[p]={groups,visible:asides.length===1?{source:asides[0].querySelector('[data-native-group-source]')?.textContent,target:asides[0].querySelector('[data-native-group-translation]')?.textContent}:null};
    }

@@ -2,6 +2,7 @@
 // shipped card lacks original ordinal, current epoch and draft provenance;
 // it cannot prove owner approval, held-owner vs other hold, or stale absence.
 import {createHash} from 'node:crypto';
+import {projectReconstructedGroups,validateReconstructedGroups} from './current-product-qa-reconstructed-group.mjs';
 import {independentLogicalRole,projectReviewedLogicalRole,validateReviewedLogicalRole} from './current-product-qa-native-logical-role.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),hash=x=>sha(JSON.stringify(x));
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
@@ -11,12 +12,13 @@ const states=['reading-screened-visible-origin-unknown','bundled-role-reviewed',
 // Existing exact source helper results come from the very same original
 // page/list read as the native source census. Never accept DOM text alone.
 export function projectNativeLogical({edition,sourcePages,body,observed,saved,screen,maintenance=false,ownershipForPage}){
- const rows=[],pages=[];
+ const rows=[],pages=[],reconstructedGroups=[];let reconstructedObserved=false;
  for(const [i,p] of sourcePages.entries()){
   const page=i+1,pair=body[page],proofs=p.logicalSourceProofs;
   if(!Array.isArray(proofs)||!Number.isSafeInteger(p.logicalCandidateCount)||p.logicalCandidateCount<proofs.length)throw Error('logical source inventory');
   pages.push({page,structuralCandidates:p.logicalCandidateCount,independentlyProved:proofs.length,unproved:p.logicalCandidateCount-proofs.length});
-  const before=observed?.[page],after=saved?.[page],stable=!!before&&!!after&&same(before,after);
+  const before=observed?.[page],after=saved?.[page],withoutAdjacent=x=>Object.fromEntries(Object.entries(x).filter(([k])=>k!=='adjacent')),stable=!!before&&!!after&&same(withoutAdjacent(before),withoutAdjacent(after));
+  if(Array.isArray(before?.adjacent)&&Array.isArray(after?.adjacent)){reconstructedObserved=true;reconstructedGroups.push(...projectReconstructedGroups({edition,page,p,pair,before,after,ownershipForPage}));}
   const rendered=stable&&before.state==='rendered'&&typeof before.source==='string'&&typeof before.target==='string'&&before.source.length<=100000&&before.target.length<=100000;
   const source=rendered?before.source.split('\n'):[],target=rendered?before.target.split('\n'):[];
   // No positional join unless every observed logical source is unique,
@@ -49,11 +51,11 @@ export function projectNativeLogical({edition,sourcePages,body,observed,saved,sc
    rows.push({...raw,sourceProofSHA:hash([edition,raw]),targetSHA,state,physical,...(reviewedRole?{reviewedRole}:{}),semanticAcceptance:'unknown',placementAcceptance:'unknown',automaticPromotion:false});
   }
  }
- return {schema:'native-logical-observation-v1',edition,pages,rows,indexSHA:hash([pages,rows])};
+ return {schema:'native-logical-observation-v1',edition,pages,rows,...(reconstructedObserved?{reconstructedGroups}:{}),indexSHA:hash(reconstructedObserved?[pages,rows,reconstructedGroups]:[pages,rows])};
 }
 export function validateNativeLogicalProjection(v,d){
  try{
- if(v?.schema!=='native-logical-observation-v1'||v.edition!==d.sourceSha||!Array.isArray(v.rows)||v.rows.length>2000||!Array.isArray(v.pages)||v.pages.length!==d.pages||v.indexSHA!==hash([v.pages,v.rows])||Object.keys(v).length!==5)return false;
+ if(v?.schema!=='native-logical-observation-v1'||v.edition!==d.sourceSha||!Array.isArray(v.rows)||v.rows.length>2000||!Array.isArray(v.pages)||v.pages.length!==d.pages||v.indexSHA!==hash(Object.hasOwn(v,'reconstructedGroups')?[v.pages,v.rows,v.reconstructedGroups]:[v.pages,v.rows])||Object.keys(v).length!==(Object.hasOwn(v,'reconstructedGroups')?6:5)||Object.hasOwn(v,'reconstructedGroups')&&!validateReconstructedGroups(v.reconstructedGroups,d))return false;
  if(v.pages.some((p,i)=>Object.keys(p).length!==4||p.page!==i+1||![p.structuralCandidates,p.independentlyProved,p.unproved].every(n=>Number.isSafeInteger(n)&&n>=0)||p.structuralCandidates!==p.independentlyProved+p.unproved||p.independentlyProved!==v.rows.filter(r=>r.page===p.page).length))return false;
  const seen=new Set(),ints=a=>Array.isArray(a)&&a.length>0&&a.length<=256&&new Set(a).size===a.length&&a.every(n=>Number.isSafeInteger(n)&&n>=0);
  return v.rows.every(r=>{

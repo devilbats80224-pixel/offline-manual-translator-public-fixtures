@@ -67,3 +67,37 @@ test('bundled role needs independently proved complete native members and one st
  }
  const missing=structuredClone(d);missing.pagesObserved[0].rows.pop();assert.equal(controlled.validateNativeLogicalProjection(r,missing),false);
 });
+
+test('whole reconstructed reading is counted once, independent exact original owners and both stable cards only',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const edition=H('group edition'),source='The corrected sentence continues here.',target='修正後的句子在此繼續。',original=['The correc�ed sentence','continues here.'],logical=['The corrected sentence','continues here.'];
+ const members=original.map((s,i)=>[i,H(s),H(logical[i]),H('geometry'+i)]),pin=[edition,1,0,H(source),H(target),members];
+ const code=await readFile(new URL('./current-product-qa-reconstructed-group.mjs',import.meta.url),'utf8');
+ const url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
+ const m=await import(url(code.replace('./current-product-qa-reconstructed-group-pins.mjs',url('export const reconstructedGroupPins='+JSON.stringify([pin])))));
+ const section={p:1,view:{rotation:0},units:original.map(orig=>({orig,text:orig}))};
+ const owners=members.map((x,i)=>({role:'native-extraction-source-items-only',sourceSHA:x[1],geometrySHA:x[3],indices:[i]}));
+ const items=[{text:original[0]},{text:original[1]}],geometry='exact geometry';
+ const a={edition,page:1,p:{items,geometry,sourceSection:section,logicalSourceProofs:[{ordinal:1,kind:'damaged-ligature',originalSource:original[0],source:logical[0],rawIndices:[0]}]},pair:{source:original.slice(),target:original.slice()},before:{adjacent:[{source,target}]},after:{adjacent:[{source,target}]},ownershipForPage:s=>s===section?{rows:owners}:null};
+ const groups=m.projectReconstructedGroups(a);assert.equal(groups.length,1);assert.equal(groups[0].members.length,2);assert.equal(groups[0].targetSHA,H(target));assert.equal(groups[0].physical,'original-body-retained');assert.equal(groups[0].automaticPromotion,false);assert.ok(!JSON.stringify(groups).includes(source)&&!JSON.stringify(groups).includes(target));
+ const d={sourceSha:edition,pagesObserved:[{sourceNativeSHA:hash(items),sourceGeometrySHA:H(geometry),rows:members.map(x=>({kind:'body',ordinal:x[0]+1,sourceSHA:x[1],targetSHA:x[1],sourceAnchorSHA:H('anchor'+x[0])}))}]};
+ assert.equal(m.validateReconstructedGroups(groups,d),true);
+ for(const v of [{...a,after:{adjacent:[]}},{...a,before:{adjacent:[{source,target},{source,target}]},after:{adjacent:[{source,target},{source,target}]}},{...a,after:{adjacent:[{source,target:target+'不同'}]}},{...a,pair:{source:original,target:[target,original[1]]}},{...a,ownershipForPage:()=>({rows:[owners[0],{...owners[1],geometrySHA:H('foreign')}]})},{...a,p:{...a.p,logicalSourceProofs:[]}},{...a,ownershipForPage:()=>({rows:[owners[0],{...owners[1],indices:[0]}]})}])assert.deepEqual(m.projectReconstructedGroups(v),[]);
+ const forged=structuredClone(groups);forged[0].members[1][3]=H('changed');forged[0].proofSHA=hash([edition,Object.fromEntries(Object.entries(forged[0]).filter(([k])=>k!=='proofSHA'))]);assert.equal(m.validateReconstructedGroups(forged,d),false);
+ assert.equal(m.validateReconstructedGroups(groups,{...d,pagesObserved:[{...d.pagesObserved[0],rows:d.pagesObserved[0].rows.slice(0,1)}]}),false);
+});
+
+test('new group-card observation does not alter existing per-member classification when group visibility changes',()=>{
+ const {args}=fixture();const old=projectNativeLogical(args);args.observed[1].adjacent=[{source:'other source',target:'other target'}];args.saved[1].adjacent=[];const current=projectNativeLogical(args);assert.deepEqual(current.rows,old.rows);assert.deepEqual(current.reconstructedGroups,[]);
+});
+
+test('real DOM witness captures separate group aside once, never per-member placeholder or hidden card',async()=>{
+ const {domWitness}=await import('./current-product-qa-dom-witness.mjs');
+ const rect=[{left:1,top:2,width:100,height:12}],element=(textContent,parentElement=null)=>({isConnected:true,hidden:false,parentElement,textContent,rect,style:{display:'block',visibility:'visible',opacity:'1'},getClientRects(){return this.rect;}});
+ const ancestor=element(''),node=element('',ancestor),target=element('完整譯文',node),source=element('Whole source',node);node.querySelectorAll=()=>[target,source];
+ const card={querySelector:k=>k==='h3'?{textContent:'PDF 第 1 頁'}:{textContent:'original'},querySelectorAll:k=>k.includes('data-native-adjacent-logical-reading')?[node]:[]};
+ const previous=[globalThis.document,globalThis.getComputedStyle];
+ try{globalThis.document={querySelectorAll:k=>k==='#results > section'?[card]:[],getElementById:()=>null,querySelector:()=>null};globalThis.getComputedStyle=e=>e.style;assert.deepEqual(domWitness().nativeLogical[1].adjacent,[{source:'Whole source',target:'完整譯文'}]);
+ for(const [e,k,v] of [[node,'hidden',true],[target,'hidden',true],[source,'hidden',true],[ancestor,'hidden',true],[target,'rect',[]],[source,'rect',[{left:1,top:2,width:0,height:12}]],[node,'rect',[{left:Infinity,top:2,width:100,height:12}]],[ancestor,'style',{...ancestor.style,opacity:'0'}],[target,'style',{...target.style,visibility:'hidden'}],[source,'style',{...source.style,display:'none'}]]){const old=e[k];e[k]=v;assert.deepEqual(domWitness().nativeLogical[1].adjacent,[null]);e[k]=old;}}
+ finally{[globalThis.document,globalThis.getComputedStyle]=previous;}
+});
