@@ -22,12 +22,36 @@ class Held(ValueError):pass
 def need(ok,stage):
     if not ok:raise Held(stage)
 def sha(raw):return hashlib.sha256(raw).hexdigest()
-def host_properties(raw,path):
-    rows=raw.splitlines();fields={}
-    for row in rows:
+def property_map(raw,allowed):
+    fields={}
+    for row in raw.splitlines():
         key,sep,value=row.partition('=')
-        need(sep and key not in fields,'host-properties');fields[key]=value
-    need(fields=={**PROPS,'ReadOnlyPaths':str(path)},'host-properties')
+        need(sep and key in allowed and key not in fields,'host-properties-format')
+        fields[key]=value
+    return fields
+
+def host_properties(raw,path):
+    expected={**PROPS,'ReadOnlyPaths':str(path)}
+    fields=property_map(raw,set(expected))
+    for key,value in expected.items():
+        need(key in fields,'host-property-missing-'+key)
+        need(fields[key]==value,'host-property-mismatch-'+key)
+
+STATE_ENUMS={
+    'LoadState':{'loaded','not-found','error','bad-setting','masked','stub'},
+    'ActiveState':{'active','inactive','failed','activating','deactivating','reloading','maintenance'},
+    'SubState':{'dead','start','start-pre','start-post','running','exited','failed','stop','stop-sigterm','stop-sigkill','stop-post','auto-restart'},
+    'Result':{'success','resources','protocol','timeout','exit-code','signal','core-dump','watchdog','start-limit-hit','oom-kill','exec-condition','dependency'},
+}
+STATE_NUMBERS={'ExecMainCode','ExecMainStatus'}
+def state_observation(raw):
+    allowed=set(STATE_ENUMS)|STATE_NUMBERS
+    fields=property_map(raw,allowed)
+    out={k:fields[k] if fields.get(k) in values else 'unknown' for k,values in STATE_ENUMS.items()}
+    for key in STATE_NUMBERS:
+        val=fields.get(key,'')
+        out[key]=int(val) if re.fullmatch('[0-9]{1,3}',val) and int(val)<=255 else None
+    return out
 
 def verify_capsule(root,digest):
     need(re.fullmatch('[a-f0-9]{64}',digest) and set(p.name for p in root.iterdir())==FILES,'capsule-members')
@@ -120,6 +144,7 @@ def receipt(d,expected,host_net,host_mnt,host_uid):
 def main():
     if len(sys.argv)==6 and sys.argv[1]=='probe':probe(Path(sys.argv[2]),*sys.argv[3:])
     elif len(sys.argv)==4 and sys.argv[1]=='properties':host_properties(Path(sys.argv[2]).read_text(),Path(sys.argv[3]))
+    elif len(sys.argv)==3 and sys.argv[1]=='state':print(json.dumps(state_observation(Path(sys.argv[2]).read_text()),sort_keys=True))
     elif len(sys.argv)==7 and sys.argv[1]=='receipt':receipt(json.loads(Path(sys.argv[2]).read_text()),*sys.argv[3:6],int(sys.argv[6]))
     else:raise Held('argument')
 if __name__=='__main__':

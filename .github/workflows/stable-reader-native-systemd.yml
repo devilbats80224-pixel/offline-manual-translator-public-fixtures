@@ -104,7 +104,7 @@ jobs:
           chmod 644 "$home_canary" "$tmp_canary"
           test -r "$home_canary" && test -r "$tmp_canary"
           export STABLE_READER_HOST_CANARY=synthetic-only
-          sudo systemd-run --unit="$unit" --wait --pipe --quiet --collect --service-type=exec \
+          sudo systemd-run --unit="$unit" --wait --pipe --quiet --service-type=exec \
             --property=DynamicUser=yes --property=PrivateNetwork=yes --property=PrivateTmp=yes \
             --property=ProtectHome=yes --property=ProtectSystem=strict --property=PrivateDevices=yes \
             --property=NoNewPrivileges=yes --property=CapabilityBoundingSet= --property=AmbientCapabilities= \
@@ -114,15 +114,37 @@ jobs:
             /usr/bin/env -i HOME=/tmp PATH=/usr/bin:/bin LANG=C.UTF-8 /usr/bin/python3 -B "$base/native-probe.py" probe "$base/capsule" "$MANIFEST_SHA" "$home_canary" "$tmp_canary" \
             > "$RUNNER_TEMP/stable-reader-native-receipt.json" &
           service_pid=$!
+          observed_active=false
           for _ in {1..20}; do
-            if [[ "$(systemctl show "$unit" --property=ActiveState --value)" == active ]]; then break; fi
+            if [[ "$(systemctl show "$unit" --property=ActiveState --value)" == active ]]; then observed_active=true; break; fi
+            if ! kill -0 "$service_pid" 2>/dev/null; then break; fi
             sleep 0.1
           done
-          systemctl show "$unit" --property=DynamicUser,PrivateNetwork,PrivateTmp,ProtectHome,ProtectSystem,PrivateDevices,NoNewPrivileges,CapabilityBoundingSet,AmbientCapabilities,ProtectKernelTunables,ProtectKernelModules,ProtectControlGroups,ProtectProc,InaccessiblePaths,KillMode,ReadOnlyPaths > "$RUNNER_TEMP/stable-reader-native-properties"
+          systemctl show --all "$unit" --property=LoadState,ActiveState,SubState,Result,ExecMainCode,ExecMainStatus > "$RUNNER_TEMP/stable-reader-native-state"
+          python3 -B prototype/stable_reader_native_service.py state "$RUNNER_TEMP/stable-reader-native-state"
+          if [[ "$observed_active" != true ]]; then
+            if ! kill -0 "$service_pid" 2>/dev/null; then
+              service_exit=0
+              wait "$service_pid" || service_exit=$?
+              service_pid=''
+              printf 'Synthetic native launch exit=%s\n' "$service_exit"
+            fi
+            echo 'synthetic-native-held:service-not-observed-active' >&2
+            exit 1
+          fi
+          test "$(systemctl show "$unit" --property=ActiveState --value)" = active
+          systemctl show --all "$unit" --property=DynamicUser,PrivateNetwork,PrivateTmp,ProtectHome,ProtectSystem,PrivateDevices,NoNewPrivileges,CapabilityBoundingSet,AmbientCapabilities,ProtectKernelTunables,ProtectKernelModules,ProtectControlGroups,ProtectProc,InaccessiblePaths,KillMode,ReadOnlyPaths > "$RUNNER_TEMP/stable-reader-native-properties"
           python3 -B prototype/stable_reader_native_service.py properties "$RUNNER_TEMP/stable-reader-native-properties" "$base/capsule"
           echo 'Native service properties verified'
-          wait "$service_pid"
+          service_exit=0
+          wait "$service_pid" || service_exit=$?
           service_pid=''
+          if [[ "$service_exit" != 0 ]]; then
+            systemctl show --all "$unit" --property=LoadState,ActiveState,SubState,Result,ExecMainCode,ExecMainStatus > "$RUNNER_TEMP/stable-reader-native-state"
+            python3 -B prototype/stable_reader_native_service.py state "$RUNNER_TEMP/stable-reader-native-state"
+            printf 'Synthetic native service exit=%s\n' "$service_exit"
+            exit 1
+          fi
           python3 -B prototype/stable_reader_native_service.py receipt "$RUNNER_TEMP/stable-reader-native-receipt.json" "$MANIFEST_SHA" "$(readlink /proc/self/ns/net)" "$(readlink /proc/self/ns/mnt)" "$(id -u)"
           cleanup
           trap - EXIT

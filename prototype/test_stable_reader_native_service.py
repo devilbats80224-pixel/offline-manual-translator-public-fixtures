@@ -2,7 +2,7 @@ import copy
 import tempfile
 import unittest
 from pathlib import Path
-from stable_reader_native_service import (Held,PROPS,CHROME_VERSION,host_properties,sandbox_page,receipt,verify_capsule)
+from stable_reader_native_service import (Held,PROPS,CHROME_VERSION,host_properties,sandbox_page,receipt,verify_capsule,state_observation)
 from stable_reader_synthetic import build,identity
 
 class NativeServiceTests(unittest.TestCase):
@@ -12,8 +12,17 @@ class NativeServiceTests(unittest.TestCase):
         host_properties(raw(expected),Path(expected['ReadOnlyPaths']))
         for k in PROPS:
             wrong=dict(expected,**{k:'foreign'})
-            with self.subTest(k=k),self.assertRaises(Held):host_properties(raw(wrong),Path(expected['ReadOnlyPaths']))
-        with self.assertRaises(Held):host_properties(raw(expected)+'\nPrivateNetwork=no',Path(expected['ReadOnlyPaths']))
+            with self.subTest(k=k),self.assertRaisesRegex(Held,'^host-property-mismatch-'+k+'$'):host_properties(raw(wrong),Path(expected['ReadOnlyPaths']))
+        with self.assertRaisesRegex(Held,'^host-properties-format$'):host_properties(raw(expected)+'\nPrivateNetwork=no',Path(expected['ReadOnlyPaths']))
+        missing=dict(expected);del missing['CapabilityBoundingSet']
+        with self.assertRaisesRegex(Held,'^host-property-missing-CapabilityBoundingSet$'):host_properties(raw(missing),Path(expected['ReadOnlyPaths']))
+    def test_closed_early_service_state(self):
+        state=state_observation('LoadState=loaded\nActiveState=failed\nSubState=failed\nResult=exit-code\nExecMainCode=1\nExecMainStatus=226')
+        self.assertEqual(state,dict(LoadState='loaded',ActiveState='failed',SubState='failed',Result='exit-code',ExecMainCode=1,ExecMainStatus=226))
+        unknown=state_observation('LoadState=opaque\nActiveState=\nExecMainStatus=foreign')
+        self.assertTrue(all(v is None or v=='unknown' for v in unknown.values()))
+        with self.assertRaises(Held):state_observation('Environment=must-not-output')
+        with self.assertRaises(Held):state_observation('ActiveState=active\nActiveState=failed')
     def test_native_sandbox_requires_actual_complete_rows(self):
         good=b'<table><tr><td>PID namespaces</td><td>Yes</td></tr><tr><td>Network namespaces</td><td>Yes</td></tr><tr><td>Seccomp-BPF sandbox</td><td>Yes</td></tr></table><p>You are adequately sandboxed.</p>'
         sandbox_page(good)
