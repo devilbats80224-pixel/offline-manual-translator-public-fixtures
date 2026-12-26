@@ -16,8 +16,11 @@ from private_drive_candidate_pin import validate_pin
 # Public metadata only: no bearer, no arbitrary repository, URL or redirects.
 PATH = re.compile(r'(?:git/ref/heads/main|contents/scripts/(?:private_drive_candidate_pin\.json|verify_fixtures\.py)\?ref=[a-f0-9]{40}|actions/workflows/verify-fixtures\.yml/runs\?event=push&branch=main&head_sha=[a-f0-9]{40}&per_page=100|actions/runs/[1-9][0-9]*/attempts/[1-9][0-9]*/jobs\?per_page=100|actions/(?:runs|jobs|artifacts)/[1-9][0-9]*|git/commits/[a-f0-9]{40}|pulls/[1-9][0-9]*)')
 
+BUILDER_METADATA_PATH = re.compile(r'(?:actions/workflows/stable-reader-public-product\.yml/runs\?event=workflow_dispatch&branch=stable-reader-builder-v1&head_sha=[a-f0-9]{40}&per_page=1|actions/runs/[1-9][0-9]*/artifacts\?per_page=100)')
+
 def public_metadata(repo,path):
-    need(repo in (FIXTURE_REPOSITORY,PRODUCT_REPO) and type(path) is str and PATH.fullmatch(path),
+    need(repo in (FIXTURE_REPOSITORY,PRODUCT_REPO) and type(path) is str and
+         (PATH.fullmatch(path) or repo==FIXTURE_REPOSITORY and BUILDER_METADATA_PATH.fullmatch(path)),
          'stable-metadata-path-held')
     url='https://api.github.com/repos/'+repo+'/'+path
     req=urllib.request.Request(url,headers={'Accept':'application/vnd.github+json','User-Agent':'stable-reader-public-metadata'})
@@ -62,7 +65,7 @@ def blob(get,revision,path,limit):
     need(len(raw)==data['size'],'stable-metadata-blob-held')
     return raw
 
-def resolve(trust,identity,get=public_metadata):
+def resolve_evidence(trust,identity,get=public_metadata):
     """Fetch exact current protected manifest and public producer metadata."""
     verify_reader_identity(trust,identity)
     main=get(FIXTURE_REPOSITORY,'git/ref/heads/main')
@@ -87,8 +90,13 @@ def resolve(trust,identity,get=public_metadata):
     need(all(any(all(r.get(f)==product[k].get(f) for f in fields) for r in jobs)
              for k in ('build','font')),'stable-metadata-producer-list-held')
     plan=source_read_plan(trust=trust,identity=identity,manifest=manifest,product=product)
-    need(get(FIXTURE_REPOSITORY,'git/ref/heads/main')==main and p(f'actions/runs/{rid}')==product['run'],
+    need(get(FIXTURE_REPOSITORY,'git/ref/heads/main')==main and p(f'actions/runs/{rid}')==product['run'] and
+         (pin['event']!='pull_request' or p(f'pulls/{pin["prNumber"]}')==product['pr']),
          'stable-metadata-current-held')
+    return plan,pin,manifest,product
+
+def resolve(trust,identity,get=public_metadata):
+    plan,pin,_,_=resolve_evidence(trust,identity,get)
     return plan,pin
 
 def credential_free_build(trust,identity,runner,*,get=public_metadata):
@@ -101,6 +109,10 @@ def credential_free_build(trust,identity,runner,*,get=public_metadata):
     prepare(pin,Path(runner))
     final,final_pin=resolve(trust,identity,get)
     need(final==plan and final_pin==pin,'stable-build-current-held')
-    # No authority to read Drive; actual artifact transfer/capsule still pending.
-    return {'plan':plan,'existingIndependentRebuildPassed':True,'credentialAccess':False,
-            'activationAllowed':False,'requiresActualIsolationAndRebuild':True}
+    # Stage public data only; this never creates or uses a reader credential.
+    from stable_reader_product_data import stage_public_candidate_data
+    stage_public_candidate_data(Path(runner),plan,pin)
+    after,after_pin=resolve(trust,identity,get)
+    need(after==plan and after_pin==pin,'stable-build-current-held')
+    return {'plan':plan,'existingIndependentRebuildPassed':True,'publicDataCapsuleStaged':True,
+            'credentialAccess':False,'activationAllowed':False,'requiresActualIsolationAndRebuild':True}

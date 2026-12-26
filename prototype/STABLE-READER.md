@@ -173,3 +173,67 @@ Primary references:
 - https://www.freedesktop.org/software/systemd/man/255/systemd.exec.html
 - https://chromium.googlesource.com/chromium/src/+/96f5894f4551049c2a14fd11cffbd5c383af1acc/docs/linux_sandboxing.md
 - https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+
+## Public product data-only capsule increment (code-only, not installed)
+
+The existing credential-free rebuild entry now stages just the four exact
+distribution members (the three manifest-listed build files and SHA256SUMS),
+the exact independently checked public font package, and a canonical
+hash-only candidate plan. Other build files, source PDFs/docs, credential
+files and candidate harness/runtime dependencies are never copied to this
+capsule. The existing protected pin, exact producer metadata and independent
+rebuild gates remain unchanged.
+
+The independent pure capsule verifier reconstructs its expected plan from
+the existing immutable reader identity, current protected manifest and exact
+product producer metadata. It also requires an independently reviewed fixed
+public-builder identity and authoritative exact run/attempt/job/artifact
+metadata, including completed successful producer, exact artifact name
+binding the reviewed manifest revision and SHA, and immutable archive digest.
+The proposed dedicated public-builder workflow/ref are **not installed**.
+The verifier never downloads, extracts, executes or transfers a private
+document, calls a credential provider, or treats a ZIP-provided flag as
+authority. It streams bounded exact SHA checks over only the closed member
+set, validates the pinned dist manifest, all three package bytes and the font
+package, and rejects extra/duplicate/redirected/symlink/foreign/stale data.
+Two synthetic actual ZIP capsules with different product head/tree/manifest
+and the same reader and builder identities exercise this boundary locally.
+
+The capsule is data-only at acquisition time. The HTML and module are still
+untrusted executable browser inputs and must not be run on the credentialed
+reader host. The trusted isolated test harness and fixed runtime/browser/font
+installation route are separate required work; the existing metadata
+contract still needs independently verified current protected main, real
+credential-free builder, secure execution and cleanup in a hosted test. No
+reader ref, IAM, WIF, permissions, secrets, source scope or existing workflow
+has been changed. Source authorization and production activation remain
+explicitly false.
+
+## Independent metadata/official artifact handoff adapter increment
+
+The credential-free metadata adapter now selects only the newest run of the
+fixed proposed public-builder workflow at its reviewed immutable commit.
+It compares the run list to the direct official run record, the unique exact
+successful attempt job, the manifest-qualified artifact in the same run's
+list to the direct official artifact record, and then rechecks the latest
+builder plus current protected fixture main/product run/current PR. It returns
+only a closed exact artifact transfer descriptor (no URL, credential, token,
+filesystem path, source or approval). A stale, ambiguous or failed latest run
+is held, never substituted with an older successful build.
+
+GitHub's official metadata endpoints permit anonymous public-only reads.
+The archive download endpoint requires repository Actions read authorization;
+unlike the metadata endpoint, it does not document anonymous access. Use only
+the existing normal authorized GitHub Actions artifact transfer mechanism
+outside the reader, selecting the exact ID with the archive SHA/size from the
+descriptor. This prototype does not supply a token, use a redirect, attempt
+anonymous download fallback, install a workflow or add permissions. The
+reader only receives a separately materialized public ZIP and independently
+recreates the descriptor from fresh official metadata, checks all the
+archive/member bytes, and resolves current metadata again. A mismatch is
+refusal. It does not execute the ZIP, read original PDFs or authorize source
+access. Existing synthetic native/service proof remains separate and must
+actually pass in its authorized hosted setting.
+
+Primary official contract:
+https://docs.github.com/en/rest/actions/artifacts#download-an-artifact

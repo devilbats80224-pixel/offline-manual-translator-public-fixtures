@@ -91,9 +91,10 @@ class MetadataAdapterTests(unittest.TestCase):
                 prep.assert_not_called()
     def test_separate_build_revalidates_and_never_activates(self):
         self.setup()
-        with patch.dict(os.environ,{},clear=True),patch.object(guard,'MANIFEST_SHA',self.pin['fixtureManifestSHA']),patch('stable_reader_metadata.prepare') as prep:
+        with patch.dict(os.environ,{},clear=True),patch.object(guard,'MANIFEST_SHA',self.pin['fixtureManifestSHA']),patch('stable_reader_metadata.prepare') as prep,patch('stable_reader_product_data.stage_public_candidate_data') as stage:
             proof=credential_free_build(self.t.trust,self.t.identity,'/nonexistent',get=self.get)
-            prep.assert_called_once()
+            prep.assert_called_once();stage.assert_called_once()
+            self.assertTrue(proof['publicDataCapsuleStaged'])
             self.assertFalse(proof['activationAllowed']);self.assertFalse(proof['credentialAccess'])
             self.assertTrue(proof['requiresActualIsolationAndRebuild'])
             prep.side_effect=lambda *a:self.table[(FIXTURE_REPOSITORY,'git/ref/heads/main')]['object'].update(sha='a'*40)
