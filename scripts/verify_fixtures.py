@@ -80,6 +80,27 @@ expected.update({'.github/workflows/graphic-negative-five.yml', 'ci/graphic-nega
 expected.update({'.github/workflows/graphic-followup-remaining.yml', 'ci/graphic-followup-artifact.py', 'ci/graphic-followup-grouping.mjs', 'ci/graphic-followup-grouping.test.mjs', 'ci/graphic-followup-run.mjs', 'ci/remaining615-unscreened2779-scope.json'})
 expected.update({'.github/workflows/private-drive-source-read.yml', 'scripts/private_drive_source_reader.py', 'scripts/test_private_drive_source_reader.py'})
 expected.update({'scripts/private_drive_runner_handoff.py', 'scripts/test_private_drive_runner_handoff.py', 'scripts/private_drive_candidate_lane.py', 'scripts/test_private_drive_candidate_lane.py', 'scripts/test_private_drive_candidate_pin.py', 'scripts/private_drive_candidate_pin.py', 'scripts/private_drive_candidate_pin.json'})
+# Exact credential-free synthetic stable-reader prototype files only.
+# No directory wildcard, raw/candidate input, or change to the fixture manifest.
+expected.update({
+    '.github/workflows/stable-reader-native-systemd.yml',
+    '.github/workflows/stable-reader-synthetic-isolation.yml',
+    'prototype/STABLE-READER.md',
+    'prototype/stable_reader_contract.py',
+    'prototype/stable_reader_metadata.py',
+    'prototype/stable_reader_native_service.py',
+    'prototype/stable_reader_product_data.py',
+    'prototype/stable_reader_public_handoff.py',
+    'prototype/stable_reader_synthetic.py',
+    'prototype/stable_reader_synthetic_isolation.py',
+    'prototype/stable_reader_synthetic_probe.js',
+    'prototype/test_stable_reader_contract.py',
+    'prototype/test_stable_reader_metadata.py',
+    'prototype/test_stable_reader_native_service.py',
+    'prototype/test_stable_reader_product_data.py',
+    'prototype/test_stable_reader_public_handoff.py',
+    'prototype/test_stable_reader_synthetic.py',
+})
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
     'scripts/private_drive_runner_handoff.py':'16d28652acb248b54deef8b5d271d33ef63dd036cd5ec04969ce181297423403',
