@@ -11,9 +11,9 @@ const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hashFile=async p=>{const h=createHash('sha256');for await(const b of createReadStream(p))h.update(b);return h.digest('hex');};
 export const full='維修手冊_離線翻譯.html',ciFixture='ci-no-model-test-fixture.html',sidecar='sop-contextual-session-v1.mjs';
-export const officialProducer=Object.freeze({manifestSHA:'f0dc1b81ebd967d2c3c6bb2dbf7b1ad4daabb45cfdb7ed866a04877018da952a',manifestBytes:289,htmlSHA:'a07921f8930e3e170956aa9edade240743c9cc31ace88dd7f9ab671ea0a5e8cb',htmlBytes:133625625,ciFixtureSHA:'755a74cef59fa46acbf43d0988b46b041a5e8b1df4235c403d7428fa071142e3'});
+export const officialProducer=Object.freeze({manifestSHA:'c22f7a98f9ce5108d47f3c8876957c13effff38a7cf46cd7f2b25707c42f0d48',manifestBytes:289,htmlSHA:'763a250ff2417e11c8cb0117706246041b9e949c6a0db0af784f40c0eadf8dc9',htmlBytes:133627973,ciFixtureSHA:'c0122c429be20919a6ac9f97d000dbf4cd9c3a4685bcf82120ecbc768c286c7f'});
 // Independently verified official GitHub artifact identity, not an archive fetched by this QA.
-export const officialProducerIdentity=Object.freeze({officialProducerRun:'52019440264',officialProducerAttempt:'1',officialProducerArtifactId:'17938569869',officialProducerArtifactSHA:'ad6cc53a08e99856326a99e10b89868fef117bdaf5837a436e1b5c5d6362661b',officialProducerFontArtifactId:'17939403424',officialProducerFontArtifactSHA:'2f17a5bb8f82f68cd6a952d9764de90cdd7694ea2870beb5e3d2df7ccd6464d8'});
+export const officialProducerIdentity=Object.freeze({officialProducerRun:'52022907390',officialProducerAttempt:'1',officialProducerArtifactId:'17941805197',officialProducerArtifactSHA:'4cd0bdec43ed3db313f817c100adfb63cbbd26dbe08d71cd236ffa968fb3857f',officialProducerFontArtifactId:'17940879141',officialProducerFontArtifactSHA:'8a671d9335ac74d21d335ec0ac5f93a65bad01e600c596eba9b319dc8ce62f91'});
 const keys=['manifestSHA','manifestBytes','htmlSHA','htmlBytes','ciFixtureSHA','sidecarSHA','manifestText'];
 export function verifiedProducerManifest(text,pinned=officialProducer){
  need(typeof text==='string'&&Buffer.byteLength(text)===pinned.manifestBytes&&sha(text)===pinned.manifestSHA&&text.endsWith('\n'),'official producer manifest byte identity');

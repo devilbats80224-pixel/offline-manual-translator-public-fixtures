@@ -10,7 +10,7 @@ const shaFile=async p=>{const h=createHash('sha256');for await(const b of create
 const regular=async p=>{const s=await lstat(p);need(s.isFile()&&!s.isSymbolicLink(),'regular product file required');return s;};
 function sourceIdentity(env){
  const publicCommit=env.PUBLIC_COMMIT,publicTree=env.PUBLIC_TREE,publicBranchHead=env.PUBLIC_BRANCH_HEAD,publicBaseCommit=env.PUBLIC_BASE_COMMIT,run=env.GITHUB_RUN_ID,attempt=env.GITHUB_RUN_ATTEMPT;
- need(publicCommit==='1fb9c9b09465fd8e92532de2290896d6585b37a7'&&publicTree==='1b22fe52f8c6f27310bac04232c00893a991348d'&&publicBranchHead==='38e7d054b5cf414c348aaadeb208cc5558cbb6d4'&&publicBaseCommit==='58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1'&&/^\d+$/.test(run)&&/^\d+$/.test(attempt),'exact official product checkout, branch/base and run identity mismatch');
+ need(publicCommit==='3dd2ad703040f49ca1a2ce37740fc05e7b2420b1'&&publicTree==='cb4b4dd65835dff5e642d1d567583830b6022d5a'&&publicBranchHead==='621d72c9fa2d9c643bdadb8bbb215116cfde8810'&&publicBaseCommit==='58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1'&&/^\d+$/.test(run)&&/^\d+$/.test(attempt),'exact official product checkout, branch/base and run identity mismatch');
  const fixtureCheckoutSHA=env.FIXTURE_CHECKOUT_SHA,prHeadSHA=env.PR_HEAD_SHA??'',prBaseSHA=env.PR_BASE_SHA??'';
  need(/^[a-f0-9]{40}$/.test(fixtureCheckoutSHA)&&[prHeadSHA,prBaseSHA].every(x=>x===''||/^[a-f0-9]{40}$/.test(x)),'fixture package checkout identity');
  return {...officialProducerIdentity,publicCommit,publicTree,publicBranchHead,publicBaseCommit,run,attempt,fixtureCheckoutSHA,prHeadSHA,prBaseSHA,lockSHA:'ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7',assetManifestSHA:'49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8'};
