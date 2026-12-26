@@ -9,6 +9,45 @@ import {SHARDS} from './current-product-qa-shards.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const need=(x,s)=>{if(!x)throw Error(s);};
+// Only called after the original aggregate has validated every supplied shard,
+// document, page and optional source/association projection. No full-ledger or
+// executor admission is minted from a partial output universe.
+function partialSourceAssociationReport(result,shards,inputReceiptSHAs){
+ const raw=new Map(shards.flatMap(s=>s.receipts.map(d=>[d.id,d])));
+ const sourceGroups=[],paragraphGroups=[],associations=[],documents=[],contexts=new Map();
+ const pageState=p=>p?.observedPairIdentityComplete===true&&hex(p.outputSHA)&&hex(p.outputNativeSHA)&&p.outputGeometrySHA===p.sourceGeometrySHA?'paired-output-observed':'output-held-or-unknown';
+ const count=(o,k)=>{o[k]=(o[k]??0)+1;};
+ const stateCounts={},memoryCounts={},readingStates={};
+ for(const spec of result.documents){
+  const d=raw.get(spec.id),usable=d?.outward===0;
+  const outputState=!d?'missing-receipt':!usable?'outward-held':spec.successful?'paired-document-observed':'document-output-held';
+  const entry={document:spec.id,edition:spec.sourceSHA,expectedPages:spec.expectedPages,outputState,observedPages:d?.pagesObserved.length??0,sourceGroups:0,paragraphGroups:0,associationRows:0};documents.push(entry);
+  if(!usable)continue;
+  for(const p of d.pagesObserved){
+   for(const r of p.nativeReadingOwnership?.rows??[]){
+    count(readingStates,r.readingState);entry.sourceGroups++;
+    sourceGroups.push({document:d.id,edition:d.sourceSha,page:p.page,ordinal:r.ordinal,sourceNativeSHA:p.sourceNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,ownerSHA:r.ownerSHA,memberIndices:r.memberIndices,readingState:r.readingState,outputState:pageState(p)});
+   }
+  }
+  for(const r of d.nativeParagraphs?.rows??[]){
+   if(r.status==='whole-reading-unbound')continue;
+   entry.paragraphGroups++;
+   paragraphGroups.push({document:d.id,edition:d.sourceSha,page:r.page,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,status:r.status,ordinals:r.members.map(m=>m.ordinal),memberSourceSHAs:r.members.map(m=>m.sourceSHA),outputState:pageState(d.pagesObserved[r.page-1]),...(r.failure?{failure:{stage:r.failure.stage,issue:r.failure.issue}}:{})});
+  }
+  const memoryTargets=new Map();for(const r of d.association?.rows??[])if(r.memoryPairSHA){const a=memoryTargets.get(r.memoryPairSHA)??new Set();a.add(r.targetSHA);memoryTargets.set(r.memoryPairSHA,a);}
+  const memoryCensusValid=memoryTargets.size===0||d.association?.terminalState==='readback-confirmed'&&memoryTargets.size<=d.association.batch.newPairs&&[...memoryTargets.values()].every(v=>v.size===1);
+  for(const r of d.association?.rows??[]){
+   entry.associationRows++;count(stateCounts,r.state);count(memoryCounts,r.memoryState);
+   if(r.state==='held'&&!r.nativeReadingGroup&&!r.memoryPairSHA)continue;
+   const packet={document:d.id,edition:d.sourceSha,page:r.page,ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,sourceNativeSHA:r.sourceNativeSHA,sourceGeometrySHA:r.sourceGeometrySHA,nativeAnchorSHA:r.nativeAnchorSHA,groupSHA:r.nativeReadingGroup?.groupSHA??null,contextSHA:r.context?.contextSHA??null,state:r.state,memoryState:r.memoryState,memoryProofSHA:r.memoryProofSHA,memoryPairSHA:r.memoryPairSHA,memoryProofStatus:r.memoryPairSHA?(memoryCensusValid?'validated-readback-observation':'held-batch-census'):'not-observed',outputState:pageState(d.pagesObserved[r.page-1]),reviewRoute:r.state==='new-context-review-input'?'candidate-review-only':'observed-association-state-only'};
+   associations.push(packet);
+   if(packet.contextSHA){const targets=contexts.get(packet.contextSHA)??new Set();targets.add(packet.targetSHA);contexts.set(packet.contextSHA,targets);}
+  }
+ }
+ let contextConflictHeld=0;for(const r of associations)if(r.contextSHA&&contexts.get(r.contextSHA).size>1){r.reviewRoute='conflicting-context-held';contextConflictHeld++;}
+ const observedMemoryKeys=new Set(associations.filter(r=>r.memoryState==='new-durable-readback'&&r.memoryPairSHA&&r.memoryProofStatus==='validated-readback-observation').map(r=>r.document+':'+r.memoryPairSHA));
+ return {schema:'partial-source-association-diagnostic-v1',inputReceiptSHAs,complete:false,completeTranslationAcceptance:false,sourceCoverageAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown',placementAcceptance:'unknown',automaticPromotion:false,automaticStore:false,paintAuthority:false,executorAuthority:false,summary:{documents:documents.length,missingReceipts:documents.filter(d=>d.outputState==='missing-receipt').length,heldDocuments:documents.filter(d=>d.outputState!=='paired-document-observed').length,sourceGroups:sourceGroups.length,paragraphGroups:paragraphGroups.length,associationRows:documents.reduce((n,d)=>n+d.associationRows,0),associationReviewPackets:associations.length,contextConflictHeld,observedNewDurableKeys:observedMemoryKeys.size,readingStates,stateCounts,memoryCounts},documents,sourceGroups,paragraphGroups,associations};
+}
 export function aggregateCurrentQAWithLedger({manifestBytes,receipts,expected}){
  need(Buffer.isBuffer(manifestBytes)&&sha(manifestBytes)===expected.manifestSha,'ledger manifest receipt digest');
  need(Array.isArray(receipts)&&receipts.length<=SHARDS,'ledger shard list');
@@ -21,7 +60,7 @@ export function aggregateCurrentQAWithLedger({manifestBytes,receipts,expected}){
  const result=aggregateCurrentQA(JSON.parse(manifestBytes),shards,expected);
  const inputReceiptSHAs=receipts.map(r=>({shard:r.shard,receiptSHA:r.receiptSHA})).sort((a,b)=>a.shard-b.shard);
  const common={schema:'typed-defect-ledger-summary-v1',inputReceiptSHAs,semanticAcceptance:'unknown',visualAcceptance:'unknown',automaticPromotion:false};
- if(!result.completeActualPairedOutput)return {...result,defectLedger:{...common,status:'not-derived-incomplete-aggregate',ledgerSHA:null,summary:null,completionReport:{schema:'translation-completion-report-v1',status:'held-incomplete-evidence',completeTranslationAcceptance:false,sourceCoverageAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown',graphicAcceptance:'unknown',automaticPromotion:false}}};
+ if(!result.completeActualPairedOutput)return {...result,defectLedger:{...common,status:'not-derived-incomplete-aggregate',ledgerSHA:null,summary:null,partialSourceAssociation:partialSourceAssociationReport(result,shards,inputReceiptSHAs),completionReport:{schema:'translation-completion-report-v1',status:'held-incomplete-evidence',completeTranslationAcceptance:false,sourceCoverageAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown',graphicAcceptance:'unknown',automaticPromotion:false}}};
  try{
   const ordered=[...receipts].sort((a,b)=>a.shard-b.shard);
   const ledger=buildTypedDefectLedger({manifestBytes,receiptBytes:ordered.map(r=>r.bytes),expected:{...expected,documents:result.expectedDocuments,pages:result.expectedPages,shards:inputReceiptSHAs}});
