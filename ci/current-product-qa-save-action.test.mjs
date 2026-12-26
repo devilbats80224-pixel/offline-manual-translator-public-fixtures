@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {ordinarySaveDownload,armOrdinarySaveWitness,consumeOrdinarySaveWitness,trustedReceiptDiagnostic} from './current-product-qa-save-action.mjs';
+import {ordinarySaveDownload,armOrdinarySaveWitness,consumeOrdinarySaveWitness,trustedReceiptDiagnostic,projectWitnessTiming} from './current-product-qa-save-action.mjs';
 const timeout=message=>Object.assign(new Error(message),{name:'TimeoutError'});
 function mockPage(click,download){const calls=[];return {calls,page:{waitForEvent(name,options){calls.push(['download',name,options]);return download();},locator(selector){assert.equal(selector,'#save');return {click(options){calls.push(['click',selector,options]);return click();}}}}};}
 test('one actual Save pointer action and download waiter preserve both original bounds',async()=>{
@@ -89,4 +89,17 @@ test('successful pointer and download still fail without bounded passive receipt
  assert.equal(logs[0].witnessHold,'receipt-observation-error');
  assert.equal(logs[0].clicked,true);assert.equal(logs[0].downloadReceived,true);
  assert.equal(JSON.stringify(logs).includes('sensitive'),false);
+});
+
+test('failed receipt read may report bounded queue and terminal-check timing, never accept on timing',async()=>{
+ const {page,calls}=mockPage(async()=>{},async()=>({}));const logs=[];
+ page.evaluate=(fn,args)=>fn===armOrdinarySaveWitness?true:
+  fn===consumeOrdinarySaveWitness?(args.discard?{queueMs:1300,terminalCheckMs:25}:Promise.reject(Error('sensitive content'))):ready;
+ await assert.rejects(ordinarySaveDownload(page,d=>logs.push(d),ready,saveIdentity),/trusted click receipt refused/u);
+ assert.deepEqual(calls,[['download','download',{timeout:60000}],['click','#save',{timeout:10000}]]);
+ assert.deepEqual(logs[0].witnessTiming,{queueMs:1300,terminalCheckMs:25});
+ assert.equal(logs[0].witnessHold,'receipt-observation-error');
+ let visited=0;assert.equal(projectWitnessTiming({queueMs:1,terminalCheckMs:2,raw:'private'}),null);
+ assert.equal(projectWitnessTiming(Object.defineProperty({terminalCheckMs:2},'queueMs',{get(){visited++;return 1;}})),null);assert.equal(visited,0);
+ assert.equal(projectWitnessTiming({queueMs:0,terminalCheckMs:-1}),null);
 });

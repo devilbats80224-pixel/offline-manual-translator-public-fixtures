@@ -73,15 +73,33 @@ export function armOrdinarySaveWitness({token,edition,terminalJSON}){
    accepted=true;elapsedMs=elapsed;
   }catch{invalid??='event-observer-error';}};
   doc.addEventListener('click',listener,true);
-  const consume=(given,discard)=>{if(consumed||given!==token)return null;consumed=true;doc.removeEventListener('click',listener,true);delete globalThis[key];if(discard)return null;
+  const consume=(given,discard,requestedAt)=>{if(consumed||given!==token)return null;consumed=true;doc.removeEventListener('click',listener,true);delete globalThis[key];if(discard)return null;
+   const observedAt=Date.now(),startProof=performance.now();
    const live=accepted&&!invalid&&count===1&&current();
+   // This separate, one-use *diagnostic* never completes the receipt. The
+   // exact success payload and its original deadline remain unchanged.
+   if(Number.isSafeInteger(requestedAt)){
+    const queue=observedAt-requestedAt,work=Math.ceil(performance.now()-startProof);
+    if([queue,work].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=60000))
+     Object.defineProperty(globalThis,'__fixtureOrdinarySaveTimingV1',{value:Object.freeze({token,queueMs:queue,terminalCheckMs:work}),configurable:true});
+   }
    return live?{count,accepted:true,elapsedMs}:{count,accepted:false,elapsedMs,
     hold:invalid??(count===0?'no-click-observed':'identity-after-download-changed')};};
   Object.defineProperty(globalThis,key,{value:Object.freeze({consume}),configurable:true});return true;
  }catch{return false;}
 }
-export function consumeOrdinarySaveWitness({token,discard=false}){
- try{return Object.getOwnPropertyDescriptor(globalThis,'__fixtureOrdinarySaveWitnessV1')?.value?.consume(token,discard)??null;}catch{return null;}
+export function consumeOrdinarySaveWitness({token,discard=false,requestedAt}){
+ try{
+  const witness=Object.getOwnPropertyDescriptor(globalThis,'__fixtureOrdinarySaveWitnessV1')?.value;
+  if(discard){
+   witness?.consume(token,true);
+   const timing=Object.getOwnPropertyDescriptor(globalThis,'__fixtureOrdinarySaveTimingV1')?.value;
+   if(timing?.token!==token)return null;
+   delete globalThis.__fixtureOrdinarySaveTimingV1;
+   return {queueMs:timing.queueMs,terminalCheckMs:timing.terminalCheckMs};
+  }
+  return witness?.consume(token,false,requestedAt)??null;
+ }catch{return null;}
 }
 const validTrustedReceipt=x=>{try{return x&&Object.getPrototypeOf(x)===Object.prototype&&Reflect.ownKeys(x).length===3&&['count','accepted','elapsedMs'].every(k=>Object.hasOwn(Object.getOwnPropertyDescriptor(x,k)??{},'value'))&&x.count===1&&x.accepted===true&&Number.isFinite(x.elapsedMs)&&x.elapsedMs>=0&&x.elapsedMs<=10000;}catch{return false;}};
 const witnessHolds=new Set(['duplicate-click','event-untrusted','event-not-primary-single','event-outside-deadline',
@@ -94,11 +112,20 @@ export function trustedReceiptDiagnostic(proof){
   return desc&&Object.hasOwn(desc,'value')&&witnessHolds.has(desc.value)?desc.value:'receipt-malformed';
  }catch{return 'receipt-malformed';}
 }
+export function projectWitnessTiming(value){
+ try{
+  const keys=['queueMs','terminalCheckMs'];
+  if(!value||Object.getPrototypeOf(value)!==Object.prototype||Reflect.ownKeys(value).length!==keys.length||
+    !keys.every(k=>{const d=Object.getOwnPropertyDescriptor(value,k);return d&&Object.hasOwn(d,'value')&&Number.isSafeInteger(d.value)&&d.value>=0&&d.value<=60000;}))return null;
+  return Object.fromEntries(keys.map(k=>[k,Object.getOwnPropertyDescriptor(value,k).value]));
+ }catch{return null;}
+}
 async function boundedWitness(page,token,ms,discard=false){
  let timer;try{
   if(ms<=0)return {proof:null,read:'receipt-outside-deadline'};
+  const requestedAt=Date.now();
   return await Promise.race([
-   Promise.resolve().then(()=>page.evaluate(consumeOrdinarySaveWitness,{token,discard}))
+   Promise.resolve().then(()=>page.evaluate(consumeOrdinarySaveWitness,{token,discard,requestedAt}))
     .then(proof=>({proof,read:null}),()=>({proof:null,read:'receipt-observation-error'})),
    new Promise(resolve=>{timer=setTimeout(()=>resolve({proof:null,read:'receipt-observation-timeout'}),ms);})
   ]);
@@ -139,8 +166,9 @@ export async function ordinarySaveDownload(page,observe=()=>{},before=null,ident
   // A failed actual action cannot be retried, replaced or extended beyond the
   // original deadlines; a blocked renderer is only evidence
   // that this follow-up observation was unavailable, not proof of its cause.
-  if(token!==null)await boundedWitness(page,token,Math.min(1000,Math.max(0,(deadline??Date.now())-Date.now())),true);
-  try{const after=await observeAfterFailure(page);observe({...firstFailure,clicked,downloadReceived,before:projectSaveWitness(before),after});}catch{/* Passive diagnostics cannot mask the original failure. */}
+  const cleanup=token!==null?await boundedWitness(page,token,Math.min(1000,Math.max(0,(deadline??Date.now())-Date.now())),true):null;
+  const timing=projectWitnessTiming(cleanup?.proof);
+  try{const after=await observeAfterFailure(page);observe({...firstFailure,clicked,downloadReceived,before:projectSaveWitness(before),after,...(timing?{witnessTiming:timing}:{})});}catch{/* Passive diagnostics cannot mask the original failure. */}
   throw error;
  }
 }
