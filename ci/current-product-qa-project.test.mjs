@@ -321,3 +321,25 @@ test('body failure diagnostics bind actual live body ordinal, source/target hash
  assert.equal(projectLocalBodyFailureRows({...request,observed,ownershipForPage:()=>null}),null);
  assert.equal(validateLocalBodyFailureRows({...evidence,rows:[{...evidence.rows[0],targetSHA:'f'.repeat(64)}]},{sourceSha:edition,pagesObserved:pages}),false);
 });
+
+// Playwright serializes this exact closure into a fresh browser realm. Run
+// the same closure text with a minimal DOM, before the independent Node
+// projection, so a browser-side allowlist omission cannot pass our tests.
+test('serialized browser body-failure witness transports only all three typed detail fields or exact legacy row',async()=>{
+ const {runInNewContext}=await import('node:vm'),{domWitness,projectLocalBodyFailureRows,validateLocalBodyFailureRows}=await import('./current-product-qa-dom-witness.mjs');
+ const edition='a'.repeat(64),geometrySHA='b'.repeat(64),sourceSHA=sha(body.source[0]),targetSHA=sha(body.target[0]);
+ const base={page:1,ordinal:1,sourceSHA,targetSHA,geometrySHA,firstModelStage:'protected-primary',firstModelIssue:'protected-anchor-unmatched',terminalIssue:'protected-anchor-unmatched'};
+ const detailed={...base,firstModelRoute:'caption-body',firstModelSubtype:'marker-malformed',terminalSubtype:null};
+ const input=rows=>({schema:'local-native-body-failure-v1',edition,rows});
+ const run=(v,alter='')=>JSON.parse(JSON.stringify(runInNewContext(`globalThis.document={querySelectorAll:()=>[],getElementById:()=>null,querySelector:()=>null};const observed=JSON.parse(wire);${alter};globalThis.__readLocalBodyFailureRows=()=>observed;(${domWitness.toString()})();`,{wire:JSON.stringify(v)}))).localBodyFailures;
+ assert.deepEqual(run(input([base])),input([base]));assert.deepEqual(run(input([detailed])),input([detailed]));
+ const mixed={...detailed,ordinal:2,firstModelRoute:'direct',terminalSubtype:'marker-missing'};assert.deepEqual(run(input([base,mixed])),input([base,mixed]));
+ const noFirst={...detailed,firstModelStage:null,firstModelIssue:null,firstModelRoute:null,firstModelSubtype:null,terminalSubtype:'marker-foreign'};assert.deepEqual(run(input([noFirst])),input([noFirst]));
+ for(const patch of [{firstModelRoute:'raw text'},{firstModelSubtype:'foreign text'},{terminalSubtype:'raw model reply'},{firstModelIssue:'draft-empty'},{terminalIssue:'draft-empty',terminalSubtype:'marker-missing'},{firstModelStage:null,firstModelIssue:null},{firstModelRoute:null},{raw:'must not pass'}])assert.equal(run(input([{...detailed,...patch}])),null);
+ for(const k of ['firstModelRoute','firstModelSubtype','terminalSubtype']){const missing={...detailed};delete missing[k];assert.equal(run(input([missing])),null);}
+ assert.equal(run(input([detailed,detailed])),null);assert.equal(run(input([detailed]),`Object.defineProperty(observed.rows[0],'firstModelRoute',{enumerable:true,get(){throw Error('foreign getter')}})`),null);
+ const section={p:1,units:[{text:body.source[0],orig:body.source[0]}]},sourcePages=[{sourceSection:section}],pages=[{page:1,edition,sourceNativeSHA:'c'.repeat(64),sourceGeometrySHA:'d'.repeat(64),rows:[{kind:'body',ordinal:1,sourceSHA,targetSHA}]}];
+ const owner={rows:[{ordinal:0,role:'native-extraction-source-items-only',sourceSHA,geometrySHA}]};
+ const projected=projectLocalBodyFailureRows({edition,sourcePages,body:{1:body},pages,ownershipForPage:s=>s===section?owner:null,observed:run(input([detailed]))});
+ assert.ok(projected);assert.equal(projected.rows[0].firstModelRoute,'caption-body');assert.equal(projected.rows[0].firstModelSubtype,'marker-malformed');assert.equal(projected.semanticAcceptance,'unknown');assert.equal(projected.paintAuthority,false);assert.equal(projected.automaticPromotion,false);assert.equal(validateLocalBodyFailureRows(projected,{sourceSha:edition,pagesObserved:pages}),true);
+});

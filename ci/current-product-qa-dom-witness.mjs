@@ -81,15 +81,20 @@ export function domWitness(mode='reading'){
   const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
   const issues=['draft-empty','draft-source-echo','draft-no-target-script','protected-anchor-unmatched','english-clause-left','changed-trademark','printed-numeric-order-screen','number-mismatch','number-unit-binding','printed-measurement-changed','missing-condition','missing-prohibition','printed-model-prose-echo','data-intent-unverified','whole-source-instruction-unverified','whole-source-group-unproved','marian-input-token-limit','marian-output-token-limit','source-context-conflict','inconsistent-procedure-source','natural-reading-screen-rejected','native-continued-paragraph-reading-only','other'];
   const stages=['natural-primary','primary','protected-primary','anchor-retry','compact-retry'];
+  const details=['firstModelRoute','firstModelSubtype','terminalSubtype'],routes=['direct','rule-lead','figure-follow','caption-body','sentence-retry','instruction-retry'];
+  const subtypes=['marker-missing','marker-duplicate','marker-foreign','marker-malformed','marker-restore-refused','marker-no-target-script','unexpected-marker','repeated-output','natural-align-unmatched'];
+  const subtype=(issue,value)=>value===null||issue==='protected-anchor-unmatched'&&subtypes.includes(value);
+  const validDetails=r=>r.firstModelStage===null?r.firstModelRoute===null&&r.firstModelSubtype===null&&subtype(r.terminalIssue,r.terminalSubtype):routes.includes(r.firstModelRoute)&&subtype(r.firstModelIssue,r.firstModelSubtype)&&subtype(r.terminalIssue,r.terminalSubtype);
   const read=Object.getOwnPropertyDescriptor(globalThis,'__readLocalBodyFailureRows')?.value;
   const v=typeof read==='function'?read():null,keys=['page','ordinal','sourceSHA','targetSHA','geometrySHA','firstModelStage','firstModelIssue','terminalIssue'];
   if(exact(v,['schema','edition','rows'])&&v.schema==='local-native-body-failure-v1'&&hex(v.edition)&&Array.isArray(v.rows)&&v.rows.length<=4096&&Reflect.ownKeys(v.rows).length===v.rows.length+1){
    const rows=[];let valid=true;const seen=new Set();
    for(let i=0;i<v.rows.length;i++){
     const d=Object.getOwnPropertyDescriptor(v.rows,String(i)),r=d?.value;
-    if(!exact(r,keys)||!Number.isSafeInteger(r.page)||r.page<1||r.page>120||!Number.isSafeInteger(r.ordinal)||r.ordinal<1||r.ordinal>4096||![r.sourceSHA,r.targetSHA,r.geometrySHA].every(hex)||!issues.includes(r.terminalIssue)||
+    const detailed=!!r&&details.some(k=>Object.hasOwn(r,k)),rowKeys=detailed?[...keys,...details]:keys;
+    if(!exact(r,rowKeys)||(detailed&&!validDetails(r))||!Number.isSafeInteger(r.page)||r.page<1||r.page>120||!Number.isSafeInteger(r.ordinal)||r.ordinal<1||r.ordinal>4096||![r.sourceSHA,r.targetSHA,r.geometrySHA].every(hex)||!issues.includes(r.terminalIssue)||
       !(r.firstModelStage===null&&r.firstModelIssue===null||stages.includes(r.firstModelStage)&&issues.includes(r.firstModelIssue))||seen.has(r.page+':'+r.ordinal)){valid=false;break;}
-    seen.add(r.page+':'+r.ordinal);rows.push(Object.fromEntries(keys.map(k=>[k,r[k]])));
+    seen.add(r.page+':'+r.ordinal);rows.push(Object.fromEntries(rowKeys.map(k=>[k,r[k]])));
    }
    if(valid)result.localBodyFailures={schema:v.schema,edition:v.edition,rows};
   }
