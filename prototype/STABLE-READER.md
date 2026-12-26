@@ -237,3 +237,23 @@ actually pass in its authorized hosted setting.
 
 Primary official contract:
 https://docs.github.com/en/rest/actions/artifacts#download-an-artifact
+
+## Stock prerequisite feasibility probe (no isolation acceptance)
+
+The separate branch-only stock capability workflow does not run the prior
+systemd or Docker experiment. It performs no install, namespace creation,
+mount, browser launch, kernel/cgroup change, private source read or credential
+access. It checks only the already installed non-setuid root-owned
+Bubblewrap executable, stock package/version metadata agreement, existence
+of the standard Linux namespace interfaces, and presence of cgroup-v2 CPU,
+memory and PID controllers. All results are closed enums and booleans;
+no host paths, command output or identifiers are exported.
+
+A supported receipt means only these prerequisites were observed. Controller
+presence does not prove delegation or aggregate limits; namespace interface
+presence does not prove the sandbox can create them. Neither proves an
+isolated runtime package closure, Chromium's own sandbox, no host access,
+nor cleanup. The receipt always declares isolation and activation false.
+Missing or unverified prerequisites are held. The existing actual browser
+isolation gates remain intact and must be satisfied independently before
+any real source or reader authorization.

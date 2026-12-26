@@ -84,6 +84,9 @@ expected.update({'scripts/private_drive_runner_handoff.py', 'scripts/test_privat
 # No directory wildcard, raw/candidate input, or change to the fixture manifest.
 expected.update({
     '.github/workflows/stable-reader-native-systemd.yml',
+    '.github/workflows/stable-reader-stock-capability.yml',
+    'prototype/stable_reader_stock_capability.py',
+    'prototype/test_stable_reader_stock_capability.py',
     '.github/workflows/stable-reader-synthetic-isolation.yml',
     'prototype/STABLE-READER.md',
     'prototype/stable_reader_contract.py',
@@ -103,6 +106,10 @@ expected.update({
 })
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/stable-reader-stock-capability.yml':'ff2a280659ccd25d0eb2154a0be2e719765abd7aa8f982f90e1db4cff3161ee6',
+    'prototype/stable_reader_stock_capability.py':'9dd7a553a284edf641f2a0af1888154775f9fbc0d3461458822a8b7857238dd5',
+    'prototype/test_stable_reader_stock_capability.py':'60b4a097192ca3f9ce1afa90f23eb1f51c4c4f387c52cb337c45a0cb2d154abf',
+    'prototype/STABLE-READER.md':'cbd50bbd858422ebf923bd86d8dca92e8e082d353f78ce300644f4963faf7414',
     'scripts/private_drive_runner_handoff.py':'16d28652acb248b54deef8b5d271d33ef63dd036cd5ec04969ce181297423403',
     'scripts/test_private_drive_runner_handoff.py':'70a46f5fbe072fd2b161e227d495c677f0aeb290baebfe2d4689535cc73cd41f',
     'scripts/private_drive_candidate_pin.py':'71a7053bb1dff270112d8098d4a5c85c314c5159752ee1b4c03dfb870e1d77d2',
