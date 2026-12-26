@@ -1,0 +1,34 @@
+name: Stable reader stock prerequisites (no isolation or source access)
+on:
+  push:
+    branches: [review/stable-reader-stock-capability-bffc325]
+    paths:
+      - '.github/workflows/stable-reader-stock-capability.yml'
+      - 'prototype/stable_reader_stock_capability.py'
+      - 'prototype/test_stable_reader_stock_capability.py'
+permissions:
+  contents: read
+jobs:
+  capability:
+    if: github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.event.repository.id == 1509056338 && github.event.repository.owner.id == 260052141
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify closed capability projection without browser, source or installation
+        run: |
+          set -euo pipefail
+          test "${ACTIONS_ID_TOKEN_REQUEST_URL+x}${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}${PRIVATE_DRIVE_ACCESS_TOKEN+x}${PRIVATE_DRIVE_FOLDER_ID+x}${GOOGLE_APPLICATION_CREDENTIALS+x}${GOOGLE_GHA_CREDS_PATH+x}" = ""
+          PYTHONPATH=prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_stock_capability.py'
+      - name: Observe already installed stock primitive and aggregate controller prerequisites
+        run: |
+          set -euo pipefail
+          test "${ACTIONS_ID_TOKEN_REQUEST_URL+x}${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}${PRIVATE_DRIVE_ACCESS_TOKEN+x}${PRIVATE_DRIVE_FOLDER_ID+x}${GOOGLE_APPLICATION_CREDENTIALS+x}${GOOGLE_GHA_CREDS_PATH+x}" = ""
+          python3 -B prototype/stable_reader_stock_capability.py
+      - name: Report first held prerequisite
+        if: failure()
+        run: echo 'Expected stock installed package/version and kernel namespace/controller metadata; actual first failed named step. No browser launch, mount, sandbox or source access. Isolation/activation remain unproved.' >> "$GITHUB_STEP_SUMMARY"
