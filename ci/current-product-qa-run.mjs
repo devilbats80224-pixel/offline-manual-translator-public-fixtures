@@ -44,7 +44,7 @@ import {recoverNativeDamagedLigatureSource} from '../src/native-damaged-ligature
 import {splitClipNativeSource} from '../src/native-split-clip-source.mjs';
 import {repeatedNativeGlyphLogicalSource} from '../src/native-repeated-glyph-logical-source.mjs';
 import {screenClosedSourceOnlyDraft} from '../src/source-semantic-group.mjs';
-import {domWitness} from './current-product-qa-dom-witness.mjs';
+import {domWitness,projectLocalBodyFailureRows} from './current-product-qa-dom-witness.mjs';
 const need=x=>{if(!x)throw Error('served output guard');};
 const hex=x=>/^[a-f0-9]{64}$/u.test(x??'');
 const shard=Number(process.env.PUBLIC_BATCH_SHARD),run=process.env.GITHUB_RUN_ID,attempt=process.env.GITHUB_RUN_ATTEMPT;
@@ -249,8 +249,9 @@ try{
    try{nativeLogical=projectNativeLogical({edition:row.sha256,sourcePages,body,observed:observation?.nativeLogical,saved:savedParagraphDom?.nativeLogical,screen:screenClosedSourceOnlyDraft,ownershipForPage:nativeItemOwnershipForPage,maintenance:maintenanceContext(sourcePages.flatMap(p=>p.sourceSection.units.map(u=>u.text)))});}catch{}
   }
   const completionRepair=await reproveCompletionResiduals({edition:row.sha256,pages,body,context:reusable,paragraphs:nativeParagraphs,logical:nativeLogical});
+  const bodyFailureEvidence=projectLocalBodyFailureRows({edition:row.sha256,sourcePages,body,pages,observed:observation?.localBodyFailures,ownershipForPage:nativeItemOwnershipForPage});
   const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
-   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,association,nativeParagraphs,nativeLogical,completionRepair};
+   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,association,nativeParagraphs,nativeLogical,completionRepair,bodyFailureEvidence};
   receipts.push(receipt);
   const summary={};for(const p of pages)for(const [k,v] of Object.entries(p.counts??{}))summary[k]=(summary[k]??0)+v;
   console.log(JSON.stringify({id:row.id,stage,failureReason,successful,pagesObserved:pages.length,expectedPages:row.pages,outward,memoryHits:receipt.memoryHits,procedureHits:receipt.procedureHits,modelRequests,visibleResiduals:pages.reduce((n,p)=>n+(p.visibleResiduals?.length??0),0),...summary}));

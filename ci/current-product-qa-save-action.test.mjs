@@ -103,3 +103,44 @@ test('failed receipt read may report bounded queue and terminal-check timing, ne
  assert.equal(projectWitnessTiming(Object.defineProperty({terminalCheckMs:2},'queueMs',{get(){visited++;return 1;}})),null);assert.equal(visited,0);
  assert.equal(projectWitnessTiming({queueMs:0,terminalCheckMs:-1}),null);
 });
+
+test('before any pointer or download request, invalid identity and refused witness emit closed first-stage diagnostics',async()=>{
+ for(const scenario of ['identity','refused','error']){
+  const {page,calls}=mockPage(async()=>{},async()=>({}));const logs=[];
+  page.evaluate=async(fn)=>{if(fn===armOrdinarySaveWitness){if(scenario==='error')throw Error('private page detail');return false;}return ready;};
+  await assert.rejects(ordinarySaveDownload(page,d=>logs.push(d),ready,scenario==='identity'?{...saveIdentity,edition:'foreign'}:saveIdentity));
+  assert.deepEqual(calls,[]);assert.equal(logs.length,1);
+  assert.equal(logs[0].phase,'witness-arm');assert.equal(logs[0].reason,({identity:'arm-identity-refused',refused:'arm-witness-refused',error:'arm-observation-error'})[scenario]);
+  assert.equal(logs[0].clicked,false);assert.equal(logs[0].downloadReceived,false);assert.equal(JSON.stringify(logs).includes('private'),false);
+ }
+});
+
+test('bounded witness arming timeout starts no click and discards only its own late passive arm',async t=>{
+ const {page,calls}=mockPage(async()=>{},async()=>({}));const logs=[];let finishArm,armToken;const discarded=[];
+ page.evaluate=(fn,arg)=>{if(fn===armOrdinarySaveWitness){armToken=arg.token;return new Promise(r=>{finishArm=r;});}if(fn===consumeOrdinarySaveWitness){discarded.push(arg);return null;}return ready;};
+ t.mock.timers.enable({apis:['setTimeout']});
+ try{
+  const pending=ordinarySaveDownload(page,x=>logs.push(x),ready,saveIdentity);pending.catch(()=>{});
+  await new Promise(r=>setImmediate(r));assert.equal(typeof finishArm,'function');t.mock.timers.tick(10000);
+  await assert.rejects(pending,e=>e.name==='TimeoutError');
+  assert.deepEqual(calls,[]);assert.equal(logs[0].phase,'witness-arm');assert.equal(logs[0].reason,'arm-observation-timeout');
+  finishArm(true);await new Promise(r=>setImmediate(r));
+  assert.equal(discarded.length,1);assert.equal(discarded[0].token,armToken);assert.equal(discarded[0].discard,true);assert.deepEqual(calls,[]);
+ }finally{t.mock.timers.reset();}
+});
+
+test('actual serialized DOM snapshot reads only closed local body diagnostic records; save-only never invokes it',()=>{
+ const doc=Object.getOwnPropertyDescriptor(globalThis,'document'),old=Object.getOwnPropertyDescriptor(globalThis,'__readLocalBodyFailureRows');
+ const row={page:1,ordinal:1,sourceSHA:'a'.repeat(64),targetSHA:'b'.repeat(64),geometrySHA:'c'.repeat(64),firstModelStage:'primary',firstModelIssue:'protected-anchor-unmatched',terminalIssue:'english-clause-left'};
+ const base={schema:'local-native-body-failure-v1',edition:'d'.repeat(64),rows:[row]};let reads=0,returned=base,getter=0;
+ try{
+  Object.defineProperty(globalThis,'document',{value:{querySelectorAll:()=>[],querySelector:()=>null,getElementById:()=>null},configurable:true});
+  Object.defineProperty(globalThis,'__readLocalBodyFailureRows',{value:()=>{reads++;return returned;},configurable:true});
+  const run=new Function('return ('+domWitness.toString()+')')();
+  assert.equal(run('save-only').count,0);assert.equal(reads,0);assert.deepEqual(run().localBodyFailures,base);assert.equal(reads,1);
+  for(const bad of [{...row,terminalIssue:'private raw text'},{...row,raw:'private'},{...row,firstModelIssue:null},Object.defineProperty({...row},'sourceSHA',{get(){getter++;return row.sourceSHA;}})]){
+   returned={...base,rows:[bad]};assert.equal(run().localBodyFailures,null);
+  }
+  returned={...base,rows:[row,row]};assert.equal(run().localBodyFailures,null);assert.equal(getter,0);
+ }finally{if(doc)Object.defineProperty(globalThis,'document',doc);else delete globalThis.document;if(old)Object.defineProperty(globalThis,'__readLocalBodyFailureRows',old);else delete globalThis.__readLocalBodyFailureRows;}
+});

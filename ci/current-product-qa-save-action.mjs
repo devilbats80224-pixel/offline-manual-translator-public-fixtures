@@ -134,15 +134,30 @@ async function boundedWitness(page,token,ms,discard=false){
 export async function ordinarySaveDownload(page,observe=()=>{},before=null,identity=null){
  let clicked=false,downloadReceived=false,firstFailure=null;
  let token=null,deadline=null;
- if(identity!==null){
-  if(typeof identity.edition!=='string'||!/^([0-9a-f]{64})$/u.test(identity.edition)||identity.terminal?.edition!==identity.edition||typeof page?.evaluate!=='function')throw Error('exact ordinary Save identity refused');
-  token=randomBytes(16).toString('hex');
-  if(await page.evaluate(armOrdinarySaveWitness,{token,edition:identity.edition,terminalJSON:JSON.stringify(identity.terminal)})!==true)throw Error('exact ordinary Save witness refused');
- }
  const track=(phase,call,success)=>Promise.resolve().then(call).then(value=>{success();return value;},error=>{
   firstFailure??={phase,reason:failureKind(error,phase)};throw error;
  });
  try{
+  if(identity!==null){
+   firstFailure={phase:'witness-arm',reason:'arm-identity-refused'};
+   if(typeof identity.edition!=='string'||!/^([0-9a-f]{64})$/u.test(identity.edition)||identity.terminal?.edition!==identity.edition||typeof page?.evaluate!=='function')throw Error('exact ordinary Save identity refused');
+   token=randomBytes(16).toString('hex');
+   const armToken=token,armInput={token:armToken,edition:identity.edition,terminalJSON:JSON.stringify(identity.terminal)};
+   // Bound this passive pre-click observation by the existing 10s click
+   // limit. No download listener or pointer starts until exact true.
+   let timer,expired=false;
+   const armed=Promise.resolve().then(()=>page.evaluate(armOrdinarySaveWitness,armInput)).then(value=>{
+    if(expired&&value===true)void boundedWitness(page,armToken,1000,true);
+    return {value,error:false};
+   },error=>({value:false,error:true,timeout:error?.name==='TimeoutError'}));
+   let outcome;
+   try{outcome=await Promise.race([armed,new Promise(resolve=>{timer=setTimeout(()=>{expired=true;resolve({timeout:true});},10000);})]);}
+   finally{clearTimeout(timer);}
+   if(outcome.timeout){firstFailure={phase:'witness-arm',reason:'arm-observation-timeout'};const error=Error('ordinary Save witness arm timed out');error.name='TimeoutError';throw error;}
+   if(outcome.error){firstFailure={phase:'witness-arm',reason:'arm-observation-error'};throw Error('exact ordinary Save witness observation failed');}
+   if(outcome.value!==true){firstFailure={phase:'witness-arm',reason:'arm-witness-refused'};throw Error('exact ordinary Save witness refused');}
+   firstFailure=null;
+  }
   // Queue the actual event waiter before the real pointer action; both must
   // succeed. Preserve the original timeout on each branch.
   const download=track('download-event',()=>page.waitForEvent('download',{timeout:60000}),()=>{downloadReceived=true;});

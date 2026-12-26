@@ -183,3 +183,21 @@ test('rotated stage exact current source/target and original cardinal page only;
  assert.equal(x.reader([x.l,x.l]).placementRotatedDiagnostic,undefined);
  for(const mutate of [q=>q.row.placementRotatedDiagnostic.stage='target-fit',q=>q.row.placementRotatedDiagnostic.rotation=180,q=>q.row.placementRotatedDiagnostic.extra='raw',q=>q.row.sourceSHA=sha('foreign'),q=>q.p.sourceGeometrySHA=q.p.outputGeometrySHA=sha('foreign geometry')]){const q=setup();mutate(q);q.repin();assert.throws(()=>aggregateCurrentQA(manifest,q.all,expected));}
 });
+
+test('aggregate forwards only closed source-bound body failure diagnostics without changing source, translation or output acceptance',()=>{
+ const all=make(),d=all[0].receipts[0],p=d.pagesObserved[0],sourceSHA='1'.repeat(64),targetSHA='2'.repeat(64);
+ p.rows=[{kind:'body',ordinal:1,sourceSHA,targetSHA,sourceAnchorSHA:null,visualAnchorSHA:null,category:'partialEnglishLeft',placement:'placementUnknown',placementFailureKind:null,placementFailureAnchorSHA:null,placementStyleDiagnostic:null,procedureRelation:false,qaFlags:[]}];
+ p.counts={...p.counts,partialEnglishLeft:1,placementUnknown:1};p.bodySourceNonemptyCount=1;
+ d.resultSha=sha(JSON.stringify([d.sourceSha,d.packageSha,d.outputSha,d.pagesObserved]));
+ const prior=aggregateCurrentQA(manifest,all,expected);
+ const row={page:1,ordinal:1,sourceSHA,targetSHA,geometrySHA:'3'.repeat(64),sourceNativeSHA:p.sourceNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,ownerKind:'native-extraction-source-items-only',firstModelStage:'primary',firstModelIssue:'draft-source-echo',terminalIssue:'english-clause-left'};
+ const evidence={schema:'source-bound-local-body-failure-v1',edition:d.sourceSha,rows:[row],sourceOnly:true,semanticAcceptance:'unknown',paintAuthority:false,automaticPromotion:false};
+ d.bodyFailureEvidence=evidence;
+ const report=aggregateCurrentQA(manifest,all,expected);
+ assert.deepEqual(report.totals,prior.totals);assert.equal(report.completeActualPairedOutput,prior.completeActualPairedOutput);
+ assert.deepEqual(report.bodyFailureReport.rows,[{document:d.id,edition:d.sourceSha,...row}]);assert.equal(report.bodyFailureReport.paintAuthority,false);
+ for(const patch of [{terminalIssue:'private text'},{ordinal:2},{sourceSHA:'4'.repeat(64)},{targetSHA:'4'.repeat(64)},{sourceNativeSHA:'4'.repeat(64)}]){
+  d.bodyFailureEvidence={...evidence,rows:[{...row,...patch}]};assert.throws(()=>aggregateCurrentQA(manifest,all,expected));
+ }
+ d.bodyFailureEvidence={...evidence,rows:[row,row]};assert.throws(()=>aggregateCurrentQA(manifest,all,expected));
+});

@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 // Browser-side observation, serialized by Playwright without closure or raw DOM output.
 export function domWitness(mode='reading'){
  const saveActionability=(()=>{
@@ -72,5 +73,67 @@ export function domWitness(mode='reading'){
  result.memoryHits=bounded(progress?.dataset.memoryHits);result.procedureHits=bounded(progress?.dataset.procedureHits);
  result.reviewedPack=['text','partial','miss','atlas'].includes(queue?.reviewedPackCheck)?queue.reviewedPackCheck:'unknown';
  result.inference=globalThis.__publisherInferenceWitness?.()??[];
+ // No new page/worker action; take this optional passive snapshot only
+ // from the already-current reading DOM. Unrecognized data is discarded.
+ result.localBodyFailures=null;
+ try{
+  const exact=(x,keys)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Reflect.ownKeys(x).length===keys.length&&keys.every(k=>Object.hasOwn(Object.getOwnPropertyDescriptor(x,k)??{},'value'));
+  const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
+  const issues=['draft-empty','draft-source-echo','draft-no-target-script','protected-anchor-unmatched','english-clause-left','changed-trademark','printed-numeric-order-screen','number-mismatch','number-unit-binding','printed-measurement-changed','missing-condition','missing-prohibition','printed-model-prose-echo','data-intent-unverified','whole-source-instruction-unverified','whole-source-group-unproved','marian-input-token-limit','marian-output-token-limit','source-context-conflict','inconsistent-procedure-source','natural-reading-screen-rejected','native-continued-paragraph-reading-only','other'];
+  const stages=['natural-primary','primary','protected-primary','anchor-retry','compact-retry'];
+  const read=Object.getOwnPropertyDescriptor(globalThis,'__readLocalBodyFailureRows')?.value;
+  const v=typeof read==='function'?read():null,keys=['page','ordinal','sourceSHA','targetSHA','geometrySHA','firstModelStage','firstModelIssue','terminalIssue'];
+  if(exact(v,['schema','edition','rows'])&&v.schema==='local-native-body-failure-v1'&&hex(v.edition)&&Array.isArray(v.rows)&&v.rows.length<=4096&&Reflect.ownKeys(v.rows).length===v.rows.length+1){
+   const rows=[];let valid=true;const seen=new Set();
+   for(let i=0;i<v.rows.length;i++){
+    const d=Object.getOwnPropertyDescriptor(v.rows,String(i)),r=d?.value;
+    if(!exact(r,keys)||!Number.isSafeInteger(r.page)||r.page<1||r.page>120||!Number.isSafeInteger(r.ordinal)||r.ordinal<1||r.ordinal>4096||![r.sourceSHA,r.targetSHA,r.geometrySHA].every(hex)||!issues.includes(r.terminalIssue)||
+      !(r.firstModelStage===null&&r.firstModelIssue===null||stages.includes(r.firstModelStage)&&issues.includes(r.firstModelIssue))||seen.has(r.page+':'+r.ordinal)){valid=false;break;}
+    seen.add(r.page+':'+r.ordinal);rows.push(Object.fromEntries(keys.map(k=>[k,r[k]])));
+   }
+   if(valid)result.localBodyFailures={schema:v.schema,edition:v.edition,rows};
+  }
+ }catch{}
  return result;
+}
+
+// Node-side independent source reproof. Browser observation is never a
+// source anchor by itself; only exact body and native occurrence identities
+// are admitted, with no semantic/paint/learning authority.
+const localIssues=new Set(['draft-empty','draft-source-echo','draft-no-target-script','protected-anchor-unmatched','english-clause-left','changed-trademark','printed-numeric-order-screen','number-mismatch','number-unit-binding','printed-measurement-changed','missing-condition','missing-prohibition','printed-model-prose-echo','data-intent-unverified','whole-source-instruction-unverified','whole-source-group-unproved','marian-input-token-limit','marian-output-token-limit','source-context-conflict','inconsistent-procedure-source','natural-reading-screen-rejected','native-continued-paragraph-reading-only','other']);
+const localStages=new Set(['natural-primary','primary','protected-primary','anchor-retry','compact-retry']);
+const localKeys=['page','ordinal','sourceSHA','targetSHA','geometrySHA','firstModelStage','firstModelIssue','terminalIssue'];
+const exactLocal=(v,keys)=>v&&Object.getPrototypeOf(v)===Object.prototype&&Reflect.ownKeys(v).length===keys.length&&keys.every(k=>Object.hasOwn(Object.getOwnPropertyDescriptor(v,k)??{},'value'));
+const localHex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
+const localDense=x=>Array.isArray(x)&&x.length<=4096&&Reflect.ownKeys(x).length===x.length+1&&Array.from({length:x.length},(_,i)=>Object.hasOwn(Object.getOwnPropertyDescriptor(x,String(i))??{},'value')).every(Boolean);
+const localRow=(r,extra=[])=>exactLocal(r,[...localKeys,...extra])&&Number.isSafeInteger(r.page)&&r.page>=1&&r.page<=120&&Number.isSafeInteger(r.ordinal)&&r.ordinal>=1&&r.ordinal<=4096&&[r.sourceSHA,r.targetSHA,r.geometrySHA].every(localHex)&&localIssues.has(r.terminalIssue)&&(r.firstModelStage===null&&r.firstModelIssue===null||localStages.has(r.firstModelStage)&&localIssues.has(r.firstModelIssue));
+const localSHA=s=>typeof s==='string'&&s.length<=65536?createHash('sha256').update(s).digest('hex'):null;
+const localRole=r=>['native-extraction-source-items-only','native-oriented-extraction-source-items-only'].includes(r);
+function boundBodyFailureRow(r,pages,edition){
+ const p=pages[r.page-1];if(p?.page!==r.page||p.edition!==edition||!localHex(p.sourceNativeSHA)||!localHex(p.sourceGeometrySHA)||!Array.isArray(p.rows))return null;
+ const matches=p.rows.filter(x=>x.kind==='body'&&x.ordinal===r.ordinal);if(matches.length!==1||matches[0].sourceSHA!==r.sourceSHA||matches[0].targetSHA!==r.targetSHA)return null;
+ return p;
+}
+export function projectLocalBodyFailureRows({edition,sourcePages,body,pages,ownershipForPage,observed}={}){
+ try{
+  if(!localHex(edition)||!exactLocal(observed,['schema','edition','rows'])||observed.schema!=='local-native-body-failure-v1'||observed.edition!==edition||!localDense(observed.rows)||typeof ownershipForPage!=='function')return null;
+  const seen=new Set(),owners=new Map(),rows=[];
+  for(const r of observed.rows){
+   if(!localRow(r)||seen.has(r.page+':'+r.ordinal))return null;seen.add(r.page+':'+r.ordinal);
+   const p=boundBodyFailureRow(r,pages,edition),section=sourcePages[r.page-1]?.sourceSection,b=body[r.page],u=section?.units?.[r.ordinal-1];
+   if(!p||section?.p!==r.page||b?.source?.[r.ordinal-1]!==u?.orig||u?.orig!==u?.text||localSHA(u?.orig)!==r.sourceSHA||localSHA(b?.target?.[r.ordinal-1])!==r.targetSHA)return null;
+   if(!owners.has(r.page))owners.set(r.page,ownershipForPage(section));
+   const g=owners.get(r.page)?.rows?.[r.ordinal-1];
+   if(!g||g.ordinal!==r.ordinal-1||!localRole(g.role)||g.sourceSHA!==r.sourceSHA||g.geometrySHA!==r.geometrySHA)return null;
+   rows.push({...r,sourceNativeSHA:p.sourceNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,ownerKind:g.role});
+  }
+  return {schema:'source-bound-local-body-failure-v1',edition,rows,sourceOnly:true,semanticAcceptance:'unknown',paintAuthority:false,automaticPromotion:false};
+ }catch{return null;}
+}
+export function validateLocalBodyFailureRows(e,d){
+ try{
+  if(!exactLocal(e,['schema','edition','rows','sourceOnly','semanticAcceptance','paintAuthority','automaticPromotion'])||e.schema!=='source-bound-local-body-failure-v1'||e.edition!==d.sourceSha||!localHex(e.edition)||!localDense(e.rows)||e.sourceOnly!==true||e.semanticAcceptance!=='unknown'||e.paintAuthority!==false||e.automaticPromotion!==false)return false;
+  const seen=new Set();
+  return e.rows.every(r=>{if(!localRow(r,['sourceNativeSHA','sourceGeometrySHA','ownerKind'])||seen.has(r.page+':'+r.ordinal)||!localRole(r.ownerKind))return false;seen.add(r.page+':'+r.ordinal);const p=boundBodyFailureRow(r,d.pagesObserved,e.edition);return !!p&&p.sourceNativeSHA===r.sourceNativeSHA&&p.sourceGeometrySHA===r.sourceGeometrySHA;});
+ }catch{return false;}
 }

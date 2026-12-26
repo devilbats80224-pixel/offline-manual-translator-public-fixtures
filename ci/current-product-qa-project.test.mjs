@@ -297,3 +297,20 @@ test('actual projected page binds positive crop source to existing exact visual 
  assert.equal(c.row.ordinal,1);assert.equal(c.row.targetSHA,r.rows[0].targetSHA);assert.equal(c.row.visualAnchorSHA,r.rows[0].visualAnchorSHA);assert.equal(c.row.protectedLiteral,null);
  assert.equal(r.rows[0].category,'qualityFlag');assert.equal(r.rows[0].placement,'placementUnknown');assert.equal(r.visualAcceptance,'unknown');assert.ok(!JSON.stringify(r).includes(line.text));
 });
+
+test('body failure diagnostics bind actual live body ordinal, source/target hashes and independent native owner geometry without authority',async()=>{
+ const {projectLocalBodyFailureRows,validateLocalBodyFailureRows}=await import('./current-product-qa-dom-witness.mjs');
+ const edition='a'.repeat(64),geometrySHA='b'.repeat(64),sourceSHA=sha(body.source[0]),targetSHA=sha(body.target[0]);
+ const section={p:1,units:[{text:body.source[0],orig:body.source[0]}]},sourcePages=[{sourceSection:section}],pages=[{page:1,edition,sourceNativeSHA:'c'.repeat(64),sourceGeometrySHA:'d'.repeat(64),rows:[{kind:'body',ordinal:1,sourceSHA,targetSHA}]}];
+ const owner={rows:[{ordinal:0,role:'native-extraction-source-items-only',sourceSHA,geometrySHA}]},request={edition,sourcePages,body:{1:body},pages,ownershipForPage:s=>s===section?owner:null};
+ const row={page:1,ordinal:1,sourceSHA,targetSHA,geometrySHA,firstModelStage:'protected-primary',firstModelIssue:'protected-anchor-unmatched',terminalIssue:'number-unit-binding'};
+ const observed={schema:'local-native-body-failure-v1',edition,rows:[row]};
+ const evidence=projectLocalBodyFailureRows({...request,observed});assert.equal(evidence.rows.length,1);assert.equal(evidence.sourceOnly,true);assert.equal(evidence.semanticAcceptance,'unknown');assert.equal(evidence.paintAuthority,false);assert.equal(validateLocalBodyFailureRows(evidence,{sourceSha:edition,pagesObserved:pages}),true);
+ for(const patch of [{page:2},{ordinal:2},{sourceSHA:'f'.repeat(64)},{targetSHA:'f'.repeat(64)},{geometrySHA:'f'.repeat(64)}])assert.equal(projectLocalBodyFailureRows({...request,observed:{...observed,rows:[{...row,...patch}]}}),null);
+ for(const patch of [{terminalIssue:'private text'},{firstModelStage:'unrecognized'},{firstModelIssue:null},{raw:'must not pass'}])assert.equal(projectLocalBodyFailureRows({...request,observed:{...observed,rows:[{...row,...patch}]}}),null);
+ assert.equal(projectLocalBodyFailureRows({...request,observed:{...observed,edition:'f'.repeat(64)}}),null);
+ assert.equal(projectLocalBodyFailureRows({...request,observed:{...observed,rows:[row,row]}}),null);
+ assert.equal(projectLocalBodyFailureRows({...request,observed,body:{1:{...body,target:['different']}}}),null);
+ assert.equal(projectLocalBodyFailureRows({...request,observed,ownershipForPage:()=>null}),null);
+ assert.equal(validateLocalBodyFailureRows({...evidence,rows:[{...evidence.rows[0],targetSHA:'f'.repeat(64)}]},{sourceSha:edition,pagesObserved:pages}),false);
+});
