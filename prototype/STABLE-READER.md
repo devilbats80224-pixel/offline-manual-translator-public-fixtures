@@ -1,0 +1,134 @@
+# Stable restricted-reader proposal (not deployed)
+
+This isolated prototype is not an authorization path. It never requests a
+token, calls a service, reads Drive, launches a browser, or changes workflow
+settings. Existing exact current-product gates remain unchanged.
+
+## Trust separation
+
+* Install an immutable, independently reviewed reader commit on a dedicated
+  protected reader ref. Both workflow and checkout SHA stay pinned. Require
+  exact numeric repository/owner identity, workflow, manual event, existing
+  read-only identity, audience, folder, source SHA/size, token lifetime and
+  scopes. Never broaden WIF to all main or caller-supplied refs. Only reader
+  code or trust-policy change requires a new security approval.
+* Candidate identities are data-only on reviewed protected fixture main.
+  Product repins never touch the reader ref or WIF. A dedicated candidate
+  digest guard must have fixed reviewed code, separate from the broad fixture
+  verifier whose other transport pins legitimately evolve. Only its exact
+  reviewed pin digest is dynamic. The prototype normalized guard hash refers
+  to this future dedicated guard, not the mutable monolithic guard.
+* A fixed trusted HTTPS metadata adapter must independently verify latest
+  protected-main revision, exact reviewed merged pin, and matching successful
+  guard run/job/attempt. Fetch only allowlisted pin and dedicated guard file
+  at that revision, bound response size and immutable bytes, with no redirect
+  or credentials forwarded. No arbitrary URI, repository, identity, folder,
+  source, path, operation, or job input. Recheck main and current product PR
+  before source use and before certifying paired output.
+* Reuse exact producer/checkout checks and add exact same-head/attempt unit
+  success. Retain immutable artifact and all hash checks, independent rebuilt
+  byte and font equality. The independent public rebuild runs in a separate
+  credential-free job without OIDC write permission; bind its successful
+  authoritative job receipt and immutable public artifact to the candidate.
+  This prototype does not claim the live adapter or rebuild isolation.
+
+## Source custody and isolation
+
+Privileged reader executes only frozen trusted code, never product build or
+dependency installation. Candidate browser must be actually isolated:
+non-root, no network, no host/OIDC/Drive credential mounts or environment,
+only exact ephemeral source and verified package. No raw source artifact,
+cache, external service, or logs; verify cleanup on every failure. The pure
+contract always returns activationAllowed=false and credentialAccess=false.
+
+Output proof must bind both immutable reader SHA/ref and reviewed manifest
+revision/digest, exact producer, independent rebuilt bytes, ordinary + SOP
+real Preview/Save/reopen and cleanup. Wrong or stale candidate, expired
+artifact, foreign source/run, partial or canceled proofs stay red. Formal
+51 source corpus acceptance stays separate and unchanged.
+
+## Migration gate
+
+1. Peer-review pure contract and dedicated data-only candidate guard.
+2. Implement metadata adapter, credential-free public rebuild, candidate
+   isolation and fail-closed output verifier in isolated code branch.
+3. Run actual hosted synthetic positive/negative identity, manifest, job,
+   no credential/no egress and cleanup checks. No actual private source.
+4. Obtain independent approval of exact reader code/ref/commit and one-time
+   equivalent WIF migration; no broadened scope or new credentials. Verify
+   existing exact authorized source with genuine ordinary/SOP paired proof.
+5. Product-only revisions update reviewed data; reader/security changes are
+   a separate reviewed event.
+
+Official primary documentation:
+- https://docs.github.com/en/actions/reference/security/oidc
+- https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-with-reusable-workflows
+- https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines
+
+## Prototype increment: exact metadata adapter and independent build entry
+
+`stable_reader_metadata.resolve` now performs fixed anonymous HTTPS metadata
+reads against only the two existing repositories. It derives every numeric
+identifier and revision from validated current-main data, rejects ambiguous,
+missing, paginated/over-cap, duplicate, stale and foreign identities, and
+uses the existing exact producer/checkout validators. It never downloads an
+archive or requests a token. The mock-transport regression exercises two
+different product and manifest revisions against the same reader identity.
+
+`credential_free_build` invokes the existing reviewed independent
+`private_drive_candidate_lane.prepare` path (exact Git tree, lock/assets/harness,
+dist and full HTML, verified CJK font), then repeats exact metadata custody.
+It rejects even empty credential/OIDC environment markers before candidate
+execution. This does NOT certify the host's credential-file isolation.
+
+Proposed integration has two jobs, not just two steps:
+* Public rebuild: contents read, explicitly no id-token permission, no Drive
+  secrets, checkout credentials not persisted, public candidate build only.
+  A public package artifact and closed proof receipt may be handed off only
+  after exact independently checked job/run/attempt, immutable artifact ID
+  and SHA, and verified path/manifest. No raw source enters this job.
+* Frozen reader: the existing exact narrow identity, scope and lifetime.
+  No npm, checkout of product, execution of candidate shell/install scripts,
+  or unreviewed candidate harness on this job's host. Before Drive, verify
+  the complete public artifact and the prior no-OIDC job receipt against
+  live official metadata. A separately isolated offline non-root execution
+  environment must perform the original actual ordinary/SOP browser proofs,
+  with no host credential or runner access and mandatory deletion of raw
+  ephemeral data. This boundary is NOT implemented/verified here.
+
+No executable workflow migration or privileged build entry is supplied.
+A synthetic hosted job split, authoritative artifact handoff, independently
+audited offline execution isolation (including host filesystem and no
+network), and complete output proof verifier are still release blockers.
+The existing active workflow and approval scope remain untouched.
+
+## Synthetic hosted isolation gate (not run yet)
+
+The branch-only workflow `.github/workflows/stable-reader-synthetic-isolation.yml`
+has two fresh Ubuntu jobs. Each has only contents read (no OIDC, Drive, or
+credential inputs). The producer uploads four entirely generated files; the
+consumer checks exact same-run artifact ID/name/digest/head/repository metadata
+and downloads by ID with archive digest errors fatal. It hashes the actual ZIP,
+validates the exact bounded members and bytes before writing a fresh capsule,
+and rejects foreign, stale, extra, symlink or modified members. No original
+PDF or product is downloaded or copied.
+
+The consumer pulls the existing product Playwright version 1.58.2 official
+image explicitly pinned to the MCR manifest-list digest (public HEAD verified).
+The synthetic Node/Chromium probe is a read-only exact synthetic mount with
+UID/GID 1000, network none, private IPC, no Linux capabilities, no new privileges,
+no host paths/sockets, bounded process/memory/CPU and temporary storage. Before
+start, independent Docker inspect rejects mismatched configuration. The child
+checks only loopback and absent route, host canary path/environment and
+credential variable *names* (no actual credentials read), readonly capsule,
+and actual Chromium executes a synthetic marker. The host validates different
+actual mount/network namespace identifiers and exact successful marker.
+Chromium sandbox is required; no fallback to --no-sandbox or privileged/host
+network. If the hosted platform cannot satisfy that, the diagnostic fails.
+No actual product browser or private source, and no acceptance/activation.
+This proof must run on the cloud after peer; local tests verify only contract.
+
+Primary references:
+- https://github.com/actions/download-artifact/blob/70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3/action.yml
+- https://playwright.dev/docs/docker
+- https://mcr.microsoft.com/v2/playwright/manifests/v1.58.2-noble

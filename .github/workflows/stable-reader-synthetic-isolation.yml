@@ -1,0 +1,94 @@
+name: Stable reader synthetic custody and isolation (no source access)
+on:
+  push:
+    branches: [review/stable-reader-contract-prototype-4c55151]
+permissions:
+  contents: read
+jobs:
+  producer:
+    if: github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.event.repository.id == 1509056338 && github.event.repository.owner.id == 260052141
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      archive-sha: ${{ steps.upload.outputs.artifact-digest }}
+      manifest-sha: ${{ steps.build.outputs.manifest-sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Synthetic public marker capsule only
+        id: build
+        run: |
+          set -euo pipefail
+          test "${ACTIONS_ID_TOKEN_REQUEST_URL+x}${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}" = ""
+          PYTHONPATH=prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_synthetic*.py'
+          h=$(python3 -B prototype/stable_reader_synthetic.py build "$RUNNER_TEMP/synthetic-stable-reader")
+          [[ "$h" =~ ^[a-f0-9]{64}$ ]]
+          echo "manifest-sha=$h" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: upload
+        with:
+          name: stable-reader-synthetic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/synthetic-stable-reader/
+          retention-days: 1
+          if-no-files-found: error
+  isolated:
+    needs: producer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Independently verify current synthetic artifact metadata
+        env:
+          ARTIFACT_ID: ${{ needs.producer.outputs.artifact-id }}
+          ARCHIVE_SHA: ${{ needs.producer.outputs.archive-sha }}
+        run: |
+          set -euo pipefail
+          test "${ACTIONS_ID_TOKEN_REQUEST_URL+x}${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}" = ""
+          PYTHONPATH=scripts:prototype python3 -B prototype/stable_reader_synthetic.py metadata "$ARTIFACT_ID" "$ARCHIVE_SHA"
+      - name: Download only exact same-run immutable synthetic artifact
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3
+        with:
+          artifact-ids: ${{ needs.producer.outputs.artifact-id }}
+          path: ${{ runner.temp }}/stable-reader-download
+          skip-decompress: true
+          digest-mismatch: error
+      - name: Verify exact ZIP, member names, bytes and synthetic same-run manifest
+        env:
+          ARCHIVE_SHA: ${{ needs.producer.outputs.archive-sha }}
+          MANIFEST_SHA: ${{ needs.producer.outputs.manifest-sha }}
+        run: |
+          set -euo pipefail
+          test "${ACTIONS_ID_TOKEN_REQUEST_URL+x}${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}" = ""
+          python3 -B prototype/stable_reader_synthetic.py unpack "$RUNNER_TEMP/stable-reader-download" "$RUNNER_TEMP/stable-reader-capsule" "$ARCHIVE_SHA" "$MANIFEST_SHA"
+      - name: Actual nonroot offline browser namespace and custody (synthetic only)
+        run: |
+          set -euo pipefail
+          image='mcr.microsoft.com/playwright@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d'
+          capsule="$RUNNER_TEMP/stable-reader-capsule"
+          canary="$RUNNER_TEMP/stable-reader-host-only-canary"
+          printf '%s' 'synthetic-host-only' > "$canary"
+          export STABLE_READER_HOST_CANARY=synthetic-only
+          cid=''
+          trap 'if [[ -n "$cid" ]]; then docker rm -f "$cid" >/dev/null; fi; rm -f "$canary"' EXIT
+          docker pull "$image" >/dev/null
+          cid=$(docker create --network none --ipc private --user 1000:1000 --read-only --cap-drop ALL --security-opt no-new-privileges=true --pids-limit 256 --memory 1g --cpus 2 --shm-size 256m --tmpfs /tmp:rw,nosuid,nodev,size=256m,mode=1777 --mount "type=bind,source=$capsule,target=/fixture,readonly" --env HOME=/tmp --entrypoint node "$image" /fixture/probe.js "$canary")
+          [[ "$cid" =~ ^[0-9a-f]{64}$ ]]
+          docker inspect "$cid" > "$RUNNER_TEMP/stable-reader-inspect.json"
+          python3 -B prototype/stable_reader_synthetic_isolation.py inspect "$RUNNER_TEMP/stable-reader-inspect.json" "$capsule" "$canary"
+          timeout --kill-after=10s 90s docker start -a "$cid" > "$RUNNER_TEMP/stable-reader-receipt.json"
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$cid")" = 0
+          python3 -B prototype/stable_reader_synthetic_isolation.py receipt "$RUNNER_TEMP/stable-reader-receipt.json" "$(readlink /proc/self/ns/net)" "$(readlink /proc/self/ns/mnt)"
+          docker rm "$cid" >/dev/null
+          cid=''
+          echo 'Synthetic browser marker, nonroot, isolated mount/network namespaces and exact cross-job bytes verified. No private source or activation.'
+      - name: Report first isolation failure without raw output
+        if: failure()
+        run: echo 'Expected exact ZIP and synthetic manifest, nonroot offline Chromium with sandbox and distinct network/mount namespaces. Actual first failed named step; no source read or activation.' >> "$GITHUB_STEP_SUMMARY"
