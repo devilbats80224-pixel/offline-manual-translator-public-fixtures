@@ -24,7 +24,8 @@ jobs:
         run: |
           set -euo pipefail
           test "${ACTIONS_ID_TOKEN_REQUEST_URL+x}${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}" = ""
-          PYTHONPATH=prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_synthetic*.py'
+          PYTHONPATH=scripts:prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_synthetic*.py'
+          PYTHONPATH=scripts:prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_metadata.py'
           PYTHONPATH=prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_native_service.py'
           h=$(python3 -B prototype/stable_reader_synthetic.py build "$RUNNER_TEMP/synthetic-stable-reader")
           [[ "$h" =~ ^[a-f0-9]{64}$ ]]

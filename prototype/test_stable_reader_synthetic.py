@@ -37,17 +37,20 @@ class SyntheticTests(unittest.TestCase):
             self.assertFalse((t/'bad').exists())
     def test_metadata_same_run_closed(self):
         import copy
-        from stable_reader_synthetic import verify_artifact_metadata
+        from stable_reader_synthetic import verify_artifact_metadata,metadata_error,MetadataHeld
         i=identity('123','1','1'*40);sha='a'*64
         data=dict(id=2,name='stable-reader-synthetic-123-1',expired=False,digest='sha256:'+sha,size_in_bytes=100,
                   workflow_run=dict(id=123,head_sha='1'*40,repository_id=1509056338,head_repository_id=1509056338))
         verify_artifact_metadata(data,i,'2',sha)
-        for key,value in [('id',3),('name','stable-reader-synthetic-123-2'),('expired',True),('digest','sha256:'+'b'*64)]:
+        for key,value,stage in [('id',3,'artifact-id'),('name','stable-reader-synthetic-123-2','artifact-name'),('expired',True,'artifact-expired'),('digest','sha256:'+'b'*64,'artifact-digest'),('size_in_bytes',0,'artifact-size'),('workflow_run',None,'workflow-run-shape')]:
             x=copy.deepcopy(data);x[key]=value
-            with self.assertRaises(ValueError):verify_artifact_metadata(x,i,'2',sha)
-        for key,value in [('id',124),('head_sha','2'*40),('repository_id',1),('head_repository_id',1)]:
+            with self.assertRaisesRegex(ValueError,'^'+stage+'$'):verify_artifact_metadata(x,i,'2',sha)
+        for key,value,stage in [('id',124,'workflow-run-id'),('head_sha','2'*40,'workflow-head'),('repository_id',1,'workflow-repository'),('head_repository_id',1,'workflow-head-repository')]:
             x=copy.deepcopy(data);x['workflow_run'][key]=value
-            with self.assertRaises(ValueError):verify_artifact_metadata(x,i,'2',sha)
+            with self.assertRaisesRegex(ValueError,'^'+stage+'$'):verify_artifact_metadata(x,i,'2',sha)
+        self.assertEqual(metadata_error(MetadataHeld('workflow-head')),'synthetic-custody-held:workflow-head')
+        self.assertEqual(metadata_error(MetadataHeld('must-not-echo')),'synthetic-custody-held:metadata-unclassified')
+        self.assertEqual(metadata_error(ValueError('must-not-echo')),'synthetic-custody-held:metadata-unclassified')
     def test_isolation_inspect_and_receipt_negatives(self):
         import copy
         from stable_reader_synthetic_isolation import inspect,receipt,IMAGE

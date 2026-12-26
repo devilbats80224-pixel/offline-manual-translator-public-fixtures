@@ -71,24 +71,47 @@ def unpack(download,root,id_,archive_sha,manifest_sha):
     for k,v in expected.items():(root/k).write_bytes(v)
     verify(root,id_,manifest_sha)
 
+METADATA_STAGES=frozenset(('metadata-input','metadata-shape','artifact-id','artifact-name','artifact-expired',
+    'artifact-digest','artifact-size','workflow-run-shape','workflow-run-id','workflow-head','workflow-repository','workflow-head-repository'))
+PUBLIC_ERRORS=frozenset(('stable-metadata-path-held','stable-metadata-response-held','stable-metadata-unavailable-held',
+    'stable-metadata-http-401-held','stable-metadata-http-403-held','stable-metadata-http-404-held',
+    'stable-metadata-http-429-held','stable-metadata-http-5xx-held','stable-metadata-http-other-held','stable-metadata-json-held',
+    'candidate-public-metadata-size-held','candidate-public-metadata-redirect-held'))
+class MetadataHeld(ValueError):pass
+def metadata_need(ok,stage):
+    if not ok:raise MetadataHeld(stage)
+def metadata_error(error):
+    # Never reflect an unrecognized exception message, even on a synthetic job.
+    if isinstance(error,MetadataHeld) and str(error) in METADATA_STAGES:
+        return 'synthetic-custody-held:'+str(error)
+    from private_drive_source_reader import Held
+    if isinstance(error,Held) and str(error) in PUBLIC_ERRORS:
+        return 'synthetic-custody-held:'+str(error)
+    return 'synthetic-custody-held:metadata-unclassified'
+
 def verify_artifact_metadata(data,id_,artifact_id,archive_sha):
-    require(type(artifact_id) is str and re.fullmatch('[1-9][0-9]*',artifact_id) and
-        type(archive_sha) is str and re.fullmatch('[a-f0-9]{64}',archive_sha))
-    require(type(data) is dict and type(data.get('id')) is int and data['id']==int(artifact_id) and
-        data.get('name')=='stable-reader-synthetic-'+id_['run']+'-'+id_['attempt'] and
-        data.get('expired') is False and data.get('digest')=='sha256:'+archive_sha and
-        type(data.get('size_in_bytes')) is int and 0<data['size_in_bytes']<=128*1024)
+    metadata_need(type(artifact_id) is str and re.fullmatch('[1-9][0-9]*',artifact_id) and
+        type(archive_sha) is str and re.fullmatch('[a-f0-9]{64}',archive_sha),'metadata-input')
+    metadata_need(type(data) is dict,'metadata-shape')
+    metadata_need(type(data.get('id')) is int and data['id']==int(artifact_id),'artifact-id')
+    metadata_need(data.get('name')=='stable-reader-synthetic-'+id_['run']+'-'+id_['attempt'],'artifact-name')
+    metadata_need(data.get('expired') is False,'artifact-expired')
+    metadata_need(data.get('digest')=='sha256:'+archive_sha,'artifact-digest')
+    metadata_need(type(data.get('size_in_bytes')) is int and 0<data['size_in_bytes']<=128*1024,'artifact-size')
     wr=data.get('workflow_run')
-    require(type(wr) is dict and type(wr.get('id')) is int and wr['id']==int(id_['run']) and
-        wr.get('head_sha')==id_['head'] and type(wr.get('repository_id')) is int and
-        wr['repository_id']==1509056338 and type(wr.get('head_repository_id')) is int and wr['head_repository_id']==1509056338)
+    metadata_need(type(wr) is dict,'workflow-run-shape')
+    metadata_need(type(wr.get('id')) is int and wr['id']==int(id_['run']),'workflow-run-id')
+    metadata_need(wr.get('head_sha')==id_['head'],'workflow-head')
+    metadata_need(type(wr.get('repository_id')) is int and wr['repository_id']==1509056338,'workflow-repository')
+    metadata_need(type(wr.get('head_repository_id')) is int and wr['head_repository_id']==1509056338,'workflow-head-repository')
 
 def main():
     require(len(sys.argv) in (3,4,6));op,path=sys.argv[1:3]
     id_=identity(os.environ.get('GITHUB_RUN_ID'),os.environ.get('GITHUB_RUN_ATTEMPT'),os.environ.get('GITHUB_SHA'))
     if op=='metadata' and len(sys.argv)==4:
         from stable_reader_metadata import public_metadata, FIXTURE_REPOSITORY
-        verify_artifact_metadata(public_metadata(FIXTURE_REPOSITORY,'actions/artifacts/'+path),id_,path,sys.argv[3])
+        try:verify_artifact_metadata(public_metadata(FIXTURE_REPOSITORY,'actions/artifacts/'+path),id_,path,sys.argv[3])
+        except Exception as e:sys.exit(metadata_error(e))
     elif op=='build' and len(sys.argv)==3:print(build(Path(path),id_))
     elif op=='verify' and len(sys.argv)==4:verify(Path(path),id_,sys.argv[3])
     elif op=='unpack' and len(sys.argv)==6:unpack(Path(path),Path(sys.argv[3]),id_,sys.argv[4],sys.argv[5])

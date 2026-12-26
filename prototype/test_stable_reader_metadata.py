@@ -74,6 +74,15 @@ class MetadataAdapterTests(unittest.TestCase):
             for repo,path in [('foreign','git/ref/heads/main'),(FIXTURE_REPOSITORY,'https://example.com'),(PRODUCT_REPO,'actions/artifacts/1/zip')]:
                 with self.assertRaises(Held):public_metadata(repo,path)
             opener.assert_not_called()
+    def test_http_error_closed_category_no_retry(self):
+        import urllib.error
+        from stable_reader_synthetic import metadata_error
+        for code,tag in [(401,'401'),(403,'403'),(404,'404'),(429,'429'),(500,'5xx'),(418,'other')]:
+            with self.subTest(code=code),patch('urllib.request.build_opener') as opener:
+                opener.return_value.open.side_effect=urllib.error.HTTPError('https://example.com',code,'must-not-echo',{},None)
+                with self.assertRaises(Held) as cm:public_metadata(FIXTURE_REPOSITORY,'actions/artifacts/1')
+                self.assertEqual(metadata_error(cm.exception),'synthetic-custody-held:stable-metadata-http-'+tag+'-held')
+                opener.return_value.open.assert_called_once()
     def test_build_credential_gate_before_any_candidate_work(self):
         self.setup()
         for key in ('ACTIONS_ID_TOKEN_REQUEST_URL','ACTIONS_ID_TOKEN_REQUEST_TOKEN','PRIVATE_DRIVE_ACCESS_TOKEN','PRIVATE_DRIVE_FOLDER_ID','GOOGLE_APPLICATION_CREDENTIALS','GOOGLE_GHA_CREDS_PATH'):

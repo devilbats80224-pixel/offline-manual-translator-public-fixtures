@@ -4,6 +4,7 @@ import json
 import os
 import re
 import urllib.request
+import urllib.error
 from pathlib import Path
 from stable_reader_contract import (FIXTURE_REPOSITORY, PIN_PATH, GUARD_PATH,
     PRODUCT_REPO, UNIT_NAME, FIXTURE_GUARD_NAME, hex40, source_read_plan,
@@ -26,6 +27,11 @@ def public_metadata(repo,path):
             need(response.status==200 and response.geturl()==url,'stable-metadata-response-held')
             return bounded_metadata(response)
     except Held:raise
+    except urllib.error.HTTPError as e:
+        # Fixed status categories only; no message, response body, URL or retry.
+        reason={401:'http-401',403:'http-403',404:'http-404',429:'http-429'}.get(e.code,'http-5xx' if 500<=e.code<=599 else 'http-other')
+        raise Held('stable-metadata-'+reason+'-held') from None
+    except (json.JSONDecodeError,UnicodeDecodeError):raise Held('stable-metadata-json-held') from None
     except Exception:raise Held('stable-metadata-unavailable-held') from None
 
 def positive(v):
