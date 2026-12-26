@@ -132,6 +132,9 @@ jobs:
               service_pid=''
               printf 'Synthetic native launch exit=%s\n' "$service_exit"
             fi
+            # Exact synthetic unit only; the helper emits fixed typed classes,
+            # never journal text or a path, and cannot make a held service pass.
+            python3 -B prototype/stable_reader_native_service.py namespace-diagnostic "$unit"
             echo 'synthetic-native-held:service-not-observed-active' >&2
             exit 1
           fi

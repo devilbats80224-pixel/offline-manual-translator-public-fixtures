@@ -53,6 +53,54 @@ def state_observation(raw):
         out[key]=int(val) if re.fullmatch('[0-9]{1,3}',val) and int(val)<=255 else None
     return out
 
+# Diagnostics only: the exact current transient synthetic unit, bounded journal
+# records, fixed enums. Never emit a journal message, path, environment or ID.
+UNIT_RE=r'stable-reader-synthetic-[1-9][0-9]*-[1-9][0-9]*\.service'
+JOURNAL_FIELDS=('UNIT','OBJECT_SYSTEMD_UNIT','_SYSTEMD_UNIT')
+JOURNAL_LIMIT=65536
+def namespace_diagnostic(raw,unit):
+    need(re.fullmatch(UNIT_RE,unit),'journal-unit')
+    unknown={'namespace':'unknown','reason':'unknown','matched':0}
+    if type(raw) is not bytes or len(raw)>JOURNAL_LIMIT:return unknown
+    stages=set();reasons=set();matched=0
+    for line in raw.splitlines()[-16:]:
+        try:d=json.loads(line)
+        except (ValueError,UnicodeError):continue
+        if type(d) is not dict or not any(d.get(k)==unit for k in JOURNAL_FIELDS):continue
+        msg=d.get('MESSAGE')
+        if type(msg) is not str or len(msg)>4096:continue
+        m=msg.lower()
+        if not any(x in m for x in ('namespace','mount namespace','private /tmp','private tmp')):continue
+        if not any(x in m for x in ('failed','denied','not permitted','not supported','no such file')):continue
+        matched+=1
+        if 'network namespace' in m:stages.add('network')
+        elif 'mount namespace' in m or 'mount point' in m:stages.add('mount')
+        elif 'private /tmp' in m or 'private tmp' in m:stages.add('private-tmp')
+        elif 'private home' in m or 'protecthome' in m:stages.add('private-home')
+        else:stages.add('namespace-unspecified')
+        if 'operation not permitted' in m:reasons.add('operation-not-permitted')
+        elif 'permission denied' in m:reasons.add('permission-denied')
+        elif 'not supported' in m:reasons.add('unsupported')
+        elif 'no such file or directory' in m:reasons.add('path-unavailable')
+        elif 'read-only file system' in m:reasons.add('read-only-filesystem')
+    def single(values,fallback):
+        return next(iter(values)) if len(values)==1 else ('multiple' if values else fallback)
+    # Generic step NAMESPACE accompanying a more precise manager line is not
+    # contradictory evidence; keep the precise bounded class, not the message.
+    if len(stages)>1:stages.discard('namespace-unspecified')
+    return {'namespace':single(stages,'unknown'),'reason':single(reasons,'unknown'),'matched':matched}
+
+def unit_journal_diagnostic(unit):
+    need(re.fullmatch(UNIT_RE,unit),'journal-unit')
+    argv=['sudo','-n','journalctl','--boot','--unit',unit,'--lines=16',
+          '--no-pager','--output=json','--output-fields=MESSAGE,UNIT,OBJECT_SYSTEMD_UNIT,_SYSTEMD_UNIT']
+    try:
+        p=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=5,check=False)
+        if p.returncode!=0:return {'namespace':'unknown','reason':'journal-unavailable','matched':0}
+        return namespace_diagnostic(p.stdout,unit)
+    except (OSError,subprocess.SubprocessError):
+        return {'namespace':'unknown','reason':'journal-unavailable','matched':0}
+
 def verify_capsule(root,digest):
     need(re.fullmatch('[a-f0-9]{64}',digest) and set(p.name for p in root.iterdir())==FILES,'capsule-members')
     raw=(root/'manifest.json').read_bytes()
@@ -145,6 +193,7 @@ def main():
     if len(sys.argv)==6 and sys.argv[1]=='probe':probe(Path(sys.argv[2]),*sys.argv[3:])
     elif len(sys.argv)==4 and sys.argv[1]=='properties':host_properties(Path(sys.argv[2]).read_text(),Path(sys.argv[3]))
     elif len(sys.argv)==3 and sys.argv[1]=='state':print(json.dumps(state_observation(Path(sys.argv[2]).read_text()),sort_keys=True))
+    elif len(sys.argv)==3 and sys.argv[1]=='namespace-diagnostic':print(json.dumps(unit_journal_diagnostic(sys.argv[2]),sort_keys=True))
     elif len(sys.argv)==7 and sys.argv[1]=='receipt':receipt(json.loads(Path(sys.argv[2]).read_text()),*sys.argv[3:6],int(sys.argv[6]))
     else:raise Held('argument')
 if __name__=='__main__':

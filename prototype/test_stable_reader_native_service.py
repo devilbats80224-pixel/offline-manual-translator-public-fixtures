@@ -1,8 +1,10 @@
 import copy
+import json
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
-from stable_reader_native_service import (Held,PROPS,CHROME_VERSION,host_properties,sandbox_page,receipt,verify_capsule,state_observation)
+from stable_reader_native_service import (Held,PROPS,CHROME_VERSION,host_properties,sandbox_page,receipt,verify_capsule,state_observation,namespace_diagnostic,unit_journal_diagnostic)
 from stable_reader_synthetic import build,identity
 
 class NativeServiceTests(unittest.TestCase):
@@ -23,6 +25,31 @@ class NativeServiceTests(unittest.TestCase):
         self.assertTrue(all(v is None or v=='unknown' for v in unknown.values()))
         with self.assertRaises(Held):state_observation('Environment=must-not-output')
         with self.assertRaises(Held):state_observation('ActiveState=active\nActiveState=failed')
+    def test_scoped_namespace_diagnostic_closed_and_no_raw_output(self):
+        unit='stable-reader-synthetic-7-1.service'
+        def raw(*rows):return b'\n'.join(json.dumps(r).encode() for r in rows)
+        def msg(text,**extra):return dict(UNIT=unit,MESSAGE=text,**extra)
+        mount=msg('Failed to set up mount namespace: /private/DO-NOT-PRINT: Permission denied')
+        generic=msg('Failed at step NAMESPACE spawning /private/other: Permission denied')
+        foreign={'UNIT':'stable-reader-synthetic-8-1.service','MESSAGE':'Failed to set up network namespace: Operation not permitted'}
+        self.assertEqual(namespace_diagnostic(raw(mount,generic,foreign),unit),dict(namespace='mount',reason='permission-denied',matched=2))
+        self.assertEqual(namespace_diagnostic(raw(foreign),unit),dict(namespace='unknown',reason='unknown',matched=0))
+        self.assertEqual(namespace_diagnostic(raw(msg('Failed to set up network namespace: Operation not permitted')),unit),dict(namespace='network',reason='operation-not-permitted',matched=1))
+        self.assertEqual(namespace_diagnostic(raw(msg('Failed to establish namespace: No such file or directory')),unit),dict(namespace='namespace-unspecified',reason='path-unavailable',matched=1))
+        self.assertEqual(namespace_diagnostic(b'x'*65537,unit)['matched'],0)
+        self.assertEqual(namespace_diagnostic(raw(msg('Failed private /tmp namespace: not supported')),unit)['namespace'],'private-tmp')
+        self.assertEqual(namespace_diagnostic(raw(msg('Failed private home namespace: permission denied')),unit)['namespace'],'private-home')
+        self.assertEqual(namespace_diagnostic(raw({'MESSAGE':mount['MESSAGE']}),unit)['matched'],0)
+        with self.assertRaises(Held):namespace_diagnostic(raw(mount),'foreign.service')
+        with patch('stable_reader_native_service.subprocess.run') as run:
+            run.return_value.returncode=0;run.return_value.stdout=raw(mount)
+            self.assertEqual(unit_journal_diagnostic(unit)['namespace'],'mount')
+            args,kwargs=run.call_args
+            self.assertIn('--unit',args[0]);self.assertIn(unit,args[0])
+            self.assertIn('--lines=16',args[0]);self.assertEqual(kwargs['timeout'],5)
+            run.return_value.returncode=1
+            self.assertEqual(unit_journal_diagnostic(unit)['reason'],'journal-unavailable')
+        self.assertNotIn('DO-NOT-PRINT',json.dumps(namespace_diagnostic(raw(mount),unit)))
     def test_native_sandbox_requires_actual_complete_rows(self):
         good=b'<table><tr><td>PID namespaces</td><td>Yes</td></tr><tr><td>Network namespaces</td><td>Yes</td></tr><tr><td>Seccomp-BPF sandbox</td><td>Yes</td></tr></table><p>You are adequately sandboxed.</p>'
         sandbox_page(good)
