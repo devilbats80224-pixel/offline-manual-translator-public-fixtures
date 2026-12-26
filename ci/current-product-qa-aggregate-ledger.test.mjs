@@ -26,12 +26,13 @@ test('same 51/384 aggregate unchanged, derives only compact deterministic diagno
  const c=defectLedger.completionReport;
  assert.equal(c.rowObservations,0);assert.equal(c.findingKeys,0);
  assert.equal(c.pagesWithNoBodyMarker,384);assert.equal(c.graphicsInventoryUnknownPages,384);
+ assert.equal(defectLedger.completionWork.summary.documents,51);assert.equal(defectLedger.completionWork.summary.pages,384);assert.equal(defectLedger.completionWork.completeTranslationAcceptance,false);assert.equal(defectLedger.executorBatches['native-graphic-inventory'].documents,51);
  assert.equal(c.completeTranslationAcceptance,false);assert.equal(c.semanticAcceptance,'unknown');assert.equal(c.visualAcceptance,'unknown');
  assert.equal(currentQARequiredSuccess({...v,telReadingRegression:{complete:true}}),true);
 
 });
 test('missing shard retains original partial diagnostic and cannot pass; digest/foreign identity refuses',()=>{
- const a=make().slice(1),v=run(a);assert.equal(v.completeActualPairedOutput,false);assert.equal(v.defectLedger.status,'not-derived-incomplete-aggregate');assert.equal(v.defectLedger.completionReport.status,'held-incomplete-evidence');assert.equal(v.defectLedger.completionReport.completeTranslationAcceptance,false);assert.equal(currentQARequiredSuccess(v),false);
+ const a=make().slice(1),v=run(a);assert.equal(v.completeActualPairedOutput,false);assert.equal(v.defectLedger.status,'not-derived-incomplete-aggregate');assert.equal(v.defectLedger.completionReport.status,'held-incomplete-evidence');assert.equal(v.defectLedger.completionReport.completeTranslationAcceptance,false);assert.equal(v.defectLedger.completionWork,undefined);assert.equal(currentQARequiredSuccess(v),false);
  const clean=make(),receipts=encode(clean);receipts[0].receiptSHA=sha('stale');assert.throws(()=>aggregateCurrentQAWithLedger({manifestBytes,receipts,expected}),/digest/);
  clean[0].run='foreign';assert.throws(()=>run(clean));
 });

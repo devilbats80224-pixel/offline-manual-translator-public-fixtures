@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {aggregateCurrentQA} from './current-product-qa-aggregate.mjs';
 import {buildTypedDefectLedger} from './typed-defect-ledger.mjs';
 import {buildTypedTMProvenance} from './typed-tm-provenance.mjs';
+import {buildCompletionWorkPlan,selectCompletionExecutorPackets} from './current-product-qa-completion-work.mjs';
 import {SHARDS} from './current-product-qa-shards.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -41,7 +42,14 @@ export function aggregateCurrentQAWithLedger({manifestBytes,receipts,expected}){
   const storedObservedDistinctPerInstall=new Set(observed.map(r=>r.document+':'+r.memoryPairSHA)).size;need(storedObservedDistinctPerInstall<=reportedActualStoredKeys,'stored key attribution exceeds exact durable memory');
   const associationReport={schema:'fresh-association-index-v2',complete:associationDocuments.every(d=>d.association!==null&&d.association!==undefined),documentsObserved:associationDocuments.filter(d=>d.association!=null).length,stateCounts,memoryCounts,terminalStates,documentsWithHistoryReadback:associationDocuments.filter(d=>d.association?.historyReadback).length,documentsWithDurableReadback:associationDocuments.filter(d=>d.association?.terminalState==='readback-confirmed').length,reportedActualStoredKeys,storedObservedDistinctPerInstall,unattributedStoredKeys:reportedActualStoredKeys-storedObservedDistinctPerInstall,durableReadbackDistinctPerInstall:new Set(stored.map(r=>r.document+':'+r.memoryPairSHA)).size,contextConflictHeld,newDistinctPairs:new Set(associationEntries.map(r=>r.sourceSHA+':'+r.targetSHA)).size,newContextReviewInputs:associationEntries,automaticPromotion:false};
   const tm={...buildTypedTMProvenance(ledger),ledgerSHA,inputReceiptSHAs};
-  return {...result,defectLedger:{...common,status:'derived',ledgerSHA,summary:s,associationReport,completionReport:ledger.completionReport,tmProvenance:{...tm,indexSHA:sha(JSON.stringify(tm))}}};
+  const completionWork=buildCompletionWorkPlan({ledger,shards,associationReport,ledgerSHA,inputReceiptSHAs});
+  // Materialize exact route-specific document batches for the existing
+  // pipeline entry points. The full packet plan stays in this one artifact.
+  const executorBatches=Object.fromEntries([...new Set(Object.values(completionWork.routes).map(x=>x.executor))].sort().map(executor=>{
+   const b=selectCompletionExecutorPackets(completionWork,completionWork.planSHA,executor);
+   return [executor,{documents:b.documents.length,pagePackets:b.documents.reduce((n,d)=>n+d.pages.length,0),contextBatches:b.contextBatches.length,batchSHA:sha(JSON.stringify(b))}];
+  }));
+  return {...result,defectLedger:{...common,status:'derived',ledgerSHA,summary:s,associationReport,completionReport:ledger.completionReport,completionWork,executorBatches,tmProvenance:{...tm,indexSHA:sha(JSON.stringify(tm))}}};
  }catch{
   // Do not print input values, parser text, stack traces, or caller strings.
   // Preserve the old aggregate diagnostic and fail the required job separately.

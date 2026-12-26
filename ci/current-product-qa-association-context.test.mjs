@@ -61,3 +61,16 @@ test('read-only storage uses bounded history keys then exact get and parallel DB
  try{const {snapshot,metrics}=await readAssociationStores({edition,measure:true});assert.equal(snapshot.records,1);assert.equal(snapshot.pages[0].rows[0].storedTargetSHA,targetSHA);assert.equal(snapshot.memoryRows[0].targetSHA,targetSHA);assert.ok(!JSON.stringify(snapshot).includes(target));assert.ok(!JSON.stringify(snapshot).includes(key));assert.deepEqual(events.slice(0,3),['transaction:docs','keys:docs','transaction:memory']);assert.ok(Object.values(metrics).every(Number.isFinite));await assert.rejects(readAssociationStores(null));}
  finally{if(previous===undefined)delete globalThis.indexedDB;else globalThis.indexedDB=previous;}
 });
+
+test('existing deterministic complete reading repair uses exact original current context and no actual provider',async()=>{
+ const x=make(),canonical='完整核對譯文';let calls=0;
+ Object.assign(x.args.readers,{renderText:async (source,terms,provider,ctx)=>{calls++;assert.equal(source,x.texts[1]);assert.deepEqual(ctx.nativeAdjacentPageLines,{prev:{page:1,lines:[x.texts[0]]},next:{page:3,lines:[x.texts[2]]}});return {text:canonical,verifiedProcedure:true};},verifySavedProcedure:async()=>true,translationIssues:()=>[],printedNumericInvariant:()=>({exact:true,rawOrderMatch:true}),admitsDomainSentence:()=>true});
+ const r=await independentAssociationReproof(x.args);
+ const p=await r.resolveResidual(x.texts[1],x.target,2,1);
+ assert.equal(p.state,'existing-approved-reading-available');assert.equal(p.candidateTargetSHA,H(canonical));assert.equal(p.attempts,0);assert.equal(calls,1);
+ assert.equal((await r.resolveResidual('foreign',x.target,2,1)).state,'deterministic-held');assert.equal(calls,1);
+ x.args.readers.printedNumericInvariant=()=>({exact:true,rawOrderMatch:false});
+ assert.equal((await r.resolveResidual(x.texts[1],x.target,2,1)).state,'deterministic-held');
+ x.args.readers.renderText=async (s,t,provider)=>provider(s);
+ const refused=await r.resolveResidual(x.texts[1],x.target,2,1);assert.equal(refused.state,'deterministic-held');assert.equal(refused.attempts,1);assert.equal(refused.candidateTargetSHA,null);
+});

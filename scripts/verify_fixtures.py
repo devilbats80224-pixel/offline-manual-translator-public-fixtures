@@ -80,6 +80,7 @@ expected.update({'ci/current-product-qa-save-action.mjs','ci/current-product-qa-
 expected.update({'ci/current-product-qa-association.mjs','ci/current-product-qa-association.test.mjs'})
 expected.update({'ci/current-product-qa-association-context.mjs','ci/current-product-qa-association-context.test.mjs'})
 expected.update({'ci/current-product-qa-native-reading-groups.mjs','ci/current-product-qa-native-reading-groups.test.mjs'})
+expected.update({'ci/current-product-qa-completion-real-context.test.mjs','ci/current-product-qa-completion-reproof.mjs','ci/current-product-qa-completion-reproof.test.mjs','ci/current-product-qa-completion-work.mjs','ci/current-product-qa-completion-work.test.mjs'})
 expected.update({'ci/typed-tm-provenance.mjs','ci/typed-defect-ledger.mjs','ci/typed-defect-ledger.test.mjs','ci/current-product-qa-aggregate-ledger.mjs','ci/current-product-qa-aggregate-ledger.test.mjs'})
 expected.update({'ci/graphic-durable-source-plan.json','ci/graphic-durable-source.mjs','ci/graphic-durable-source-run.mjs','ci/graphic-durable-source.test.mjs'})
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
@@ -113,8 +114,13 @@ for name,pin in {
     'ci/graphic-durable-source-run.mjs': '0f144004b878072bf5ed9c257d3fc78df789d802e6ce65eb7c174a7513ace4d5',
     'ci/graphic-durable-source.test.mjs': 'b76cfe8da45db36e391df3fe678e811fe17242422ee937c8996179fbe951195b',
     'ci/typed-tm-provenance.mjs':'4b0b4a3544bdedb04ad5ea5bcf7d85d320a3ca8393656b9e7587ab0dddeb8e06',
-    'ci/current-product-qa-aggregate-ledger.test.mjs':'83c1284c0586117d9f76c7c38ad033646a01f5fb7d63ad1274614476c0407b81',
-    'ci/current-product-qa-aggregate-ledger.mjs':'195ff297583860894a8b5404ca6f7c5de8d5d05e46209095cf578ea60ff74995',
+    'ci/current-product-qa-completion-real-context.test.mjs':'e4c580a3e2cd654c1e221f75db289dba73e6a7c938e237fe81405049fd39b874',
+    'ci/current-product-qa-completion-reproof.mjs':'837045c65bb48a42793a3473e15995c133607a8c5299f36b6ba1ea7ba0c3db33',
+    'ci/current-product-qa-completion-reproof.test.mjs':'5ab6adbcd0fcda072c7c7fef87082ca1f562d19a69dcf938541d90b83dd18c51',
+    'ci/current-product-qa-completion-work.mjs':'f03f5a77b7afb1ed811012beb93cca58f6bcfe851fe8ee997baddea4b6658b9b',
+    'ci/current-product-qa-completion-work.test.mjs':'ff429055cde052e333375780f63ea1af3c1daebbe0ddc930127011d1375c0a1a',
+    'ci/current-product-qa-aggregate-ledger.test.mjs':'0347a46d1ee5ac15df12fe40db330a2fe9b6c0719b602cbc25278adcca5e5ef5',
+    'ci/current-product-qa-aggregate-ledger.mjs':'548ced9bc519ee5a0418ec7e9f84b74dc21bb1f6bf80d2af29e22b82fe4f0eb8',
     'ci/typed-defect-ledger.test.mjs':'8c5cfb5552ff80bbf6d75cc52487ab00d1e5f2688f48a38dbf8136ac99fd65ba',
     'ci/typed-defect-ledger.mjs':'7010bcb3f5b21bfdde4e291786d4a1d19128425674bcb7e11ee76c7b7a16ec51',
     '.github/workflows/graphic-followup-remaining.yml': 'b5f40126adf5aa02fdc8400347bbf7288e28cf64ac7948ead792c8459c78e164',
@@ -138,15 +144,15 @@ for name,pin in {
     'ci/graphic-negative-pass-run.mjs': '4c0220ad4696172f9cf18c7f03829b7fdd56ff687c06e757f055ec0f90e612cb',
     'ci/graphic-negative-pass.mjs': '23d1e71d1dac3754243585aaca8f08df7184e176c70d22ae266fc5edeb349c4a',
     'ci/graphic-negative-pass.test.mjs': '67f5d7c5c7dcee1c9126d037af54042fa701492169cedbf89b572af3f6f8f804',
-    '.github/workflows/current-product-qa.yml':'62760cecf7a181b7b7c2d273fdbeb182f59d68fd8e6e42c960b2225be5a68f56',
+    '.github/workflows/current-product-qa.yml':'b20242139ea5212c90c4ef9d86ef03773a3d3d89136edb19ea77fb177cbab5f6',
     'ci/current-product-qa-native-reading-groups.mjs':'632fc00a6b91ff4b177f3087301723eca169b4aee6e667ed2c2f4879448a623b',
     'ci/current-product-qa-native-reading-groups.test.mjs':'301f7c56a487fce363ff645b5cb2242fae3334110fb2a343ed8f69e6a831dabe',
-    'ci/current-product-qa-association-context.mjs':'8cde0b6d327c408141ce00ccbfa347d480e888638ab74dbdcb9159a2bf0c6a0b',
-    'ci/current-product-qa-association-context.test.mjs':'f86737b6c0e5079e7a8437ee12b83f91d3537e0c9c17bf608c000e1bba6e527a',
+    'ci/current-product-qa-association-context.mjs':'d3db8be54bf9992ce1cafe646f91f79f0c89ad3c8359177ae5d9a671f72050b3',
+    'ci/current-product-qa-association-context.test.mjs':'799d1dbdc402571819b5a5328d291b23c725edeffbe27ef61e1683524f354c70',
     'ci/current-product-qa-association.mjs':'52b3dc3c7290a2bdf73e10f903cb1dae79090a5c4f139ddc2cb82447a334a478',
     'ci/current-product-qa-association.test.mjs':'0baac928ae51db78d560782b2c587e2c7efe2eaa113e56316094bb88c92f0ebc',
-    'ci/current-product-qa-aggregate-run.mjs':'58a5bbe1aada07a25640af9109ec6c12028ddfefb3c0ee3415d4e5717d14c55b',
-    'ci/current-product-qa-aggregate.mjs':'cab8eed66f48c63b1d002a45f9fd77785c052d7d4af5df471256528bc00be2d1',
+    'ci/current-product-qa-aggregate-run.mjs':'be36e3ed246a98f9356b964d83617b63e19b17f54866268e09c69cf84022ae18',
+    'ci/current-product-qa-aggregate.mjs':'d32ea87eeb0bd4256041ec486ce1114a7fc69d7a50cbf37eff551124aafecaf1',
     'ci/current-product-qa-aggregate.test.mjs':'69463060cc8517d9f74477927e1c35865381658ab1a1175982f92cd6e57aba6c',
     'ci/current-product-qa-bootstrap.sh':'295026c31f2306014f1a9f9927a89317583307b7bfae1f15219cb4ebb4a25e0e',
     'ci/current-product-qa-graphics.mjs':'11e7fa6aa176ad4be0471f74b3d49ac34885a008ba24e1afba726fe3c8f4a78d',
@@ -161,7 +167,7 @@ for name,pin in {
     'ci/current-product-qa-save-action-browser.mjs':'dcd8c543a2c008b29d26f87184d6c9160d62ea06a23249cabb6c687239343ff1',
     'ci/current-product-qa-save-action.mjs':'f4e57ebe0c40478c14e36c278911c87d05684d889683aa9d14f2b177d5290fcc',
     'ci/current-product-qa-save-action.test.mjs':'b081fec4cfa7621b5d25ff803f71e1758128af3cdcb24e01719d3f22342b3d27',
-    'ci/current-product-qa-run.mjs':'20d84bcb3b76b7b82acddf0b705f3029e08fd3deeb8d8512b742219ed9dc79f6',
+    'ci/current-product-qa-run.mjs':'35e28d3170997bc4ccb4dbba9f180189a34643404ed966b8665baaeb8505dabd',
     'ci/current-product-qa-screen.mjs':'7edb69d74776e2bf7ccfb2c8c1faf00d17bcacb0e2b60d7241f5ff3adbcf96e8',
     'ci/current-product-qa-shards.mjs':'6820ddde209e7730f5302fa01f0c84c5185422c6dde80b9b50eeb5e172c185cc',
     'ci/current-product-qa-shards.test.mjs':'fc11b5e63fee7b7cd040c5998be128b6334740bf83be07848ef4e127ee491a99',

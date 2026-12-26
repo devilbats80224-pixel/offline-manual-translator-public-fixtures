@@ -14,7 +14,10 @@ import {installPublisherInferenceWitness} from './publisher-inference-witness.mj
 import {readAssociationStores,projectAssociation} from './current-product-qa-association.mjs';
 import {bundledReviewedPairSourcePins} from '../src/reviewed-pair-bundled.mjs';
 import {detectAutomaticMemoryScope,automaticReuseSourceEligible} from '../src/automatic-translation-memory.mjs';
-import {verifyAutomaticRelation,parseGlossary} from '../src/core.mjs';
+import {verifyAutomaticRelation,verifySavedProcedure,renderText,parseGlossary} from '../src/core.mjs';
+import {printedNumericInvariant} from '../src/printed-literal-policy.mjs';
+import {admitsDomainSentence} from '../src/domain-candidate-admission.mjs';
+import {reproveCompletionResiduals} from './current-product-qa-completion-reproof.mjs';
 import {detectDocumentProfile} from '../src/document-profile.mjs';
 import {defaultTerms} from '../src/glossary.mjs';
 import {readAssociationTerms,independentAssociationReproof} from './current-product-qa-association-context.mjs';
@@ -27,7 +30,7 @@ import {verifiedPublicSource} from '../src/verified-public-query.mjs';
 import {resolveScopedLexicalTerms} from '../src/scoped-lexical-resolution.mjs';
 import {applyCatalogFacts} from '../src/public-catalog.mjs';
 import {applyCorroboratedPublicTerms} from '../src/public-excerpt-research.mjs';
-import {maintenanceContext} from '../src/translation-quality.mjs';
+import {maintenanceContext,translationIssues} from '../src/translation-quality.mjs';
 import {detectDocumentChamber} from '../src/chamber-context.mjs';
 import {cassetteFeedProcedureContext} from '../src/procedure-zh.mjs';
 import {identifyReviewedPdf,normalizeSourcePage} from '../src/public-reviewed-identification.mjs';
@@ -222,12 +225,12 @@ try{
   }
   const successful=stage==='observed'&&outward===0&&pages.length===row.pages&&pages.every(p=>p.schema==='actual-current-page-qa-projection-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&p.outputGeometrySHA===p.sourceGeometrySHA);
   const modelRequests=observation?.inference?.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0)??null;
-  let association=null;
+  let association=null,reusable=null;
   if(associationTerminal&&associationBefore&&associationAfter){
    try{
     const sections=Array.from({length:row.pages},(_,i)=>({units:(body[i+1]?.source??[]).map(text=>({text}))}));
     const scope=detectAutomaticMemoryScope(sections),profile=detectDocumentProfile(sections);
-    const reusable=associationAfter.memoryRows.length?await independentAssociationReproof({edition:row.sha256,pages,sourcePages,body,witnesses:associationWitnesses,snapshot:associationTerms,readers:{detectAutomaticMemoryScope,detectDocumentProfile,automaticReuseSourceEligible,verifyAutomaticRelation,parseGlossary,defaultTerms,deriveConsumableTerms,reviewedCorpusTerms,verifiedPublicSource,resolveScopedLexicalTerms,applyCatalogFacts,applyCorroboratedPublicTerms,maintenanceContext,detectDocumentChamber,cassetteFeedProcedureContext,identifyReviewedPdf,normalizeSourcePage,exactNativeSpan}}):{scope:null,verifyReusable:()=>false};
+    reusable=await independentAssociationReproof({edition:row.sha256,pages,sourcePages,body,witnesses:associationWitnesses,snapshot:associationTerms,readers:{detectAutomaticMemoryScope,detectDocumentProfile,automaticReuseSourceEligible,verifyAutomaticRelation,verifySavedProcedure,renderText,translationIssues,printedNumericInvariant,admitsDomainSentence,parseGlossary,defaultTerms,deriveConsumableTerms,reviewedCorpusTerms,verifiedPublicSource,resolveScopedLexicalTerms,applyCatalogFacts,applyCorroboratedPublicTerms,maintenanceContext,detectDocumentChamber,cassetteFeedProcedureContext,identifyReviewedPdf,normalizeSourcePage,exactNativeSpan}});
     association=await projectAssociation({edition:row.sha256,terminal:associationTerminal,before:associationBefore,after:associationAfter,pages,body,pins:bundledReviewedPairSourcePins(),scope,profile,reusableScope:reusable.scope,verifyReusable:reusable.verifyReusable,readingGroups:reusable.readingGroups});
    }catch{failureReason='stage-refused';}
   }
@@ -243,8 +246,9 @@ try{
   if(sourcePages.length===row.pages&&sourcePages.every(p=>p.logicalCandidateCount!==null)){
    try{nativeLogical=projectNativeLogical({edition:row.sha256,sourcePages,body,observed:observation?.nativeLogical,saved:savedParagraphDom?.nativeLogical,screen:screenClosedSourceOnlyDraft,ownershipForPage:nativeItemOwnershipForPage,maintenance:maintenanceContext(sourcePages.flatMap(p=>p.sourceSection.units.map(u=>u.text)))});}catch{}
   }
+  const completionRepair=await reproveCompletionResiduals({edition:row.sha256,pages,body,context:reusable,paragraphs:nativeParagraphs,logical:nativeLogical});
   const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
-   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,association,nativeParagraphs,nativeLogical};
+   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,association,nativeParagraphs,nativeLogical,completionRepair};
   receipts.push(receipt);
   const summary={};for(const p of pages)for(const [k,v] of Object.entries(p.counts??{}))summary[k]=(summary[k]??0)+v;
   console.log(JSON.stringify({id:row.id,stage,failureReason,successful,pagesObserved:pages.length,expectedPages:row.pages,outward,memoryHits:receipt.memoryHits,procedureHits:receipt.procedureHits,modelRequests,visibleResiduals:pages.reduce((n,p)=>n+(p.visibleResiduals?.length??0),0),...summary}));

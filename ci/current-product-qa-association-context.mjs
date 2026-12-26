@@ -84,7 +84,23 @@ export async function independentAssociationReproof({edition,pages,sourcePages,b
   const cassette=readers.cassetteFeedProcedureContext(sections,identity);
   if(hash(cassette)!==hash(readers.cassetteFeedProcedureContext(bodySections,identity)))return held;
   const lines=sections.map(s=>s.units.map(u=>u.text)),documentLines=lines.slice(0,2).flat();
-  return {scope,profile,readingGroups:actual.readingGroups,verifyReusable:async(source,target,claimedScope,page,ordinal)=>{
+  return {scope,profile,readingGroups:actual.readingGroups,
+   // Exact independent original/terms already reconstructed for existing
+   // association checks. Ask the same established deterministic renderer
+   // once for a genuine unresolved original row; inference remains denied.
+   resolveResidual:async(source,target,page,ordinal)=>{
+    const owner=actual.bound.get(page+':'+ordinal);let attempts=0;
+    const held=()=>({state:'deterministic-held',attempts,candidateTargetSHA:null,contextSHA:null});
+    try{
+     if(!owner||!scope||!hex(owner.r.sourceAnchorSHA)||owner.r.sourceSHA!==H(source)||owner.r.targetSHA!==H(target)||lines[page-1][owner.index]!==source)return held();
+     if(typeof readers.renderText!=='function'||typeof readers.verifySavedProcedure!=='function'||typeof readers.translationIssues!=='function'||typeof readers.printedNumericInvariant!=='function'||typeof readers.admitsDomainSentence!=='function')return held();
+     const adjacent=offset=>lines[page-1+offset]?{page:page+offset,lines:lines[page-1+offset]}:null;
+     const ctx={documentScope:scope,documentDigest:edition,sourcePage:page,sourceOrdinal:owner.index,nativePageLines:lines[page-1],nativeAdjacentPageLines:{prev:adjacent(-1),next:adjacent(1)},nativeDocumentLines:documentLines,maintenanceContext:readers.maintenanceContext(lines[page-1]),documentMaintenanceContext:readers.maintenanceContext(documentLines),chamberScope:chamber,cassetteFeedContext:cassette,allowSentenceRetry:false,allowInstructionRetry:false};
+     const draft=await readers.renderText(source,termResolution.terms,()=>{attempts++;throw Error('completion source reproof cannot invoke inference');},ctx);
+     if(attempts||draft?.verifiedProcedure!==true||draft.review||draft.issue||draft.untranslated||draft.pageBoundRecovery||draft.sourceOnlyCandidate||typeof draft.text!=='string'||draft.text===source||!readers.admitsDomainSentence(source,draft.text)||!readers.printedNumericInvariant(source,draft.text).exact||!readers.printedNumericInvariant(source,draft.text).rawOrderMatch||readers.translationIssues(source,draft.text,true).length||await readers.verifySavedProcedure(source,draft.text,termResolution.terms,ctx)!==true)return held();
+     return {state:draft.text===target?'same-current-reading':'existing-approved-reading-available',attempts,candidateTargetSHA:H(draft.text),contextSHA:hash(['completion-deterministic-context-v1',edition,page,ordinal,owner.anchor,owner.p.sourceNativeSHA,owner.p.sourceGeometrySHA,hash(lines[page-1]),hash(ctx.nativeAdjacentPageLines),hash(documentLines),termSHA,scope,profile])};
+    }catch{return held();}
+   },verifyReusable:async(source,target,claimedScope,page,ordinal)=>{
    const owner=actual.bound.get(page+':'+ordinal);
    if(!owner||claimedScope!==scope||!scope||owner.r.sourceSHA!==H(source)||owner.r.targetSHA!==H(target)||lines[page-1][owner.index]!==source||!readers.automaticReuseSourceEligible(scope,source))return false;
    const adjacent=offset=>lines[page-1+offset]?{page:page+offset,lines:lines[page-1+offset]}:null;
