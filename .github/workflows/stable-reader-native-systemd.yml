@@ -1,7 +1,7 @@
 name: Stable reader synthetic native service isolation (no source access)
 on:
   push:
-    branches: [review/stable-reader-native-systemd-999ace]
+    branches: [review/stable-reader-native-systemd-999ace, review/stable-reader-product-data-capsule-6125c50]
 permissions:
   contents: read
 jobs:
@@ -27,6 +27,8 @@ jobs:
           PYTHONPATH=scripts:prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_synthetic*.py'
           PYTHONPATH=scripts:prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_metadata.py'
           PYTHONPATH=prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_native_service.py'
+          PYTHONPATH=scripts:prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_product_data.py'
+          PYTHONPATH=scripts:prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_public_handoff.py'
           h=$(python3 -B prototype/stable_reader_synthetic.py build "$RUNNER_TEMP/synthetic-stable-reader")
           [[ "$h" =~ ^[a-f0-9]{64}$ ]]
           echo "manifest-sha=$h" >> "$GITHUB_OUTPUT"
