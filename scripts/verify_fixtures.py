@@ -95,7 +95,7 @@ for name,pin in {
     'scripts/test_private_drive_candidate_lane.py':'90cf5ce6de52dc8a0838c9cd820fd412cd4f4529b154f68dca46ffaad7c1d4ce',
     'scripts/private_drive_runner_handoff.py':'16d28652acb248b54deef8b5d271d33ef63dd036cd5ec04969ce181297423403',
     'scripts/private_drive_candidate_pin.py':'71a7053bb1dff270112d8098d4a5c85c314c5159752ee1b4c03dfb870e1d77d2',
-    'scripts/private_drive_candidate_pin.json':'f41a0fa7ec2fdb5e526a85bd3499902d06a5993edc6a84931d505ed8dcaa614e',
+    'scripts/private_drive_candidate_pin.json':'5ce804f39dfe1d068cf0615bf302362cc05b3cb0b43d8edef4133415d6aeac31',
     'scripts/private_drive_candidate_lane.py':'590df4c73b519771c5a6beeee55d302a8b98ad89d850d580ef3c7bc7b94b15f9',
     'ci/current-product-qa-native-paragraph.test.mjs':'311e1a918c925b0a4054e5ff1c14f08fd2920c1db2702f83dc663c8c3f657155',
     'ci/current-product-qa-native-logical.test.mjs':'7b7a708a6da0e3d14387e67263c6c822491c46924e4b429386f2f8c3c3895187',
