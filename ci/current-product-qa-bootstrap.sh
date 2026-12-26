@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 node ci/current-product-qa-identity.mjs
-test "$PUBLIC_COMMIT" = c571dfd46b5320b72e462354c0d6a407f83f3a89
-test "$PUBLIC_BRANCH_HEAD" = cad749a8276c8ee720d46b3794b374614dba30c6
+test "$PUBLIC_COMMIT" = 1fb9c9b09465fd8e92532de2290896d6585b37a7
+test "$PUBLIC_BRANCH_HEAD" = 38e7d054b5cf414c348aaadeb208cc5558cbb6d4
 test "$PUBLIC_BASE_COMMIT" = 58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1
-test "$PUBLIC_TREE" = 111eed4a8672adffc0a286a834c67ad85b3e91ec
+test "$PUBLIC_TREE" = 1b22fe52f8c6f27310bac04232c00893a991348d
 test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
 test "$(sha256sum ci/private-fixture-output-observation.mjs|cut -d' ' -f1)" = 1796722edc74d81029aa22115d5294f2c2689844a777b0192fe7f3e1c828439a
 test "$(sha256sum ci/private-fixture-output-observation.test.mjs|cut -d' ' -f1)" = 6f5a2d0deb27bf159a6d815ef169c1f21dea72a9c03e510df24e3f4fe393cee4
