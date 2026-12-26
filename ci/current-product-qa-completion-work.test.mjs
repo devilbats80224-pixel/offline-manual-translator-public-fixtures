@@ -22,7 +22,7 @@ function fixture(){
    residuals.push({sourceSHA:h('rs'),targetSHA:h('rt'),sourceBoxSHA:h('sb'),targetBoxSHA:h('tb')});
   }
   docs.push({id,edition,outputSHA,pages:[{page:1,sourceNativeSHA,sourceGeometrySHA,outputNativeSHA:h('on'+id),outputGeometrySHA:sourceGeometrySHA,firstPageStage:'acceptance-unproved',sourceNativeUnboundItems:0,omittedRows:0,ocrStage:'paired',rows,graphics,residuals}]});
-  raw.push({id,sourceSha:edition,outputSha:outputSHA,pages:1,association:{rows:[a]},nativeParagraphs,completionRepair});
+  raw.push({id,sourceSha:edition,outputSha:outputSHA,pages:1,pagesObserved:[{schema:'actual-current-page-qa-projection-v1',page:1,edition,outputSHA,sourceNativeSHA,sourceGeometrySHA,outputNativeSHA:h('on'+id),outputGeometrySHA:sourceGeometrySHA,bodyPaired:true,observedPairIdentityComplete:true,visualStatus:'independent-ocr-and-raster-observed'}],association:{rows:[a]},nativeParagraphs,completionRepair});
  }
  const all=docs.flatMap(d=>d.pages),rows=all.flatMap(p=>p.rows),ledger={schema:'typed-defect-ledger-v1',run:'1',attempt:'1',publicCommit:'a'.repeat(40),packageSha:h('bundle'),manifestSha:h('manifest'),fixtureCheckoutSHA:'b'.repeat(40),prHeadSHA:'c'.repeat(40),prBaseSHA:'d'.repeat(40),semanticAcceptance:'unknown',visualAcceptance:'unknown',automaticPromotion:false,documents:docs,summary:{rows:rows.reduce((n,r)=>n+r.observations.length,0),rowFirstStage:{count:rows.length},unknownPages:all.length,regions:all.reduce((n,p)=>n+p.graphics.regions.length,0),residualObservations:all.reduce((n,p)=>n+p.residuals.length,0)}};
  return {ledger,shards:[{receipts:raw}],associationReport:{newContextReviewInputs:associations},ledgerSHA:h(ledger),inputReceiptSHAs:[{shard:0,receiptSHA:h('receipt')} ]};
@@ -39,11 +39,14 @@ test('whole batch routes actual complete groups once, protected printed source s
  const physical=selectCompletionExecutorPackets(plan,plan.planSHA,'ordinary-layout-save-reopen');assert.equal(physical.documents.length,3);assert.equal(physical.documents[0].pages.length,1);assert.ok(physical.documents[0].pages[0].routePackets.length>1);
  const memory=selectCompletionExecutorPackets(plan,plan.planSHA,'reviewed-pair-source-reproof');assert.equal(memory.contextBatches.length,2);assert.equal(memory.automaticPromotion,false);
  assert.equal(plan.completeTranslationAcceptance,false);assert.equal(plan.semanticAcceptance,'unknown');
+ assert.equal(plan.manuals.length,3);assert.equal(plan.summary.manualsWithOrdinaryReopen,3);assert.equal(plan.summary.manualsWithSopReopen,0);assert.equal(plan.summary.manualsFullyAccepted,0);
+ const m=plan.manuals[0];assert.equal(m.document,'a');assert.equal(m.output.reopenedPages,1);assert.equal(m.output.sameGeometryPages,1);assert.equal(m.body.missingOrPartialObservations,3);assert.equal(m.body.protectedLiteral,1);assert.equal(m.readingGroups.wholeReadingAllOriginal,1);assert.equal(m.graphics.contextScannedClassificationHeld,2);assert.equal(m.table.sourceOwnerInventory,'not-observed-separately');assert.equal(m.actualSopOutput,'not-observed-in-this-corpus-run');assert.equal(m.completeTranslationAcceptance,false);assert.ok(m.holds.includes('body-reading-incomplete'));assert.ok(m.holds.includes('full-sop-output-unobserved'));
+ const {manualEvidenceSHA,...manual}=m;assert.equal(h(manual),manualEvidenceSHA);
  assert.ok(!JSON.stringify(plan).includes('same exact native source'));
  const drift=structuredClone(plan);drift.packets[0].sourceNativeSHA=h('wrong');assert.throws(()=>selectCompletionExecutorPackets(drift,plan.planSHA,'ordinary-layout-save-reopen'));
 });
 test('stale overall source or association, duplicate physical owner and incomplete census refuse',()=>{
- for(const change of [x=>x.shards[0].receipts[0].sourceSha=h('foreign'),x=>x.shards[0].receipts[0].association.rows[0].targetSHA=h('foreign'),x=>x.ledger.documents[0].pages[0].rows.push(x.ledger.documents[0].pages[0].rows[0]),x=>x.ledger.summary.rows++ ]){
+ for(const change of [x=>x.shards[0].receipts[0].sourceSha=h('foreign'),x=>x.shards[0].receipts[0].pagesObserved[0].outputSHA=h('wrong-output'),x=>x.shards[0].receipts[0].association.rows[0].targetSHA=h('foreign'),x=>x.ledger.documents[0].pages[0].rows.push(x.ledger.documents[0].pages[0].rows[0]),x=>x.ledger.summary.rows++ ]){
   const x=fixture();change(x);x.ledgerSHA=h(x.ledger);assert.throws(()=>buildCompletionWorkPlan(x));
  }
 });

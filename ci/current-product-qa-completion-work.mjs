@@ -48,6 +48,60 @@ const routes=Object.freeze(Object.fromEntries(Object.entries({
  'association-held':{executor:'reviewed-pair-source-reproof',phase:'learning',modelRequestsAllowed:false},
 }).map(([k,v])=>[k,Object.freeze(v)])));
 const readingHeld=Object.freeze({semanticAcceptance:'unknown',placementAcceptance:'unknown',automaticPromotion:false});
+// Per-manual delivery receipt: all observations belong to the exact same
+// original and saved output, not merely the aggregate count. No table
+// role inventory or full-SOP run exists in the current ordinary corpus
+// driver, so neither can be declared covered by a body screen or an OCR
+// negative. Full acceptance stays held until those proofs exist.
+function manualCompletion(doc,raw){
+ const body={ownerKeys:0,observations:0,unboundNativeItems:0,omittedRows:0,sourceOwnerUnknownKeys:0,sourceOwnerConflictKeys:0,definiteUntranslated:0,partialEnglish:0,noChinese:0,emptyTarget:0,protectedLiteral:0,verifiedRelation:0,screenClearOnly:0,otherOrQualityReview:0};
+ const graphics={inventoryUnknownPages:0,unboundOperatorRegions:0,malformedOperators:0,vectorPaintPages:0,annotationPages:0,regions:0,individualSourceCropObserved:0,contextScannedClassificationHeld:0,uncoveredSourceCropPending:0,targetCropObserved:0,visibleResidualRows:0};
+ const output={reopenedPages:0,sameGeometryPages:0,independentVisualObservedPages:0,visibleResiduals:0,bodyAtNativeTargetAnchor:0,bodyUnplaced:0,bodyOriginalStillSearchable:0,bodyPlacementUnknown:0};
+ const pageReceipts=[];
+ for(const p of doc.pages){
+  const actual=raw.pagesObserved?.[p.page-1];need(actual?.page===p.page&&actual.edition===doc.edition&&actual.outputSHA===doc.outputSHA&&actual.sourceNativeSHA===p.sourceNativeSHA&&actual.sourceGeometrySHA===p.sourceGeometrySHA&&actual.outputNativeSHA===p.outputNativeSHA&&actual.outputGeometrySHA===p.outputGeometrySHA,'manual output identity');
+  need(actual.schema==='actual-current-page-qa-projection-v1'&&actual.bodyPaired&&actual.observedPairIdentityComplete,'manual observed pair');
+  output.reopenedPages++;output.sameGeometryPages+=Number(p.sourceGeometrySHA===p.outputGeometrySHA);output.independentVisualObservedPages+=Number(actual.visualStatus==='independent-ocr-and-raster-observed');output.visibleResiduals+=p.residuals.length;
+  body.unboundNativeItems+=p.sourceNativeUnboundItems;body.omittedRows+=p.omittedRows;
+  for(const r of p.rows)if(r.kind==='body'){
+   body.ownerKeys++;body.sourceOwnerUnknownKeys+=Number(!r.nativeOwnerBound);body.sourceOwnerConflictKeys+=Number(r.sourceStage==='conflict');
+   for(const o of r.observations){
+    body.observations++;
+    if(o.category==='definiteTextUntranslated')body.definiteUntranslated++;
+    else if(o.category==='partialEnglishLeft')body.partialEnglish++;
+    else if(o.category==='noChineseBound')body.noChinese++;
+    else if(o.category==='emptyBound')body.emptyTarget++;
+    else if(r.targetStage==='protected-literal'&&o.category==='approvedLiteral'&&o.sourceSHA===o.targetSHA)body.protectedLiteral++;
+    else if(o.category==='chineseScreenClear'&&o.qaFlags.length===0){if(o.procedureRelation)body.verifiedRelation++;else body.screenClearOnly++;}
+    else body.otherOrQualityReview++;
+    if(o.placement==='nativeTargetAtAnchor')output.bodyAtNativeTargetAnchor++;
+    else if(o.placement==='actualUnplacedReport')output.bodyUnplaced++;
+    else if(o.placement==='originalNativeStillSearchable'&&r.targetStage!=='protected-literal')output.bodyOriginalStillSearchable++;
+    else if(o.placement==='placementUnknown')output.bodyPlacementUnknown++;
+   }
+  }
+  const g=p.graphics;
+  graphics.inventoryUnknownPages+=Number(g.inventory==='unknown');graphics.unboundOperatorRegions+=g.unboundOperatorRegions??0;graphics.malformedOperators+=g.malformedOperators??0;graphics.vectorPaintPages+=Number(g.vectorPaint===true);graphics.annotationPages+=Number(g.annotationCount>0);
+  for(const r of g.regions){graphics.regions++;graphics.individualSourceCropObserved+=Number(r.sources!==null);graphics.contextScannedClassificationHeld+=Number(r.sourceWork?.state==='context-scanned-classification-held');graphics.uncoveredSourceCropPending+=Number(r.sourceWork?.state==='uncovered-source-crop-pending');graphics.targetCropObserved+=Number(r.targets!==null);graphics.visibleResidualRows+=r.residuals??0;}
+  pageReceipts.push({page:p.page,sourceNativeSHA:p.sourceNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,outputNativeSHA:p.outputNativeSHA,outputGeometrySHA:p.outputGeometrySHA,sourcePageStage:p.firstPageStage,ocrStage:p.ocrStage,bodyRows:p.rows.filter(r=>r.kind==='body').reduce((n,r)=>n+r.observations.length,0),unboundNativeItems:p.sourceNativeUnboundItems,omittedRows:p.omittedRows,graphicInventory:g.inventory,graphicRegions:g.regions.length,independentVisualStatus:actual.visualStatus,visibleResiduals:p.residuals.length});
+ }
+ const groupReadings=(raw.nativeParagraphs?.rows??[]).filter(g=>g.status==='whole-reading-screened'),logicalReadings=(raw.nativeLogical?.rows??[]).filter(g=>['reading-screened-visible-origin-unknown','bundled-role-reviewed','manufacturer-literal-visible'].includes(g.state));
+ const association=raw.association??null,associationStates={},memoryStates={};
+ for(const r of association?.rows??[]){bump(associationStates,r.state);bump(memoryStates,r.memoryState);}
+ const bodyPartition=body.definiteUntranslated+body.partialEnglish+body.noChinese+body.emptyTarget+body.protectedLiteral+body.verifiedRelation+body.screenClearOnly+body.otherOrQualityReview;
+ need(bodyPartition===body.observations&&output.reopenedPages===doc.pages.length,'manual status census');
+ const missing=body.definiteUntranslated+body.partialEnglish+body.noChinese+body.emptyTarget;
+ const holds=['independent-table-owner-coverage-unobserved','full-sop-output-unobserved','whole-context-semantic-acceptance-unproved','whole-visible-position-acceptance-unproved','graphic-source-and-target-acceptance-unproved'];
+ if(body.unboundNativeItems||body.omittedRows||body.sourceOwnerUnknownKeys||body.sourceOwnerConflictKeys)holds.push('native-source-ownership-incomplete');
+ if(missing)holds.push('body-reading-incomplete');
+ if(body.otherOrQualityReview)holds.push('body-role-or-quality-review');
+ if(output.bodyUnplaced||output.bodyOriginalStillSearchable||output.bodyPlacementUnknown)holds.push('original-position-held');
+ if(graphics.inventoryUnknownPages||graphics.unboundOperatorRegions||graphics.malformedOperators||graphics.contextScannedClassificationHeld||graphics.uncoveredSourceCropPending||graphics.visibleResidualRows||output.visibleResiduals)holds.push('graphic-source-or-output-held');
+ if(output.sameGeometryPages!==doc.pages.length)holds.push('output-geometry-held');
+ if(!association||association.terminalState==='held')holds.push('association-terminal-acceptance-unproved');
+ const status={document:doc.id,edition:doc.edition,outputSHA:doc.outputSHA,actualOrdinaryOutput:'same-run-reopened',actualSopOutput:'not-observed-in-this-corpus-run',body:{...body,missingOrPartialObservations:missing,sourceOwnership:body.unboundNativeItems||body.omittedRows||body.sourceOwnerUnknownKeys||body.sourceOwnerConflictKeys?'held':'all-observed-native-body-owners-bound',allObservedTargetsScreenedOrProtected:missing===0&&body.otherOrQualityReview===0,wholeContextSemanticAcceptance:'unknown'},table:{sourceOwnerInventory:'not-observed-separately',targetReadingAcceptance:'unknown',placementAcceptance:'unknown'},graphics:{...graphics,sourceCoverageAcceptance:'unknown',targetReadingAcceptance:'unknown',placementAcceptance:'unknown'},readingGroups:{wholeReadingScreened:groupReadings.length,wholeReadingAllOriginal:groupReadings.filter(g=>g.physicalMemberState==='all-original').length,logicalReadingObserved:logicalReadings.length,logicalOriginalBodyRetained:logicalReadings.filter(g=>g.physical==='original-body-retained').length,semanticAcceptance:'unknown',placementAcceptance:'unknown'},output:{...output,independentWholePagePositionAcceptance:'unknown'},association:{terminalState:association?.terminalState??'unobserved',historyReadback:association?.historyReadback===true,states:ordered(associationStates),memoryStates:ordered(memoryStates),automaticPromotion:false},pageReceipts,holds,completeTranslationAcceptance:false};
+ return {...status,manualEvidenceSHA:H(status)};
+}
 const sourceAction=(row)=>row.sourceStage==='visual-observation-bound'?'source-ownership':firstRoutes[row.firstStage];
 const rowProof=(r)=>({kind:r.kind,rowKey:r.id,sourceAnchorSHA:r.sourceAnchorSHA,sourceStage:r.sourceStage,targetStage:r.targetStage,firstStage:r.firstStage,observations:r.observations.map(o=>({ordinal:o.ordinal,sourceSHA:o.sourceSHA,targetSHA:o.targetSHA,visualAnchorSHA:o.visualAnchorSHA,category:o.category,placement:o.placement,procedureRelation:o.procedureRelation,qaFlags:o.qaFlags,placementFailureKind:o.placementFailureKind,placementFailureAnchorSHA:o.placementFailureAnchorSHA}))});
 const contextPair=(r)=>[r.sourceSHA,r.targetSHA,r.context?.contextSHA];
@@ -56,7 +110,7 @@ export function buildCompletionWorkPlan({ledger,shards,associationReport,ledgerS
  need(Array.isArray(shards)&&Array.isArray(ledger.documents)&&Array.isArray(inputReceiptSHAs),'completion exact shards');
  const rawDocs=new Map(shards.flatMap(s=>s.receipts.map(d=>[d.id,d]))),eligible=new Set((associationReport?.newContextReviewInputs??[]).map(r=>locator(r.document,r.page,r.ordinal)));
  need(rawDocs.size===ledger.documents.length,'completion document census');
- const packets=new Map(),rowSeen=new Set(),regionSeen=new Set(),associationSeen=new Set(),contextBatches=new Map();
+ const packets=new Map(),rowSeen=new Set(),regionSeen=new Set(),associationSeen=new Set(),contextBatches=new Map(),manuals=[];
  const summary={documents:ledger.documents.length,pages:0,rowOwners:0,rowObservations:0,graphicRegions:0,visualResiduals:0,associationRows:0,reuseConfirmed:0,associationDeferredToEarlierStage:0,associationContextConflictsHeld:0,wholeReadingGroups:0,logicalReadings:0,groupContextRegions:0,uncoveredGraphicRegions:0,deterministicReproofDocuments:0,deterministicReproofRows:0,existingApprovedReadingCandidates:0,routes:{}};
  function put(route,doc,page,item){
   need(Object.hasOwn(routes,route),'completion route');
@@ -65,6 +119,7 @@ export function buildCompletionWorkPlan({ledger,shards,associationReport,ledgerS
  }
  for(const doc of ledger.documents){
   const raw=rawDocs.get(doc.id);need(raw?.sourceSha===doc.edition&&raw.outputSha===doc.outputSHA&&raw.pages===doc.pages.length,'completion source/output identity');
+  manuals.push(manualCompletion(doc,raw));
   const associations=new Map((raw.association?.rows??[]).map(r=>[locator(doc.id,r.page,r.ordinal),r]));
   need(associations.size===(raw.association?.rows?.length??0),'completion association duplicates');
   const repairs=new Map((raw.completionRepair?.rows??[]).map(r=>[locator(doc.id,r.page,r.ordinal),r]));
@@ -153,7 +208,7 @@ export function buildCompletionWorkPlan({ledger,shards,associationReport,ledgerS
  summary.associationContextBatches=context.length;summary.associationContextOccurrences=context.reduce((n,b)=>n+b.occurrences.length,0);
  need(summary.associationRows===summary.reuseConfirmed+summary.associationDeferredToEarlierStage+summary.associationContextOccurrences+(summary.routes['association-held']??0),'completion association census');
  const work=[...packets.values()].sort((a,b)=>a.route.localeCompare(b.route)||a.document.localeCompare(b.document)||a.page-b.page).map(p=>({...p,packetSHA:H(p)}));
- const plan={schema:'actual-current-completion-work-v1',identity:{run:ledger.run,attempt:ledger.attempt,publicCommit:ledger.publicCommit,packageSha:ledger.packageSha,manifestSha:ledger.manifestSha,fixtureCheckoutSHA:ledger.fixtureCheckoutSHA,prHeadSHA:ledger.prHeadSHA,prBaseSHA:ledger.prBaseSHA,ledgerSHA,inputReceiptSHAs},routes,summary:{...summary,routes:ordered(summary.routes)},packets:work,contextBatches:context,sourceCoverageAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown',completeTranslationAcceptance:false,automaticPromotion:false};
+ const plan={schema:'actual-current-completion-work-v1',identity:{run:ledger.run,attempt:ledger.attempt,publicCommit:ledger.publicCommit,packageSha:ledger.packageSha,manifestSha:ledger.manifestSha,fixtureCheckoutSHA:ledger.fixtureCheckoutSHA,prHeadSHA:ledger.prHeadSHA,prBaseSHA:ledger.prBaseSHA,ledgerSHA,inputReceiptSHAs},routes,summary:{...summary,routes:ordered(summary.routes),manualsWithOrdinaryReopen:manuals.filter(d=>d.output.reopenedPages===d.pageReceipts.length).length,manualsWithSopReopen:0,manualsFullyAccepted:0},manuals,packets:work,contextBatches:context,sourceCoverageAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown',completeTranslationAcceptance:false,automaticPromotion:false};
  return {...plan,planSHA:H(plan)};
 }
 // Exact machine work selection by existing executor, not an autonomous
