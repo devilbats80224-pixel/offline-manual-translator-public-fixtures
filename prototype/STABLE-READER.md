@@ -132,3 +132,44 @@ Primary references:
 - https://github.com/actions/download-artifact/blob/70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3/action.yml
 - https://playwright.dev/docs/docker
 - https://mcr.microsoft.com/v2/playwright/manifests/v1.58.2-noble
+
+## Native transient-service diagnostic alternative (separate branch only)
+
+The fresh GitHub Ubuntu VM already provides Google Chrome. The prior exact
+runner image lists 158.0.8127.88; this synthetic diagnostic refuses browser
+version drift instead of using a different executable or changing host policy.
+It retains the actual already-green same-run synthetic ZIP custody producer
+and consumer. The public marker capsule remains exactly the same four files.
+
+The alternative runs only a fixed trusted synthetic probe as a stock systemd
+transient DynamicUser service, not Docker or nested QEMU. The service has
+PrivateNetwork, PrivateTmp, ProtectHome, ProtectSystem=strict, PrivateDevices,
+NoNewPrivileges, empty capability bounding/ambient sets, kernel/control-group
+protection, invisible other-user proc views, inaccessible /run and the exact
+read-only input. A fresh root-owned temporary synthetic directory outside
+/home and /run is removed afterward. It never writes persistent service
+configuration, account, sysctl, AppArmor, seccomp or daemon settings. The host
+validates actual systemd unit properties while running; the child has an
+empty-start environment, verifies actual uid, capabilities, no-new-privileges,
+network interfaces/routes, two world-readable synthetic host canaries hidden,
+and exact source marker digest and denied write. Native Chromium must report
+its own adequate sandbox with PID/network namespaces and seccomp-BPF and
+execute the HTML marker; no disabling flags or fallback. The host accepts
+only a closed exact manifest-bound receipt with distinct network/mount
+namespaces. The job checks service and synthetic temporary cleanup.
+No private input, credentials, source authorization or product acceptance.
+
+This is faster than software emulation if the stock hosted system service
+and native browser sandbox work. An unavailable namespace, unsupported
+systemd property, browser version mismatch or sandbox denial remains a hold.
+A synthetic pass does NOT prove production isolation of untrusted candidate
+code in an OIDC host: service isolation still exposes some world-readable
+system files, so exact private-path absence and separate reviewed product
+route, native package/harness equivalence, output filtering and cleanup must
+be independently evaluated before any one-time trust migration.
+
+Primary references:
+- https://www.freedesktop.org/software/systemd/man/255/systemd-run.html
+- https://www.freedesktop.org/software/systemd/man/255/systemd.exec.html
+- https://chromium.googlesource.com/chromium/src/+/96f5894f4551049c2a14fd11cffbd5c383af1acc/docs/linux_sandboxing.md
+- https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md

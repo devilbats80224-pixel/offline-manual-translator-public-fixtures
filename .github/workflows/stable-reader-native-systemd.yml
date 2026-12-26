@@ -1,0 +1,134 @@
+name: Stable reader synthetic native service isolation (no source access)
+on:
+  push:
+    branches: [review/stable-reader-native-systemd-999ace]
+permissions:
+  contents: read
+jobs:
+  producer:
+    if: github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.event.repository.id == 1509056338 && github.event.repository.owner.id == 260052141
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      archive-sha: ${{ steps.upload.outputs.artifact-digest }}
+      manifest-sha: ${{ steps.build.outputs.manifest-sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Synthetic public marker capsule only
+        id: build
+        run: |
+          set -euo pipefail
+          test "${ACTIONS_ID_TOKEN_REQUEST_URL+x}${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}" = ""
+          PYTHONPATH=prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_synthetic*.py'
+          PYTHONPATH=prototype python3 -B -m unittest discover -s prototype -p 'test_stable_reader_native_service.py'
+          h=$(python3 -B prototype/stable_reader_synthetic.py build "$RUNNER_TEMP/synthetic-stable-reader")
+          [[ "$h" =~ ^[a-f0-9]{64}$ ]]
+          echo "manifest-sha=$h" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: upload
+        with:
+          name: stable-reader-synthetic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/synthetic-stable-reader/
+          retention-days: 1
+          if-no-files-found: error
+  isolated:
+    needs: producer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Independently verify current synthetic artifact metadata
+        env:
+          ARTIFACT_ID: ${{ needs.producer.outputs.artifact-id }}
+          ARCHIVE_SHA: ${{ needs.producer.outputs.archive-sha }}
+        run: |
+          set -euo pipefail
+          test "${ACTIONS_ID_TOKEN_REQUEST_URL+x}${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}" = ""
+          PYTHONPATH=scripts:prototype python3 -B prototype/stable_reader_synthetic.py metadata "$ARTIFACT_ID" "$ARCHIVE_SHA"
+      - name: Download only exact same-run immutable synthetic artifact
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3
+        with:
+          artifact-ids: ${{ needs.producer.outputs.artifact-id }}
+          path: ${{ runner.temp }}/stable-reader-download
+          skip-decompress: true
+          digest-mismatch: error
+      - name: Verify exact ZIP, member names, bytes and synthetic same-run manifest
+        env:
+          ARCHIVE_SHA: ${{ needs.producer.outputs.archive-sha }}
+          MANIFEST_SHA: ${{ needs.producer.outputs.manifest-sha }}
+        run: |
+          set -euo pipefail
+          test "${ACTIONS_ID_TOKEN_REQUEST_URL+x}${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}" = ""
+          python3 -B prototype/stable_reader_synthetic.py unpack "$RUNNER_TEMP/stable-reader-download" "$RUNNER_TEMP/stable-reader-capsule" "$ARCHIVE_SHA" "$MANIFEST_SHA"
+      - name: Actual transient native browser service without credentials (synthetic only)
+        env:
+          MANIFEST_SHA: ${{ needs.producer.outputs.manifest-sha }}
+        run: |
+          set -euo pipefail
+          test "${ACTIONS_ID_TOKEN_REQUEST_URL+x}${ACTIONS_ID_TOKEN_REQUEST_TOKEN+x}${PRIVATE_DRIVE_ACCESS_TOKEN+x}${PRIVATE_DRIVE_FOLDER_ID+x}${GOOGLE_APPLICATION_CREDENTIALS+x}${GOOGLE_GHA_CREDS_PATH+x}" = ""
+          [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]*$ && "$GITHUB_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ && "$MANIFEST_SHA" =~ ^[a-f0-9]{64}$ ]]
+          unit="stable-reader-synthetic-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.service"
+          test "$(systemctl show "$unit" --property=LoadState --value)" = not-found
+          base=$(sudo mktemp -d /var/lib/stable-reader-synthetic.XXXXXXXX)
+          [[ "$base" =~ ^/var/lib/stable-reader-synthetic\.[a-zA-Z0-9]{8}$ ]]
+          home_canary=$(mktemp "$RUNNER_TEMP/stable-reader-home-canary.XXXXXXXX")
+          tmp_canary=$(mktemp /tmp/stable-reader-host-canary.XXXXXXXX)
+          service_pid=''
+          cleanup() {
+            sudo systemctl stop "$unit" >/dev/null 2>&1 || true
+            if [[ -n "$service_pid" ]]; then wait "$service_pid" || true; fi
+            sudo systemctl reset-failed "$unit" >/dev/null 2>&1 || true
+            sudo rm -f -- "$base/capsule/manifest.json" "$base/capsule/index.html" "$base/capsule/synthetic.pdf" "$base/capsule/probe.js" "$base/native-probe.py"
+            sudo rmdir -- "$base/capsule" "$base"
+            rm -f -- "$home_canary" "$tmp_canary"
+          }
+          trap cleanup EXIT
+          [[ "$home_canary" == /home/* && "$tmp_canary" == /tmp/stable-reader-host-canary.* ]]
+          sudo chmod 755 "$base"
+          sudo install -d -m755 "$base/capsule"
+          for name in manifest.json index.html synthetic.pdf probe.js; do
+            sudo install -m444 "$RUNNER_TEMP/stable-reader-capsule/$name" "$base/capsule/$name"
+          done
+          sudo install -m444 prototype/stable_reader_native_service.py "$base/native-probe.py"
+          printf 'synthetic-only' > "$home_canary"
+          printf 'synthetic-only' > "$tmp_canary"
+          chmod 644 "$home_canary" "$tmp_canary"
+          test -r "$home_canary" && test -r "$tmp_canary"
+          export STABLE_READER_HOST_CANARY=synthetic-only
+          sudo systemd-run --unit="$unit" --wait --pipe --quiet --collect --service-type=exec \
+            --property=DynamicUser=yes --property=PrivateNetwork=yes --property=PrivateTmp=yes \
+            --property=ProtectHome=yes --property=ProtectSystem=strict --property=PrivateDevices=yes \
+            --property=NoNewPrivileges=yes --property=CapabilityBoundingSet= --property=AmbientCapabilities= \
+            --property=ProtectKernelTunables=yes --property=ProtectKernelModules=yes --property=ProtectControlGroups=yes \
+            --property=ProtectProc=invisible --property=InaccessiblePaths=/run --property="ReadOnlyPaths=$base/capsule" \
+            --property=KillMode=control-group --property=RuntimeMaxSec=120 --property=MemoryMax=2G --property=TasksMax=256 \
+            /usr/bin/env -i HOME=/tmp PATH=/usr/bin:/bin LANG=C.UTF-8 /usr/bin/python3 -B "$base/native-probe.py" probe "$base/capsule" "$MANIFEST_SHA" "$home_canary" "$tmp_canary" \
+            > "$RUNNER_TEMP/stable-reader-native-receipt.json" &
+          service_pid=$!
+          for _ in {1..20}; do
+            if [[ "$(systemctl show "$unit" --property=ActiveState --value)" == active ]]; then break; fi
+            sleep 0.1
+          done
+          systemctl show "$unit" --property=DynamicUser,PrivateNetwork,PrivateTmp,ProtectHome,ProtectSystem,PrivateDevices,NoNewPrivileges,CapabilityBoundingSet,AmbientCapabilities,ProtectKernelTunables,ProtectKernelModules,ProtectControlGroups,ProtectProc,InaccessiblePaths,KillMode,ReadOnlyPaths > "$RUNNER_TEMP/stable-reader-native-properties"
+          python3 -B prototype/stable_reader_native_service.py properties "$RUNNER_TEMP/stable-reader-native-properties" "$base/capsule"
+          echo 'Native service properties verified'
+          wait "$service_pid"
+          service_pid=''
+          python3 -B prototype/stable_reader_native_service.py receipt "$RUNNER_TEMP/stable-reader-native-receipt.json" "$MANIFEST_SHA" "$(readlink /proc/self/ns/net)" "$(readlink /proc/self/ns/mnt)" "$(id -u)"
+          cleanup
+          trap - EXIT
+          test ! -e "$base" && test ! -e "$home_canary" && test ! -e "$tmp_canary"
+          test "$(systemctl show "$unit" --property=LoadState --value)" = not-found
+          echo 'Actual native Chromium sandbox and marker, distinct network/mount namespaces, host canaries denied, read-only exact input, transient cleanup verified; synthetic only.'
+      - name: Report first native isolation failure without raw output
+        if: failure()
+        run: echo 'Expected exact synthetic public capsule and native sandbox within stock transient nonroot isolated service. Actual first failed named step; no source read or activation.' >> "$GITHUB_STEP_SUMMARY"
