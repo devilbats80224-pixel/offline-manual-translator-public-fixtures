@@ -44,7 +44,7 @@ jobs:
           npm ci --ignore-scripts
           cp ../ci/private-fixture-output-observation.mjs ../ci/private-fixture-output-observation.test.mjs ../ci/private-fixture-pdf-viewport.test.mjs test/
           cp ../ci/current-product-qa-*.mjs test/
-          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-completion-reproof.test.mjs test/current-product-qa-completion-real-context.test.mjs test/current-product-qa-completion-work.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
+          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-completion-reproof.test.mjs test/current-product-qa-completion-real-context.test.mjs test/current-product-qa-completion-work.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-reading-owner.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
       - name: Existing exact public bundle builder and independent distribution verify
         id: package
         working-directory: harness
@@ -157,7 +157,7 @@ jobs:
       - name: Validate exact owner public fixture and same repository checkout
         run: node ci/current-product-qa-identity.mjs
       - name: Verify typed defect ledger and strict aggregate integration regressions
-        run: node --test ci/current-product-qa-aggregate.test.mjs ci/typed-defect-ledger.test.mjs ci/current-product-qa-aggregate-ledger.test.mjs ci/current-product-qa-association.test.mjs ci/current-product-qa-association-context.test.mjs ci/current-product-qa-completion-reproof.test.mjs ci/current-product-qa-completion-work.test.mjs ci/current-product-qa-native-reading-groups.test.mjs
+        run: node --test ci/current-product-qa-aggregate.test.mjs ci/typed-defect-ledger.test.mjs ci/current-product-qa-aggregate-ledger.test.mjs ci/current-product-qa-association.test.mjs ci/current-product-qa-association-context.test.mjs ci/current-product-qa-completion-reproof.test.mjs ci/current-product-qa-completion-work.test.mjs ci/current-product-qa-native-reading-groups.test.mjs ci/current-product-qa-native-reading-owner.test.mjs
       - uses: actions/download-artifact@v4
         with:
           pattern: current-product-qa-[0-9]*

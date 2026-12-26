@@ -1,3 +1,4 @@
+import {validateNativeReadingOwnership} from './current-product-qa-native-reading-owner.mjs';
 import {validateCompletionResiduals} from './current-product-qa-completion-reproof.mjs';
 import {createHash} from 'node:crypto';
 import {placementFailureKinds,placementFailureAnchorSHA,validPlacementStyleDiagnostic,validPlacementRotatedDiagnostic} from './current-product-qa-placement.mjs';
@@ -24,7 +25,8 @@ function validatePage(p,d,i,packageSHA){
   need(exact(p,['schema','document','page','edition','packageSHA','outputSHA','sourceNativeSHA','sourceGeometrySHA','stage','sourceGraphicObservation','sourceRegionAcceptance','semanticAcceptance','visualAcceptance'])&&p.stage==='independent-page-observation-refused','held page schema');
   return false;
  }
- need(p.schema==='actual-current-page-qa-projection-v1'&&exact(p,['schema','document','page','edition','packageSHA','outputSHA','sourceNativeSHA','outputNativeSHA','sourceGeometrySHA','outputGeometrySHA','bodySourceNonemptyCount','bodyPaired','ocrPaired','sourceNativeItems','sourceNativeBoundItems','sourceNativeUnboundItems','omittedRows','counts','rows','visualStatus','sourceGraphicObservation','independentVisualCounts','visibleResiduals','observedPairIdentityComplete','sourceRegionAcceptance','semanticAcceptance','visualAcceptance']),'projected page allowlist mismatch');
+ need(p.schema==='actual-current-page-qa-projection-v1'&&exact(p,['schema','document','page','edition','packageSHA','outputSHA','sourceNativeSHA','outputNativeSHA','sourceGeometrySHA','outputGeometrySHA','bodySourceNonemptyCount','bodyPaired','ocrPaired','sourceNativeItems','sourceNativeBoundItems','sourceNativeUnboundItems','omittedRows','counts','rows','visualStatus','sourceGraphicObservation','independentVisualCounts','visibleResiduals','observedPairIdentityComplete','sourceRegionAcceptance','semanticAcceptance','visualAcceptance',...(Object.hasOwn(p,'nativeReadingOwnership')?['nativeReadingOwnership']:[])]),'projected page allowlist mismatch');
+ if(Object.hasOwn(p,'nativeReadingOwnership'))need(validateNativeReadingOwnership(p.nativeReadingOwnership,p),'source-only reading owner');
  need(nullableHex(p.outputNativeSHA)&&nullableHex(p.outputGeometrySHA)&&[p.sourceNativeItems,p.sourceNativeBoundItems,p.sourceNativeUnboundItems,p.omittedRows].every(int)&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems&&typeof p.bodyPaired==='boolean'&&typeof p.ocrPaired==='boolean'&&int(p.bodySourceNonemptyCount)&&p.observedPairIdentityComplete===(p.bodyPaired&&p.omittedRows===0&&(p.sourceNativeItems===0||p.bodySourceNonemptyCount>0))&&exact(p.counts,counters)&&Object.values(p.counts).every(int)&&Array.isArray(p.rows)&&p.rows.length<=2500&&visualStates.has(p.visualStatus)&&Array.isArray(p.visibleResiduals)&&p.visibleResiduals.length<=1200,'page counters or completeness mismatch');
  const seen=new Set();let reportedUnplaced=0;for(const r of p.rows){
   const key=r.kind+':'+r.ordinal;

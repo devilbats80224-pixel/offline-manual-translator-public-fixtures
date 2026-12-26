@@ -50,3 +50,12 @@ test('stale overall source or association, duplicate physical owner and incomple
   const x=fixture();change(x);x.ledgerSHA=h(x.ledger);assert.throws(()=>buildCompletionWorkPlan(x));
  }
 });
+
+test('additional exact source-only owner routes a candidate once, possible identifier stays held without automatic promotion',()=>{
+ const x=fixture(),p=x.ledger.documents[0].pages[0],r=p.rows[4],q=p.rows[5];
+ for(const [row,state] of [[r,'unchanged-nonliteral-candidate'],[q,'possible-protected-literal-review']]){row.nativeOwnerBound=false;row.physicalOwnerProven=false;row.sourceAnchorSHA=null;row.sourceStage='native-reading-owner-only';row.nativeReadingOwnerSHA=h('source-only'+state);row.nativeReadingOwnerKind='native-extraction-source-items-only';row.nativeReadingState=state;row.targetStage='unknown';row.firstStage='translation-relation-unproved';}
+ x.shards[0].receipts[0].completionRepair=null;
+ x.ledgerSHA=h(x.ledger);const plan=buildCompletionWorkPlan(x);
+ const rows=plan.packets.flatMap(p=>p.items.map(i=>[p.route,i])).filter(([_,i])=>i.rowKey===r.id||i.rowKey===q.id);
+ assert.equal(rows.length,2);assert.equal(rows.find(([_,i])=>i.rowKey===r.id)[0],'complete-reading');assert.equal(rows.find(([_,i])=>i.rowKey===q.id)[0],'source-ownership');assert.equal(rows[0][1].sourceAnchorSHA,null);assert.equal(plan.automaticPromotion,false);assert.equal(plan.completeTranslationAcceptance,false);
+});
