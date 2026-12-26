@@ -60,18 +60,23 @@ export function armOrdinarySaveWitness({token,edition,terminalJSON}){
    progress.dispatchEvent(new Event('paperflow-association-terminal-observe'));
    const terminal=JSON.parse(progress.dataset.associationBatchTerminal??'null');return terminal?.edition===edition&&JSON.stringify(terminal)===terminalJSON;};
   if(button.disabled!==false||!current())return false;
-  const start=performance.now();let count=0,accepted=false,elapsedMs=null,invalid=false,consumed=false;
+  const start=performance.now();let count=0,accepted=false,elapsedMs=null,invalid=null,consumed=false;
   const listener=e=>{try{
    // Count every observed click on the exact control, including synthetic or
    // duplicate events. Only one trusted primary pointer click can qualify.
    if(!(e.target===button||button.contains(e.target)))return;
    count++;const elapsed=performance.now()-start;
-   if(count!==1||e.isTrusted!==true||e.button!==0||e.detail!==1||!Number.isFinite(elapsed)||elapsed<0||elapsed>10000||button.disabled!==false||!current()){invalid=true;return;}
+   invalid??=count!==1?'duplicate-click':e.isTrusted!==true?'event-untrusted':
+    e.button!==0||e.detail!==1?'event-not-primary-single':!Number.isFinite(elapsed)||elapsed<0||elapsed>10000?'event-outside-deadline':
+    button.disabled!==false?'control-disabled-at-click':!current()?'identity-before-handler-changed':null;
+   if(invalid)return;
    accepted=true;elapsedMs=elapsed;
-  }catch{invalid=true;}};
+  }catch{invalid??='event-observer-error';}};
   doc.addEventListener('click',listener,true);
   const consume=(given,discard)=>{if(consumed||given!==token)return null;consumed=true;doc.removeEventListener('click',listener,true);delete globalThis[key];if(discard)return null;
-   return {count,accepted:accepted&&!invalid&&count===1&&current(),elapsedMs};};
+   const live=accepted&&!invalid&&count===1&&current();
+   return live?{count,accepted:true,elapsedMs}:{count,accepted:false,elapsedMs,
+    hold:invalid??(count===0?'no-click-observed':'identity-after-download-changed')};};
   Object.defineProperty(globalThis,key,{value:Object.freeze({consume}),configurable:true});return true;
  }catch{return false;}
 }
@@ -79,8 +84,25 @@ export function consumeOrdinarySaveWitness({token,discard=false}){
  try{return Object.getOwnPropertyDescriptor(globalThis,'__fixtureOrdinarySaveWitnessV1')?.value?.consume(token,discard)??null;}catch{return null;}
 }
 const validTrustedReceipt=x=>{try{return x&&Object.getPrototypeOf(x)===Object.prototype&&Reflect.ownKeys(x).length===3&&['count','accepted','elapsedMs'].every(k=>Object.hasOwn(Object.getOwnPropertyDescriptor(x,k)??{},'value'))&&x.count===1&&x.accepted===true&&Number.isFinite(x.elapsedMs)&&x.elapsedMs>=0&&x.elapsedMs<=10000;}catch{return false;}};
+const witnessHolds=new Set(['duplicate-click','event-untrusted','event-not-primary-single','event-outside-deadline',
+ 'control-disabled-at-click','identity-before-handler-changed','event-observer-error','no-click-observed','identity-after-download-changed']);
+export function trustedReceiptDiagnostic(proof){
+ try{
+  if(proof===null)return 'receipt-unavailable';
+  if(!proof||Object.getPrototypeOf(proof)!==Object.prototype)return 'receipt-malformed';
+  const desc=Object.getOwnPropertyDescriptor(proof,'hold');
+  return desc&&Object.hasOwn(desc,'value')&&witnessHolds.has(desc.value)?desc.value:'receipt-malformed';
+ }catch{return 'receipt-malformed';}
+}
 async function boundedWitness(page,token,ms,discard=false){
- let timer;try{if(ms<=0)return null;return await Promise.race([Promise.resolve().then(()=>page.evaluate(consumeOrdinarySaveWitness,{token,discard})).catch(()=>null),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),ms);})]);}finally{clearTimeout(timer);}
+ let timer;try{
+  if(ms<=0)return {proof:null,read:'receipt-outside-deadline'};
+  return await Promise.race([
+   Promise.resolve().then(()=>page.evaluate(consumeOrdinarySaveWitness,{token,discard}))
+    .then(proof=>({proof,read:null}),()=>({proof:null,read:'receipt-observation-error'})),
+   new Promise(resolve=>{timer=setTimeout(()=>resolve({proof:null,read:'receipt-observation-timeout'}),ms);})
+  ]);
+ }finally{clearTimeout(timer);}
 }
 export async function ordinarySaveDownload(page,observe=()=>{},before=null,identity=null){
  let clicked=false,downloadReceived=false,firstFailure=null;
@@ -108,8 +130,8 @@ export async function ordinarySaveDownload(page,observe=()=>{},before=null,ident
   if(!c.ok&&c.error?.name!=='TimeoutError')throw c.error;
   const received=await d;
   if(!received.ok)throw received.error;
-  const remaining=Math.min(1000,deadline-Date.now()),proof=await boundedWitness(page,token,remaining);
-  if(!validTrustedReceipt(proof)){firstFailure??={phase:'trusted-click-proof',reason:'trusted-click-receipt-refused'};throw c.ok?Error('ordinary Save trusted click receipt refused'):c.error;}
+  const remaining=Math.min(1000,deadline-Date.now()),{proof,read}=await boundedWitness(page,token,remaining);
+  if(!validTrustedReceipt(proof)){firstFailure??={phase:'trusted-click-proof',reason:'trusted-click-receipt-refused',witnessHold:read??trustedReceiptDiagnostic(proof)};throw c.ok?Error('ordinary Save trusted click receipt refused'):c.error;}
   token=null;
   if(!c.ok)try{observe({phase:'trusted-click-download-confirmed',reason:'pointer-completion-timeout',clicked:false,downloadReceived:true,trustedClickCount:1});}catch{}
   return received.value;
