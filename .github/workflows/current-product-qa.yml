@@ -16,10 +16,10 @@ env:
   FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-  PUBLIC_COMMIT: ce50ecea22015b23496429ff1eeabc1d642536eb
-  PUBLIC_BRANCH_HEAD: f03ad8f92268e9aa1f2d9861518b905212c048c4
+  PUBLIC_COMMIT: f8d08035f85d6a80aa0076f0214f48e129a617cb
+  PUBLIC_BRANCH_HEAD: 8fc1e11f48f5c7dd1732f785671497bf23d7c127
   PUBLIC_BASE_COMMIT: 58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1
-  PUBLIC_TREE: 0693f83479aaec5ec138ac77f5755f523611851b
+  PUBLIC_TREE: 1dfcf0ccd06d799e46887b5a6df6a71e70ad1f13
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -62,7 +62,7 @@ jobs:
           node scripts/verify-dist.mjs --full-only
           mkdir "$RUNNER_TEMP/current-product"
           package_sha=$(node test/current-product-qa-package.mjs seal "$RUNNER_TEMP/current-product")
-          test "$package_sha" = a3c9274830243840c5035eee72aa15dd85f7efc0f63bcaf3d34c8539d08e7bd2
+          test "$package_sha" = 6c1c3559544f7772f29b496c9ff686aaafa3a2feb5e442b9d798d8a9e517acff
           echo "package_sha=$package_sha" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
