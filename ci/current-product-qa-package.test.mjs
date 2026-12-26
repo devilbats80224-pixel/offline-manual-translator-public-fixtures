@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto';
 import {runPackageCustody} from './current-product-qa-package.mjs';
 import {verifyProducerFiles,verifiedProducerManifest,officialProducer,officialProducerIdentity,full,ciFixture,sidecar} from './current-product-qa-producer.mjs';
 const script=fileURLToPath(new URL('./current-product-qa-package.mjs',import.meta.url)),H=x=>createHash('sha256').update(x).digest('hex');
-const source={...officialProducerIdentity,publicCommit:'2dc45e3cf0ac8b564b7e325e3ab1e130b94305a2',publicTree:'125ec51ff55e54bf523b1299eedfd7eb59b3cf8e',publicBranchHead:'8b3ba246eca8624b1241f4e660cb7188f24a3f0e',publicBaseCommit:'58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1',run:'1',attempt:'1',fixtureCheckoutSHA:'a'.repeat(40),prHeadSHA:'b'.repeat(40),prBaseSHA:'c'.repeat(40)};
+const source={...officialProducerIdentity,publicCommit:'ab83254ec3276e40514db3ce8cc1637afac43460',publicTree:'c253ff020b11ff22451b5d974e77bb6c81bdfb39',publicBranchHead:'7be441de646f706bb3b03777828d1b57808d5abd',publicBaseCommit:'58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1',run:'1',attempt:'1',fixtureCheckoutSHA:'a'.repeat(40),prHeadSHA:'b'.repeat(40),prBaseSHA:'c'.repeat(40)};
 const synthetic=async scratch=>{
  const dist=join(scratch,'dist'),product=join(scratch,'product');await mkdir(dist);await mkdir(product);
  const values={[ciFixture]:'synthetic non-published CI test fixture',[full]:'synthetic QA fixture only',[sidecar]:'synthetic sidecar'};
