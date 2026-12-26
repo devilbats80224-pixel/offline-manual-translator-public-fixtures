@@ -54,13 +54,13 @@ class SyntheticTests(unittest.TestCase):
         host=dict(NetworkMode='none',ReadonlyRootfs=True,Privileged=False,PidMode='',IpcMode='private',CapDrop=['ALL'],SecurityOpt=['no-new-privileges=true'],PidsLimit=256,Memory=1073741824,Tmpfs={'/tmp':'rw,nosuid,nodev,size=256m,mode=1777'})
         c=dict(HostConfig=host,Config=dict(Image=IMAGE,User='1000:1000',Entrypoint=['node'],Cmd=['/fixture/probe.js','/canary'],Env=['HOME=/tmp']),Mounts=[dict(Type='bind',Source='/capsule',Destination='/fixture',RW=False)])
         inspect([c],'/capsule','/canary')
-        for k,v in [('NetworkMode','host'),('ReadonlyRootfs',False),('Privileged',True),('PidMode','host'),('IpcMode','host'),('CapDrop',[]),('SecurityOpt',[])]:
+        for k,v,stage in [('NetworkMode','host','inspect-network-rootfs-privilege'),('ReadonlyRootfs',False,'inspect-network-rootfs-privilege'),('Privileged',True,'inspect-network-rootfs-privilege'),('PidMode','host','inspect-pid-ipc'),('IpcMode','host','inspect-pid-ipc'),('CapDrop',[],'inspect-capabilities-security'),('SecurityOpt',[],'inspect-capabilities-security'),('Memory',0,'inspect-resource-tmpfs')]:
             x=copy.deepcopy(c);x['HostConfig'][k]=v
-            with self.assertRaises(ValueError):inspect([x],'/capsule','/canary')
+            with self.assertRaisesRegex(ValueError,'^synthetic-isolation-held:'+stage+'$'):inspect([x],'/capsule','/canary')
         x=copy.deepcopy(c);x['Mounts'][0]['RW']=True
-        with self.assertRaises(ValueError):inspect([x],'/capsule','/canary')
+        with self.assertRaisesRegex(ValueError,'^synthetic-isolation-held:inspect-mount$'):inspect([x],'/capsule','/canary')
         x=copy.deepcopy(c);x['Config']['Env'].append('ACTIONS_ID_TOKEN_REQUEST_TOKEN=synthetic')
-        with self.assertRaises(ValueError):inspect([x],'/capsule','/canary')
+        with self.assertRaisesRegex(ValueError,'^synthetic-isolation-held:inspect-env$'):inspect([x],'/capsule','/canary')
         proof=dict(schema='stable-reader-synthetic-isolation-v1',uid=1000,gid=1000,networkNamespace='net:[2]',mountNamespace='mnt:[2]',browserMarker=True,rawPrivateSource=False)
         receipt(proof,'net:[1]','mnt:[1]')
         for k,v in [('networkNamespace','net:[1]'),('mountNamespace','mnt:[1]'),('uid',0),('browserMarker',False),('rawPrivateSource',True)]:

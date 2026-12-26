@@ -79,12 +79,16 @@ jobs:
           cid=''
           trap 'if [[ -n "$cid" ]]; then docker rm -f "$cid" >/dev/null; fi; rm -f "$canary"' EXIT
           docker pull "$image" >/dev/null
+          echo "Synthetic stage: image-pulled"
           cid=$(docker create --network none --ipc private --user 1000:1000 --read-only --cap-drop ALL --security-opt no-new-privileges=true --pids-limit 256 --memory 1g --cpus 2 --shm-size 256m --tmpfs /tmp:rw,nosuid,nodev,size=256m,mode=1777 --mount "type=bind,source=$capsule,target=/fixture,readonly" --env HOME=/tmp --entrypoint node "$image" /fixture/probe.js "$canary")
           [[ "$cid" =~ ^[0-9a-f]{64}$ ]]
+          echo "Synthetic stage: container-created"
           docker inspect "$cid" > "$RUNNER_TEMP/stable-reader-inspect.json"
           python3 -B prototype/stable_reader_synthetic_isolation.py inspect "$RUNNER_TEMP/stable-reader-inspect.json" "$capsule" "$canary"
+          echo "Synthetic stage: inspect-verified"
           timeout --kill-after=10s 90s docker start -a "$cid" > "$RUNNER_TEMP/stable-reader-receipt.json"
           test "$(docker inspect --format '{{.State.ExitCode}}' "$cid")" = 0
+          echo "Synthetic stage: browser-child-exited-zero"
           python3 -B prototype/stable_reader_synthetic_isolation.py receipt "$RUNNER_TEMP/stable-reader-receipt.json" "$(readlink /proc/self/ns/net)" "$(readlink /proc/self/ns/mnt)"
           docker rm "$cid" >/dev/null
           cid=''
