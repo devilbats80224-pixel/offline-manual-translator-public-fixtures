@@ -38,6 +38,15 @@ export function domWitness(mode='reading'){
      source:logical[0].querySelector(':scope > pre[data-native-logical-source]')?.textContent??null,
      target:logical[0].querySelector(':scope > pre[data-native-logical-translation]')?.textContent??null
     };
+    const attempts=[];
+    for(const node of card.querySelectorAll(':scope > aside[data-native-logical-attempt]')){
+     if(attempts.length>=2000){attempts.push(null);break;}
+     const d=node.dataset,ordinal=Number(d.ordinal),page=Number(d.page),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
+     const state=['source-not-admissible','source-context-held','active-override-or-source-conflict-held','active-owner-known-held','owner-reviewed','bundled-role-reviewed','provider-not-asked','provider-attempt-failed','draft-attempted-qa-reject','draft-retry-budget-held','draft-attempt-error','screened','whole-group-screened','whole-group-held'].includes(d.nativeLogicalAttempt)?d.nativeLogicalAttempt:null;
+     if(!state||!Number.isSafeInteger(ordinal)||ordinal<0||String(ordinal)!==d.ordinal||page!==p||String(page)!==d.page||![d.edition,d.ownerSha,d.originalSourceSha,d.logicalSourceSha].every(hex)){attempts.push(null);continue;}
+     attempts.push({state,edition:d.edition,page,ordinal,ownerSHA:d.ownerSha,originalSourceSHA:d.originalSourceSha,logicalSourceSHA:d.logicalSourceSha});
+    }
+    result.nativeLogical[p].attempts=attempts;
     const asides=card.querySelectorAll(':scope > aside[data-native-continued-paragraph-reading]');
     result.nativeParagraphs[p]={groups,visible:asides.length===1?{source:asides[0].querySelector('[data-native-group-source]')?.textContent,target:asides[0].querySelector('[data-native-group-translation]')?.textContent}:null};
    }
