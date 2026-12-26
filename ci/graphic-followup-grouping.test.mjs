@@ -34,3 +34,29 @@ test('actual exact nine typed receipts, source-only geometry grouping without PD
  for(const r of selected){const scope=selectRemainingGraphicScope(plan,readFileSync(single??d+'/shard-'+r.shard+'.receipt.json'),r.shard);for(const p of scope.pages){total+=p.selected.length;const rows=p.selected.filter(x=>x.category==='unscreened-tiny-fragment');tiny+=rows.length;groups+=groupTinyRegions(rows).length;}}
  if(single){const r=selected[0],expectedGroup=({1:67,6:1,11:2})[r.shard]??0;assert.deepEqual([total,tiny,groups],[Object.values(r.counts).reduce((n,x)=>n+x,0),r.counts['unscreened-tiny-fragment']??0,expectedGroup]);}else assert.deepEqual([total,tiny,groups],[3394,2738,70]);
 });
+
+import {selectGraphicNegatives} from './graphic-negative-pass.mjs';
+import {createHash} from 'node:crypto';
+import {observeGraphicRegions,projectGraphicObservation,observeGraphicGroupContexts} from './current-product-qa-graphics.mjs';
+const H=x=>createHash('sha256').update(x).digest('hex');
+test('historical scope selectors consume exact positive crop context but still select only eligible negative source regions',()=>{
+ const cropContext={edition:'1'.repeat(64),page:1,sourceNativeSHA:'2'.repeat(64),sourceGeometrySHA:'3'.repeat(64),outputSHA:'4'.repeat(64)};
+ const ops={paintImageXObjectRepeat:4},view={width:100,height:100,convertToViewportPoint:(x,y)=>[x,100-y]};
+ const p={...cropContext,document:'synthetic-doc',schema:'actual-current-page-qa-projection-v1',packageSHA:'5'.repeat(64),sourceRegionAcceptance:'unknown',rows:[],visibleResiduals:[]};
+ const list={fnArray:[4],argsArray:[['synthetic',30,20,[10,20,50,20]]]},plan=planSourceGraphics(list,ops,view,0),source={width:100,height:100,pixels:Buffer.alloc(30000,255)},line={text:'synthetic positive',box:[2,3,12,8],confidence:95};let calls=0;
+ const regions=observeGraphicRegions(plan,source,source,()=>++calls===1?[]:[line],()=>({rows:[{sourceSha:H(line.text),targetSha:H(line.text),sourceBox:line.box,targetBox:line.box}]}),p);
+ p.sourceGraphicObservation=projectGraphicObservation({...plan,regions,sourceGroupContexts:observeGraphicGroupContexts(plan,source)},[],p);
+ const manifestSHA='6'.repeat(64),m={shard:6,packageSHA:p.packageSHA,publicCommit:'a'.repeat(40),fixtureCheckoutSHA:'b'.repeat(40),prHeadSHA:'c'.repeat(40),prBaseSHA:'d'.repeat(40)};
+ const receipt={schema:4,run:'1',attempt:'1',shard:6,manifestSha:manifestSHA,packageSha:p.packageSHA,publicCommit:m.publicCommit,fixtureCheckoutSHA:m.fixtureCheckoutSHA,prHeadSHA:m.prHeadSHA,prBaseSHA:m.prBaseSHA,receipts:[{id:p.document,sourceSha:p.edition,packageSha:p.packageSHA,pages:1,pagesObserved:[p]}]};
+ const bytes=Buffer.from(JSON.stringify(receipt)),negative=p.sourceGraphicObservation.regions[0];
+ assert.equal(p.sourceGraphicObservation.regions[1].cropLineEvidence.source.length,1);
+ const args={receiptBytes:bytes,receiptSHA:H(bytes),manifestSHA,packageSHA:p.packageSHA,expectedNegativeCount:1};
+ assert.equal(selectGraphicNegatives(args).negativeCount,1);
+ const item=[p.document,p.edition,p.page,p.sourceNativeSHA,p.sourceGeometrySHA,plan.operatorSequenceSHA,negative.operatorIndex,negative.boundOrdinal,negative.pixelBox,negative.state];
+ Object.assign(m,{receiptSHA:H(bytes),counts:{'remaining-negative':1},selectionSHA:{'remaining-negative':H(JSON.stringify([item]))}});
+ const prior={schema:'graphic-followup-remaining615-and-unscreened2779-scope-v1',acceptance:false,priorCompletedCount:467,priorCompletedIndexSHA:'7'.repeat(64),shards:[m,...[0,1,2,3,4,5,7,8].map(shard=>({shard}))],run:'1',attempt:'1',manifestSHA};
+ const scope=selectRemainingGraphicScope(prior,bytes,6);assert.deepEqual(scope.counts,{'remaining-negative':1});
+ assert.equal(scope.pages[0].selected.length,1);assert.equal(scope.pages[0].selected[0].cropLineEvidence,undefined);
+ p.sourceGraphicObservation.regions[1].cropLineEvidence.scopeSHA='0'.repeat(64);
+ const wrong=Buffer.from(JSON.stringify(receipt));assert.throws(()=>selectGraphicNegatives({...args,receiptBytes:wrong,receiptSHA:H(wrong)}));m.receiptSHA=H(wrong);assert.throws(()=>selectRemainingGraphicScope(prior,wrong,6));
+});

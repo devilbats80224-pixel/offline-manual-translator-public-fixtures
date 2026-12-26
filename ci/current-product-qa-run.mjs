@@ -7,11 +7,44 @@ import {chromium} from '@playwright/test';
 import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
 import {fixedShards,SHARDS} from './current-product-qa-shards.mjs';
-import {planSourceGraphics,observeGraphicRegions,projectGraphicObservation} from './current-product-qa-graphics.mjs';
+import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
-import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox} from './private-fixture-output-observation.mjs';
+import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox,exactNativeSpan,literalReason} from './private-fixture-output-observation.mjs';
 import {installPublisherInferenceWitness} from './publisher-inference-witness.mjs';
+import {readAssociationStores,projectAssociation} from './current-product-qa-association.mjs';
+import {bundledReviewedPairSourcePins} from '../src/reviewed-pair-bundled.mjs';
+import {detectAutomaticMemoryScope,automaticReuseSourceEligible} from '../src/automatic-translation-memory.mjs';
+import {verifyAutomaticRelation,verifySavedProcedure,renderText,parseGlossary} from '../src/core.mjs';
+import {printedNumericInvariant} from '../src/printed-literal-policy.mjs';
+import {admitsDomainSentence} from '../src/domain-candidate-admission.mjs';
+import {reproveCompletionResiduals} from './current-product-qa-completion-reproof.mjs';
+import {detectDocumentProfile} from '../src/document-profile.mjs';
+import {defaultTerms} from '../src/glossary.mjs';
+import {readAssociationTerms,independentAssociationReproof} from './current-product-qa-association-context.mjs';
+import {projectNativeReadingOwnership} from './current-product-qa-native-reading-owner.mjs';
+import {captureNativeReadingGroups} from './current-product-qa-native-reading-groups.mjs';
+import {extractNativePdfPageText} from '../src/native-page-text.mjs';
+import {bindNativeItemOwnershipDocument,nativeItemOwnershipForPage,nativeLineSourceProjection} from '../src/native-item-ownership.mjs';
+import {deriveConsumableTerms} from '../src/document-consumables.mjs';
+import {reviewedCorpusTerms} from '../src/verified-corpus-terms.mjs';
+import {verifiedPublicSource} from '../src/verified-public-query.mjs';
+import {resolveScopedLexicalTerms} from '../src/scoped-lexical-resolution.mjs';
+import {applyCatalogFacts} from '../src/public-catalog.mjs';
+import {applyCorroboratedPublicTerms} from '../src/public-excerpt-research.mjs';
+import {maintenanceContext,translationIssues} from '../src/translation-quality.mjs';
+import {detectDocumentChamber} from '../src/chamber-context.mjs';
+import {cassetteFeedProcedureContext} from '../src/procedure-zh.mjs';
+import {identifyReviewedPdf,normalizeSourcePage} from '../src/public-reviewed-identification.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
+import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
+import {projectNativeParagraphs} from './current-product-qa-native-paragraph.mjs';
+import {nativeSemanticGroupsForPage,screenNativeSemanticGroup} from '../src/source-semantic-group.mjs';
+import {projectNativeLogical} from './current-product-qa-native-logical.mjs';
+import {recoverNativeDamagedLigatureSource} from '../src/native-damaged-ligature-source.mjs';
+import {splitClipNativeSource} from '../src/native-split-clip-source.mjs';
+import {repeatedNativeGlyphLogicalSource} from '../src/native-repeated-glyph-logical-source.mjs';
+import {screenClosedSourceOnlyDraft} from '../src/source-semantic-group.mjs';
+import {domWitness} from './current-product-qa-dom-witness.mjs';
 const need=x=>{if(!x)throw Error('served output guard');};
 const hex=x=>/^[a-f0-9]{64}$/u.test(x??'');
 const shard=Number(process.env.PUBLIC_BATCH_SHARD),run=process.env.GITHUB_RUN_ID,attempt=process.env.GITHUB_RUN_ATTEMPT;
@@ -38,7 +71,7 @@ const packageSha=process.env.PUBLIC_BATCH_PACKAGE_SHA;
 need(hex(packageSha)&&Number.isInteger(shard)&&shard>=0&&shard<SHARDS&&/^\d+$/u.test(run??'')&&/^\d+$/u.test(attempt??'')&&path.isAbsolute(process.env.RUNNER_TEMP??'')&&path.isAbsolute(process.env.GITHUB_OUTPUT??''));
 const directory=path.join(process.env.RUNNER_TEMP,`served-51-${run}-${attempt}-${shard}`);await mkdir(directory,{mode:0o700});
 const html=await readFile('dist/維修手冊_離線翻譯.html');need(sha(html)===packageSha);
-async function inspect(input,{sourceGraph=false}={}){
+async function inspect(input,{sourceGraph=false,edition=null}={}){
  const task=getDocument({data:new Uint8Array(input),isEvalSupported:false,disableFontFace:true,useSystemFonts:false,verbosity:VerbosityLevel.ERRORS});
  try{
   const pdf=await task.promise,pages=[];
@@ -47,36 +80,46 @@ async function inspect(input,{sourceGraph=false}={}){
    const page=await pdf.getPage(p);
    try{
     const t=await page.getTextContent(),viewport=page.getViewport({scale:2});need(t.items.length<=20000);
-    let graphicPlan=null;
+    let graphicPlan=null,operatorList=null;
     if(sourceGraph)try{
-     const list=await page.getOperatorList(),annotations=await page.getAnnotations({intent:'display'});
+     const list=await page.getOperatorList();operatorList=list;const annotations=await page.getAnnotations({intent:'display'});
      graphicPlan=planSourceGraphics(list,OPS,viewport,annotations.length);
     }catch{} // Explicit unknown source graphic inventory; no false exemption.
-    pages.push({graphicPlan,geometry:JSON.stringify([page.view,page.rotate]),rasterSize:[viewport.width,viewport.height],items:t.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height,pixelBox=viewportPixelBox(viewport,x,y,w,h);return {text:i.str,x,y,w,h,pixelBox,upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};})});
+    const geometry=JSON.stringify([page.view,page.rotate]),items=t.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height,pixelBox=viewportPixelBox(viewport,x,y,w,h);return {text:i.str,x,y,w,h,pixelBox,upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};});
+    let readingGroups=null,sourceSection=null,logicalSourceProofs=null,logicalCandidateCount=null;
+    if(sourceGraph)try{const {section}=await extractNativePdfPageText({pg:page,raw:t,view:page.getViewport({scale:1}),p,OPS});sourceSection=section;readingGroups=captureNativeReadingGroups({raw:t,section,native:items,geometry,edition,page:p,ownershipForPage:nativeItemOwnershipForPage,lineProjection:nativeLineSourceProjection});
+     // Same exact original source page/list, before cleanup. No second PDF
+     // realm, raster, OCR, model, or unproved source text in receipt.
+     const potential=section.units.map((unit,i)=>({unit,ordinal:i+1})).filter(({unit})=>typeof unit.orig==='string'&&unit.orig===unit.text&&(page.rotate===0&&unit.orig.includes('\ufffd')&&unit.orig.length<=4096||page.rotate===90&&unit.orig.length>2&&unit.orig.length<=240&&unit.orig.length%2===0&&unit.orig.slice(0,unit.orig.length/2)===unit.orig.slice(unit.orig.length/2)&&unit.boxes?.length===1));
+     logicalCandidateCount=potential.length;logicalSourceProofs=[];
+     if(operatorList&&potential.length<=32){
+      const resolveFont=id=>page.commonObjs.get(id),resolvePath=(f,c)=>page.commonObjs.get(f.loadedName+'_path_'+c)?.path;
+      const owners=nativeItemOwnershipForPage(section)?.rows;
+      for(const {unit,ordinal} of potential)try{
+       let proof;
+       if(page.rotate===0){
+        const q=recoverNativeDamagedLigatureSource({section,unit,raw:t,list:operatorList,OPS,resolveFont,resolvePath});
+        if(q)proof={kind:'damaged-ligature',source:q.source,rawIndices:[...new Set(q.occurrences.map(x=>x.rawIndex))],operators:[...new Set(q.occurrences.map(x=>x.operator))]};
+       }else{
+        const input={unit,items:t.items,list:operatorList,OPS,rotation:page.rotate,resolveFont,resolvePath};
+        const repeat=['overprint','multi-clip'].map(kind=>repeatedNativeGlyphLogicalSource({...input,kind})).filter(Boolean);
+        if(repeat.length===1)proof=repeat[0];
+        else if(!repeat.length){const q=splitClipNativeSource({...input,resolvePath:(f,c)=>Array.from(resolvePath(f,c)??[])});if(q)proof={...q,kind:'split-clip'};}
+       }
+       if(!proof||typeof proof.source!=='string'||proof.source===unit.orig||!proof.source.trim())continue;
+       const manufacturerSource=proof.kind==='overprint'&&proof.source==='AMAT'&&unit.orig==='AMATAMAT'&&section.units.slice(Math.max(0,ordinal-3),ordinal-1).filter(u=>typeof u.orig==='string'&&u.orig===u.text&&/\bApplied\s+Materials\b/iu.test(u.orig)&&owners?.[section.units.indexOf(u)]?.role==='native-oriented-extraction-source-items-only'&&owners[section.units.indexOf(u)].sourceSHA===sha(u.orig)).length===1;
+       logicalSourceProofs.push({ordinal,kind:proof.kind,source:proof.source,originalSource:unit.orig,rawIndices:proof.rawIndices,operators:proof.operators,manufacturerSource});
+      }catch{} // missing source/font proof remains unproved, never absent.
+     }
+    }catch{}
+    pages.push({graphicPlan,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection,logicalSourceProofs,logicalCandidateCount,...(sourceGraph?{sourceRaw:t}:{})});
    }finally{page.cleanup();}
   }
   return pages;
  }finally{await task.destroy();}
 }
-function heldGraphic(plan){try{return plan===null?null:projectGraphicObservation({...plan,regions:observeGraphicRegions(plan,null,null,visualOcr,visibleResiduals)});}catch{return null;}}
-function domWitness(){
- const result={body:{},ocr:{}};
- for(const [id,key] of [['results','body'],['ocr-results','ocr']]){
-  for(const card of document.querySelectorAll('#'+id+' > section')){
-   const title=card.querySelector('h3')?.textContent??'',m=title.match(/^PDF 第 (\d+) 頁(?:$| · 圖片辨識)/u);
-   if(!m)continue;
-   const p=Number(m[1]);if(p<1||p>120||Object.hasOwn(result[key],p))throw Error('duplicate page card');
-   const s=card.querySelector('[data-side="source"]')?.textContent,t=card.querySelector('[data-side="translation"]')?.textContent;
-   if(typeof s==='string'&&typeof t==='string'&&s.length<=1_000_000&&t.length<=1_000_000)result[key][p]={source:s.split('\n'),target:t.split('\n')};
-  }
- }
- const bounded=v=>Number.isSafeInteger(Number(v))&&Number(v)>=0&&Number(v)<=100000?Number(v):null;
- const progress=document.getElementById('progress'),queue=document.querySelector('#queue .doc-tab[aria-pressed=true]')?.dataset;
- result.memoryHits=bounded(progress?.dataset.memoryHits);result.procedureHits=bounded(progress?.dataset.procedureHits);
- result.reviewedPack=['text','partial','miss','atlas'].includes(queue?.reviewedPackCheck)?queue.reviewedPackCheck:'unknown';
- result.inference=globalThis.__publisherInferenceWitness?.()??[];
- return result;
-}
+function heldGraphic(plan){try{return plan===null?null:projectGraphicObservation({...plan,regions:observeGraphicRegions(plan,null,null,visualOcr,visibleResiduals),...observeGraphicGroupContextFields(plan,null)});}catch{return null;}}
+
 const receipts=[];
 const server=createServer((q,s)=>{if(q.method!=='GET'||q.url!=='/')return s.writeHead(404).end();s.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(html);});
 let browser;
@@ -84,15 +127,21 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port+'/';
  browser=await chromium.launch();
  for(const row of selected){
-  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[];
+  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null;
   try{
-   const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true});need(sourcePages.length===row.pages);
+   const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true,edition:row.sha256});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
    await context.route(/^https?:/u,r=>{const req=r.request();return req.method()==='GET'&&req.url()===url&&req.isNavigationRequest()?r.continue():(outward++,r.abort());});
    await context.routeWebSocket('**/*',async socket=>{outward++;await socket.close();});
    await context.addInitScript(installPublisherInferenceWitness);
    const page=await context.newPage();const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&page.url()===url);
    await page.locator('#public-auto').evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
+   const readStoreSnapshot=async(edition,phase)=>{
+    const {snapshot,metrics}=await page.evaluate(readAssociationStores,{edition,measure:true});
+    console.log(JSON.stringify({id:row.id,stage:'association-storage-timing',phase,...metrics}));
+    return snapshot;
+   };
+   associationBefore=await readStoreSnapshot(null,'before-upload');
    stage='ordinary-upload';await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:bytes});
    stage='reading-ready';
    // One ordinary fresh installation per source. The shipped exact
@@ -113,12 +162,27 @@ try{
      const sample={elapsedMs:Date.now()-began,textPages:shown.textPages,textEmitted:shown.textEmitted,imagePages:shown.imagePages,imageScanned:shown.imageScanned,imageTranslated:shown.imageTranslated,imageProducer:shown.imageProducer,inference,saveReady:ready,error:shown.error};
      progressSnapshots.push({elapsedMs:sample.elapsedMs,textPages:sample.textPages,textEmitted:sample.textEmitted,imagePages:sample.imagePages,imageScanned:sample.imageScanned,imageTranslated:sample.imageTranslated,saveReady:ready,error:shown.error===true});
      console.log(JSON.stringify({id:row.id,stage:'reading-progress',...progressSnapshots.at(-1)}));
-     if(ready)break;
+     if(ready){
+      // Save-ready precedes the ordinary job's final learning/history writes.
+      // Wait for that exact edition's terminal event within the same deadline.
+      await page.waitForFunction(edition=>{try{return (()=>{const e=document.getElementById('progress');if(e?.dataset.associationBatchTerminal)e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e?.dataset.associationBatchTerminal??'null')?.edition===edition;})();}catch{return false;}},row.sha256,{timeout:Math.max(1,deadline-Date.now()),polling:250});
+      associationTerminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
+      associationTerms=await page.evaluate(readAssociationTerms);
+      associationAfter=await readStoreSnapshot(row.sha256,'fresh-terminal');
+      break;
+     }
      if(shown.error)throw Error('actual application reported error');
     }
    }finally{observation=await page.evaluate(domWitness);({body,ocr}=observation);}
-   stage='ordinary-save';const [download]=await Promise.all([page.waitForEvent('download',{timeout:60000}),page.locator('#save').click({timeout:10000})]);
+   stage='ordinary-save';const download=await ordinarySaveDownload(page,detail=>console.log(JSON.stringify({id:row.id,stage:'ordinary-save-diagnostic',...detail})),observation?.saveActionability,{edition:row.sha256,terminal:associationTerminal});
    let out;try{out=await readFile(await download.path());need(out.length>0&&out.length<=96*1024*1024);}finally{await download.delete();}
+   // Recheck the same terminal and actual independent local durable readback
+   // after the real Save; a superseded job/output does not count.
+   const savedTerminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
+   const savedAssociation=await readStoreSnapshot(row.sha256,'after-save');
+   const savedTerms=await page.evaluate(readAssociationTerms);need(JSON.stringify(savedTerms)===JSON.stringify(associationTerms));
+   need(JSON.stringify(savedTerminal)===JSON.stringify(associationTerminal)&&JSON.stringify(savedAssociation)===JSON.stringify(associationAfter));
+   const savedDom=await page.evaluate(domWitness);savedParagraphDom=savedDom;need(JSON.stringify(savedDom.body)===JSON.stringify(body));
    stage='independent-reopen';outputBytes=out;outputSha=sha(out);outPages=await inspect(out);need(outPages.length===row.pages&&outward===0);
    stage='layout-report';const more=page.locator('#result-more'),feature=page.locator('#layout-download-option');
    try{
@@ -130,7 +194,7 @@ try{
    }catch{} // Missing report remains unknown, never visual acceptance.
    stage='observed';
   }catch(error){failureReason=error?.name==='TimeoutError'?'bounded-stage-timeout':error instanceof TypeError?'stage-type-error':error instanceof RangeError?'stage-range-error':'stage-refused';}finally{await context?.close().catch(()=>{});}
-  const pages=[];
+  const pages=[],associationWitnesses=[];
   if(sourcePages.length===row.pages)for(let i=0;i<sourcePages.length;i++){
    const p=sourcePages[i],out=outPages[i];let visual={status:'not-observed',rows:[]},visualSourceLines=[];
    const inArgs={page:i+1,sourceSha:row.sha256,body:body[i+1],ocr:ocr[i+1],native:p.items,output:out?.items??null,layout,samePageGeometry:p.geometry===out?.geometry};
@@ -153,16 +217,40 @@ try{
      }else visual={status:'output-geometry-or-output-unavailable',rows:[],sourceVisualLines:visualSourceLines.length,nativeOverlapVisual,visualOnlySourceCandidates:visualSourceLines.length-nativeOverlapVisual};
     }catch{visual={status:'independent-ocr-or-raster-held',rows:[]};}
    }
-   const graphicObservation=p.graphicPlan===null?null:{...p.graphicPlan,regions:observeGraphicRegions(p.graphicPlan,sourceFrame,targetFrame,visualOcr,visibleResiduals)};
+   const graphicObservation=p.graphicPlan===null?null:{...p.graphicPlan,...observeGraphicRegionsWithContinuation(p.graphicPlan,sourceFrame,targetFrame,visualOcr,visibleResiduals,{edition:row.sha256,page:i+1,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputSHA:outputSha})};
    const observer=needsVisual&&visual.status!=='not-observed'?await observePrivatePage({...inArgs,visualSourceLines,visible:visual}):preliminary;
-   pages.push(projectCurrentPageQA({document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNative:p.items,outputNative:out?.items??null,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputNativeSHA:out?sha(JSON.stringify(out.items)):null,outputGeometrySHA:out?sha(out.geometry):null,graphicObservation,body:body[i+1],ocr:ocr[i+1],layout,observation:observer}));
-   }catch{pages.push({schema:'actual-current-page-qa-held-v1',document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),stage:'independent-page-observation-refused',sourceGraphicObservation:heldGraphic(p.graphicPlan),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'});}
+   const nativeReadingOwnership=observer.bodyPaired&&observer.omittedRows===0?projectNativeReadingOwnership({edition:row.sha256,page:i+1,raw:p.sourceRaw,section:p.sourceSection,native:p.items,geometry:p.geometry,source:body[i+1].source,target:body[i+1].target,physicalRows:observer.rows,ownershipForPage:nativeItemOwnershipForPage,lineProjection:nativeLineSourceProjection,literalReason}):null;
+   associationWitnesses[i]=observer.rows.filter(r=>r.kind==='body').map(r=>({ordinal:r.ordinal,nativeWitness:r.nativeWitness}));
+   pages.push(projectCurrentPageQA({document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNative:p.items,outputNative:out?.items??null,sourceGeometry:p.geometry,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputNativeSHA:out?sha(JSON.stringify(out.items)):null,outputGeometrySHA:out?sha(out.geometry):null,graphicObservation,body:body[i+1],ocr:ocr[i+1],layout,observation:observer,nativeReadingOwnership}));
+   }catch{associationWitnesses[i]=[];pages.push({schema:'actual-current-page-qa-held-v1',document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),stage:'independent-page-observation-refused',sourceGraphicObservation:heldGraphic(p.graphicPlan),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'});}
 
   }
   const successful=stage==='observed'&&outward===0&&pages.length===row.pages&&pages.every(p=>p.schema==='actual-current-page-qa-projection-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&p.outputGeometrySHA===p.sourceGeometrySHA);
   const modelRequests=observation?.inference?.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0)??null;
+  let association=null,reusable=null;
+  if(associationTerminal&&associationBefore&&associationAfter){
+   try{
+    const sections=Array.from({length:row.pages},(_,i)=>({units:(body[i+1]?.source??[]).map(text=>({text}))}));
+    const scope=detectAutomaticMemoryScope(sections),profile=detectDocumentProfile(sections);
+    reusable=await independentAssociationReproof({edition:row.sha256,pages,sourcePages,body,witnesses:associationWitnesses,snapshot:associationTerms,readers:{detectAutomaticMemoryScope,detectDocumentProfile,automaticReuseSourceEligible,verifyAutomaticRelation,verifySavedProcedure,renderText,translationIssues,printedNumericInvariant,admitsDomainSentence,parseGlossary,defaultTerms,deriveConsumableTerms,reviewedCorpusTerms,verifiedPublicSource,resolveScopedLexicalTerms,applyCatalogFacts,applyCorroboratedPublicTerms,maintenanceContext,detectDocumentChamber,cassetteFeedProcedureContext,identifyReviewedPdf,normalizeSourcePage,exactNativeSpan}});
+    association=await projectAssociation({edition:row.sha256,terminal:associationTerminal,before:associationBefore,after:associationAfter,pages,body,pins:bundledReviewedPairSourcePins(),scope,profile,reusableScope:reusable.scope,verifyReusable:reusable.verifyReusable,readingGroups:reusable.readingGroups});
+   }catch{failureReason='stage-refused';}
+  }
+  let nativeParagraphs=null;
+  if(sourcePages.length===row.pages&&sourcePages.every(p=>p.sourceSection)){
+   try{
+    const doc={fileDigest:row.sha256,sections:sourcePages.map(p=>p.sourceSection),renderComparison:true};
+    doc.nativeSourceItemAt=bindNativeItemOwnershipDocument(doc.sections,doc.fileDigest);
+    nativeParagraphs=projectNativeParagraphs({edition:row.sha256,sourcePages,body,observed:observation?.nativeParagraphs,saved:savedParagraphDom?.nativeParagraphs,live:observation?.liveNativeParagraphs,savedLive:savedParagraphDom?.liveNativeParagraphs,doc,groupsForPage:nativeSemanticGroupsForPage,screen:screenNativeSemanticGroup,maintenance:maintenanceContext(doc.sections.flatMap(s=>s.units.map(u=>u.text)))});
+   }catch{} // Unknown observation never changes physical or semantic acceptance.
+  }
+  let nativeLogical=null;
+  if(sourcePages.length===row.pages&&sourcePages.every(p=>p.logicalCandidateCount!==null)){
+   try{nativeLogical=projectNativeLogical({edition:row.sha256,sourcePages,body,observed:observation?.nativeLogical,saved:savedParagraphDom?.nativeLogical,screen:screenClosedSourceOnlyDraft,ownershipForPage:nativeItemOwnershipForPage,maintenance:maintenanceContext(sourcePages.flatMap(p=>p.sourceSection.units.map(u=>u.text)))});}catch{}
+  }
+  const completionRepair=await reproveCompletionResiduals({edition:row.sha256,pages,body,context:reusable,paragraphs:nativeParagraphs,logical:nativeLogical});
   const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
-   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots};
+   memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,association,nativeParagraphs,nativeLogical,completionRepair};
   receipts.push(receipt);
   const summary={};for(const p of pages)for(const [k,v] of Object.entries(p.counts??{}))summary[k]=(summary[k]??0)+v;
   console.log(JSON.stringify({id:row.id,stage,failureReason,successful,pagesObserved:pages.length,expectedPages:row.pages,outward,memoryHits:receipt.memoryHits,procedureHits:receipt.procedureHits,modelRequests,visibleResiduals:pages.reduce((n,p)=>n+(p.visibleResiduals?.length??0),0),...summary}));
@@ -173,4 +261,4 @@ const content=JSON.stringify({schema:4,run,attempt,shard,packageSha,manifestSha:
 await writeFile(output,content,{flag:'wx',mode:0o600});const check=await readFile(output);need(sha(check)===sha(content));
 await writeFile(path.join(directory,'receipt.sha256'),sha(check)+'\n',{flag:'wx',mode:0o600});
 await appendFile(process.env.GITHUB_OUTPUT,`receipt_ready=true\nreceipt_path=${directory}\n`);
-if(receipts.some(r=>!r.successful))process.exitCode=1;
+if(receipts.some(r=>!r.successful||r.association===null))process.exitCode=1;

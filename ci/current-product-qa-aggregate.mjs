@@ -1,6 +1,11 @@
+import {validateNativeReadingOwnership} from './current-product-qa-native-reading-owner.mjs';
+import {validateCompletionResiduals} from './current-product-qa-completion-reproof.mjs';
 import {createHash} from 'node:crypto';
-import {placementFailureKinds,placementFailureAnchorSHA,validPlacementStyleDiagnostic} from './current-product-qa-placement.mjs';
+import {placementFailureKinds,placementFailureAnchorSHA,validPlacementStyleDiagnostic,validPlacementRotatedDiagnostic} from './current-product-qa-placement.mjs';
 import {projectGraphicObservation} from './current-product-qa-graphics.mjs';
+import {validateNativeLogicalProjection} from './current-product-qa-native-logical.mjs';
+import {validateNativeParagraphProjection} from './current-product-qa-native-paragraph.mjs';
+import {validateAssociationProjection} from './current-product-qa-association.mjs';
 import {fixedShards,SHARDS} from './current-product-qa-shards.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -15,18 +20,20 @@ const nullableHex=x=>x===null||hex(x);
 const unknowns=p=>p.sourceRegionAcceptance==='unknown'&&p.semanticAcceptance==='unknown'&&p.visualAcceptance==='unknown';
 function validatePage(p,d,i,packageSHA){
  need(p.document===d.id&&p.edition===d.sourceSha&&p.page===i+1&&p.packageSHA===packageSHA&&p.outputSHA===d.outputSha&&hex(p.sourceNativeSHA)&&hex(p.sourceGeometrySHA)&&unknowns(p),'page identity or acceptance mismatch');
- if(p.sourceGraphicObservation!==null)need(JSON.stringify(projectGraphicObservation(p.sourceGraphicObservation))===JSON.stringify(p.sourceGraphicObservation),'source graphic projection mismatch');
+ if(p.sourceGraphicObservation!==null)need(JSON.stringify(projectGraphicObservation(p.sourceGraphicObservation,p.rows??null,p))===JSON.stringify(p.sourceGraphicObservation),'source graphic projection mismatch');
  if(p.schema==='actual-current-page-qa-held-v1'){
   need(exact(p,['schema','document','page','edition','packageSHA','outputSHA','sourceNativeSHA','sourceGeometrySHA','stage','sourceGraphicObservation','sourceRegionAcceptance','semanticAcceptance','visualAcceptance'])&&p.stage==='independent-page-observation-refused','held page schema');
   return false;
  }
- need(p.schema==='actual-current-page-qa-projection-v1'&&exact(p,['schema','document','page','edition','packageSHA','outputSHA','sourceNativeSHA','outputNativeSHA','sourceGeometrySHA','outputGeometrySHA','bodySourceNonemptyCount','bodyPaired','ocrPaired','sourceNativeItems','sourceNativeBoundItems','sourceNativeUnboundItems','omittedRows','counts','rows','visualStatus','sourceGraphicObservation','independentVisualCounts','visibleResiduals','observedPairIdentityComplete','sourceRegionAcceptance','semanticAcceptance','visualAcceptance']),'projected page allowlist mismatch');
+ need(p.schema==='actual-current-page-qa-projection-v1'&&exact(p,['schema','document','page','edition','packageSHA','outputSHA','sourceNativeSHA','outputNativeSHA','sourceGeometrySHA','outputGeometrySHA','bodySourceNonemptyCount','bodyPaired','ocrPaired','sourceNativeItems','sourceNativeBoundItems','sourceNativeUnboundItems','omittedRows','counts','rows','visualStatus','sourceGraphicObservation','independentVisualCounts','visibleResiduals','observedPairIdentityComplete','sourceRegionAcceptance','semanticAcceptance','visualAcceptance',...(Object.hasOwn(p,'nativeReadingOwnership')?['nativeReadingOwnership']:[])]),'projected page allowlist mismatch');
+ if(Object.hasOwn(p,'nativeReadingOwnership'))need(validateNativeReadingOwnership(p.nativeReadingOwnership,p),'source-only reading owner');
  need(nullableHex(p.outputNativeSHA)&&nullableHex(p.outputGeometrySHA)&&[p.sourceNativeItems,p.sourceNativeBoundItems,p.sourceNativeUnboundItems,p.omittedRows].every(int)&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems&&typeof p.bodyPaired==='boolean'&&typeof p.ocrPaired==='boolean'&&int(p.bodySourceNonemptyCount)&&p.observedPairIdentityComplete===(p.bodyPaired&&p.omittedRows===0&&(p.sourceNativeItems===0||p.bodySourceNonemptyCount>0))&&exact(p.counts,counters)&&Object.values(p.counts).every(int)&&Array.isArray(p.rows)&&p.rows.length<=2500&&visualStates.has(p.visualStatus)&&Array.isArray(p.visibleResiduals)&&p.visibleResiduals.length<=1200,'page counters or completeness mismatch');
  const seen=new Set();let reportedUnplaced=0;for(const r of p.rows){
   const key=r.kind+':'+r.ordinal;
-  need(exact(r,['kind','ordinal','sourceSHA','targetSHA','sourceAnchorSHA','visualAnchorSHA','category','placement','placementFailureKind','placementFailureAnchorSHA','placementStyleDiagnostic','procedureRelation','qaFlags'])&&['body','ocr'].includes(r.kind)&&int(r.ordinal)&&r.ordinal>0&&!seen.has(key)&&hex(r.sourceSHA)&&hex(r.targetSHA)&&nullableHex(r.sourceAnchorSHA)&&nullableHex(r.visualAnchorSHA)&&cats.has(r.category)&&places.has(r.placement)&&typeof r.procedureRelation==='boolean'&&Array.isArray(r.qaFlags)&&r.qaFlags.every(f=>typeof f==='string'&&/^[a-z0-9-]{1,100}$/.test(f)),'projected row identity/allowlist mismatch');
+  need(exact(r,['kind','ordinal','sourceSHA','targetSHA','sourceAnchorSHA','visualAnchorSHA','category','placement','placementFailureKind','placementFailureAnchorSHA','placementStyleDiagnostic','procedureRelation','qaFlags',...(Object.hasOwn(r,'placementRotatedDiagnostic')?['placementRotatedDiagnostic']:[])])&&['body','ocr'].includes(r.kind)&&int(r.ordinal)&&r.ordinal>0&&!seen.has(key)&&hex(r.sourceSHA)&&hex(r.targetSHA)&&nullableHex(r.sourceAnchorSHA)&&nullableHex(r.visualAnchorSHA)&&cats.has(r.category)&&places.has(r.placement)&&typeof r.procedureRelation==='boolean'&&Array.isArray(r.qaFlags)&&r.qaFlags.every(f=>typeof f==='string'&&/^[a-z0-9-]{1,100}$/.test(f)),'projected row identity/allowlist mismatch');
+  if(Object.hasOwn(r,'placementRotatedDiagnostic'))need(validPlacementRotatedDiagnostic(r.placementRotatedDiagnostic,{...r,edition:p.edition,page:p.page,sourceGeometrySHA:p.sourceGeometrySHA}),'invalid rotated placement stage');
   if(r.placement==='actualUnplacedReport'){
-   need(r.placementFailureKind==='style-ink-or-font-unconfirmed'?validPlacementStyleDiagnostic(r.placementStyleDiagnostic):r.placementStyleDiagnostic===null,'invalid placement style subtype');
+   need(r.placementFailureKind==='style-ink-or-font-unconfirmed'?validPlacementStyleDiagnostic(r.placementStyleDiagnostic,{...r,edition:p.edition,page:p.page}):r.placementStyleDiagnostic===null,'invalid placement style subtype');
    reportedUnplaced++;need(placementFailureKinds.includes(r.placementFailureKind)&&(r.placementFailureAnchorSHA===null?r.placementFailureKind==='unknown':r.placementFailureAnchorSHA===placementFailureAnchorSHA({...r,edition:p.edition,page:p.page})),'invalid placement failure diagnostic');
   }else need(r.placementFailureKind===null&&r.placementFailureAnchorSHA===null&&r.placementStyleDiagnostic===null,'unplaced reason on non-unplaced row');
   seen.add(key);
@@ -59,6 +66,12 @@ const telRegressionRows=[
  [1,"body",25,"143a7ddebb0e73f890a2dcc0a9faa621ef60076e962bca1c16e4c086d91256db","342081aa7b9d4b60143ea0ec7202d61a94ffa8c11fec453602968d0479be9c89","ea9203076466701a7c12f179d9b1e9b32dcc75d4d6f4d59a9bf662735b439fa6"],
  [16,"body",9,"8c75f43d18b5c9e075ad35f7d51c7efffdad98ff541579358006a28e53098593","e6695da07eaffe1d5fc6319dfbf972069edd86978fa04157ad1b9ecb8d8f0a9c","8afc76cd81d7a522ade891ab57f61f8726f795a209569c85e17304cf20614287"],
 ];
+// Exact existing reviewed native reading scope, not a TM approval or OCR
+// authority. Reuse the same single pinned source/target table, not labels
+// supplied by an external caller.
+export function matchesReviewedTelNativeReading({document,edition,page,kind,ordinal,sourceSHA,nativeAnchorSHA,targetSHA}){
+ return document==='tel-lithius-pm'&&edition===telEdition&&kind==='body'&&telRegressionRows.some(r=>r[0]===page&&r[1]===kind&&r[2]===ordinal&&r[3]===sourceSHA&&r[4]===nativeAnchorSHA&&r[5]===targetSHA);
+}
 export function telReadingRegression(documents){
  const d=documents.filter(x=>x.id==='tel-lithius-pm');
  const exact=d.length===1&&d[0].sourceSha===telEdition?d[0]:null;
@@ -101,8 +114,12 @@ export function aggregateCurrentQA(manifest,shards,expected){
   need(s.receipts.length===g.rows.length,'missing or extra shard document');
   for(const [i,d] of s.receipts.entries()){
    const r=g.rows[i];
-   need(exact(d,['id','sourceSha','packageSha','pages','stage','failureReason','successful','outputSha','resultSha','memoryHits','procedureHits','reviewedPack','modelRequests','pagesObserved','outward','progressSnapshots'])&&d.id===r.id&&d.sourceSha===r.sha256&&d.pages===r.pages&&d.packageSha===expected.packageSha&&!seenDocs.has(d.id)&&stageNames.has(d.stage)&&[null,'bounded-stage-timeout','stage-type-error','stage-range-error','stage-refused'].includes(d.failureReason)&&typeof d.successful==='boolean'&&nullableHex(d.outputSha)&&nullableHex(d.resultSha)&&[d.memoryHits,d.procedureHits,d.modelRequests].every(x=>x===null||int(x))&&['text','partial','miss','atlas','unknown'].includes(d.reviewedPack)&&int(d.outward)&&Array.isArray(d.progressSnapshots)&&d.progressSnapshots.length<=21&&Array.isArray(d.pagesObserved)&&[0,r.pages].includes(d.pagesObserved.length),'document receipt allowlist/identity');
+   need(exact(d,['id','sourceSha','packageSha','pages','stage','failureReason','successful','outputSha','resultSha','memoryHits','procedureHits','reviewedPack','modelRequests','pagesObserved','outward','progressSnapshots',...(Object.hasOwn(d,'association')?['association']:[]),...(Object.hasOwn(d,'nativeParagraphs')?['nativeParagraphs']:[]),...(Object.hasOwn(d,'nativeLogical')?['nativeLogical']:[]),...(Object.hasOwn(d,'completionRepair')?['completionRepair']:[])])&&d.id===r.id&&d.sourceSha===r.sha256&&d.pages===r.pages&&d.packageSha===expected.packageSha&&!seenDocs.has(d.id)&&stageNames.has(d.stage)&&[null,'bounded-stage-timeout','stage-type-error','stage-range-error','stage-refused'].includes(d.failureReason)&&typeof d.successful==='boolean'&&nullableHex(d.outputSha)&&nullableHex(d.resultSha)&&[d.memoryHits,d.procedureHits,d.modelRequests].every(x=>x===null||int(x))&&['text','partial','miss','atlas','unknown'].includes(d.reviewedPack)&&int(d.outward)&&Array.isArray(d.progressSnapshots)&&d.progressSnapshots.length<=21&&Array.isArray(d.pagesObserved)&&[0,r.pages].includes(d.pagesObserved.length),'document receipt allowlist/identity');
    seenDocs.add(d.id);
+   if(d.nativeLogical!=null)need(validateNativeLogicalProjection(d.nativeLogical,d),'native logical projection mismatch');
+   if(d.nativeParagraphs!=null)need(validateNativeParagraphProjection(d.nativeParagraphs,d),'native paragraph projection mismatch');
+   if(Object.hasOwn(d,'completionRepair'))need(validateCompletionResiduals(d.completionRepair,d),'completion deterministic residual reproof mismatch');
+   if(d.association!=null)need(validateAssociationProjection(d.association,d),'fresh association projection mismatch');
    for(const p of d.progressSnapshots)need(exact(p,['elapsedMs','textPages','textEmitted','imagePages','imageScanned','imageTranslated','saveReady','error'])&&[p.elapsedMs,p.textPages,p.textEmitted,p.imagePages,p.imageScanned,p.imageTranslated].every(x=>x===null||int(x))&&typeof p.saveReady==='boolean'&&typeof p.error==='boolean','progress receipt allowlist');
    if(d.outputSha&&d.pagesObserved.length)need(d.resultSha===sha(JSON.stringify([d.sourceSha,d.packageSha,d.outputSha,d.pagesObserved])),'actual output result digest mismatch');
    let complete=0,visual=0,held=0,rows=0,missing=r.pages-d.pagesObserved.length;
@@ -124,7 +141,7 @@ export function aggregateCurrentQA(manifest,shards,expected){
      totals.ocrPairedPages+=Number(p.ocrPaired);totals.visibleResidualRows+=p.visibleResiduals.length;
      for(const [k,v] of Object.entries(p.independentVisualCounts))if(v!==null)add(totals.independentVisualCounts,k,v);
      for(const [k,v] of Object.entries(p.counts))add(totals.counts,k,v);
-     let unplaced=0;for(const row of p.rows){for(const f of row.qaFlags)add(totals.qaFlags,f);if(row.placement==='actualUnplacedReport'){unplaced++;add(totals.placementFailureKinds,row.placementFailureKind);if(row.placementStyleDiagnostic){add(totals.styleAtFailureKinds,row.placementStyleDiagnostic.styleAt);add(totals.styleColorPlanKinds,row.placementStyleDiagnostic.colorPlan);}}}
+     let unplaced=0;for(const row of p.rows){for(const f of row.qaFlags)add(totals.qaFlags,f);if(row.placement==='actualUnplacedReport'){unplaced++;add(totals.placementFailureKinds,row.placementFailureKind);if(row.placementStyleDiagnostic){add(totals.styleAtFailureKinds,row.placementStyleDiagnostic.styleAt);add(totals.styleColorPlanKinds,row.placementStyleDiagnostic.colorPlan);}if(row.placementRotatedDiagnostic){totals.rotatedPlacementStageKinds??={};add(totals.rotatedPlacementStageKinds,row.placementRotatedDiagnostic.stage);}}}
      const omittedUnplaced=p.counts.actualUnplacedReport-unplaced;if(omittedUnplaced)add(totals.placementFailureKinds,'unknown',omittedUnplaced);
     }
    }
@@ -137,5 +154,11 @@ export function aggregateCurrentQA(manifest,shards,expected){
  need(documents.length===51&&totals.observedPages+totals.missingPages===384,'aggregate census mismatch');
  // Missing shards are visual-unknown as well; absence is never a pass.
  totals.visualUnknownPages=384-totals.independentVisualObservedPages;totals.ocrPairUnavailablePages=384-totals.ocrPairedPages;totals.graphicInventoryUnknownPages+=totals.missingPages;
- return {schema:'actual-current-product-qa-aggregate-v1',...expected,expectedDocuments:51,expectedPages:384,observedDocuments:seenDocs.size,missingShards:SHARDS-map.size,totals,documents,telReadingRegression:telReadingRegression([...map.values()].flatMap(s=>s.receipts)),completeActualPairedOutput:map.size===SHARDS&&documents.every(d=>d.successful===true),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'};
+ const paragraphDocuments=[...map.values()].flatMap(s=>s.receipts);
+ const paragraphReport=paragraphDocuments.some(d=>Object.hasOwn(d,'nativeParagraphs'))?{documentsObserved:paragraphDocuments.filter(d=>d.nativeParagraphs!==null&&d.nativeParagraphs!==undefined).length,counts:Object.fromEntries(['whole-reading-screened','whole-reading-held','whole-reading-stale','whole-reading-absent','whole-reading-unbound'].map(k=>[k,paragraphDocuments.reduce((n,d)=>n+(d.nativeParagraphs?.rows.filter(r=>r.status===k).length??0),0)])),physicalAllOriginal:paragraphDocuments.reduce((n,d)=>n+(d.nativeParagraphs?.rows.filter(r=>r.physicalMemberState==='all-original').length??0),0),semanticAcceptance:'unknown',placementAcceptance:'unknown'}:undefined;
+ const logicalDocuments=paragraphDocuments.filter(d=>d.nativeLogical!=null);
+ const logicalRows=logicalDocuments.flatMap(d=>d.nativeLogical.rows),logicalPages=logicalDocuments.flatMap(d=>d.nativeLogical.pages);
+ const reconstructedObserved=logicalDocuments.filter(d=>Array.isArray(d.nativeLogical.reconstructedGroups)),reconstructedGroups=reconstructedObserved.flatMap(d=>d.nativeLogical.reconstructedGroups);
+ const logicalReport=paragraphDocuments.some(d=>Object.hasOwn(d,'nativeLogical'))?{documentsObserved:logicalDocuments.length,structuralCandidates:logicalPages.reduce((n,p)=>n+p.structuralCandidates,0),independentlyProved:logicalPages.reduce((n,p)=>n+p.independentlyProved,0),unproved:logicalPages.reduce((n,p)=>n+p.unproved,0),counts:Object.fromEntries(['reading-screened-visible-origin-unknown','bundled-role-reviewed','manufacturer-literal-visible','incomplete-context-visible','reading-held-visible-origin-unknown','not-rendered-reason-unknown','observation-unbound'].map(k=>[k,logicalRows.filter(r=>r.state===k).length])),originalBodyRetained:logicalRows.filter(r=>r.physical==='original-body-retained').length,ownerVsModelAttribution:'unknown',staleVsAbsentAttribution:'unknown',...(reconstructedObserved.length?{reconstructedGroupReading:{documentsObserved:reconstructedObserved.length,visibleGroups:reconstructedGroups.length,originalBodyRetainedMembers:reconstructedGroups.reduce((n,g)=>n+g.members.length,0),semanticAcceptance:'unknown',placementAcceptance:'unknown',automaticPromotion:false}}:{}),semanticAcceptance:'unknown',placementAcceptance:'unknown'}:undefined;
+ return {schema:'actual-current-product-qa-aggregate-v1' ,...expected,...(paragraphReport?{nativeParagraphReport:paragraphReport}:{}),...(logicalReport?{nativeLogicalReport:logicalReport}:{}),expectedDocuments:51,expectedPages:384,observedDocuments:seenDocs.size,missingShards:SHARDS-map.size,totals,documents,telReadingRegression:telReadingRegression([...map.values()].flatMap(s=>s.receipts)),completeActualPairedOutput:map.size===SHARDS&&documents.every(d=>d.successful===true),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'};
 }

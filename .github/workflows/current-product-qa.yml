@@ -16,8 +16,10 @@ env:
   FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-  PUBLIC_COMMIT: 2c714632b73b51719163de5eae65be2112702f67
-  PUBLIC_TREE: 06bcfc73004560ca9f2c7dbadf9caec23c1a82b5
+  PUBLIC_COMMIT: 7cba26ca5445efa263a0851ecb73ab0a1d76a495
+  PUBLIC_BRANCH_HEAD: daccea2e0ba87a20acfc76f37a4138e40f4c87e7
+  PUBLIC_BASE_COMMIT: 58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1
+  PUBLIC_TREE: c003fa6a471a8e96aa7259a7329925b4d327e96e
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -42,7 +44,7 @@ jobs:
           npm ci --ignore-scripts
           cp ../ci/private-fixture-output-observation.mjs ../ci/private-fixture-output-observation.test.mjs ../ci/private-fixture-pdf-viewport.test.mjs test/
           cp ../ci/current-product-qa-*.mjs test/
-          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs
+          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-completion-reproof.test.mjs test/current-product-qa-completion-real-context.test.mjs test/current-product-qa-completion-work.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-reading-owner.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
       - name: Existing exact public bundle builder and independent distribution verify
         id: package
         working-directory: harness
@@ -50,12 +52,17 @@ jobs:
           set -euo pipefail
           bash scripts/fetch-model.sh
           npm run build
-          npm run build -- --lite
+          npm run build -- --ci-test-fixture
           (cd dist && sha256sum *.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          node test/current-product-qa-producer.mjs
+          (cd dist && sha256sum -c SHA256SUMS)
           node scripts/verify-dist.mjs
+          rm -- dist/ci-no-model-test-fixture.html
+          (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          node scripts/verify-dist.mjs --full-only
           mkdir "$RUNNER_TEMP/current-product"
           package_sha=$(node test/current-product-qa-package.mjs seal "$RUNNER_TEMP/current-product")
-          [[ "$package_sha" =~ ^[a-f0-9]{64}$ ]]
+          test "$package_sha" = 05ea4ceca1ce2031d3d7d73de88da04166b8707104a2fe066c1f776c79d27411
           echo "package_sha=$package_sha" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
@@ -66,7 +73,7 @@ jobs:
       - name: Build/identity first failure
         if: failure()
         run: |
-          echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full/lite distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
     name: Actual chooser, body, Save and independent reopen shard ${{ matrix.shard }}
     needs: package
@@ -113,6 +120,10 @@ jobs:
           command -v pdftoppm >/dev/null
           tesseract --list-langs | grep -Fx eng
           test -n "$(fc-list ':lang=zh-tw' family)"
+      - name: Controlled actual one-use Save pointer completion regression
+        if: matrix.shard == 0
+        working-directory: harness
+        run: node test/current-product-qa-save-action-browser.mjs
       - name: Actual fixed originals and independent output observation
         id: proof
         working-directory: harness
@@ -146,7 +157,7 @@ jobs:
       - name: Validate exact owner public fixture and same repository checkout
         run: node ci/current-product-qa-identity.mjs
       - name: Verify typed defect ledger and strict aggregate integration regressions
-        run: node --test ci/current-product-qa-aggregate.test.mjs ci/typed-defect-ledger.test.mjs ci/current-product-qa-aggregate-ledger.test.mjs
+        run: node --test ci/current-product-qa-aggregate.test.mjs ci/typed-defect-ledger.test.mjs ci/current-product-qa-aggregate-ledger.test.mjs ci/current-product-qa-association.test.mjs ci/current-product-qa-association-context.test.mjs ci/current-product-qa-completion-reproof.test.mjs ci/current-product-qa-completion-work.test.mjs ci/current-product-qa-native-reading-groups.test.mjs ci/current-product-qa-native-reading-owner.test.mjs
       - uses: actions/download-artifact@v4
         with:
           pattern: current-product-qa-[0-9]*
