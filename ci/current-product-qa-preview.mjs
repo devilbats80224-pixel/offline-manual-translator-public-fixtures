@@ -9,13 +9,24 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const stage=document.getElementById('pdf-compare-stage'),before=document.getElementById('pdf-compare-before'),after=document.getElementById('pdf-compare-after');
   if(!stage||!before||!after||before===after)return held('frame-identity-held');
   const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
-  let groupSignature,adaptiveGroups=null,damagedGroups=null,traceFirst=null,traceStable=true;
+  let groupSignature,adaptive=null,adaptiveGroups=null,damagedGroups=null,traceFirst=null,traceStable=true;
   const readTrace=()=>{
    if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
    try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
     const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());
    }catch{return null;}
+  };
+  const projectOwners=r=>{
+   if(r===undefined)return null;
+   const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),keys=(o,ks)=>o&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k)),seen=new Set();
+   if(!keys(r,['schema','edition','page','rows'])||r.schema!=='adaptive-owner-preview-placement-v1'||r.edition!==edition||r.page!==page||!Array.isArray(r.rows)||r.rows.length<1||r.rows.length>4)throw Error('owner held');
+   const rows=r.rows.map(g=>{
+    if(!keys(g,['ordinal','sourceSha','targetSha','anchorSha','geometrySha','beforeRegionSha','afterRegionSha','changedPixels','sourceLines','targetLines','kind','previewOnly','saveVerified'])||
+       !Number.isSafeInteger(g.ordinal)||g.ordinal<0||seen.has(g.ordinal)||![g.sourceSha,g.targetSha,g.anchorSha,g.geometrySha,g.beforeRegionSha,g.afterRegionSha].every(hex)||g.sourceSha===g.targetSha||g.beforeRegionSha===g.afterRegionSha||!Number.isSafeInteger(g.changedPixels)||g.changedPixels<1||g.changedPixels>w*h||
+       ![g.sourceLines,g.targetLines].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=24)||g.kind!=='adaptive-owner-region'||g.previewOnly!==true||g.saveVerified!==false)throw Error('owner held');
+    seen.add(g.ordinal);return {...g};
+   });return {schema:r.schema,edition,page,rows};
   };
   const projectGroups=r=>{
    if(r===undefined)return null;
@@ -46,8 +57,8 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const witness=()=>{
    stage.dispatchEvent(new Event('paperflow-preview-frame-observe'));
    const r=JSON.parse(stage.dataset.previewFrameObservation??'null');
-   const observed=projectGroups(r?.adaptiveGroups),damaged=projectDamaged(r?.damagedGroups),signature=JSON.stringify([observed,damaged]);
-   if(groupSignature===undefined){groupSignature=signature;adaptiveGroups=observed;damagedGroups=damaged;}else if(groupSignature!==signature)return false;
+   const ordinary=projectOwners(r?.adaptive),observed=projectGroups(r?.adaptiveGroups),damaged=projectDamaged(r?.damagedGroups),signature=JSON.stringify([ordinary,observed,damaged]);
+   if(groupSignature===undefined){groupSignature=signature;adaptive=ordinary;adaptiveGroups=observed;damagedGroups=damaged;}else if(groupSignature!==signature)return false;
    return r?.schema==='current-preview-frame-v1' &&r.edition===edition&&r.page===page&&r.width===w&&r.height===h&&r.current===true&&
     before===document.getElementById('pdf-compare-before')&&after===document.getElementById('pdf-compare-after')&&before.isConnected&&after.isConnected&&before.width===w&&before.height===h&&after.width===w&&after.height===h;
   };
@@ -57,7 +68,7 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const ah=await digest(a),bh=await digest(b);
   if(!witness()||stage.dataset.renderPath!==route||await digest(read(before))!==ah||await digest(read(after))!==bh||!witness())return held('frame-terminal-held');
   const encode=x=>{let raw='';for(let i=0;i<x.length;i+=8192)raw+=String.fromCharCode(...x.subarray(i,i+8192));return btoa(raw);};
-  traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(adaptiveGroups?{adaptiveGroups}: {}),...(damagedGroups?{damagedGroups}:{}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
+  traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}: {}),...(damagedGroups?{damagedGroups}:{}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
  }catch{return held('frame-capture-held');}
 }
 // Independent Node byte/opacity/geometry checks. Never persist raw
@@ -75,10 +86,12 @@ export function decodePreviewPair(value){
   };
   const source=decode(value.original,originalSHA),target=decode(value.target,targetSHA);if(!source||!target)return null;
   const adaptiveTrace=projectPreviewAdaptiveTrace(value.adaptiveTrace);
+  const adaptive=value.adaptive===undefined?null:projectAdaptiveOwnerFrame(value.adaptive,{w,h});if(value.adaptive!==undefined&&!adaptive)return null;
   const adaptiveGroups=value.adaptiveGroups===undefined?null:projectAdaptiveGroupFrame(value.adaptiveGroups,{w,h});if(value.adaptiveGroups!==undefined&&!adaptiveGroups)return null;
   const damagedGroups=value.damagedGroups===undefined?null:projectDamagedGroupFrame(value.damagedGroups,{w,h,source:source.pixels,target:target.pixels});if(value.damagedGroups!==undefined&&!damagedGroups)return null;
   let changedPixels=0;for(let i=0;i<source.pixels.length;i+=3)if(!source.pixels.subarray(i,i+3).equals(target.pixels.subarray(i,i+3)))changedPixels++;
-  return {source,target,receipt:{schema:'actual-current-preview-canvas-v1',route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
+  if(adaptive&&(adaptive.rows.reduce((n,r)=>n+r.changedPixels,0)>changedPixels||adaptive.rows.some(r=>adaptiveGroups?.groups.some(g=>g.members.includes(r.ordinal))||damagedGroups?.groups.some(g=>g.ordinal===r.ordinal))))return null;
+  return {source,target,receipt:{schema:'actual-current-preview-canvas-v1',route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
  }catch{return null;}
 }
 // Independent actual frame RGB samples. The owner receipt must identify
@@ -183,6 +196,26 @@ export function previewIndependentVisualObserved(p){
 }
 
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),exactKeys=(o,ks)=>o&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
+// Exact private ordinary owner frames: preserve hash-only current evidence
+// separately from independent whole-frame raster and semantic row screening.
+export function projectAdaptiveOwnerFrame(r,{w,h,edition,page}={}){
+ if(!exactKeys(r,['schema','edition','page','rows'])||r.schema!=='adaptive-owner-preview-placement-v1'||!hex(r.edition)||!Number.isSafeInteger(r.page)||r.page<1||edition!==undefined&&r.edition!==edition||page!==undefined&&r.page!==page||!Array.isArray(r.rows)||r.rows.length<1||r.rows.length>4||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000)return null;
+ const seen=new Set();
+ for(const g of r.rows){
+  if(!exactKeys(g,['ordinal','sourceSha','targetSha','anchorSha','geometrySha','beforeRegionSha','afterRegionSha','changedPixels','sourceLines','targetLines','kind','previewOnly','saveVerified'])||!Number.isSafeInteger(g.ordinal)||g.ordinal<0||seen.has(g.ordinal)||
+    ![g.sourceSha,g.targetSha,g.anchorSha,g.geometrySha,g.beforeRegionSha,g.afterRegionSha].every(hex)||g.sourceSha===g.targetSha||g.beforeRegionSha===g.afterRegionSha||!Number.isSafeInteger(g.changedPixels)||g.changedPixels<1||g.changedPixels>w*h||
+    ![g.sourceLines,g.targetLines].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=24)||g.kind!=='adaptive-owner-region'||g.previewOnly!==true||g.saveVerified!==false)return null;
+  seen.add(g.ordinal);
+ }
+ return r;
+}
+export function validateAdaptivePreviewPlacement(value,document,page){
+ if(value===undefined)return true;
+ if(page?.frame?.schema!=='actual-current-preview-canvas-v1'||page.frame.privateGenerationCurrent!==true||!Array.isArray(page?.rows)||document?.sourceSha!==page.edition||
+   !projectAdaptiveOwnerFrame(value,{w:page.frame.width,h:page.frame.height,edition:page.edition,page:page.page})||!Number.isSafeInteger(page.frame.changedPixels)||value.rows.reduce((n,r)=>n+r.changedPixels,0)>page.frame.changedPixels)return false;
+ return value.rows.every(r=>page.rows.filter(q=>q.kind==='body'&&q.ordinal===r.ordinal+1&&q.sourceSHA===r.sourceSha&&q.targetSHA===r.targetSha).length===1&&
+  !page.frame.adaptiveGroups?.groups?.some(g=>g.members.includes(r.ordinal))&&!page.frame.damagedGroups?.groups?.some(g=>g.ordinal===r.ordinal));
+}
 export function projectAdaptiveGroupFrame(r,{w,h,edition,page}={}){
  if(!exactKeys(r,['schema','edition','page','groups'])||r.schema!=='adaptive-reviewed-paragraph-preview-placement-v1'||!hex(r.edition)||!Number.isSafeInteger(r.page)||r.page<1||edition!==undefined&&r.edition!==edition||page!==undefined&&r.page!==page||!Array.isArray(r.groups)||r.groups.length<1||r.groups.length>4||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000)return null;
  const all=[];

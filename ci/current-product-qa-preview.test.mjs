@@ -145,3 +145,13 @@ test('provisional current frame is observational hash only, never a completed pr
  assert.deepEqual(projectProvisionalPreview(frame,{edition,page:1}),frame);
  for(const change of [{current:false},{imageReady:true},{imagesReady:true},{nativeProofDeferred:false},{semanticAcceptance:'accepted'},{wholeDocumentSemanticAcceptance:true},{saveVerified:true},{targetSHA:'raw private payload'},{width:2000},{edition:'d'.repeat(64)}])assert.equal(projectProvisionalPreview({...frame,...change},{edition,page:1}),null);
 });
+
+test('ordinary adaptive frame binds exact current owner source and target, no group credit or aggregate page completion',async()=>{
+ const {projectAdaptiveOwnerFrame,validateAdaptivePreviewPlacement}=await import('./current-product-qa-preview.mjs');
+ const edition='e'.repeat(64),g={ordinal:4,sourceSha:'a'.repeat(64),targetSha:'b'.repeat(64),anchorSha:'c'.repeat(64),geometrySha:'d'.repeat(64),beforeRegionSha:'0'.repeat(64),afterRegionSha:'1'.repeat(64),changedPixels:5,sourceLines:5,targetLines:4,kind:'adaptive-owner-region',previewOnly:true,saveVerified:false},value={schema:'adaptive-owner-preview-placement-v1',edition,page:3,rows:[g]};
+ const page={edition,page:3,frame:{schema:'actual-current-preview-canvas-v1',width:10,height:10,changedPixels:6,privateGenerationCurrent:true},rows:[{kind:'body',ordinal:5,sourceSHA:g.sourceSha,targetSHA:g.targetSha}]},doc={sourceSha:edition};
+ assert.deepEqual(projectAdaptiveOwnerFrame(value,{w:10,h:10,edition,page:3}),value);assert.equal(validateAdaptivePreviewPlacement(value,doc,page),true);
+ for(const bad of [{...value,page:4},{...value,rows:[g,g]},{...value,rows:[{...g,targetSha:g.sourceSha}]},{...value,rows:[{...g,saveVerified:true}]},{...value,rows:[{...g,anchorSha:'raw'}]}])assert.equal(validateAdaptivePreviewPlacement(bad,doc,page),false);
+ for(const bad of [{...page,rows:[{...page.rows[0],targetSHA:'3'.repeat(64)}]},{...page,rows:[{...page.rows[0],ordinal:4}]},{...page,frame:{...page.frame,changedPixels:4}},{...page,frame:{...page.frame,adaptiveGroups:{groups:[{members:[4,5]}]}}},{...page,frame:{...page.frame,privateGenerationCurrent:false}}])assert.equal(validateAdaptivePreviewPlacement(value,doc,bad),false);
+ assert.equal(validateAdaptivePreviewPlacement(undefined,doc,page),true);
+});
