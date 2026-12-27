@@ -6,7 +6,7 @@ import path from 'node:path';
 import {chromium} from '@playwright/test';
 import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
-import {fixedShards,fixedPreviewRows,CORNELL_PREVIEW_TARGET,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET,SHARDS} from './current-product-qa-shards.mjs';
+import {fixedShards,fixedPreviewRows,CORNELL_PREVIEW_TARGET,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET,MIT_DECODE_DIAGNOSTIC,SHARDS} from './current-product-qa-shards.mjs';
 import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox,exactNativeSpan,literalReason} from './private-fixture-output-observation.mjs';
@@ -67,9 +67,10 @@ need(sha(manifestBytes)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de
 const groups=fixedShards(manifest),byId=new Map(manifest.rows.map(x=>[x.id,x]));need(Number.isInteger(shard)&&shard>=0&&shard<SHARDS);
 const previewTarget=process.env.PUBLIC_BATCH_PREVIEW_TARGET??'fixed51';
 const targetedPair=previewTarget===CORNELL_TEL_PREVIEW_TARGET,targetedCornell=previewTarget===CORNELL_PREVIEW_TARGET||targetedPair&&shard===4,targetedTel=(targetedPair||previewTarget===TEL_PREVIEW_TARGET)&&shard===5,targeted=targetedCornell||targetedTel;
-need(!targeted||process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_MODE==='ordinary');
-need(previewTarget==='fixed51'||targeted);
-const selected=targeted?fixedPreviewRows(manifest,shard,previewTarget):groups[shard].rows;
+const decodeDiagnostic=previewTarget===MIT_DECODE_DIAGNOSTIC;
+need(!(targeted||decodeDiagnostic)||process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_MODE==='ordinary');
+need(previewTarget==='fixed51'||targeted||decodeDiagnostic);
+const selected=(targeted||decodeDiagnostic)?fixedPreviewRows(manifest,shard,previewTarget):groups[shard].rows;
 const root=await realpath(path.join(fixtureRoot,'fixtures'));
 async function readFixture(row){
  const expected=byId.get(row.id),p=path.join(root,row.id+'.pdf'),st=await lstat(p);
@@ -242,7 +243,7 @@ try{
    }catch(error){readingFailure=error;throw error;}finally{try{observation=await page.evaluate(domWitness);need(validateNativeBodyProjectionWitness(observation));({body,ocr}=observation);}catch(error){if(!readingFailure)throw error;}}
    if(previewOnly){
     stage='preview-open';await page.locator('#pdf-compare-open').click({timeout:15000});
-    for(let p=1;p<=row.pages;p++){
+    for(let p=1;p<=(decodeDiagnostic?1:row.pages);p++){
      const selectedAt=Date.now();let selectedReady=false;
      const select=page.locator('#pdf-compare-page');
      try{
@@ -441,7 +442,7 @@ try{
 }finally{await browser?.close();if(server.listening)await new Promise(r=>server.close(r));}
 if(previewOnly){
  const targetEvidence=receipts.length===1?(targetedCornell?projectCornellReviewedTarget(receipts[0]):targetedTel?projectTelReviewedTarget(receipts[0]):null):null;
- const content=JSON.stringify({schema:targetedCornell?'cornell-reviewed-preview-observation-v1':targetedTel?'tel-reviewed-preview-observation-v1':'fixed51-preview-observation-v1',...(targeted?{targetEvidence}:{}),mode:previewMode,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),publicCommit:process.env.PUBLIC_COMMIT,fixtureCheckoutSHA:process.env.FIXTURE_CHECKOUT_SHA,receipts,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+ const content=JSON.stringify({schema:decodeDiagnostic?'mit-lam-page1-decode-diagnostic-v1':targetedCornell?'cornell-reviewed-preview-observation-v1':targetedTel?'tel-reviewed-preview-observation-v1':'fixed51-preview-observation-v1',...(targeted?{targetEvidence}:{}),mode:previewMode,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),publicCommit:process.env.PUBLIC_COMMIT,fixtureCheckoutSHA:process.env.FIXTURE_CHECKOUT_SHA,receipts,saveVerified:false,wholeDocumentSemanticAcceptance:false});
  const output=path.join(directory,'preview-receipt.json');await writeFile(output,content,{flag:'wx',mode:0o600});const actual=await readFile(output);need(sha(actual)===sha(content));await writeFile(path.join(directory,'preview-receipt.sha256'),sha(actual)+'\n',{flag:'wx',mode:0o600});
  await appendFile(process.env.GITHUB_OUTPUT,`preview_receipt_ready=true\npreview_receipt_path=${directory}\n`);
  if(targeted)console.log(JSON.stringify({schema:targetedCornell?'cornell-reviewed-preview-target-v1':'tel-reviewed-preview-target-v1',targetEvidence,saveVerified:false,wholeDocumentSemanticAcceptance:false}));

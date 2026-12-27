@@ -39,7 +39,7 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  const start=workflow.indexOf('  preview-replay:');assert.ok(start>0);const replay=workflow.slice(start,workflow.indexOf('  tel-normal-replay:'));
  assert.match(replay,/if: inputs.preview_target == 'foamtec-10-p5-proof-observe'/u);
  assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
- assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,3);
+ assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,4);
  assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
  assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
  assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);assert.match(replay,/PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'/u);
@@ -148,4 +148,14 @@ test('fresh normal-only current package invokes no direct shard or Save',()=>{
  const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'));
  assert.ok(producer.includes(target));assert.ok(output.includes("inputs.preview_target != '"+target+"'"));
  assert.ok(normal.includes("inputs.preview_target == '"+target+"'"));assert.match(normal,/needs: package/u);assert.match(normal,/current-product-preview-package/u);assert.doesNotMatch(normal,/TEL_DIRECT_SAVE_PROOF|npm run build/u);
+});
+
+test('closed missed71 source list and sole MIT diagnostic no build or pure full51',()=>{
+ const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),miss='fixed51-missed71',diag='mit-lam-page1-decode-diagnostic';
+ const selected=[4,5,7].flatMap(s=>fixedPreviewRows(m,s,miss));assert.equal(selected.length,10);assert.equal(selected.reduce((n,r)=>n+r.pages,0),71);
+ assert.deepEqual(fixedPreviewRows(m,7,diag).map(r=>r.id),['mit-lam-rainbow']);
+ for(let s=0;s<SHARDS;s++){if(![4,5,7].includes(s))assert.throws(()=>fixedPreviewRows(m,s,miss));if(s!==7)assert.throws(()=>fixedPreviewRows(m,s,diag));}
+ assert.throws(()=>fixedPreviewRows({...m,rows:m.rows.map(r=>r.id==='mit-lam-rainbow'?{...r,sha256:'a'.repeat(64)}:r)},7,diag));
+ const block=workflow.slice(workflow.indexOf('  mit-decode-replay:'),workflow.indexOf('  preview-replay:'));assert.match(block,/PUBLIC_BATCH_SHARD: '7'/u);assert.match(block,/fixtures\/mit-lam-rainbow.pdf/u);assert.match(block,/PREVIEW_MODE" = ordinary/u);assert.match(block,/node test\/current-product-qa-preview-replay.mjs/u);assert.match(block,/node test\/current-product-qa-run.mjs/u);assert.doesNotMatch(block,/npm run build|fetch-model|TEL_DIRECT_SAVE/u);
+ for(const key of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(key),workflow.indexOf(key)+500),/preview_target != 'mit-lam-page1-decode-diagnostic'/u);
 });
