@@ -12,7 +12,7 @@ test('manual Preview dispatch cannot skip mandatory ordinary PR Save/reopen or r
  assert.match(workflow,/permissions:\s+contents: read/u);assert.doesNotMatch(workflow,/id-token: write/u);
 });
 test('same single package and exact source partition for both independent modes, separately named receipts',()=>{
- assert.equal((workflow.match(/name: current-product-qa-package/g)??[]).length,2,'one upload and shared download');
+ assert.equal((workflow.match(/'current-product-preview-package' \|\| 'current-product-qa-package'/g)??[]).length,2,'one mode-specific upload and shared download');
  assert.match(workflow,/max-parallel: 6\s+matrix:\s+shard: \[0,1,2,3,4,5,6,7,8,9,10,11\]/u);
  assert.match(workflow,/both\) modes="ordinary sop";;/u);
  assert.match(workflow,/PUBLIC_BATCH_PREVIEW_ONLY=1 PUBLIC_BATCH_PREVIEW_MODE="\$mode"/u);

@@ -26,10 +26,11 @@ env:
   FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-  PUBLIC_COMMIT: 6812999e4ad682b44b92d8cf2e7f9ed8092e0808
-  PUBLIC_BRANCH_HEAD: 4861796492389828846ab64b53cd3d65139ac92a
-  PUBLIC_BASE_COMMIT: 58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1
-  PUBLIC_TREE: cb239a0190233ba95c31e04d8bf1c7b09acbd88e
+  PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '7121f11bb30f60adc57eba1dbe12cd3db02ffae0' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '7121f11bb30f60adc57eba1dbe12cd3db02ffae0' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && 'c1146537e578568cd1deac23147eef9ebf1257af' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -65,8 +66,8 @@ jobs:
           set -euo pipefail
           npm ci --ignore-scripts
           cp ../ci/private-fixture-output-observation.mjs ../ci/private-fixture-output-observation.test.mjs ../ci/private-fixture-pdf-viewport.test.mjs test/
-          cp ../ci/current-product-qa-*.mjs test/
-          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-completion-reproof.test.mjs test/current-product-qa-completion-real-context.test.mjs test/current-product-qa-completion-work.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-reading-owner.test.mjs test/current-product-qa-preview.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
+          cp ../ci/current-product-qa-*.mjs ../ci/current-product-qa-preview-product-pin.json test/
+          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-completion-reproof.test.mjs test/current-product-qa-completion-real-context.test.mjs test/current-product-qa-completion-work.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-reading-owner.test.mjs test/current-product-qa-preview.test.mjs test/current-product-qa-preview-package.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
       - name: Existing exact public bundle builder and independent distribution verify
         id: package
         working-directory: harness
@@ -76,19 +77,23 @@ jobs:
           npm run build
           npm run build -- --ci-test-fixture
           (cd dist && sha256sum *.html sop-contextual-session-v1.mjs > SHA256SUMS)
-          node test/current-product-qa-producer.mjs
+          if test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1; then node test/current-product-qa-preview-package.mjs produce; else node test/current-product-qa-producer.mjs; fi
           (cd dist && sha256sum -c SHA256SUMS)
           node scripts/verify-dist.mjs
           rm -- dist/ci-no-model-test-fixture.html
           (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
           node scripts/verify-dist.mjs --full-only
           mkdir "$RUNNER_TEMP/current-product"
-          package_sha=$(node test/current-product-qa-package.mjs seal "$RUNNER_TEMP/current-product")
-          test "$package_sha" = 3edd9ce01ae8ae884b46b01b5b3f82b844345cc9f72eae6abfa7518e9eedd612
+          if test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1; then
+            package_sha=$(node test/current-product-qa-preview-package.mjs seal "$RUNNER_TEMP/current-product")
+          else
+            package_sha=$(node test/current-product-qa-package.mjs seal "$RUNNER_TEMP/current-product")
+            test "$package_sha" = 3edd9ce01ae8ae884b46b01b5b3f82b844345cc9f72eae6abfa7518e9eedd612
+          fi
           echo "package_sha=$package_sha" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: current-product-qa-package
+          name: ${{ inputs.preview_only && 'current-product-preview-package' || 'current-product-qa-package' }}
           path: ${{ runner.temp }}/current-product/
           retention-days: 1
           if-no-files-found: error
@@ -139,15 +144,15 @@ jobs:
         run: bash ci/current-product-qa-bootstrap.sh
       - uses: actions/download-artifact@v4
         with:
-          name: current-product-qa-package
+          name: ${{ inputs.preview_only && 'current-product-preview-package' || 'current-product-qa-package' }}
           path: harness/dist/
       - name: Verify shared product-only package exact bytes and run
         working-directory: harness
         run: |
           set -euo pipefail
           cp ../ci/private-fixture-output-observation.mjs test/
-          cp ../ci/current-product-qa-*.mjs test/
-          node test/current-product-qa-package.mjs verify "$PWD/dist"
+          cp ../ci/current-product-qa-*.mjs ../ci/current-product-qa-preview-product-pin.json test/
+          if test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1; then node test/current-product-qa-preview-package.mjs verify "$PWD/dist"; else node test/current-product-qa-package.mjs verify "$PWD/dist"; fi
       - name: Existing browser and independent PDF/OCR readers
         working-directory: harness
         run: |
@@ -284,7 +289,8 @@ jobs:
         run: node ci/current-product-qa-identity.mjs
       - uses: actions/download-artifact@v4
         with:
-          pattern: current-product-preview-*
+          pattern: current-product-preview-*-*
+          # Only mode/shard receipts; the producer artifact has no second hyphen.
           path: qa-preview-shards
       - name: Verify all exact Preview observation receipts without granting Save or semantic acceptance
         id: proof
