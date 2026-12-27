@@ -12,6 +12,26 @@ const sha=b=>createHash('sha256').update(b).digest('hex'),hex=x=>typeof x==='str
 const fileSHA=async p=>{const h=createHash('sha256');for await(const b of createReadStream(p))h.update(b);return h.digest('hex');};
 const heldStages=new Set(['held-launch','held-load','held-upload','held-whole-translation','held-target-preview-open','held-target-preview-select','held-target-preview-ready','held-target-preview-readback','actual-adaptive-preview-held','browser-page-crash','browser-disconnected']);
 const details=new Set(['target-closed','timeout','assertion-held','other-held']);
+const terminalStages=new Set([...heldStages].filter(s=>s!=='browser-page-crash'&&s!=='browser-disconnected'));
+const browserStages=new Set(['browser-page-crash','browser-disconnected']);
+// Product stage values are a finite diagnostic vocabulary. Never serialize
+// an arbitrary DOM dataset, raw child line, or unrecognized trace string.
+const traceStages=new Set((
+ 'cover-selected cover-not-selected direct-adaptive-committed direct-other-committed direct-unavailable direct-error-typeerror direct-error-referenceerror direct-error-rangeerror direct-error-other '+
+ 'adaptive-hook-enter adaptive-hook-carrier-enter adaptive-hook-carrier-held adaptive-hook-current-held adaptive-hook-exception-other adaptive-hook-exception-referenceerror adaptive-hook-exception-typeerror adaptive-hook-precondition-held adaptive-hook-source-enter adaptive-hook-source-held adaptive-hook-unit-held '+
+ 'adaptive-owner-accepted adaptive-owner-already-placed adaptive-owner-competing-or-nondirect-held adaptive-owner-compose-current adaptive-owner-compose-held adaptive-owner-loop-enter adaptive-owner-prepare-current adaptive-owner-prepare-held '+
+ 'ordinary-primary-authored-font-boundary ordinary-primary-combined-omission ordinary-primary-current-target ordinary-primary-isolated-omission ordinary-primary-source-font-membership-held ordinary-primary-source-font-role-held ordinary-primary-source-line-membership-held ordinary-primary-source-line-show-ambiguous ordinary-primary-source-line-show-missing ordinary-primary-source-paint-operators-held ordinary-primary-source-protected-inventory-held ordinary-primary-source-protected-overlap-held ordinary-primary-source-rebind-held ordinary-primary-source-selected-items-held ordinary-primary-source-style ordinary-primary-source-style-semantic-held ordinary-primary-source-transcript-held ordinary-primary-omission-hash ordinary-primary-resource-graph-authored-ref-count-held ordinary-primary-resource-graph-candidate-binding-held ordinary-primary-resource-graph-chunked ordinary-primary-resource-graph-current ordinary-primary-resource-graph-current-held ordinary-primary-resource-graph-direct ordinary-primary-resource-graph-held '+
+ 'ordinary-primary-source-seal ordinary-primary-native-transcript ordinary-primary-raw-slot-probe ordinary-primary-numeric-omission ordinary-primary-numeric-omission-exact-advance ordinary-primary-native-omission-proved ordinary-primary-native-readback-drift ordinary-primary-native-transcript-unavailable ordinary-primary-raw-native-slot-count ordinary-primary-raw-slot-budget ordinary-primary-raw-slot-probe-unbound ordinary-primary-source-resource ordinary-primary-source-resource-scope ordinary-primary-source-style-held ordinary-primary-source-neighbor-in-scope ordinary-primary-adaptive-original-ref-count '+
+ 'adaptive-preview-isolated-source adaptive-preview-isolated-target adaptive-preview-optical-graph adaptive-preview-optical-graph-current adaptive-preview-physical adaptive-preview-prior-frame-drift adaptive-preview-reopen adaptive-preview-resource-current adaptive-preview-rollback adaptive-preview-source-clip adaptive-preview-source-clip-current adaptive-preview-source-paint-support-current adaptive-preview-source-paint-support-held adaptive-read-clean adaptive-read-original adaptive-source-filter-exterior-retained adaptive-source-readback adaptive-target-fit adaptive-target-fit-current adaptive-target-fit-held adaptive-target-line-contract-held adaptive-target-visible '+
+ 'adaptive-filtered-source-bound adaptive-filtered-source-crop-baseline adaptive-filtered-source-crop-current adaptive-filtered-source-current adaptive-filtered-source-open adaptive-filtered-source-render adaptive-source-paint-operator-rebind adaptive-source-paint-recorded-bounds adaptive-target-filter-current adaptive-target-filter-full-baseline adaptive-target-filter-full-baseline-current adaptive-target-filter-image-bound adaptive-target-filter-open adaptive-target-filter-raw-exterior-held adaptive-target-filter-render adaptive-target-image-copies-current adaptive-target-image-current adaptive-target-image-operator-current adaptive-target-image-render adaptive-target-image-source-current'
+).split(' '));
+const closedRoute=r=>['direct','pdf','reviewed-atlas','local-region-original'].includes(r)?r:null;
+function closedTrace(rows,end){
+ let last=[];for(let i=0;i<=end;i++){const r=rows[i],raw=r.stage==='preview-live-route'?r.trace:r.stage==='actual-adaptive-preview-held'||r.stage==='actual-adaptive-preview-accepted'?r.dataset?.adaptivePreviewTrace:null;if(typeof raw!=='string'||raw.length>8192)continue;
+  try{const parsed=JSON.parse(raw);if(Array.isArray(parsed)&&parsed.length<=48&&parsed.every(x=>typeof x==='string'))last=parsed.filter(x=>traceStages.has(x));}catch{}
+ }return last;
+}
+
 export function projectTargetOutcome({stdout,status,packageSHA}={}){
  const base={schema:'targeted-actual-adaptive-preview-v1',...target,packageSHA,saveVerified:false,wholeDocumentSemanticAcceptance:false,accepted:false};
  if(!hex(packageSHA)||typeof stdout!=='string'||stdout.length>1024*1024)return {...base,stage:'target-harness-output-held'};
@@ -23,8 +43,17 @@ export function projectTargetOutcome({stdout,status,packageSHA}={}){
   if(r.packageSHA===packageSHA&&r.edition===target.edition&&r.targetPage===target.page&&r.knownTarget===true&&r.outward===0&&Array.isArray(r.errors)&&r.errors.length===0&&s?.renderPath==='direct'&&s.page===String(target.page)&&s.ready==='true'&&s.imagesReady==='true'&&s.updating!=='true'&&Array.isArray(trace)&&trace.includes('adaptive-owner-accepted')&&trace.includes('direct-adaptive-committed')&&frame(r.before)&&frame(r.after)&&r.before[0]===r.after[0]&&r.before[1]===r.after[1]&&r.before[2]!==r.after[2])
    return {...base,stage:'actual-targeted-adaptive-preview-accepted',accepted:true,knownTarget:true,adaptiveOwnerAccepted:true,renderPath:'direct',width:r.before[0],height:r.before[1],originalCanvasSHA:r.before[2],translatedCanvasSHA:r.after[2],outward:0,errors:0};
  }
- const last=rows.filter(r=>heldStages.has(r.stage)).at(-1);
- return {...base,stage:last?.stage??'target-harness-held',detail:details.has(last?.detail)?last.detail:'unproved',outward:Number.isSafeInteger(last?.outward)&&last.outward>=0?last.outward:null,errors:Array.isArray(last?.errors)?Math.min(last.errors.length,100):null};
+ // Preserve the first explicit product terminal refusal. The product's
+ // finally block normally closes Chromium and emits browser-disconnected;
+ // that teardown cannot replace the earlier actionable terminal.
+ const terminalIndex=rows.findIndex(r=>terminalStages.has(r.stage)),last=terminalIndex>=0?rows[terminalIndex]:null;
+ const beforeTerminal=terminalIndex>=0?rows.slice(0,terminalIndex):rows,afterTerminal=terminalIndex>=0?rows.slice(terminalIndex+1):[];
+ const trace=closedTrace(rows,terminalIndex>=0?terminalIndex:rows.length-1);
+ const observedCrash=beforeTerminal.some(r=>r.stage==='browser-page-crash'),observedDisconnect=beforeTerminal.some(r=>r.stage==='browser-disconnected');
+ return {...base,stage:last?.stage??'target-harness-held',detail:details.has(last?.detail)?last.detail:'unproved',outward:Number.isSafeInteger(last?.outward)&&last.outward>=0?last.outward:null,errors:Array.isArray(last?.errors)?Math.min(last.errors.length,100):null,
+  terminalObserved:!!last,knownTarget:typeof last?.knownTarget==='boolean'?last.knownTarget:null,renderPath:closedRoute(last?.dataset?.renderPath),lastKnownTrace:trace,lastKnownStage:trace.at(-1)??null,
+  browserEventBeforeTerminal:observedCrash?'page-crash':observedDisconnect?'disconnect':null,browserEventAfterTerminal:afterTerminal.some(r=>browserStages.has(r.stage))};
+
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=process.env.PRIVATE_FIXTURE_ROOT,packageSHA=process.env.PUBLIC_BATCH_PACKAGE_SHA,run=process.env.GITHUB_RUN_ID,attempt=process.env.GITHUB_RUN_ATTEMPT;
