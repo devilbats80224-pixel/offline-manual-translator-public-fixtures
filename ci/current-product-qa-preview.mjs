@@ -196,6 +196,7 @@ function graphCounts(s){
 
 for(const t of ["direct-owner-composition-boundary", "adaptive-group-hook-enter", "adaptive-group-source-held", "adaptive-group-carrier-held"])traceStages.add(t);
 
+for(const t of ["adaptive-cover-cache-current","adaptive-cover-document-held","adaptive-cover-exception-held","adaptive-cover-group-approved-role-held","adaptive-cover-group-commit-held","adaptive-cover-group-competing-owner-held","adaptive-cover-group-current-held","adaptive-cover-group-records-absent","adaptive-cover-group-records-current","adaptive-cover-group-reviewed-role-held","adaptive-cover-group-selected","adaptive-cover-lexical-held","adaptive-cover-no-owner-held","adaptive-cover-owner-count-held","adaptive-cover-surface-held","adaptive-cover-terminal-current-held","adaptive-group-source-binding-held","adaptive-group-source-current","adaptive-group-source-member-held","adaptive-group-source-multiline-held","adaptive-group-source-native-owner-held","adaptive-group-source-owner-held","adaptive-group-source-union-held"])traceStages.add(t);
 export const PREVIEW_ADAPTIVE_TRACE_VOCABULARY=Object.freeze([...traceStages,...graphCodes.keys()]);
 export function projectPreviewAdaptiveTrace(stages){
  if(!Array.isArray(stages)||stages.length>48||stages.some(x=>typeof x!=='string'||!traceStages.has(x)&&!graphCodes.has(x)&&graphCounts(x)===null))return null;

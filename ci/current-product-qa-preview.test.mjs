@@ -74,7 +74,8 @@ test('Cornell exact whole group physical witness is distinct from current pixel 
 });
 
 test('current-generation trace is finite evidence only, never arbitrary raw diagnostic',()=>{
- const stages=['cover-selected','adaptive-group-hook-enter','adaptive-group-source-held','ordinary-primary-source-protected-overlap-held'];
+ const stages=['cover-selected','adaptive-cover-group-records-current','adaptive-cover-group-selected','adaptive-cover-group-approved-role-held','adaptive-group-hook-enter','adaptive-group-source-union-held','adaptive-group-source-binding-held','adaptive-group-source-held','ordinary-primary-source-protected-overlap-held'];
+ assert.ok(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.length<=512);
  assert.ok(stages.every(s=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(s)));
  const p=projectPreviewAdaptiveTrace(stages);assert.ok(validatePreviewAdaptiveTrace(p));
  assert.equal(projectPreviewAdaptiveTrace([...stages,'raw-unknown-text']),null);
