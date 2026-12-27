@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fixedPreviewRows,SHARDS} from './current-product-qa-shards.mjs';
 import {readFileSync} from 'node:fs';
 const workflow=readFileSync(new URL('../.github/workflows/current-product-qa.yml',import.meta.url),'utf8');
 test('manual Preview dispatch cannot skip mandatory ordinary PR Save/reopen or reuse its aggregate',()=>{
@@ -18,7 +19,7 @@ test('same single package and exact source partition for both independent modes,
  assert.match(workflow,/if: inputs.preview_only == true\s+with:\s+name: current-product-preview-package/u);
  assert.match(workflow,/max-parallel: 6/u);
  assert.match(workflow,/shard: \[0,1,2,3,4,5,6,7,8,9,10,11\]/u);
- const prefix="exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '";assert.ok(workflow.includes(prefix));const exclude=workflow.split(prefix)[1].split("' || '[]')")[0];
+ const prefix="exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '";assert.ok(workflow.includes(prefix));const exclude=workflow.split(prefix)[1].split("' || inputs.preview_only")[0];
  assert.deepEqual(JSON.parse(exclude).map(r=>r.shard),[0,2,3,4,5,6,7,8,9,10,11]);
  assert.match(workflow,/both\) modes="ordinary sop";;/u);
  assert.match(workflow,/PUBLIC_BATCH_PREVIEW_ONLY=1 PUBLIC_BATCH_PREVIEW_MODE="\$mode"/u);
@@ -31,7 +32,7 @@ test('opt-in producer checks only the exact existing 13 mandatory source PDFs, t
  const producer=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:'));
  const selected=[...producer.matchAll(/^\s+\/fixtures\/([a-z0-9-]+\.pdf)$/gmu)].map(m=>m[1]);
  assert.deepEqual(selected,["amat-p5000-rit-teos.pdf","foamtec-03.pdf","foamtec-22.pdf","foamtec-23.pdf","foamtec-26.pdf","foamtec-27.pdf","foamtec-28.pdf","foamtec-29.pdf","foamtec-31.pdf","foamtec-32.pdf","foamtec-34.pdf","foamtec-35.pdf","tel-rie-pc.pdf"]);
- assert.match(producer,/mandatory source fixture partition/u);assert.match(workflow,/rows.filter\(r=>r.id==="foamtec-10"&&r.sha256===/u);
+ assert.match(producer,/mandatory source fixture partition/u);assert.match(workflow,/fixedPreviewRows\(m,n,process.env.PUBLIC_BATCH_PREVIEW_TARGET\)/u);
 });
 
 test('manual prior artifact replay has one scoped read job, no rebuild/default gate bypass',()=>{
@@ -52,4 +53,14 @@ test('new-build extended host specimen and terminal observation are explicit and
  assert.match(workflow,/PUBLIC_BATCH_PREVIEW_BUILD_OBSERVE_ONLY: \$/u);
  assert.match(workflow,/inputs.preview_observe_terminal != true && steps.targeted.outputs.targeted_receipt_ready/u);
  assert.match(workflow,/name: current-product-preview-build-observe-foamtec-10-p5/u);assert.match(workflow,/Actual pinned PDF\.js default versus alpha-backed source context specimen[\s\S]*?continue-on-error: true/u);
+});
+
+test('Cornell target exact existing shard/source, distinct artifact, no full census',()=>{
+ const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),target='cornell-stepper-reviewed';
+ assert.deepEqual(fixedPreviewRows(m,4,target).map(x=>[x.id,x.pages]),[['asml-cornell-stepper-training',14]]);
+ for(let s=0;s<SHARDS;s++)if(s!==4)assert.throws(()=>fixedPreviewRows(m,s,target));
+ assert.throws(()=>fixedPreviewRows({...m,rows:m.rows.map(r=>r.id==='asml-cornell-stepper-training'?{...r,sha256:'a'.repeat(64)}:r)},4,target));
+ assert.match(workflow,/name: current-product-preview-target-cornell-stepper-reviewed/u);
+ const preview=workflow.slice(workflow.indexOf('  preview-observation:'),workflow.indexOf('  preview-replay:'));
+ assert.match(preview,/inputs.preview_target == 'fixed51'/u);
 });

@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe]
+        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -36,7 +36,7 @@ env:
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || 'fixed51' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || 'fixed51' }}
   PUBLIC_COMMIT: ${{ inputs.preview_only && '7cdbfeff48b5e0cc4641e16ab50d5757e721ce87' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
   PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '7cdbfeff48b5e0cc4641e16ab50d5757e721ce87' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
@@ -84,11 +84,18 @@ jobs:
       - name: Verify explicit Preview dispatch and unchanged default Save gates
         run: node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
       - name: Closed targeted Preview dispatch options
-        if: inputs.preview_target == 'foamtec-10-p5' || inputs.preview_observe_terminal == true
+        if: inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' || inputs.preview_observe_terminal == true
         env:
           PREVIEW_MODE: ${{ inputs.preview_mode }}
           EXACT_TARGET: ${{ inputs.preview_target }}
-        run: test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PREVIEW_MODE" = ordinary && test "$EXACT_TARGET" = foamtec-10-p5
+        run: |
+          set -euo pipefail
+          test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PREVIEW_MODE" = ordinary
+          case "$EXACT_TARGET" in
+            foamtec-10-p5) ;;
+            cornell-stepper-reviewed) test "${{ inputs.preview_observe_terminal }}" = false ;;
+            *) exit 2 ;;
+          esac
       - name: Require exact owner-public fixture and pinned public product source
         run: bash ci/current-product-qa-bootstrap.sh
       - name: Verify exact existing source dependencies of mandatory native regressions
@@ -156,7 +163,7 @@ jobs:
       max-parallel: 6
       matrix:
         shard: [0,1,2,3,4,5,6,7,8,9,10,11]
-        exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[{"shard":0},{"shard":2},{"shard":3},{"shard":4},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || '[]') }}
+        exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[{"shard":0},{"shard":2},{"shard":3},{"shard":4},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-stepper-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || '[]') }}
     env:
       PUBLIC_BATCH_PACKAGE_SHA: ${{ needs.package.outputs.package_sha }}
       PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
@@ -182,10 +189,10 @@ jobs:
           set -euo pipefail
           export GIT_TERMINAL_PROMPT=0
           test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
-          node --input-type=module -e 'import {readFileSync} from "node:fs";import {fixedShards} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8")),n=Number(process.env.PUBLIC_BATCH_SHARD);if(!Number.isInteger(n)||n<0||n>=12)throw Error("preview shard");const rows=fixedShards(m)[n].rows,selected=process.env.PUBLIC_BATCH_PREVIEW_TARGET==="foamtec-10-p5"?rows.filter(r=>r.id==="foamtec-10"&&r.sha256==="e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf"):rows;if(!selected.length)throw Error("preview source selection");for(const row of selected)console.log("/fixtures/"+row.id+".pdf");' | git -c credential.helper= sparse-checkout add --stdin
+          node --input-type=module -e 'import {readFileSync} from "node:fs";import {fixedPreviewRows} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8")),n=Number(process.env.PUBLIC_BATCH_SHARD);if(!Number.isInteger(n)||n<0||n>=12)throw Error("preview shard");const selected=fixedPreviewRows(m,n,process.env.PUBLIC_BATCH_PREVIEW_TARGET);if(!selected.length)throw Error("preview source selection");for(const row of selected)console.log("/fixtures/"+row.id+".pdf");' | git -c credential.helper= sparse-checkout add --stdin
           # Fail closed if the installed checkout populated unrelated PDF
           # paths. The runner independently verifies each selected SHA.
-          node --input-type=module -e 'import {readFileSync,readdirSync} from "node:fs";import {fixedShards} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8")),n=Number(process.env.PUBLIC_BATCH_SHARD),want=fixedShards(m)[n].rows.filter(r=>process.env.PUBLIC_BATCH_PREVIEW_TARGET!=="foamtec-10-p5"||r.id==="foamtec-10").map(r=>r.id+".pdf").sort(),got=readdirSync("fixtures").filter(x=>x.endsWith(".pdf")).sort();if(JSON.stringify(want)!==JSON.stringify(got))throw Error("preview shard source partition");'
+          node --input-type=module -e 'import {readFileSync,readdirSync} from "node:fs";import {fixedPreviewRows} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8")),n=Number(process.env.PUBLIC_BATCH_SHARD),want=fixedPreviewRows(m,n,process.env.PUBLIC_BATCH_PREVIEW_TARGET).map(r=>r.id+".pdf").sort(),got=readdirSync("fixtures").filter(x=>x.endsWith(".pdf")).sort();if(JSON.stringify(want)!==JSON.stringify(got))throw Error("preview shard source partition");'
       - name: Exact same source and fixed registry
         run: bash ci/current-product-qa-bootstrap.sh
       - uses: actions/download-artifact@v4
@@ -256,7 +263,7 @@ jobs:
           done
           exit "$result"
       - uses: actions/upload-artifact@v4
-        if: always() && inputs.preview_only == true && steps.preview.outputs.ordinary_ready == 'true'
+        if: always() && inputs.preview_only == true && inputs.preview_target != 'cornell-stepper-reviewed' && steps.preview.outputs.ordinary_ready == 'true'
         with:
           name: current-product-preview-ordinary-${{ matrix.shard }}
           path: ${{ steps.preview.outputs.ordinary_path }}
@@ -267,6 +274,13 @@ jobs:
         with:
           name: current-product-preview-sop-${{ matrix.shard }}
           path: ${{ steps.preview.outputs.sop_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.preview_only == true && inputs.preview_target == 'cornell-stepper-reviewed' && steps.preview.outputs.ordinary_ready == 'true'
+        with:
+          name: current-product-preview-target-cornell-stepper-reviewed
+          path: ${{ steps.preview.outputs.ordinary_path }}
           retention-days: 1
           if-no-files-found: error
       - name: Actual pinned PDF.js default versus alpha-backed source context specimen (no target or Save)
@@ -349,7 +363,7 @@ jobs:
   preview-observation:
     name: Independent fixed51 Preview-only observation census (not release acceptance)
     needs: [package,output]
-    if: always() && inputs.preview_only == true && inputs.preview_target != 'foamtec-10-p5' && inputs.preview_target != 'foamtec-10-p5-proof-observe' && needs.package.result == 'success'
+    if: always() && inputs.preview_only == true && inputs.preview_target == 'fixed51' && needs.package.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
