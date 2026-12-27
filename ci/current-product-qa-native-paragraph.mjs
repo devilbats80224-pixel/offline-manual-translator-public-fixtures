@@ -18,8 +18,10 @@ const closedPins=Object.freeze({
  'duration-label-v1':{edition:'7aa52f4996f7c78b6d61d3768cba3408fa5bb1f2b7af23d18c473ad967b6c451',first:18,count:3,sourceSHA:'db98199da8c2c3117e3ae156af27980001427025a3bfc19294775dede7a03ce6',targetSHA:'f98107532e7d1d6465d3537cf1b918e2d2f8ae8968637bd760af178b55549cd9'},
  'raised-degree-procedure-v1':{edition:'055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39',first:10,count:5,sourceSHA:'22623f38ad925d8f019cd76221c054e1f577ed335683721c3be3b1c3bb5a814b',targetSHA:'8cfb5ce7b339e04d83531b854769a2551215631c45c28cc13b23a489c079f592',memberSHAs:['912a2c95fa2368e4a7d37786eff8aed2cdbe5c1eb679c9aae794494c17c202c9','face3176375387ae38947ea9b982533a6132d8429d2e1a702431665704aa4da7','65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2','39d9f40b96edc23c863e999a482f71a7269b18a00734f83262471ce40426b8ec','33ca1e3f8660bab00a2989bd836e79a9b599bca1a7a00957bbe5bf107f7586ad']}
 });
+const teosRaisedPins=Object.freeze({"2":{"edition":"5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7","first":8,"count":3,"sourceSHA":"e80cb169631ad815f19898bce54dcee39c46a4dd334ef503032b63597e96cbc9","targetSHA":"548d4f60647554dc09930e92d96dd4c8bf7e15c3d1194d3841fa40ecbd7c70c1","memberSHAs":["b8b05d46aa16b023c43b6b9bb231d12d8f92e8796afe29e6a76e5404b0d30a5a","65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2","a8db011957739db6e4e80655856b4598dba8310ad702d7bbead60c95ce9c453b"]},"5":{"edition":"5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7","first":15,"count":4,"sourceSHA":"af515f0b4db8d1e906a13cdb1ab895135f4cccf42c2433d1f061c4cec3b24e8d","targetSHA":"6e3dded45458c89b5f4275d810931547ff2c5424600ed25ef7cd6a2121cda547","memberSHAs":["b6cf710fcd8ce50fae92c61fc9fe5e60a185aaee9128a2869ed45dfbaa25aa5e","65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2","266c5d16bd2f3189c33feda85dcb266daa7aba37a16f794b23edf3e6db31be7d","82572ba304d24123a6f392fbfdd7a31c8b9329aa0a75b71932c6e9f851a0bf87"]}});
+const closedPin=(role,page)=>role==='raised-celsius-native-v1'?teosRaisedPins[page]:page===1?closedPins[role]:null;
 function exactClosed(role,edition,page,members,sourceSHA,targetSHA=null){
- const p=closedPins[role];return !!p&&edition===p.edition&&page===1&&sourceSHA===p.sourceSHA&&(targetSHA===null||targetSHA===p.targetSHA)&&Array.isArray(members)&&members.length===p.count&&members.every((m,i)=>m.page===page&&m.ordinal===p.first+i);
+ const p=closedPin(role,page);return !!p&&edition===p.edition&&sourceSHA===p.sourceSHA&&(targetSHA===null||targetSHA===p.targetSHA)&&Array.isArray(members)&&members.length===p.count&&members.every((m,i)=>m.page===page&&m.ordinal===p.first+i);
 }
 const singleRoles=new Set(['closed-paragraph-v1','closed-standalone-v1','numbered-complete-v1','numbered-colon-v1','numbered-batch-field-v1','reviewed-native-singleton-v1']);
 const priorRole='reviewed-native-paragraph-v1';
@@ -57,7 +59,7 @@ export function projectNativeParagraphs({edition,sourcePages,body,observed,saved
    // the current reviewed source role, while its overlapping individual
    // native glyph geometries do NOT have independent physical row receipts.
    // This grants only a whole source reading, never a physical-member proof.
-   const raised=closedRoles.get(g)==='raised-degree-procedure-v1'&&exactClosed(closedRoles.get(g),edition,page,members,sha(g.source))&&Array.isArray(pair?.source)&&Array.isArray(pair.target)&&members.every((m,k)=>{const u=doc.sections[page-1]?.units[m.ordinal-1],x=pair.source[m.ordinal-1];return typeof x==='string'&&u?.orig===x&&u.text===x&&pair.target[m.ordinal-1]===x&&sha(x)===closedPins['raised-degree-procedure-v1'].memberSHAs[k];})&&g.source===members.map(m=>pair.source[m.ordinal-1]).join(' ');
+   const raised=['raised-degree-procedure-v1','raised-celsius-native-v1'].includes(closedRoles.get(g))&&exactClosed(closedRoles.get(g),edition,page,members,sha(g.source))&&Array.isArray(pair?.source)&&Array.isArray(pair.target)&&members.every((m,k)=>{const u=doc.sections[page-1]?.units[m.ordinal-1],x=pair.source[m.ordinal-1];return typeof x==='string'&&u?.orig===x&&u.text===x&&pair.target[m.ordinal-1]===x&&sha(x)===closedPin(closedRoles.get(g),page).memberSHAs[k];})&&g.source===members.map(m=>pair.source[m.ordinal-1]).join(' ');
    const independentlyBound=physicalBound||raised;
    const matched=Array.isArray(local)?local.filter(x=>eq(x?.members,members)):[];
    const now=Array.isArray(live)?live.filter(x=>eq(x?.members,members)):[];
@@ -76,7 +78,7 @@ export function projectNativeParagraphs({edition,sourcePages,body,observed,saved
      }
     }
    }
-   const memberRows=members.map((m,k)=>({page:m.page,ordinal:m.ordinal,sourceSHA:memberSources[k]?.sourceSHA??(raised?closedPins['raised-degree-procedure-v1'].memberSHAs[k]:null),proof:memberSources[k]??null}));
+   const memberRows=members.map((m,k)=>({page:m.page,ordinal:m.ordinal,sourceSHA:memberSources[k]?.sourceSHA??(raised?closedPin(closedRoles.get(g),page).memberSHAs[k]:null),proof:memberSources[k]??null}));
    rows.push({page,members:memberRows,sourceSHA:sha(g.source),targetSHA,status,...(failure?{failure}:{}),...(closedRoles.has(g)?{closedFragmentRole:closedRoles.get(g)}:{}),...(singles.has(g)?{singleMemberMainRole:singles.get(g)}:{}),...(priors.has(g)?{priorReviewedParagraphRole:priors.get(g)}:{}),physicalMemberState:physicalBound&&members.every(m=>pair.target?.[m.ordinal-1]===pair.source[m.ordinal-1])?'all-original':'not-all-original-or-unknown',semanticAcceptance:'unknown',placementAcceptance:'unknown',automaticPromotion:false});
   }
  }
@@ -95,7 +97,7 @@ export function validateNativeParagraphProjection(v,d){
    if(Object.keys(m).length!==4||m.page!==r.page||!Number.isSafeInteger(m.ordinal)||m.ordinal<1||i&&m.ordinal!==r.members[i-1].ordinal+1||seen.has(m.page+':'+m.ordinal))return false;
    seen.add(m.page+':'+m.ordinal);const p=d.pagesObserved[m.page-1],row=p?.rows?.find(x=>x.kind==='body'&&x.ordinal===m.ordinal);
    if(r.status==='whole-reading-unbound')return (m.sourceSHA===null||hex(m.sourceSHA))&&(m.proof===null||validNativeReadingGroup(m.proof,p,{ordinal:m.ordinal,sourceSHA:m.sourceSHA}));
-   if(r.closedFragmentRole==='raised-degree-procedure-v1'&&r.physicalMemberState==='not-all-original-or-unknown')return m.sourceSHA===closedPins['raised-degree-procedure-v1'].memberSHAs[i]&&row?.sourceSHA===m.sourceSHA&&row?.targetSHA===m.sourceSHA&&(m.proof===null||validNativeReadingGroup(m.proof,p,row));
+   if(['raised-degree-procedure-v1','raised-celsius-native-v1'].includes(r.closedFragmentRole)&&r.physicalMemberState==='not-all-original-or-unknown')return m.sourceSHA===closedPin(r.closedFragmentRole,r.page).memberSHAs[i]&&row?.sourceSHA===m.sourceSHA&&row?.targetSHA===m.sourceSHA&&(m.proof===null||validNativeReadingGroup(m.proof,p,row));
    return hex(m.sourceSHA)&&validNativeReadingGroup(m.proof,p,row)&&row?.sourceSHA===m.sourceSHA&&(r.physicalMemberState!=='all-original'||row.targetSHA===row.sourceSHA);
   }));
  }catch{return false;}

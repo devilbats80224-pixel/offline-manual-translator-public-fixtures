@@ -197,3 +197,16 @@ test('typed singleton and independently reviewed prior paragraph main markers ca
  p.args.approvedGroupsForPage=()=>[prior];assert.throws(()=>projectNativeParagraphs(p.args));p.args.priorRoleForGroup=()=> 'reviewed-native-paragraph-v1';
  const oldPin=projectNativeParagraphs(p.args);assert.equal(oldPin.rows[0].priorReviewedParagraphRole,'reviewed-native-paragraph-v1');assert.equal(oldPin.rows[0].semanticAcceptance,'unknown');assert.equal(validateNativeParagraphProjection(oldPin,p.d),true);
 });
+
+test('raised Celsius exact reviewed native members remain source-only, not physical proof',()=>{
+ const pins={"2":{"edition":"5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7","first":8,"count":3,"sourceSHA":"e80cb169631ad815f19898bce54dcee39c46a4dd334ef503032b63597e96cbc9","targetSHA":"548d4f60647554dc09930e92d96dd4c8bf7e15c3d1194d3841fa40ecbd7c70c1","memberSHAs":["b8b05d46aa16b023c43b6b9bb231d12d8f92e8796afe29e6a76e5404b0d30a5a","65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2","a8db011957739db6e4e80655856b4598dba8310ad702d7bbead60c95ce9c453b"]},"5":{"edition":"5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7","first":15,"count":4,"sourceSHA":"af515f0b4db8d1e906a13cdb1ab895135f4cccf42c2433d1f061c4cec3b24e8d","targetSHA":"6e3dded45458c89b5f4275d810931547ff2c5424600ed25ef7cd6a2121cda547","memberSHAs":["b6cf710fcd8ce50fae92c61fc9fe5e60a185aaee9128a2869ed45dfbaa25aa5e","65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2","266c5d16bd2f3189c33feda85dcb266daa7aba37a16f794b23edf3e6db31be7d","82572ba304d24123a6f392fbfdd7a31c8b9329aa0a75b71932c6e9f851a0bf87"]}};
+ for(const [pageText,p] of Object.entries(pins)){
+  const page=Number(pageText),members=p.memberSHAs.map((sourceSHA,i)=>({page,ordinal:p.first+i,sourceSHA,proof:null})),row={page,members,sourceSHA:p.sourceSHA,targetSHA:p.targetSHA,status:'whole-reading-screened',closedFragmentRole:'raised-celsius-native-v1',physicalMemberState:'not-all-original-or-unknown',semanticAcceptance:'unknown',placementAcceptance:'unknown',automaticPromotion:false};
+  const observed=Array.from({length:5},()=>({rows:[]}));observed[page-1].rows=members.map(m=>({kind:'body',ordinal:m.ordinal,sourceSHA:m.sourceSHA,targetSHA:m.sourceSHA}));
+  const doc={sourceSha:p.edition,pages:5,pagesObserved:observed},wrap=x=>({schema:'native-paragraph-observation-v1',edition:p.edition,rows:[x],indexSHA:H(JSON.stringify([x]))});
+  assert.equal(validateNativeParagraphProjection(wrap(row),doc),true);
+  for(const change of [x=>x.physicalMemberState='all-original',x=>x.targetSHA=H('foreign'),x=>x.members[1].sourceSHA=H('foreign'),x=>x.page=page===2?5:2,x=>x.closedFragmentRole='raised-degree-procedure-v1']){
+   const x=structuredClone(row);change(x);assert.equal(validateNativeParagraphProjection(wrap(x),doc),false);
+  }
+ }
+});

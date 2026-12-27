@@ -46,3 +46,12 @@ test('prior-only native pages do not fabricate a reconstructed registry token; m
  assert.equal(reconstructedMainProofRequired([{...p2[0],singleMemberMainRole:'closed-paragraph-v1'}],2),null);
  assert.equal(reconstructedMainProofRequired([{...p2[0],priorReviewedParagraphRole:'unverified'}],2),null);
 });
+
+test('raised Celsius typed main target requires independent live dependent-chain reader, not marker or target alone',async()=>{
+ const source='At 390 o C.',target='於 390°C。',members=Array.from({length:3},(_,ordinal)=>({page:1,ordinal})),group={role:'native-reviewed-complete-reading',members,source},doc={sections:[{units:[{text:'At 390'},{text:'o'},{text:'C.'}]}]},marker={members:members.map(m=>({page:1,ordinal:m.ordinal+1})),sourceSHA:H(source),targetSHA:H(target),closedFragmentRole:'raised-celsius-native-v1'};
+ let live=true,fragmentLive=true,calls=0;
+ const readers={nativeSemanticGroupCurrent:(g,d)=>g===group&&d===doc&&live,reviewedNativeCompleteGroupTarget:()=>({text:target,closedFragmentRole:'raised-celsius-native-v1',current:()=>live}),prepareReviewedClosedFragmentGroup:async args=>{calls++;assert.equal(args.doc,doc);assert.equal(args.group,group);return fragmentLive?{current:()=>fragmentLive}:null;}};
+ const args={doc,page:1,marker,completeGroups:[group],profile:'fab',scope:'fab:test',terms:new Map(),current:()=>live,blocked:()=>false,context:{maintenanceContext:true},readers};
+ assert.equal(await reproveReviewedMainMarker({...args,readers:{...readers,prepareReviewedClosedFragmentGroup:undefined}}),null);
+ const result=await reproveReviewedMainMarker(args);assert.ok(result?.current());assert.equal(calls,1);fragmentLive=false;assert.equal(result.current(),false);assert.equal(await reproveReviewedMainMarker(args),null);
+});

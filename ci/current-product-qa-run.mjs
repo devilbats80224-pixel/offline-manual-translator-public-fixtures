@@ -25,6 +25,8 @@ import {projectNativeReadingOwnership} from './current-product-qa-native-reading
 import {captureNativeReadingGroups} from './current-product-qa-native-reading-groups.mjs';
 import {extractNativePdfPageText} from '../src/native-page-text.mjs';
 import {bindNativeItemOwnershipDocument,nativeItemOwnershipForPage,nativeLineSourceProjection} from '../src/native-item-ownership.mjs';
+import {bindNativeRaisedDegreeDocument} from '../src/native-raised-degree-groups.mjs';
+import {prepareReviewedClosedFragmentGroup} from '../src/native-closed-caption-group.mjs';
 import {deriveConsumableTerms} from '../src/document-consumables.mjs';
 import {reviewedCorpusTerms} from '../src/verified-corpus-terms.mjs';
 import {verifiedPublicSource} from '../src/verified-public-query.mjs';
@@ -300,7 +302,7 @@ try{
   if(sourcePages.length===row.pages&&sourcePages.every(p=>p.sourceSection)){
    try{
     const doc={fileDigest:row.sha256,sections:sourcePages.map(p=>p.sourceSection),renderComparison(){throw Error('observer cannot paint');},scannedPages:[]};
-    doc.nativeSourceItemAt=bindNativeItemOwnershipDocument(doc.sections,doc.fileDigest);
+    doc.nativeSourceItemAt=bindNativeItemOwnershipDocument(doc.sections,doc.fileDigest);bindNativeRaisedDegreeDocument(doc);
     const projectedPages=Object.keys(body).filter(p=>body[p].projection).map(Number),approved=new Map(),typedRoles=new WeakMap(),approvedProofs=[],tokens=new Map(),cross=collectNativeCrossMainWitness(observation),split=collectNativeSplitMainWitness(observation);
     need(cross!==null&&JSON.stringify(cross)===JSON.stringify(collectNativeCrossMainWitness(savedParagraphDom))&&split!==null&&JSON.stringify(split)===JSON.stringify(collectNativeSplitMainWitness(savedParagraphDom)));
     if(projectedPages.length){
@@ -342,7 +344,7 @@ try{
       const selected=[],section=doc.sections[p-1],
        nativePageLines=section.units.map(u=>u.text),nativeDocumentLines=doc.sections.slice(0,2).flatMap(s=>s.units.map(u=>u.text)),adjacent=n=>doc.sections[p-1+n]?{page:p+n,lines:doc.sections[p-1+n].units.map(u=>u.text)}:null,
        context={documentScope:automaticRenderingScope(scope),automaticMemoryScope:scope,documentDigest:doc.fileDigest,sourcePage:p,nativePageLines,nativeDocumentLines,nativeAdjacentPageLines:{prev:adjacent(-1),next:adjacent(1)},nativeDocumentRef:doc,nativeSectionRef:section,nativePageUnits:section.units,nativePageRotation:section.view?.rotation,nativePageView:section.view,maintenanceContext:maintenanceContext(nativePageLines),documentMaintenanceContext:maintenanceContext(nativeDocumentLines),chamberScope:detectDocumentChamber(doc.sections,profile)?.scope??null,cassetteFeedContext:cassetteFeedProcedureContext(doc.sections,doc.publicManual)};
-      const readers={reviewedNativeSingletonGroupsForPage,reviewedPinnedParagraphCandidatesForPage,reviewedNativeCompleteGroupTarget,nativeSemanticGroupCurrent,translateNativeContinuedParagraph,commitContinuedParagraphReading,currentApprovedCommittedParagraphReading,acceptsApprovedEtchText,acceptsApprovedBrandText};
+      const readers={reviewedNativeSingletonGroupsForPage,reviewedPinnedParagraphCandidatesForPage,reviewedNativeCompleteGroupTarget,nativeSemanticGroupCurrent,translateNativeContinuedParagraph,commitContinuedParagraphReading,currentApprovedCommittedParagraphReading,acceptsApprovedEtchText,acceptsApprovedBrandText,prepareReviewedClosedFragmentGroup};
       for(const marker of body[p].projection.groups){
        const exact=await reproveReviewedMainMarker({doc,page:p,marker,completeGroups:groups,profile,scope,terms:resolved.terms,current,blocked,context,readers});
        need(exact?.current());selected.push(exact.group);typedRoles.set(exact.group,exact.marker);approvedProofs.push(exact);
@@ -357,7 +359,7 @@ try{
     }
     need(approvedProofs.every(p=>p.current()));
     nativeParagraphs=projectNativeParagraphs({edition:row.sha256,sourcePages,body,observed:observation?.nativeParagraphs,saved:savedParagraphDom?.nativeParagraphs,live:observation?.liveNativeParagraphs,savedLive:savedParagraphDom?.liveNativeParagraphs,doc,groupsForPage:nativeSemanticGroupsForPage,approvedGroupsForPage:(_doc,i)=>approved.get(i+1)??[],closedRoleForGroup:g=>typedRoles.get(g)?.closedFragmentRole??null,singleRoleForGroup:g=>typedRoles.get(g)?.singleMemberMainRole??null,priorRoleForGroup:g=>typedRoles.get(g)?.priorReviewedParagraphRole??null,screen:screenNativeSemanticGroup,maintenance:maintenanceContext(doc.sections.flatMap(s=>s.units.map(u=>u.text)))});
-    if(projectedPages.length)need(projectedPages.every(p=>body[p].projection.groups.every(g=>nativeParagraphs.rows.some(r=>r.page===p&&r.sourceSHA===g.sourceSHA&&r.targetSHA===g.targetSHA&&r.status==='whole-reading-screened'&&(r.closedFragmentRole??null)===(g.closedFragmentRole??null)&&(r.singleMemberMainRole??null)===(g.singleMemberMainRole??null)&&(r.priorReviewedParagraphRole??null)===(g.priorReviewedParagraphRole??null)&&(r.physicalMemberState==='all-original'||g.closedFragmentRole==='raised-degree-procedure-v1'&&r.physicalMemberState==='not-all-original-or-unknown'&&g.members.every(m=>body[p].target[m.ordinal-1]===body[p].source[m.ordinal-1]))&&JSON.stringify(r.members.map(({page,ordinal})=>({page,ordinal})))===JSON.stringify(g.members)))));
+    if(projectedPages.length)need(projectedPages.every(p=>body[p].projection.groups.every(g=>nativeParagraphs.rows.some(r=>r.page===p&&r.sourceSHA===g.sourceSHA&&r.targetSHA===g.targetSHA&&r.status==='whole-reading-screened'&&(r.closedFragmentRole??null)===(g.closedFragmentRole??null)&&(r.singleMemberMainRole??null)===(g.singleMemberMainRole??null)&&(r.priorReviewedParagraphRole??null)===(g.priorReviewedParagraphRole??null)&&(r.physicalMemberState==='all-original'||['raised-degree-procedure-v1','raised-celsius-native-v1'].includes(g.closedFragmentRole)&&r.physicalMemberState==='not-all-original-or-unknown'&&g.members.every(m=>body[p].target[m.ordinal-1]===body[p].source[m.ordinal-1]))&&JSON.stringify(r.members.map(({page,ordinal})=>({page,ordinal})))===JSON.stringify(g.members)))));
    }catch{if(Object.values(body).some(p=>p?.projection)){successful=false;failureReason='stage-refused';}} // Unknown observation never changes physical or semantic acceptance.
   }
   let nativeLogical=null;

@@ -46,6 +46,12 @@ export async function reproveReviewedMainMarker({doc,page,marker,completeGroups,
   if(!single&&!prior){
    const target=reviewedNativeCompleteGroupTarget(group,doc);
    if(!target||!target.current()||sha(target.text)!==marker.targetSHA||(target.closedFragmentRole??null)!==closed||target.singleMemberMainRole)return null;
+   if(closed==='raised-celsius-native-v1'){
+    if(typeof readers.prepareReviewedClosedFragmentGroup!=='function')return null;
+    const fragments=await readers.prepareReviewedClosedFragmentGroup({doc,group,context,terms,current:live});
+    if(!fragments?.current()||!live())return null;
+    return {group,marker:canonicalMarker(stamp),current:()=>live()&&fragments.current()&&live()};
+   }
    return live()?{group,marker:canonicalMarker(stamp),current:live}:null;
   }
   let requests=0;const reading=await translateNativeContinuedParagraph(group,doc,{current:live,translate:()=>{requests++;throw Error('observer may not request inference');},maintenance:!!context.maintenanceContext,reviewedTerms:terms,reviewedProfile:profile,reviewedScope:scope,reviewedContext:context,accept:text=>acceptsApprovedEtchText(group.source,text)&&acceptsApprovedBrandText(group.source,text),...(prior?{reviewedPinnedOnly:true}:{})});
