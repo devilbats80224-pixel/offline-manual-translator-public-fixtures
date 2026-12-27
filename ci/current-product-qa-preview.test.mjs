@@ -240,3 +240,8 @@ test('typed native raster labels retain canonical and actual optical target with
  const p={page:6,edition,frame:{schema:'actual-current-preview-canvas-v1',privateGenerationCurrent:true,width:1,height:1,changedPixels:1},rows:[{kind:'body',ordinal:5,sourceSHA:source,targetSHA:target}]};assert.ok(validateAdaptivePreviewPlacement(good,{sourceSha:edition},p));assert.equal(validateAdaptivePreviewPlacement(good,{sourceSha:edition},{...p,rows:[{...p.rows[0],targetSHA:compact}]}),false);
  for(const x of [{...row,displayTargetSha:compact},{...typed,typedLabelRole:'unknown'},{...typed,typedLabelRole:'navigation-control-label'},{...typed,displayTargetSha:h('foreign')},{...typed,graphicGraphSHA:'bad'},{...typed,role:'other'},{...typed,extra:true}])assert.equal(projectAdaptiveOwnerFrame({...frame,rows:[x]},geo),null);
 });
+
+test('typed native raster role omission and carrier first-refusals are closed observational stage names',async()=>{
+ const {PREVIEW_NATIVE_RASTER_LABEL_TRACE_VOCABULARY:v,projectPreviewAdaptiveTrace}=await import('./current-product-qa-preview.mjs');
+ assert.equal(v.length,7);assert.ok(projectPreviewAdaptiveTrace(v));assert.equal(projectPreviewAdaptiveTrace(['adaptive-raster-label-foreign-held']),null);
+});
