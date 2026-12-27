@@ -25,8 +25,8 @@ let stage='source-read';globalThis.telP1BackgroundProbe=async()=>{
   const recovered=recoverNativeDamagedLigatureSource({section,unit:u,raw,list,OPS,resolveFont:id=>pg.commonObjs.get(id),resolvePath:(f,c)=>pg.commonObjs.get(f.loadedName+'_path_'+c)?.path});need(recovered?.sourceSHA==='7b68fe5510851da3d89100c569d3265e044d8656d95750c376b7a0972dea7330');
   const operators=[...new Set(recovered.occurrences.map(x=>x.operator))],rawIndices=[...new Set(recovered.occurrences.map(x=>x.rawIndex))];need(operators.length&&rawIndices.every(i=>owner.indices.includes(i)));
   const geometry=reviewedLogicalRoleGeometryCensus({section,raw,list,OPS,memberOrdinals:[9],annotationCount:annotations.length});need(geometry?.scopes?.length===1);
-  const scope=geometry.scopes[0],marks=pdfVectorMarks(list,OPS).filter(m=>inside(scope,m.box)&&m.pathIndex<Math.min(...operators));
-  const background=marks.length===1&&list.fnArray[marks[0].pathIndex]===OPS.constructPath&&[OPS.fill,OPS.eoFill].includes(list.argsArray[marks[0].pathIndex]?.[0])?marks[0]:null;need(background);
+  const scope=geometry.scopes[0],marks=pdfVectorMarks(list,OPS).filter(m=>inside(scope,m.box)&&m.pathIndex<Math.min(...operators)&&list.fnArray[m.pathIndex]===OPS.constructPath&&[OPS.fill,OPS.eoFill].includes(list.argsArray[m.pathIndex]?.[0]));
+  const background=marks.length===1?marks[0]:null;need(background);
   const tr=captureBoundedNativeLogicalStyleTranscript(pg,list,OPS),selected=tr?.out.filter(r=>operators.includes(r.i))??[],candidate=sourceInkFont(list,operators,OPS);need(selected.length===operators.length&&selected.every(r=>r.eligible&&r.style?.ink===selected[0].style?.ink));const ink=selected[0].style.ink;need(/^#[0-9a-f]{6}$/u.test(ink));
   const otherShows=tr.out.filter(r=>!operators.includes(r.i)&&/\S/u.test(r.text)&&overlap(r.bounds,scope)).map(r=>({operator:r.i,bounds:r.bounds,sourceSHA:H(r.text),ink:r.style?.ink??null}));
   const records=atomicSourceProtectedGeometry(raw,new Set(owner.indices),list,section.view.viewBox,OPS,{records:true});need(records);
