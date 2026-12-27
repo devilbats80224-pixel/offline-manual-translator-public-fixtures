@@ -44,7 +44,12 @@ import {recoverNativeDamagedLigatureSource} from '../src/native-damaged-ligature
 import {splitClipNativeSource} from '../src/native-split-clip-source.mjs';
 import {repeatedNativeGlyphLogicalSource} from '../src/native-repeated-glyph-logical-source.mjs';
 import {screenClosedSourceOnlyDraft} from '../src/source-semantic-group.mjs';
-import {domWitness,projectLocalBodyFailureRows} from './current-product-qa-dom-witness.mjs';
+import {domWitness,projectLocalBodyFailureRows,validateNativeBodyProjectionWitness} from './current-product-qa-dom-witness.mjs';
+import {preparePublicReconstructedBodyReading,readPublicReconstructedBodyReading} from '../src/public-reconstructed-body-reading.mjs';
+import {prepareReviewedCompleteNativeAssociations,reviewedNativeCompleteGroupsForPage,reviewedNativeCompleteGroupTarget,nativeSemanticGroupCurrent} from '../src/source-semantic-group.mjs';
+import {detectAutomaticMemoryScopeForDocument} from '../src/automatic-translation-memory.mjs';
+import {scopedLexicalConflict} from '../src/scoped-lexical-resolution.mjs';
+import {catalogConflict} from '../src/document-consumables.mjs';
 const need=x=>{if(!x)throw Error('served output guard');};
 const hex=x=>/^[a-f0-9]{64}$/u.test(x??'');
 const shard=Number(process.env.PUBLIC_BATCH_SHARD),run=process.env.GITHUB_RUN_ID,attempt=process.env.GITHUB_RUN_ATTEMPT;
@@ -173,7 +178,7 @@ try{
      }
      if(shown.error)throw Error('actual application reported error');
     }
-   }finally{observation=await page.evaluate(domWitness);({body,ocr}=observation);}
+   }finally{observation=await page.evaluate(domWitness);need(validateNativeBodyProjectionWitness(observation));({body,ocr}=observation);}
    stage='ordinary-save';const download=await ordinarySaveDownload(page,detail=>console.log(JSON.stringify({id:row.id,stage:'ordinary-save-diagnostic',...detail})),observation?.saveActionability,{edition:row.sha256,terminal:associationTerminal});
    let out;try{out=await readFile(await download.path());need(out.length>0&&out.length<=96*1024*1024);}finally{await download.delete();}
    // Recheck the same terminal and actual independent local durable readback
@@ -182,7 +187,7 @@ try{
    const savedAssociation=await readStoreSnapshot(row.sha256,'after-save');
    const savedTerms=await page.evaluate(readAssociationTerms);need(JSON.stringify(savedTerms)===JSON.stringify(associationTerms));
    need(JSON.stringify(savedTerminal)===JSON.stringify(associationTerminal)&&JSON.stringify(savedAssociation)===JSON.stringify(associationAfter));
-   const savedDom=await page.evaluate(domWitness);savedParagraphDom=savedDom;need(JSON.stringify(savedDom.body)===JSON.stringify(body));
+   const savedDom=await page.evaluate(domWitness);savedParagraphDom=savedDom;need(validateNativeBodyProjectionWitness(savedDom)&&JSON.stringify(savedDom.body)===JSON.stringify(body));
    stage='independent-reopen';outputBytes=out;outputSha=sha(out);outPages=await inspect(out);need(outPages.length===row.pages&&outward===0);
    stage='layout-report';const more=page.locator('#result-more'),feature=page.locator('#layout-download-option');
    try{
@@ -225,7 +230,7 @@ try{
    }catch{associationWitnesses[i]=[];pages.push({schema:'actual-current-page-qa-held-v1',document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),stage:'independent-page-observation-refused',sourceGraphicObservation:heldGraphic(p.graphicPlan),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'});}
 
   }
-  const successful=stage==='observed'&&outward===0&&pages.length===row.pages&&pages.every(p=>p.schema==='actual-current-page-qa-projection-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&p.outputGeometrySHA===p.sourceGeometrySHA);
+  let successful=stage==='observed'&&outward===0&&pages.length===row.pages&&pages.every(p=>p.schema==='actual-current-page-qa-projection-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&p.outputGeometrySHA===p.sourceGeometrySHA);
   const modelRequests=observation?.inference?.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0)??null;
   let association=null,reusable=null;
   if(associationTerminal&&associationBefore&&associationAfter){
@@ -239,10 +244,31 @@ try{
   let nativeParagraphs=null;
   if(sourcePages.length===row.pages&&sourcePages.every(p=>p.sourceSection)){
    try{
-    const doc={fileDigest:row.sha256,sections:sourcePages.map(p=>p.sourceSection),renderComparison:true};
+    const doc={fileDigest:row.sha256,sections:sourcePages.map(p=>p.sourceSection),renderComparison(){throw Error('observer cannot paint');},scannedPages:[]};
     doc.nativeSourceItemAt=bindNativeItemOwnershipDocument(doc.sections,doc.fileDigest);
-    nativeParagraphs=projectNativeParagraphs({edition:row.sha256,sourcePages,body,observed:observation?.nativeParagraphs,saved:savedParagraphDom?.nativeParagraphs,live:observation?.liveNativeParagraphs,savedLive:savedParagraphDom?.liveNativeParagraphs,doc,groupsForPage:nativeSemanticGroupsForPage,screen:screenNativeSemanticGroup,maintenance:maintenanceContext(doc.sections.flatMap(s=>s.units.map(u=>u.text)))});
-   }catch{} // Unknown observation never changes physical or semantic acceptance.
+    const projectedPages=Object.keys(body).filter(p=>body[p].projection).map(Number),approved=new Map(),tokens=new Map();
+    if(projectedPages.length){
+     need(inputBytes&&sha(inputBytes)===row.sha256&&associationTerms?.preset==='auto'&&associationTerms.terms===defaultTerms('auto')&&associationTerms.publicAuto===false&&associationTerms.memoryEnabled===true&&doc.sections.every(s=>s.units.length));
+     const profile=detectDocumentProfile(doc.sections),scope=detectAutomaticMemoryScopeForDocument(doc,profile),defaults=parseGlossary(defaultTerms(profile)),catalogue=applyCatalogFacts(deriveConsumableTerms(doc.sections),doc.sections,[]);
+     for(const [k,v] of applyCorroboratedPublicTerms(row.sha256,doc.sections,[],[]))if(!catalogue.has(k)&&!catalogue.conflicts.has(k))catalogue.set(k,v);
+     const resolved=resolveScopedLexicalTerms({defaults,current:defaults,catalogue,reviewed:reviewedCorpusTerms(doc.sections,row.sha256),reviewedAuthoritative:!!verifiedPublicSource(row.sha256)});
+     const stamp=JSON.stringify([...resolved.terms]),current=()=>JSON.stringify([...resolved.terms])===stamp,blocked=source=>!!(catalogConflict(source,catalogue)??scopedLexicalConflict(source,resolved));
+     doc.publicReconstructedBodyReadingAt=p=>readPublicReconstructedBodyReading(tokens.get(p));
+     for(const p of projectedPages){
+      const token=await preparePublicReconstructedBodyReading({source:new Uint8Array(inputBytes),edition:row.sha256,pageCount:doc.sections.length,raw:sourcePages[p-1].sourceRaw,section:doc.sections[p-1],sections:doc.sections});
+      need(token);tokens.set(p,token);
+      const assoc=prepareReviewedCompleteNativeAssociations(doc,p-1,{profile,scope,terms:resolved.terms,current,blocked});
+      const groups=reviewedNativeCompleteGroupsForPage(doc,p-1,assoc),selected=[];
+      for(const marker of body[p].projection.groups){
+       const match=groups.filter(g=>nativeSemanticGroupCurrent(g,doc)&&JSON.stringify(g.members.map(m=>({page:m.page,ordinal:m.ordinal+1})))===JSON.stringify(marker.members)&&sha(g.source)===marker.sourceSHA&&sha(reviewedNativeCompleteGroupTarget(g,doc)?.text??'')===marker.targetSHA);
+       need(match.length===1);selected.push(match[0]);
+      }
+      approved.set(p,selected);
+     }
+    }
+    nativeParagraphs=projectNativeParagraphs({edition:row.sha256,sourcePages,body,observed:observation?.nativeParagraphs,saved:savedParagraphDom?.nativeParagraphs,live:observation?.liveNativeParagraphs,savedLive:savedParagraphDom?.liveNativeParagraphs,doc,groupsForPage:nativeSemanticGroupsForPage,approvedGroupsForPage:(_doc,i)=>approved.get(i+1)??[],screen:screenNativeSemanticGroup,maintenance:maintenanceContext(doc.sections.flatMap(s=>s.units.map(u=>u.text)))});
+    if(projectedPages.length)need(projectedPages.every(p=>body[p].projection.groups.every(g=>nativeParagraphs.rows.some(r=>r.page===p&&r.sourceSHA===g.sourceSHA&&r.targetSHA===g.targetSHA&&r.status==='whole-reading-screened'&&r.physicalMemberState==='all-original'&&JSON.stringify(r.members.map(({page,ordinal})=>({page,ordinal})))===JSON.stringify(g.members)))));
+   }catch{if(Object.values(body).some(p=>p?.projection)){successful=false;failureReason='stage-refused';}} // Unknown observation never changes physical or semantic acceptance.
   }
   let nativeLogical=null;
   if(sourcePages.length===row.pages&&sourcePages.every(p=>p.logicalCandidateCount!==null)){

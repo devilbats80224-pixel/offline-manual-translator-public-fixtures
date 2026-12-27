@@ -68,3 +68,44 @@ test('live held group failure is a closed stage only, independently bound before
  apply(held);args.savedLive[0].failure.issue='draft-empty';r=projectNativeParagraphs(args);assert.equal(r.rows[0].status,'whole-reading-unbound');assert.equal(Object.hasOwn(r.rows[0],'failure'),false);
  apply(held);r=projectNativeParagraphs(args);r.rows[0].failure.issue='foreign raw text';r.indexSHA=hash(r.rows);assert.equal(validateNativeParagraphProjection(r,d),false);
 });
+
+test('main reviewed group projection retains exact raw physical owner targets and validates current hash/observation',async()=>{
+ const {domWitness,validateNativeBodyProjectionWitness}=await import('./current-product-qa-dom-witness.mjs');
+ const source=['A','B','C'],raw=source.slice(),projected=['完整譯文','','C'],members=[{page:1,ordinal:1},{page:1,ordinal:2}],g={members,sourceSHA:H('A B'),targetSHA:H('完整譯文')};
+ const reading={members,status:'whole-reading-screened',source:'A B',target:'完整譯文'};
+ const group={dataset:{members:JSON.stringify(members),nativeParagraphObservation:reading.status},querySelector:k=>({textContent:k.includes('source')?reading.source:reading.target})};
+ const tr={textContent:raw.join('\n'),dataset:{}},progress={dataset:{nativeParagraphObservation:JSON.stringify([reading])},dispatchEvent(){}};
+ const card={querySelector:k=>k==='h3'?{textContent:'PDF 第 1 頁'}:k.includes('source')?{textContent:source.join('\n')}:tr,querySelectorAll:k=>k.includes('native-paragraph-observation')?[group]:[]};
+ const previous=globalThis.document;
+ try{
+  globalThis.document={querySelectorAll:k=>k==='#results > section'?[card]:[],querySelector:()=>null,getElementById:k=>k==='progress'?progress:null};
+  const old=domWitness();assert.deepEqual(old.body[1],{source,target:raw});
+  assert.equal(validateNativeBodyProjectionWitness(old),true);
+  const set=()=>{tr.textContent=projected.join('\n');tr.dataset={nativeBodyResults:JSON.stringify(raw),nativeBodyProjectedResults:JSON.stringify(projected),nativeBodyGroups:JSON.stringify([g])};};
+  set();const actual=domWitness();assert.deepEqual(actual.body[1].target,raw);assert.deepEqual(actual.body[1].projection,{results:projected,groups:[g]});assert.equal(actual.nativeParagraphs[1].visible.target,'完整譯文');assert.equal(validateNativeBodyProjectionWitness(actual),true);
+  for(const mutate of [
+   w=>w.body[1].projection.groups[0].targetSHA=H('foreign'),
+   w=>w.body[1].projection.groups[0].sourceSHA=H('foreign'),
+   w=>w.body[1].projection.results[0]='另一個譯文',
+   w=>w.body[1].projection.results[1]='not blank',
+   w=>w.body[1].target[0]='完整譯文',
+   w=>w.liveNativeParagraphs=[],
+   w=>w.nativeParagraphs[1].groups[0].status='whole-reading-stale'
+  ]){const forged=structuredClone(actual);mutate(forged);assert.equal(validateNativeBodyProjectionWitness(forged),false);}
+  for(const mutate of [
+   ()=>delete tr.dataset.nativeBodyGroups,
+   ()=>tr.dataset.nativeBodyResults=JSON.stringify(['A','', 'C']),
+   ()=>tr.dataset.nativeBodyProjectedResults=JSON.stringify(['完整譯文','','foreign']),
+   ()=>tr.textContent='foreign',
+   ()=>tr.dataset.nativeBodyGroups=JSON.stringify([{...g,members:[members[0],members[0]]}])
+  ]){set();mutate();assert.throws(()=>domWitness());}
+ }finally{globalThis.document=previous;}
+});
+test('reviewed main whole group requires independent exact source and does not reclassify physical owner rows',()=>{
+ const {args,d}=fixture();
+ const approved={role:'native-reviewed-complete-reading',members:[{page:1,ordinal:0},{page:1,ordinal:1}],source:'A B'};
+ args.approvedGroupsForPage=()=>[approved];
+ const r=projectNativeParagraphs(args);assert.equal(r.rows.length,1);assert.equal(r.rows[0].status,'whole-reading-screened');assert.equal(r.rows[0].physicalMemberState,'all-original');assert.equal(validateNativeParagraphProjection(r,d),true);
+ args.body[1].target=['中文',''];const physical=projectNativeParagraphs(args);assert.equal(physical.rows[0].physicalMemberState,'not-all-original-or-unknown');
+ args.body[1].source[0]='foreign';assert.equal(projectNativeParagraphs(args).rows[0].status,'whole-reading-unbound');
+});

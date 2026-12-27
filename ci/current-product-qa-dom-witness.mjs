@@ -24,8 +24,31 @@ export function domWitness(mode='reading'){
    const title=card.querySelector('h3')?.textContent??'',m=title.match(/^PDF 第 (\d+) 頁(?:$| · 圖片辨識)/u);
    if(!m)continue;
    const p=Number(m[1]);if(p<1||p>120||Object.hasOwn(result[key],p))throw Error('duplicate page card');
-   const s=card.querySelector('[data-side="source"]')?.textContent,t=card.querySelector('[data-side="translation"]')?.textContent;
-   if(typeof s==='string'&&typeof t==='string'&&s.length<=1_000_000&&t.length<=1_000_000)result[key][p]={source:s.split('\n'),target:t.split('\n')};
+   const s=card.querySelector('[data-side="source"]')?.textContent,translation=card.querySelector('[data-side="translation"]'),t=translation?.textContent;
+   let projection=null;
+   const names=['nativeBodyResults','nativeBodyProjectedResults','nativeBodyGroups'],wire=names.map(k=>translation?.dataset?.[k]);
+   if(wire.some(v=>v!==undefined)){
+    // The projected text is the visible main reading, not per-owner output.
+    // Preserve the original raw target array and validate every display slot.
+    if(key!=='body'||wire.some(v=>typeof v!=='string'||v.length>1_000_000)||typeof s!=='string'||s.length>1_000_000||typeof t!=='string'||t.length>1_000_000)throw Error('invalid native body projection');
+    const [raw,projected,groups]=wire.map(JSON.parse),source=s.split('\n');
+    const denseStrings=v=>Array.isArray(v)&&v.length===source.length&&v.length<=20000&&v.every(x=>typeof x==='string'&&x.length<=20000);
+    if(!denseStrings(raw)||!denseStrings(projected)||!Array.isArray(groups)||!groups.length||groups.length>2000||projected.join('\n')!==t)throw Error('invalid native body projection');
+    const seen=new Set(),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
+    let last=0;
+    for(const g of groups){
+     if(!g||Object.keys(g).length!==3||!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||g.members.length<2||g.members.length>4)throw Error('invalid projected group');
+     for(const [i,m] of g.members.entries()){
+      if(!m||Object.keys(m).length!==2||m.page!==p||!Number.isSafeInteger(m.ordinal)||m.ordinal<1||m.ordinal>source.length||seen.has(m.ordinal)||m.ordinal<=last||i&&m.ordinal!==g.members[i-1].ordinal+1)throw Error('invalid projected owner');
+      const n=m.ordinal-1;
+      if(!source[n].trim()||raw[n]!==source[n]||(!i?(!projected[n].trim()||!/\p{Script=Han}/u.test(projected[n])||projected[n]===raw[n]):projected[n]!==''))throw Error('invalid projected owner reading');
+      seen.add(m.ordinal);last=m.ordinal;
+     }
+    }
+    if(raw.some((v,i)=>!seen.has(i+1)&&projected[i]!==v))throw Error('foreign projected row');
+    projection={results:projected,groups};
+    result.body[p]={source,target:raw,projection};
+   }else if(typeof s==='string'&&typeof t==='string'&&s.length<=1_000_000&&t.length<=1_000_000)result[key][p]={source:s.split('\n'),target:t.split('\n')};
    if(key==='body'){
     const groups=[];
     for(const node of card.querySelectorAll(':scope > aside[data-native-paragraph-observation]')){
@@ -60,7 +83,21 @@ export function domWitness(mode='reading'){
      const pre=node.querySelectorAll(':scope > pre');return pre.length===2&&visible(node)&&visible(pre[0])&&visible(pre[1])?{target:pre[0].textContent,source:pre[1].textContent}:null;
     });
     const asides=card.querySelectorAll(':scope > aside[data-native-continued-paragraph-reading]');
-    result.nativeParagraphs[p]={groups,visible:asides.length===1?{source:asides[0].querySelector('[data-native-group-source]')?.textContent,target:asides[0].querySelector('[data-native-group-translation]')?.textContent}:null};
+    const asideVisible=asides.length===1?{source:asides[0].querySelector('[data-native-group-source]')?.textContent,target:asides[0].querySelector('[data-native-group-translation]')?.textContent}:null;
+    let visible=asideVisible;
+    if(projection){
+     const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),screened=groups.filter(g=>g?.status==='whole-reading-screened');
+     for(const g of projection.groups){
+      const match=screened.filter(x=>eq(x.members,g.members));
+      if(match.length!==1||match[0].source!==g.members.map(m=>result.body[p].source[m.ordinal-1]).join(' ')||match[0].target!==projection.results[g.members[0].ordinal-1])throw Error('unbound projected group');
+     }
+     const remainder=screened.filter(x=>!projection.groups.some(g=>eq(g.members,x.members)));
+     if(remainder.length?(asides.length!==1||asideVisible.source!==remainder.map(x=>x.source).join('\n')||asideVisible.target!==remainder.map(x=>x.target).join('\n')):asides.length!==0)throw Error('ambiguous supplemental group');
+     // Compose the same visible group observation without duplicating target
+     // text in the UI. The raw target array stays unchanged for placement.
+     visible={source:screened.map(x=>x.source).join('\n'),target:screened.map(x=>x.target).join('\n')};
+    }
+    result.nativeParagraphs[p]={groups,visible};
    }
   }
  }
@@ -100,6 +137,32 @@ export function domWitness(mode='reading'){
   }
  }catch{}
  return result;
+}
+
+// The browser observation is data, not authority; recheck exact hashes and
+// contemporaneous observation before accepting the raw body pair at all.
+export function validateNativeBodyProjectionWitness(witness){
+ try{
+  const sha=x=>createHash('sha256').update(x).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
+  for(const [key,pair] of Object.entries(witness?.body??{})){
+   if(!Object.hasOwn(pair,'projection'))continue;
+   const page=Number(key),{source,target,projection}=pair,groups=projection?.groups,rows=projection?.results,local=witness.nativeParagraphs?.[page]?.groups,live=witness.liveNativeParagraphs;
+   if(!Number.isSafeInteger(page)||page<1||page>120||!Array.isArray(source)||!Array.isArray(target)||!Array.isArray(rows)||source.length!==target.length||source.length!==rows.length||[...source,...target,...rows].some(x=>typeof x!=='string')||!Array.isArray(groups)||!groups.length||!Array.isArray(local)||!Array.isArray(live))return false;
+   const seen=new Set();let last=0;
+   for(const g of groups){
+    if(!g||Object.keys(g).length!==3||!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||g.members.length<2||g.members.length>4)return false;
+    for(const [i,m] of g.members.entries()){
+     if(!m||Object.keys(m).length!==2||m.page!==page||!Number.isSafeInteger(m.ordinal)||m.ordinal<=last||m.ordinal>source.length||seen.has(m.ordinal)||i&&m.ordinal!==g.members[i-1].ordinal+1)return false;
+     const n=m.ordinal-1;if(!source[n].trim()||target[n]!==source[n]||(!i?(!rows[n].trim()||!/\p{Script=Han}/u.test(rows[n])||rows[n]===target[n]):rows[n]!==''))return false;
+     seen.add(m.ordinal);last=m.ordinal;
+    }
+    const sourceText=g.members.map(m=>source[m.ordinal-1]).join(' '),targetText=rows[g.members[0].ordinal-1],matches=local.filter(x=>eq(x?.members,g.members)),now=live.filter(x=>eq(x?.members,g.members));
+    if(sha(sourceText)!==g.sourceSHA||sha(targetText)!==g.targetSHA||matches.length!==1||now.length!==1||!eq(matches[0],now[0])||matches[0].status!=='whole-reading-screened'||matches[0].source!==sourceText||matches[0].target!==targetText||Object.hasOwn(matches[0],'failure'))return false;
+   }
+   if(target.some((v,i)=>!seen.has(i+1)&&rows[i]!==v))return false;
+  }
+  return true;
+ }catch{return false;}
 }
 
 // Node-side independent source reproof. Browser observation is never a

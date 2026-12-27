@@ -13,12 +13,21 @@ function validFailure(v){
  return !!stage&&!!issue&&Object.hasOwn(stage,'value')&&Object.hasOwn(issue,'value')&&failureStages.has(stage.value)&&failureIssues.has(issue.value);
 }
 const statuses=['whole-reading-screened','whole-reading-held','whole-reading-stale','whole-reading-absent','whole-reading-unbound'];
-export function projectNativeParagraphs({edition,sourcePages,body,observed,saved,live,savedLive,doc,groupsForPage,screen,maintenance=false}){
+export function projectNativeParagraphs({edition,sourcePages,body,observed,saved,live,savedLive,doc,groupsForPage,approvedGroupsForPage=()=>[],screen,maintenance=false}){
  const rows=[];
  const current=Array.isArray(live)&&eq(live,savedLive)&&eq(observed,saved);
  for(let i=0;i<sourcePages.length;i++){
   const p=sourcePages[i],page=i+1,pair=body[page];
-  const sourceGroups=groupsForPage(doc,i).filter(g=>g.role==='native-continued-paragraph');
+  let sourceGroups=groupsForPage(doc,i).filter(g=>g.role==='native-continued-paragraph');
+  // Only independently minted reviewed whole groups may replace an exact
+  // strict subset in the visible semantic projection. Never suppress a
+  // sibling, shared member or unproved source group.
+  for(const g of approvedGroupsForPage(doc,i)){
+   if(g?.role!=='native-reviewed-complete-reading'||!Array.isArray(g.members)||g.members.length<2||g.members.length>4)throw Error('foreign approved group');
+   const overlap=sourceGroups.filter(x=>x.members.some(m=>g.members.some(n=>n.page===m.page&&n.ordinal===m.ordinal)));
+   if(overlap.some(x=>x.role!=='native-continued-paragraph'||x.members.length>g.members.length||!x.members.every(m=>g.members.some(n=>n.page===m.page&&n.ordinal===m.ordinal))))throw Error('competing native group');
+   sourceGroups=sourceGroups.filter(x=>!overlap.includes(x));sourceGroups.push(g);
+  }
   const exact=readNativeReadingGroups(p.readingGroups,{edition,page,native:p.items,geometry:p.geometry,source:pair?.source});
   const o=observed?.[page],local=o?.groups;
   const rendered=Array.isArray(local)?local.filter(g=>g?.status==='whole-reading-screened'):null;
