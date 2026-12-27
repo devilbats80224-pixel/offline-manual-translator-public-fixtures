@@ -25,15 +25,15 @@ const exactPreviewTargets=Object.freeze({
  [CORNELL_PREVIEW_TARGET]:Object.freeze({id:'asml-cornell-stepper-training',sha256:'00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042',shard:4,pages:14}),
  [TEL_PREVIEW_TARGET]:Object.freeze({id:'tel-oxs-appnote',sha256:'74e5101041acbe79c79ffbb571f20b04756fec4f42e5b6223520d47c49321e03',shard:5,pages:7})
 });
-export const MIT_DECODE_DIAGNOSTIC='mit-lam-page1-decode-diagnostic',FIXED_MISSED_TARGET='fixed51-missed71',FIXED_REMAINING_TARGET='fixed51-remaining70';
+export const MIT_DECODE_DIAGNOSTIC='mit-lam-page1-decode-diagnostic',FO15_DECODE_DIAGNOSTIC='foamtec-15-page1-decode-diagnostic',FIXED_MISSED_TARGET='fixed51-missed71',FIXED_REMAINING_TARGET='fixed51-remaining70';
 // Frozen all-page misses from actual run52182159816.
 const fixedMissedRows=Object.freeze([{"id":"asml-cornell-stepper-training","sha256":"00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042","pages":14,"shard":4},{"id":"yale-kla-p7","sha256":"74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c","pages":8,"shard":4},{"id":"foamtec-06","sha256":"40328dda117a2b4d8c16b962d95bfd19b81482e5a6d7b556da4692ab63972589","pages":6,"shard":4},{"id":"foamtec-15","sha256":"80a9dbd7c3b4c7e74c3508572c1fb9231078e355896fdf477b501792a64c307e","pages":4,"shard":4},{"id":"tel-oxs-appnote","sha256":"74e5101041acbe79c79ffbb571f20b04756fec4f42e5b6223520d47c49321e03","pages":7,"shard":5},{"id":"rit-asml","sha256":"311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9","pages":11,"shard":7},{"id":"foamtec-25","sha256":"b77de5a6d48c50b209f2e2e325d121d181bf1f6c906e74eb5fbce2162891e7a3","pages":8,"shard":7},{"id":"kla-tencor-utah","sha256":"f534328bd2d1f3bbb1f85bcb0f025110e3f38e5dc238742ef100488ecfe1a793","pages":7,"shard":7},{"id":"foamtec-02","sha256":"0aa5585ccffa3e70552d4dbcc369b586236a35f64cf7c2db72a8575f43b1ff5a","pages":4,"shard":7},{"id":"mit-lam-rainbow","sha256":"27a4f231981ad978c7444bee3bb00f7639e58ea40c6e3ae715046323bec72b1b","pages":2,"shard":7}].map(Object.freeze));
 export function fixedPreviewRows(manifest,shard,target='fixed51'){
  need(Number.isInteger(shard)&&shard>=0&&shard<SHARDS,'preview shard');
  const rows=fixedShards(manifest)[shard].rows;
  if(target==='fixed51')return rows;
- if(target===MIT_DECODE_DIAGNOSTIC||target===FIXED_MISSED_TARGET||target===FIXED_REMAINING_TARGET){
-  const expected=fixedMissedRows.filter(r=>r.shard===shard&&(target!==MIT_DECODE_DIAGNOSTIC||r.id==='mit-lam-rainbow'));
+ if(target===MIT_DECODE_DIAGNOSTIC||target===FO15_DECODE_DIAGNOSTIC||target===FIXED_MISSED_TARGET||target===FIXED_REMAINING_TARGET){
+  const expected=fixedMissedRows.filter(r=>r.shard===shard&&(target!==MIT_DECODE_DIAGNOSTIC||r.id==='mit-lam-rainbow')&&(target!==FO15_DECODE_DIAGNOSTIC||r.id==='foamtec-15'));
   need(expected.length>0,'exact missed observation partition');
   const chosen=rows.filter(r=>expected.some(e=>e.id===r.id&&e.sha256===r.sha256&&e.pages===r.pages));
   need(chosen.length===expected.length,'exact missed observation edition');return chosen;

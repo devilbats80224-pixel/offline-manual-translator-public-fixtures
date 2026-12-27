@@ -73,7 +73,10 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
 }
 // Independent Node byte/opacity/geometry checks. Never persist raw
 // frame data. Opaque actual canvas RGB is passed to existing visual OCR.
+const decoderExceptionPhases=Object.freeze(['input','original-base64','original-buffer','original-hash','original-allocate','original-rgb','target-base64','target-buffer','target-hash','target-allocate','target-rgb','trace','adaptive','adaptivegroups','damagedgroups','changed-pixels','owner-overlap','receipt']);
+const decoderExceptionClasses=Object.freeze(['range','type','reference','syntax','other']);
 export function decodePreviewPair(value,onRefusal){
+ let phase='input';
  const hold=reason=>{try{onRefusal?.(reason);}catch{}return null;};
  try{
   const {w,h,route,originalSHA,targetSHA}=value;
@@ -81,21 +84,21 @@ export function decodePreviewPair(value,onRefusal){
   if(!['direct','pdf','reviewed-atlas','local-region-original'].includes(route))return hold('frame-decode-route-held');
   if(value.bodyOnly===true&&(!/^[a-f0-9]{64}$/u.test(value.edition??'')||!Number.isSafeInteger(value.page)||value.page<1||value.page>384))return hold('frame-decode-body-identity-held');
   const decode=(text,expected,side)=>{
-   if(typeof text!=='string'||text.length!==Math.ceil(w*h*4/3)*4||! /^[a-zA-Z0-9+/]+={0,2}$/u.test(text))return hold('frame-decode-'+side+'-base64-held');
-   const raw=Buffer.from(text,'base64');if(raw.length!==w*h*4)return hold('frame-decode-'+side+'-length-held');if(sha(raw)!==expected)return hold('frame-decode-'+side+'-sha-held');
-   const pixels=Buffer.alloc(w*h*3);
-   for(let i=0,j=0;i<raw.length;i+=4,j+=3){if(raw[i+3]!==255)return hold('frame-decode-'+side+'-alpha-held');pixels[j]=raw[i];pixels[j+1]=raw[i+1];pixels[j+2]=raw[i+2];}
+   phase=side+'-base64';if(typeof text!=='string'||text.length!==Math.ceil(w*h*4/3)*4||! /^[a-zA-Z0-9+/]+={0,2}$/u.test(text))return hold('frame-decode-'+side+'-base64-held');
+   phase=side+'-buffer';const raw=Buffer.from(text,'base64');if(raw.length!==w*h*4)return hold('frame-decode-'+side+'-length-held');phase=side+'-hash';if(sha(raw)!==expected)return hold('frame-decode-'+side+'-sha-held');
+   phase=side+'-allocate';const pixels=Buffer.alloc(w*h*3);
+   phase=side+'-rgb';for(let i=0,j=0;i<raw.length;i+=4,j+=3){if(raw[i+3]!==255)return hold('frame-decode-'+side+'-alpha-held');pixels[j]=raw[i];pixels[j+1]=raw[i+1];pixels[j+2]=raw[i+2];}
    return {width:w,height:h,pixels};
   };
   const source=decode(value.original,originalSHA,'original');if(!source)return null;const target=decode(value.target,targetSHA,'target');if(!target)return null;
-  const adaptiveTrace=projectPreviewAdaptiveTrace(value.adaptiveTrace);
-  const adaptive=value.adaptive===undefined?null:projectAdaptiveOwnerFrame(value.adaptive,{w,h});if(value.adaptive!==undefined&&!adaptive)return hold('frame-decode-adaptive-held');
-  const adaptiveGroups=value.adaptiveGroups===undefined?null:projectAdaptiveGroupFrame(value.adaptiveGroups,{w,h});if(value.adaptiveGroups!==undefined&&!adaptiveGroups)return hold('frame-decode-adaptivegroups-held');
-  const damagedGroups=value.damagedGroups===undefined?null:projectDamagedGroupFrame(value.damagedGroups,{w,h,source:source.pixels,target:target.pixels});if(value.damagedGroups!==undefined&&!damagedGroups)return hold('frame-decode-damagedgroups-held');
-  let changedPixels=0;for(let i=0;i<source.pixels.length;i+=3)if(!source.pixels.subarray(i,i+3).equals(target.pixels.subarray(i,i+3)))changedPixels++;
-  if(adaptive&&(adaptive.rows.reduce((n,r)=>n+r.changedPixels,0)>changedPixels||adaptive.rows.some(r=>adaptiveGroups?.groups.some(g=>g.members.includes(r.ordinal))||damagedGroups?.groups.some(g=>g.ordinal===r.ordinal))))return hold('frame-decode-owner-overlap-held');
-  return {source,target,receipt:{schema:value.bodyOnly===true?'actual-current-body-preview-canvas-v1':'actual-current-preview-canvas-v1',...(value.bodyOnly===true?{nativeBodyOnly:true,imagesReady:false,edition:value.edition,page:value.page}:{}),route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
- }catch{return hold('frame-decode-exception-held');}
+  phase='trace';const adaptiveTrace=projectPreviewAdaptiveTrace(value.adaptiveTrace);
+  phase='adaptive';const adaptive=value.adaptive===undefined?null:projectAdaptiveOwnerFrame(value.adaptive,{w,h});if(value.adaptive!==undefined&&!adaptive)return hold('frame-decode-adaptive-held');
+  phase='adaptivegroups';const adaptiveGroups=value.adaptiveGroups===undefined?null:projectAdaptiveGroupFrame(value.adaptiveGroups,{w,h});if(value.adaptiveGroups!==undefined&&!adaptiveGroups)return hold('frame-decode-adaptivegroups-held');
+  phase='damagedgroups';const damagedGroups=value.damagedGroups===undefined?null:projectDamagedGroupFrame(value.damagedGroups,{w,h,source:source.pixels,target:target.pixels});if(value.damagedGroups!==undefined&&!damagedGroups)return hold('frame-decode-damagedgroups-held');
+  phase='changed-pixels';let changedPixels=0;for(let i=0;i<source.pixels.length;i+=3)if(!source.pixels.subarray(i,i+3).equals(target.pixels.subarray(i,i+3)))changedPixels++;
+  phase='owner-overlap';if(adaptive&&(adaptive.rows.reduce((n,r)=>n+r.changedPixels,0)>changedPixels||adaptive.rows.some(r=>adaptiveGroups?.groups.some(g=>g.members.includes(r.ordinal))||damagedGroups?.groups.some(g=>g.ordinal===r.ordinal))))return hold('frame-decode-owner-overlap-held');
+  phase='receipt';return {source,target,receipt:{schema:value.bodyOnly===true?'actual-current-body-preview-canvas-v1':'actual-current-preview-canvas-v1',...(value.bodyOnly===true?{nativeBodyOnly:true,imagesReady:false,edition:value.edition,page:value.page}:{}),route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
+ }catch(e){const kind=e instanceof RangeError?'range':e instanceof TypeError?'type':e instanceof ReferenceError?'reference':e instanceof SyntaxError?'syntax':'other';return hold('frame-decode-exception-'+phase+'-'+kind+'-held');}
 }
 // Independent actual frame RGB samples. The owner receipt must identify
 // exact disjoint rectangles and target; ordinary pixels outside them never
@@ -178,7 +181,7 @@ export function projectPreviewNativeSourceEvidence(p){
  return evidence;
 }
 
-const decodeRefusals=new Set(['frame-decode-geometry-held','frame-decode-route-held','frame-decode-body-identity-held','frame-decode-adaptive-held','frame-decode-adaptivegroups-held','frame-decode-damagedgroups-held','frame-decode-owner-overlap-held','frame-decode-exception-held',...['original','target'].flatMap(side=>['base64','length','sha','alpha'].map(kind=>'frame-decode-'+side+'-'+kind+'-held'))]);
+const decodeRefusals=new Set([...decoderExceptionPhases.flatMap(phase=>decoderExceptionClasses.map(kind=>'frame-decode-exception-'+phase+'-'+kind+'-held')),'frame-decode-geometry-held','frame-decode-route-held','frame-decode-body-identity-held','frame-decode-adaptive-held','frame-decode-adaptivegroups-held','frame-decode-damagedgroups-held','frame-decode-owner-overlap-held','frame-decode-exception-held',...['original','target'].flatMap(side=>['base64','length','sha','alpha'].map(kind=>'frame-decode-'+side+'-'+kind+'-held'))]);
 const frameRefusals=new Set(['not-observed','frame-current-or-byte-held','frame-identity-held','frame-geometry-held','frame-route-held','frame-generation-held','frame-terminal-held','frame-capture-held','frame-decode-held',...decodeRefusals]);
 const visualRefusals=new Set(['source-ocr-held','target-ocr-held','raster-comparison-held','graphic-observation-held']);
 export function previewFrameRefusal(capture,decodeReason){

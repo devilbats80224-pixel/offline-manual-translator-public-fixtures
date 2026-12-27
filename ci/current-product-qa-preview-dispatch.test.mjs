@@ -39,7 +39,7 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  const start=workflow.indexOf('  preview-replay:');assert.ok(start>0);const replay=workflow.slice(start,workflow.indexOf('  tel-normal-replay:'));
  assert.match(replay,/if: inputs.preview_target == 'foamtec-10-p5-proof-observe'/u);
  assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
- assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,5);
+ assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,6);
  assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
  assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
  assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);assert.match(replay,/PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'/u);
@@ -171,4 +171,10 @@ test('remaining retry never samples an automatically mounted nonrequested first 
  const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');
  assert.match(runner,/const passiveRequested=!remainingRetry\|\|fixedRemainingPreviewPages\(manifest,shard,row\).includes\(progressiveStage\?\.page\)/u);
  for(const suffix of ['provisionalEligible','bodyOnlyEligible','eligible'])assert.ok(new RegExp('if\\(passiveRequested&&(?:!ready&&)?progressiveStage\\?\\.'+suffix).test(runner));
+});
+
+test('Fo15 one page decoder diagnostic uses only original failed shard4 same package, no full run',()=>{
+ const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),diag='foamtec-15-page1-decode-diagnostic';assert.deepEqual(fixedPreviewRows(m,4,diag).map(r=>r.id),['foamtec-15']);for(let shard=0;shard<SHARDS;shard++)if(shard!==4)assert.throws(()=>fixedPreviewRows(m,shard,diag));
+ const block=workflow.slice(workflow.indexOf('  fo15-decode-replay:'),workflow.indexOf('  remaining70-replay:'));assert.match(block,/PUBLIC_BATCH_SHARD: '4'/u);assert.match(block,/fixtures\/foamtec-15.pdf/u);assert.match(block,/PREVIEW_MODE" = ordinary/u);assert.match(block,/node test\/current-product-qa-preview-replay.mjs/u);assert.doesNotMatch(block,/npm run build|fetch-model|TEL_DIRECT_SAVE/u);
+ for(const k of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(k),workflow.indexOf(k)+700),/preview_target != 'foamtec-15-page1-decode-diagnostic'/u);
 });

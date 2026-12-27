@@ -240,3 +240,9 @@ test('passive observer does not invoke a queued start beyond the original absolu
   assert.equal(await observeBodyOnlyPreviewBestEffort({deadline:104,observe:()=>{calls++;return 'late';}}),null);assert.equal(calls,1);
  }finally{Date.now=real;}
 });
+
+test('typed caught decoder exception exposes only closed phase and class, never raw error',()=>{
+ const a=Buffer.from([255,255,255,255]),raw={w:1,h:1,route:'direct',originalSHA:sha(a),targetSHA:sha(a),original:a.toString('base64'),target:a.toString('base64')};
+ let reason;const old=Buffer.alloc;try{Buffer.alloc=()=>{throw new RangeError('private message');};assert.equal(decodePreviewPair(raw,r=>reason=r),null);assert.equal(reason,'frame-decode-exception-original-allocate-range-held');assert.equal(previewFrameRefusal(raw,reason),reason);}finally{Buffer.alloc=old;}
+ const bad={...raw,get adaptiveTrace(){throw new TypeError('private');}};assert.equal(decodePreviewPair(bad,r=>reason=r),null);assert.equal(reason,'frame-decode-exception-trace-type-held');assert.ok(validatePreviewRefusal({frame:{schema:'actual-current-preview-held-v1',stage:reason},independentVisualRefusal:null}));assert.ok(decodePreviewPair(raw));
+});
