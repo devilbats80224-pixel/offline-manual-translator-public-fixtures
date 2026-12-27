@@ -83,3 +83,13 @@ test('TEL-only exact original target uses shard5 and preserves ordinary-only opt
  assert.match(workflow,/name: current-product-preview-target-tel-current-main-reviewed/);
  assert.match(workflow,/name: Exact current TEL owner source-only followup/);
 });
+
+test('closed TEL direct page2 specimen reuses only the exact TEL source and skips full OCR/Preview/Save',()=>{
+ assert.match(workflow,/options: \[fixed51,[^\n]+tel-current-page2-direct\]/u);
+ assert.match(workflow,/\(inputs\.preview_target == 'tel-current-main-reviewed' \|\| inputs\.preview_target == 'tel-current-page2-direct'\) && 'tel-current-main-reviewed'/u);
+ assert.match(workflow,/Actual fixed originals Preview only \(independent observation\)[\s\S]*?inputs\.preview_target != 'tel-current-page2-direct'/u);
+ assert.match(workflow,/Actual exact TEL page2 direct Canvas selected owners[\s\S]*?matrix\.shard == 5[\s\S]*?directPreviewPage:2/u);
+ assert.match(workflow,/name: current-product-tel-direct-page2-proof/u);
+ assert.match(workflow,/proof\.providerCalls!==0[\s\S]*?p\?\.physicalAcceptance!=="verified-selected-owners"/u);
+ assert.match(workflow,/cornell-stepper-reviewed\|cornell-tel-reviewed\|tel-current-main-reviewed\|tel-current-page2-direct\) test/u);
+});
