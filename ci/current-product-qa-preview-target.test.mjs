@@ -38,3 +38,21 @@ test('full source fallback keeps only exact baseline, context, render and raw ex
  const closed=['crop-context-held','crop-render-held','full-context-held','full-render-held','full-mismatch-held'].map(x=>'adaptive-filtered-source-'+x);
  const o=projectTargetOutcome({stdout:JSON.stringify({stage:'actual-adaptive-preview-held',dataset:{adaptivePreviewTrace:JSON.stringify(closed)}}),status:1,packageSHA});assert.deepEqual(o.lastKnownTrace,closed);
 });
+
+test('bounded relative readiness poll timing preserves repeated stages without raw or post-terminal fields',()=>{
+ const packageSHA='a'.repeat(64),s='adaptive-filtered-source-render',r='adaptive-filtered-source-current',rows=[
+ {stage:'preview-live-route',trace:JSON.stringify([s]),elapsedMs:1234},
+ {stage:'preview-live-route',trace:JSON.stringify([s,r,'private raw synthetic']),elapsedMs:2345},
+ {stage:'preview-live-route',trace:JSON.stringify([s,r,s]),elapsedMs:3456},
+ {stage:'preview-live-route',trace:JSON.stringify([s,r,'adaptive-owner-accepted']),elapsedMs:12},
+ {stage:'preview-live-route',trace:JSON.stringify([s,'adaptive-target-visible']),elapsedMs:300001},
+ {stage:'preview-live-route',trace:JSON.stringify(['private-only']),elapsedMs:4000},
+ {stage:'held-target-preview-ready',detail:'assertion-held',readyElapsedMs:75040},
+ {stage:'preview-live-route',trace:JSON.stringify(['adaptive-owner-accepted']),elapsedMs:76000},
+ {stage:'browser-disconnected'}];
+ const out=projectTargetOutcome({stdout:rows.map(x=>JSON.stringify(x)).join('\n'),status:1,packageSHA});
+ assert.equal(out.accepted,false);assert.deepEqual(out.timing,{readyElapsedMs:75040,stageFirstObserved:[{stage:s,elapsedMs:1234},{stage:r,elapsedMs:2345}],observations:[{stage:s,elapsedMs:1234},{stage:r,elapsedMs:2345},{stage:s,elapsedMs:3456}]});
+ assert.doesNotMatch(JSON.stringify(out.timing),/private|adaptive-owner-accepted|adaptive-target-visible/u);
+ const good={stage:'actual-adaptive-preview-accepted',packageSHA,edition:target.edition,targetPage:target.page,knownTarget:true,outward:0,errors:[],readyElapsedMs:4500,dataset:{page:String(target.page),ready:'true',imagesReady:'true',renderPath:'direct',adaptivePreviewTrace:JSON.stringify(['adaptive-owner-accepted','direct-adaptive-committed'])},before:[10,20,'b'.repeat(64)],after:[10,20,'c'.repeat(64)]};
+ const positive=projectTargetOutcome({stdout:[rows[0],good].map(x=>JSON.stringify(x)).join('\n'),status:0,packageSHA});assert.equal(positive.accepted,true);assert.equal(positive.timing.readyElapsedMs,4500);assert.deepEqual(positive.timing.observations,[{stage:s,elapsedMs:1234}]);
+});

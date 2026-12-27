@@ -43,10 +43,30 @@ function graphRefusal(trace){
  }return null;
 }
 const closedRoute=r=>['direct','pdf','reviewed-atlas','local-region-original'].includes(r)?r:null;
+function parsedClosedTrace(raw){
+ if(typeof raw!=='string'||raw.length>8192)return null;
+ try{const parsed=JSON.parse(raw);return Array.isArray(parsed)&&parsed.length<=48&&parsed.every(x=>typeof x==='string')?parsed.filter(x=>traceStages.has(x)||graphCodes.has(x)||graphCounts(x)!==null):null;}catch{return null;}
+}
 function closedTrace(rows,end){
- let last=[];for(let i=0;i<=end;i++){const r=rows[i],raw=r.stage==='preview-live-route'?r.trace:r.stage==='actual-adaptive-preview-held'||r.stage==='actual-adaptive-preview-accepted'?r.dataset?.adaptivePreviewTrace:null;if(typeof raw!=='string'||raw.length>8192)continue;
-  try{const parsed=JSON.parse(raw);if(Array.isArray(parsed)&&parsed.length<=48&&parsed.every(x=>typeof x==='string'))last=parsed.filter(x=>traceStages.has(x)||graphCodes.has(x)||graphCounts(x)!==null);}catch{}
+ let last=[];for(let i=0;i<=end;i++){const r=rows[i],raw=r.stage==='preview-live-route'?r.trace:r.stage==='actual-adaptive-preview-held'||r.stage==='actual-adaptive-preview-accepted'?r.dataset?.adaptivePreviewTrace:null;const parsed=parsedClosedTrace(raw);if(parsed)last=parsed;
  }return last;
+}
+// Observed via existing readiness polls only, not exact operation timing.
+// The finite trace vocabulary and integer bounds are the only exposed
+// fields. Repeated poll tails distinguish successive isolated rows without
+// storing raw datasets; post-terminal teardown cannot add observations.
+const elapsed=x=>Number.isSafeInteger(x)&&x>=0&&x<=300000?x:null;
+function closedTiming(rows,end){
+ let last=-1;const first=new Map(),observations=[];
+ for(let i=0;i<end&&observations.length<128;i++){
+  const r=rows[i],ms=elapsed(r.elapsedMs);
+  if(r.stage!=='preview-live-route'||ms===null||ms<last)continue;
+  const trace=parsedClosedTrace(r.trace);if(!trace?.length)continue;
+  last=ms;for(const stage of trace)if(!first.has(stage)&&first.size<128)first.set(stage,ms);
+  observations.push({stage:trace.at(-1),elapsedMs:ms});
+ }
+ const ready=elapsed(rows[end]?.readyElapsedMs);
+ return {readyElapsedMs:ready!==null&&ready>=last?ready:null,stageFirstObserved:[...first].map(([stage,elapsedMs])=>({stage,elapsedMs})),observations};
 }
 
 export function projectTargetOutcome({stdout,status,packageSHA}={}){
@@ -58,7 +78,7 @@ export function projectTargetOutcome({stdout,status,packageSHA}={}){
  if(status===0&&completed.length===1){
   const r=completed[0],s=r.dataset;let trace=[];try{trace=JSON.parse(s?.adaptivePreviewTrace??'[]');}catch{}
   if(r.packageSHA===packageSHA&&r.edition===target.edition&&r.targetPage===target.page&&r.knownTarget===true&&r.outward===0&&Array.isArray(r.errors)&&r.errors.length===0&&s?.renderPath==='direct'&&s.page===String(target.page)&&s.ready==='true'&&s.imagesReady==='true'&&s.updating!=='true'&&Array.isArray(trace)&&trace.includes('adaptive-owner-accepted')&&trace.includes('direct-adaptive-committed')&&frame(r.before)&&frame(r.after)&&r.before[0]===r.after[0]&&r.before[1]===r.after[1]&&r.before[2]!==r.after[2])
-   return {...base,stage:'actual-targeted-adaptive-preview-accepted',accepted:true,knownTarget:true,adaptiveOwnerAccepted:true,renderPath:'direct',width:r.before[0],height:r.before[1],originalCanvasSHA:r.before[2],translatedCanvasSHA:r.after[2],outward:0,errors:0};
+   return {...base,stage:'actual-targeted-adaptive-preview-accepted',accepted:true,knownTarget:true,adaptiveOwnerAccepted:true,renderPath:'direct',width:r.before[0],height:r.before[1],originalCanvasSHA:r.before[2],translatedCanvasSHA:r.after[2],outward:0,errors:0,timing:closedTiming(rows,rows.indexOf(r))};
  }
  // Preserve the first explicit product terminal refusal. The product's
  // finally block normally closes Chromium and emits browser-disconnected;
@@ -68,7 +88,7 @@ export function projectTargetOutcome({stdout,status,packageSHA}={}){
  const trace=closedTrace(rows,terminalIndex>=0?terminalIndex:rows.length-1);
  const observedCrash=beforeTerminal.some(r=>r.stage==='browser-page-crash'),observedDisconnect=beforeTerminal.some(r=>r.stage==='browser-disconnected');
  return {...base,stage:last?.stage??'target-harness-held',detail:details.has(last?.detail)?last.detail:'unproved',outward:Number.isSafeInteger(last?.outward)&&last.outward>=0?last.outward:null,errors:Array.isArray(last?.errors)?Math.min(last.errors.length,100):null,
-  terminalObserved:!!last,knownTarget:typeof last?.knownTarget==='boolean'?last.knownTarget:null,renderPath:closedRoute(last?.dataset?.renderPath),lastKnownTrace:trace,lastKnownStage:trace.at(-1)??null,firstGraphRefusal:graphRefusal(trace),
+  terminalObserved:!!last,knownTarget:typeof last?.knownTarget==='boolean'?last.knownTarget:null,renderPath:closedRoute(last?.dataset?.renderPath),lastKnownTrace:trace,lastKnownStage:trace.at(-1)??null,firstGraphRefusal:graphRefusal(trace),timing:closedTiming(rows,terminalIndex>=0?terminalIndex:rows.length),
   browserEventBeforeTerminal:observedCrash?'page-crash':observedDisconnect?'disconnect':null,browserEventAfterTerminal:afterTerminal.some(r=>browserStages.has(r.stage))};
 
 }
