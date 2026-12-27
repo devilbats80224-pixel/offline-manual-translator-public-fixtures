@@ -149,3 +149,14 @@ test('fresh normal-only current package invokes no direct shard or Save',()=>{
  assert.ok(producer.includes(target));assert.ok(output.includes("inputs.preview_target != '"+target+"'"));
  assert.ok(normal.includes("inputs.preview_target == '"+target+"'"));assert.match(normal,/needs: package/u);assert.match(normal,/current-product-preview-package/u);assert.doesNotMatch(normal,/TEL_DIRECT_SAVE_PROOF|npm run build/u);
 });
+
+test('two-edition actual selected native preview permits only exact existing originals shards2 and5 with no Save or full census',()=>{
+ const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),t='reviewed-native-two-editions';
+ assert.deepEqual(fixedPreviewRows(m,2,t).map(x=>[x.id,x.pages]),[['tel-lithius-pm',17]]);
+ assert.deepEqual(fixedPreviewRows(m,5,t).map(x=>[x.id,x.pages]),[['kla-arizona-p15',8]]);
+ for(let i=0;i<SHARDS;i++)if(i!==2&&i!==5)assert.throws(()=>fixedPreviewRows(m,i,t));
+ assert.throws(()=>fixedPreviewRows({...m,rows:m.rows.map(r=>r.id==='kla-arizona-p15'?{...r,sha256:'a'.repeat(64)}:r)},5,t));
+ assert.match(workflow,/inputs\.preview_target == 'reviewed-native-two-editions' && '\[\{"shard":0\},\{"shard":1\},\{"shard":3\},\{"shard":4\},\{"shard":6\},\{"shard":7\},\{"shard":8\},\{"shard":9\},\{"shard":10\},\{"shard":11\}\]'/u);
+ assert.match(workflow,/Actual fixed originals Preview only \(independent observation\)[\s\S]*?inputs\.preview_target != 'reviewed-native-two-editions'/u);
+ assert.match(workflow,/Actual selected native owners in two exact original editions[\s\S]*?inputs\.preview_only == true && inputs\.preview_target == 'reviewed-native-two-editions' && \(matrix\.shard == 2 \|\| matrix\.shard == 5\)[\s\S]*?current-product-qa-reviewed-native-targets\.mjs/u);
+});
