@@ -41,6 +41,13 @@ export function projectSelectedNativeOwners({target,selected,dom,pair,bodyOnly=f
   return {page:selected.page,edition:target.edition,route:frame.route,bodyOnly,width:frame.width,height:frame.height,originalSHA:frame.originalSHA,targetFrameSHA:frame.targetSHA,owners,changedPixels:frame.changedPixels,adaptiveTrace:frame.adaptiveTrace??null,physicalAcceptance:owners.every(r=>r.body&&r.physical)?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
  }catch{return null;}
 }
+// Preserve the existing one-second passive progress observation bound.
+// A closed or stalled browser cannot hide the already acquired main result.
+export async function boundedPassiveRotatedStage(read){
+ let timer;
+ try{return await Promise.race([Promise.resolve().then(read).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]);}
+ catch{return null;}finally{clearTimeout(timer);}
+}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=process.env.PRIVATE_FIXTURE_ROOT,output=process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH,packageSHA=process.env.PUBLIC_BATCH_PACKAGE_SHA,shard=Number(process.env.PUBLIC_BATCH_SHARD),target=selectedNativeTargets[shard],need=(v,s)=>{if(!v)throw Error(s);};
  let server,browser,ctx,page,stage='identity',outward=0,errors=0,start=Date.now();const pageResults=[];
@@ -70,7 +77,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     }
     if(result?.physicalAcceptance==='verified-selected-owners')stage='selected-page-proved';
    }catch(e){refusal=refusal??(e?.name==='TimeoutError'?'bounded-stage-timeout':'selected-stage-held');}
-   let last=null,timer;try{if(target.rotated)last=await page.evaluate(({page,vocabulary})=>{const d=document.getElementById('pdf-compare-stage')?.dataset;if(d?.page!==String(page))return null;try{const trace=JSON.parse(d.adaptivePreviewTrace??'[]');return Array.isArray(trace)?trace.filter(s=>vocabulary.includes(s)).slice(0,48):null;}catch{return null;}},{page:n,vocabulary:ROTATED_DIRECT_TRACE});else last=projectProgressivePreviewStage(await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]),target.pages);}catch{}finally{clearTimeout(timer);}
+   let last=null,timer;try{if(target.rotated)last=await boundedPassiveRotatedStage(()=>page.evaluate(({page,vocabulary})=>{const d=document.getElementById('pdf-compare-stage')?.dataset;if(d?.page!==String(page))return null;try{const trace=JSON.parse(d.adaptivePreviewTrace??'[]');return Array.isArray(trace)?trace.filter(s=>vocabulary.includes(s)).slice(0,48):null;}catch{return null;}},{page:n,vocabulary:ROTATED_DIRECT_TRACE}));else last=projectProgressivePreviewStage(await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]),target.pages);}catch{}finally{clearTimeout(timer);}
    pageResults.push({page:n,stage,refusal,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,firstBodyOnly:first?.bodyOnly?first:null,result,last});
   }
  }catch(e){pageResults.push({stage,refusal:e?.name==='TimeoutError'?'bounded-stage-timeout':'setup-held'});}

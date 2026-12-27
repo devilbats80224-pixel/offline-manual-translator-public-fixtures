@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {selectedNativeTargets,projectSelectedNativeOwners} from './current-product-qa-reviewed-native-targets.mjs';
+import {selectedNativeTargets,projectSelectedNativeOwners,boundedPassiveRotatedStage} from './current-product-qa-reviewed-native-targets.mjs';
 import {captureCurrentPreviewFrame,decodePreviewPair,projectRotatedNativeFrame,readRotatedNativeFrame} from './current-product-qa-preview.mjs';
 const H=x=>createHash('sha256').update(x).digest('hex');
 test('exact closed selection observes only TEL whole p2/p3 and KLA p6 three typed rows, not generic change',async()=>{
@@ -34,4 +34,13 @@ test('Fo04 native rotated current observation independently checks exact selecte
  assert.equal(report.physicalAcceptance,'held');assert.equal(report.owners[0].physical,false);
  assert.equal(report.exteriorPreserved,true);assert.deepEqual(report.adaptiveTrace,['rotated-direct-enter','rotated-direct-current-frame']);
  assert.equal(/"rect":|"geometrySha":|"anchorSha":|RegionSha":|FrameSHA":|"originalSHA":|"width":|"height":|synthetic source|示意譯文/u.test(JSON.stringify(report)),false);
+});
+
+test('late or absent rotated passive stage never masks the actual selected result',async()=>{
+ assert.deepEqual(await boundedPassiveRotatedStage(()=>['rotated-direct-enter']),['rotated-direct-enter']);
+ assert.equal(await boundedPassiveRotatedStage(async()=>{throw Error('closed browser');}),null);
+ let finish;const neverUntilReleased=new Promise(resolve=>{finish=resolve;});
+ const result=Object.freeze({physicalAcceptance:'held'}),observed=await boundedPassiveRotatedStage(()=>neverUntilReleased);
+ assert.equal(observed,null);finish(['rotated-direct-current-frame']);
+ assert.equal(result.physicalAcceptance,'held');
 });
