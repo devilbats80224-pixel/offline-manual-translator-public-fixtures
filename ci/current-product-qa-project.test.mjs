@@ -249,13 +249,21 @@ test('exact four reviewed raised-degree native groups classify only five bound n
  assert.equal(positives,5);
 });
 
-test('actual reviewed native filename/footer source witnesses admit only 68 exact unchanged printed identities',async()=>{
+test('actual reviewed native filename/footer source witnesses admit only 72 exact unchanged printed identities',async()=>{
  const {readFile}=await import('node:fs/promises'),path=await import('node:path'),{fileURLToPath}=await import('node:url');
  const {getDocument,OPS,VerbosityLevel}=await import('pdfjs-dist/legacy/build/pdf.mjs');
  const {extractNativePdfPageText}=await import('../src/native-page-text.mjs');
  const {viewportPixelBox}=await import('./private-fixture-output-observation.mjs');
  const {default:catalog}=await import('../src/native-filename-footer-catalog.json',{with:{type:'json'}});
- const root=process.env.PRIVATE_FIXTURE_ROOT||fileURLToPath(new URL('../',import.meta.url));let accepted=0;
+ const {verifiedPublicFilenameFooterLiteral}=await import('../src/native-filename-footer.mjs');
+ // Exact previously reviewed 68 records remain byte-identical as JSON. The
+ // only addition re-proves the four original native filename/footer occurrences.
+ assert.equal(catalog.length,72);
+ assert.equal(sha(JSON.stringify(catalog.slice(0,68))),'5eb09e7f7165180356b9bfc20dbf5b15e48f7a6803912ad227352b141240ffdc');
+ const added=catalog.slice(68);
+ assert.equal(sha(JSON.stringify(added)),'ea8694b59999a65f6ce8cf3acf90017db09357c634b0628f2723ccd43a26b80f');
+ assert.deepEqual(added.map(r=>[r.document,r.edition,r.page,r.index,r.sourceSHA]),[1,2,3,4].map(page=>['foamtec-35','fc1db5e63dbbd88707c247779d1a218aec441c8764069e7e9646553e3f3d0e1f',page,2,'fffc564a14a858c484280019ed4cc41e33659d509db47f563f432d7a24236b7f']));
+ const root=process.env.PRIVATE_FIXTURE_ROOT||fileURLToPath(new URL('../',import.meta.url));let accepted=0,addedAccepted=0;
  for(const document of new Set(catalog.map(r=>r.document))){
   const bytes=await readFile(path.join(root,'fixtures',document+'.pdf')),edition=sha(bytes),task=getDocument({data:new Uint8Array(bytes),isEvalSupported:false,disableFontFace:true,useSystemFonts:false,verbosity:VerbosityLevel.ERRORS});
   try{const pdf=await task.promise;
@@ -264,6 +272,15 @@ test('actual reviewed native filename/footer source witnesses admit only 68 exac
     const native=raw.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height;return {text:i.str,x,y,w,h,pixelBox:viewportPixelBox(viewport,x,y,w,h),upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};});
     const s=(await extractNativePdfPageText({pg:page,raw,view:page.getViewport({scale:1}),p:footer.page,OPS})).section;
     const source=s.units.map(u=>u.text),target=source.slice(),a=args();a.document=document;a.page=footer.page;a.edition=edition;a.body={source,target};a.sourceNative=native;a.sourceNativeSHA=sha(JSON.stringify(native));a.sourceGeometrySHA=sha(JSON.stringify([page.view,page.rotate]));
+    if(added.includes(footer)){
+     const u=s.units[footer.index],context={documentDigest:edition,sourcePage:footer.page,sourceOrdinal:footer.index,nativePageLines:source,nativePageUnits:s.units,nativePageRotation:s.view.rotation,nativePageView:s.view};
+     assert.ok(verifiedPublicFilenameFooterLiteral(u.text,context));
+     const matches=native.filter(item=>item.upright&&item.text===u.orig);assert.equal(matches.length,1);
+     assert.equal(a.sourceNativeSHA,footer.sourceNativeSHA);assert.equal(a.sourceGeometrySHA,footer.sourceGeometrySHA);
+     assert.equal(verifiedPublicFilenameFooterLiteral(u.text,{...context,sourceOrdinal:footer.index+1}),false);
+     assert.equal(verifiedPublicFilenameFooterLiteral(u.text,{...context,nativePageRotation:90}),false);
+     addedAccepted++;
+    }
     a.observation=await observePrivatePage({page:a.page,sourceSha:edition,body:a.body,native});
     const row=a.observation.rows.find(r=>r.kind==='body'&&r.ordinal===footer.index+1);
     assert.equal(row.sourceSha,footer.sourceSHA);assert.equal(row.targetSha,footer.sourceSHA);assert.equal(sha(JSON.stringify(row.nativeWitness)),footer.sourceAnchorSHA);
@@ -280,7 +297,7 @@ test('actual reviewed native filename/footer source witnesses admit only 68 exac
    }
   }finally{await task.destroy();}
  }
- assert.equal(accepted,68);
+ assert.equal(accepted,72);assert.equal(addedAccepted,4);
 });
 
 import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContexts} from './current-product-qa-graphics.mjs';

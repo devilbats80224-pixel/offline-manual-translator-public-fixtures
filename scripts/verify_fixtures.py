@@ -168,7 +168,7 @@ for name,pin in {
     'ci/current-product-qa-package.test.mjs':'cad02f09fe74153381156583def8ac548d2c336457cc74fea581e99012dbf80f',
     'ci/current-product-qa-placement.mjs':'d8a9f77ef81da4cff339f09c601f84c3475a296434d0c9092d47b7c1dafff833',
     'ci/current-product-qa-project.mjs':'aa07d98649f486989feed1d3a55939045b3517e7aa2b8eeaa45e469a9ad4ae51',
-    'ci/current-product-qa-project.test.mjs':'6812c62d0f39a3399cc3358cd926e60a49ceba35d70647a78db523ea669b80a5',
+    'ci/current-product-qa-project.test.mjs':'89693e23825def449c695088c44c65eb47652e85e23c6cf476fc684d1a7e7faf',
     'ci/current-product-qa-save-action-browser.mjs':'dcd8c543a2c008b29d26f87184d6c9160d62ea06a23249cabb6c687239343ff1',
     'ci/current-product-qa-save-action.mjs':'1c6728fada43094b299b57a928b27303ffe7f64dadc679c7e36a9024935a3b4a',
     'ci/current-product-qa-save-action.test.mjs':'58cc281fc974af0b87f42ee6793045dc9de52f390c0f84bef6ec6c5e86817836',
