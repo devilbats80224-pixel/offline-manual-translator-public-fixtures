@@ -156,7 +156,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const baseUrl='http://127.0.0.1:'+server.address().port,url=baseUrl+parentPath;
  browser=await chromium.launch();
  for(const row of selected){
-  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map();
+  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map(),readinessTerminalBody=false;
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true,edition:row.sha256});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
@@ -184,8 +184,8 @@ try{
     // Same product/one actual document, independent page-first observation.
     // Existing workflow timeout unchanged; reserve terminal receipt/cleanup.
     const began=Date.now(),deadline=began+600000,attempted=new Set(),completed=new Set(),remaining=()=>Math.max(1,deadline-Date.now());
-    const bounded=async(read,ms)=>{let timer;try{return await Promise.race([Promise.resolve().then(read).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),Math.max(1,Math.min(ms,remaining()))))]);}finally{clearTimeout(timer);}};
-    const witness=async()=>{const v=await bounded(()=>page.evaluate(domWitness),15000);return v&&validateNativeBodyProjectionWitness(v)?v:null;};
+    const bounded=async(read,ms,terminal=false)=>{let timer;try{return await Promise.race([Promise.resolve().then(read).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),Math.max(1,terminal?ms:Math.min(ms,remaining()))))]);}finally{clearTimeout(timer);}};
+    const witness=async(terminal=false)=>{const v=await bounded(()=>page.evaluate(domWitness),15000,terminal);return v&&validateNativeBodyProjectionWitness(v)?v:null;};
     const terminalReady=()=>page.evaluate(edition=>{try{return JSON.parse(document.getElementById('progress')?.dataset.associationBatchTerminal??'null')?.edition===edition;}catch{return false;}},row.sha256);
     const visuals=(p,pair)=>{
      let visual={status:'independent-ocr-or-raster-held',rows:[]},visualSourceLines=[],graphicObservation=null,independentVisualRefusal='source-ocr-held';
@@ -217,7 +217,7 @@ try{
       // Never revisit a fully observed prior generation; only previously
       // unobserved final image frame, same original+body source identity.
       const previous=readinessWitnesses.get(p);
-      if(pass===2&&previous&&JSON.stringify(previous.body[p]?.source)!==JSON.stringify(before.body[p]?.source)){setStage('body-projection-changed');return;}
+      if(pass===2&&previous&&JSON.stringify(previous.body[p])!==JSON.stringify(before.body[p])){setStage('body-projection-changed');return;}
       if(await select.inputValue()!==String(p))await select.selectOption(String(p),{timeout:Math.min(15000,remaining())});
       setStage('page-first-useful-held');
       const hasCurrent=await page.waitForFunction(n=>{const d=document.getElementById('pdf-compare-stage')?.dataset;return d?.page===String(n)&&d.ready==='true'&&(d.nativeBodyOnly==='true'&&d.imagesReady==='false'||d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true');},p,{timeout:Math.min(120000,remaining())});
@@ -247,13 +247,21 @@ try{
     for(const p of readinessPassPages(row.pages,completed,attempted,1)){if(Date.now()>=deadline)break;await attemptPage(p,1);}
     // The same source remains registered; pending pages are revisited once.
     for(const p of readinessPassPages(row.pages,completed,attempted,2)){if(Date.now()>=deadline)break;await attemptPage(p,2);}
-    observation=await witness();need(!!observation);({body,ocr}=observation);savedParagraphDom=observation;
-    for(const [p,w] of readinessWitnesses)if(previewFrames.has(p)&&!sameReadinessPage(w,observation,p)){previewFrames.delete(p);readinessAttempts.get(p).stage='body-projection-changed';}
+    // Final whole-document DOM may still be held; each captured full page
+    // already had its own exact current before/after native projection.
+    // Do not discard that observation merely because an unrelated later
+    // page has not finished. Observed drift is still sticky and withheld.
+    observation=await witness(true);readinessTerminalBody=!!observation;
+    if(observation){({body,ocr}=observation);savedParagraphDom=observation;}
+    for(const [p,w] of readinessWitnesses)if(previewFrames.has(p)){
+     if(observation&&!sameReadinessPage(w,observation,p)){previewFrames.delete(p);readinessAttempts.get(p).stage='body-projection-changed';}
+     else if(!observation){body[p]=w.body[p];if(w.ocr?.[p])ocr[p]=w.ocr[p];}
+    }
     // Terminal association is a separate authority, never a precondition
     // for the independently verified current page observation.
-    if(await bounded(terminalReady,1500)===true){
+    if(await bounded(terminalReady,1500,true)===true){
      const readTerminal=()=>page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
-     const a=await bounded(readTerminal,1500),terms=await bounded(()=>page.evaluate(readAssociationTerms),1500),stores=await bounded(()=>readStoreSnapshot(row.sha256,'fresh-terminal'),15000),b=await bounded(readTerminal,1500);
+     const a=await bounded(readTerminal,1500,true),terms=await bounded(()=>page.evaluate(readAssociationTerms),1500,true),stores=await bounded(()=>readStoreSnapshot(row.sha256,'fresh-terminal'),15000,true),b=await bounded(readTerminal,1500,true);
      if(a?.edition===row.sha256&&JSON.stringify(a)===JSON.stringify(b)&&terms&&stores){associationTerminal=a;associationTerms=terms;associationAfter=stores;}
     }
     stage='preview-observed';
@@ -424,7 +432,7 @@ try{
    }catch{failureReason??='stage-refused';}
   }
   let nativeParagraphs=null,previewMainRelations=null,nativeLogicalSourcePages=sourcePages;
-  if(sourcePages.length===row.pages&&sourcePages.every(p=>p.sourceSection)){
+  if(!readinessRetry&&sourcePages.length===row.pages&&sourcePages.every(p=>p.sourceSection)){
    try{
     const doc={fileDigest:row.sha256,sections:sourcePages.map(p=>p.sourceSection),renderComparison(){throw Error('observer cannot paint');},scannedPages:[]};
     doc.nativeSourceItemAt=bindNativeItemOwnershipDocument(doc.sections,doc.fileDigest);bindNativeRaisedDegreeDocument(doc);
@@ -497,11 +505,11 @@ try{
    }catch{if(Object.values(body).some(p=>p?.projection)){successful=false;failureReason??='stage-refused';}} // Unknown observation never changes physical or semantic acceptance.
   }
   let nativeLogical=null;
-  if(sourcePages.length===row.pages&&sourcePages.every(p=>p.logicalCandidateCount!==null)){
+  if(!readinessRetry&&sourcePages.length===row.pages&&sourcePages.every(p=>p.logicalCandidateCount!==null)){
    try{nativeLogical=projectNativeLogical({edition:row.sha256,sourcePages:nativeLogicalSourcePages,body,observed:observation?.nativeLogical,saved:savedParagraphDom?.nativeLogical,screen:screenClosedSourceOnlyDraft,ownershipForPage:nativeItemOwnershipForPage,maintenance:maintenanceContext(sourcePages.flatMap(p=>p.sourceSection.units.map(u=>u.text)))});}catch{}
   }
-  const completionRepair=await reproveCompletionResiduals({edition:row.sha256,pages,body,context:reusable,paragraphs:nativeParagraphs,logical:nativeLogical});
-  const bodyFailureEvidence=projectLocalBodyFailureRows({edition:row.sha256,sourcePages,body,pages,observed:observation?.localBodyFailures,ownershipForPage:nativeItemOwnershipForPage});
+  const completionRepair=readinessRetry?null:await reproveCompletionResiduals({edition:row.sha256,pages,body,context:reusable,paragraphs:nativeParagraphs,logical:nativeLogical});
+  const bodyFailureEvidence=readinessRetry?null:projectLocalBodyFailureRows({edition:row.sha256,sourcePages,body,pages,observed:observation?.localBodyFailures,ownershipForPage:nativeItemOwnershipForPage});
   const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
    memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,ocrPipelineTiming,association,nativeParagraphs,nativeLogical,completionRepair,bodyFailureEvidence};
   if(previewOnly){
@@ -517,7 +525,7 @@ try{
     const requestedPreviewPages=Array.from({length:row.pages},(_,i)=>i+1);
     const compact=previewPages.map(p=>projectReadinessPage({page:p.page,frame:p.frame,bodyPaired:p.bodyPaired,identityComplete:p.observedPairIdentityComplete,visualObserved:previewIndependentVisualObserved(p),early:readinessEarly.has(p.page),attempt:readinessAttempts.get(p.page)}));
     const requestedObservationsComplete=outward===0&&compact.length===row.pages&&compact.every(p=>p.fullyObserved);
-    receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:requestedObservationsComplete,associationTerminalCurrent:association!==null,outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+    receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:requestedObservationsComplete,associationTerminalCurrent:association!==null,terminalBodyObserved:readinessTerminalBody,outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
     console.log(JSON.stringify({id:row.id,stage,pagesObserved:compact.filter(p=>p.fullyObserved).length,earlyBodyObserved:compact.filter(p=>p.earlyBodyCurrent).length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));continue;
    }
    receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});

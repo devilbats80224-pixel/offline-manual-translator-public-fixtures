@@ -39,7 +39,7 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  const start=workflow.indexOf('  preview-replay:');assert.ok(start>0);const replay=workflow.slice(start,workflow.indexOf('  tel-normal-replay:'));
  assert.match(replay,/if: inputs.preview_target == 'foamtec-10-p5-proof-observe'/u);
  assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
- assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,7);
+ assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,8);
  assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
  assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
  assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);assert.match(replay,/PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'/u);
@@ -193,4 +193,17 @@ test('fresh exact decode-held workers select 17 pages only, prior Fo15p1 never s
  const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8'),line=runner.match(/const passiveRequested=(.*);/u)[1],allowed=new Function('decodeDiagnostic','remainingRetry','decodeHeldRetry','fixedDecodeHeldPreviewPages','fixedRemainingPreviewPages','manifest','shard','row','decodeDoc','progressiveStage','return '+line),row=fixedPreviewRows(m,4,DECODE_HELD_TARGET,'foamtec-15')[0];assert.equal(allowed(false,false,true,fixedDecodeHeldPreviewPages,null,m,4,row,row.id,{page:1}),false);assert.equal(allowed(false,false,true,fixedDecodeHeldPreviewPages,null,m,4,row,row.id,{page:2}),true);
  const block=workflow.slice(workflow.indexOf('  decode-held17-replay:'),workflow.indexOf('  fo15-decode-replay:'));assert.match(block,/doc: \[yale-kla-p7, foamtec-06, foamtec-15\]/u);assert.match(block,/PUBLIC_BATCH_DECODE_DOC: \$\{\{ matrix.doc \}\}/u);assert.match(block,/PREVIEW_MODE" = ordinary/u);assert.match(block,/node test\/current-product-qa-preview-replay.mjs/u);assert.doesNotMatch(block,/npm run build|fetch-model|TEL_DIRECT_SAVE/u);
  for(const k of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(k),workflow.indexOf(k)+900),/preview_target != 'fixed51-decode-held17'/u);
+});
+
+test('remaining readiness route isolates exact Cornell and RIT originals, no product build or Save',()=>{
+ const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),target='fixed51-readiness-held25';
+ assert.deepEqual(fixedPreviewRows(m,4,target).map(x=>[x.id,x.pages]),[['asml-cornell-stepper-training',14]]);
+ assert.deepEqual(fixedPreviewRows(m,7,target).map(x=>[x.id,x.pages]),[['rit-asml',11]]);
+ for(let i=0;i<SHARDS;i++)if(i!==4&&i!==7)assert.throws(()=>fixedPreviewRows(m,i,target));
+ const block=workflow.slice(workflow.indexOf('  readiness-held25-replay:'),workflow.indexOf('  decode-held17-replay:'));
+ assert.match(block,/shard: \[4, 7\]/u);assert.match(block,/max-parallel: 2/u);assert.match(block,/PUBLIC_BATCH_READINESS_HELD_REPLAY: '1'/u);
+ assert.doesNotMatch(block,/npm run build|id-token: write|full51.*Save/u);
+ for(const k of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(k),workflow.indexOf(k)+1000),/preview_target != 'fixed51-readiness-held25'/u);
+ const runner=readFileSync(new URL('../ci/current-product-qa-run.mjs',import.meta.url),'utf8'),branch=runner.slice(runner.indexOf('   if(readinessRetry){'),runner.indexOf("   stage='reading-ready';"));
+ assert.match(branch,/sameReadinessPage\(currentBefore,after,p\)/u);assert.match(branch,/readinessPassPages\(row.pages,completed,attempted,1\)/u);assert.match(branch,/readinessPassPages\(row.pages,completed,attempted,2\)/u);assert.match(branch,/stage='preview-observed'/u);
 });

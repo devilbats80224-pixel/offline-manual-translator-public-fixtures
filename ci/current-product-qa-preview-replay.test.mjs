@@ -74,3 +74,11 @@ test('decode-held fresh workers bind exact failed shard4, same immutable package
  for(const doc of ['yale-kla-p7','foamtec-06','foamtec-15'])assert.equal(bindReplayExpected({...e,PUBLIC_BATCH_DECODE_DOC:doc},p).run,String(p.run));
  assert.throws(()=>bindReplayExpected(e,p));assert.throws(()=>bindReplayExpected({...e,PUBLIC_BATCH_DECODE_DOC:'asml-cornell-stepper-training'},p));
 });
+
+test('readiness replay exact original failed shard4 or7, no other partition or fresh package',async()=>{
+ const {priorReadinessHeld}=await import('./current-product-qa-preview-replay.mjs');
+ for(const shard of ['4','7']){const p=priorReadinessHeld[shard],now=Date.parse(p.expiresAt)-1,a={...artifact,id:p.artifactId,name:p.name,size_in_bytes:p.zipBytes,digest:'sha256:'+p.zipSHA,expires_at:p.expiresAt,workflow_run:{id:p.run,repository_id:p.repositoryId,head_repository_id:p.repositoryId,head_sha:p.fixtureCheckoutSHA}},j={...job,id:p.producerJob,run_id:p.run,head_sha:p.fixtureCheckoutSHA},r={...run,id:p.run,head_sha:p.fixtureCheckoutSHA},target={...targetJob,id:p.targetJob,run_id:p.run,head_sha:p.fixtureCheckoutSHA,name:'Actual Preview only shard '+shard,steps:[{name:'Actual fixed originals Preview only (independent observation)',status:'completed',conclusion:'failure'}]};
+ assert.equal(validateReplayMetadata({artifact:a,job:j,run:r,targetJob:target,now},p),true);
+ const e={PUBLIC_BATCH_PREVIEW_ONLY:'1',PUBLIC_BATCH_PREVIEW_TARGET:'fixed51-readiness-held25',PUBLIC_BATCH_SHARD:shard,PUBLIC_BATCH_PACKAGE_SHA:p.packageSHA,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REPOSITORY:p.repository,FIXTURE_PRIVATE:'false',FIXTURE_REPO_ID:String(p.repositoryId),FIXTURE_OWNER_ID:'260052141',PUBLIC_COMMIT:pin.commit,PUBLIC_BRANCH_HEAD:pin.commit,PUBLIC_BASE_COMMIT:pin.parent,PUBLIC_TREE:pin.tree,FIXTURE_CHECKOUT_SHA:'a'.repeat(40),GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'99',GITHUB_RUN_ATTEMPT:'1'};
+ assert.equal(bindReplayExpected(e,p).run,String(p.run));assert.throws(()=>bindReplayExpected({...e,PUBLIC_BATCH_SHARD:'5'},p));assert.throws(()=>bindReplayExpected({...e,PUBLIC_BATCH_PACKAGE_SHA:'a'.repeat(64)},p));}
+});
