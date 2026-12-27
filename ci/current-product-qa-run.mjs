@@ -202,16 +202,17 @@ try{
      const inference=await page.evaluate(()=>globalThis.__publisherInferenceWitness?.()??[]);
      const sample={elapsedMs:Date.now()-began,textPages:shown.textPages,textEmitted:shown.textEmitted,imagePages:shown.imagePages,imageScanned:shown.imageScanned,imageTranslated:shown.imageTranslated,imageProducer:shown.imageProducer,inference,saveReady:previewOnly?false:ready,previewReadingReady:previewOnly?ready:undefined,error:shown.error};
      const progressiveStage=previewOnly?projectProgressivePreviewStage(await page.evaluate(readProgressivePreviewStage),row.pages):null;
+     const passiveRequested=!remainingRetry||fixedRemainingPreviewPages(manifest,shard,row).includes(progressiveStage?.page);
      const ocrObservation=readOcrPipelineObservation({pages:row.pages,raw:await page.evaluate(readOcrPipelineObservation,{pages:row.pages})});
      if(ocrObservation?.timing)ocrPipelineTiming=ocrObservation.timing;
      // Independently record one current provisional frame by hashes only.
-     if(!ready&&progressiveStage?.provisionalEligible&&!provisionalAttempted){
+     if(passiveRequested&&!ready&&progressiveStage?.provisionalEligible&&!provisionalAttempted){
       provisionalAttempted=true;const frame=projectProvisionalPreview(await page.evaluate(captureCurrentProvisionalPreview,{edition:row.sha256,page:progressiveStage.page}),{edition:row.sha256,page:progressiveStage.page});
       if(frame)provisionalPreview={elapsedMs:Date.now()-began,page:progressiveStage.page,frame,semanticAcceptance:'unknown',saveVerified:false,wholeDocumentSemanticAcceptance:false};
      }
      // Independent already-mounted body-only observation, including while
      // a different figure generation is updating. No render/selection.
-     if(progressiveStage?.bodyOnlyEligible&&!bodyOnlyAttempted){
+     if(passiveRequested&&progressiveStage?.bodyOnlyEligible&&!bodyOnlyAttempted){
       bodyOnlyAttempted=true;const p=progressiveStage.page;
       bodyOnlyPreview=await observeBodyOnlyPreviewBestEffort({deadline,observe:async()=>{
        const capture=await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,bodyOnly:true,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY});
@@ -221,7 +222,7 @@ try{
      // One already-mounted, exact page-complete frame may be witnessed before
      // the unrelated image/memory terminal. Never select a page or cause a render.
      // Keep the observed frame separate from final whole-document acceptance.
-     if(!ready&&progressiveStage?.eligible&&!progressiveAttempted){
+     if(passiveRequested&&!ready&&progressiveStage?.eligible&&!progressiveAttempted){
       progressiveAttempted=true;
       let decodeReason;const captured=await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:progressiveStage.page,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),pair=decodePreviewPair(captured,r=>decodeReason=r);
       if(pair)progressivePreview={elapsedMs:Date.now()-began,page:progressiveStage.page,frame:pair.receipt,semanticAcceptance:'unknown',saveVerified:false,wholeDocumentSemanticAcceptance:false};

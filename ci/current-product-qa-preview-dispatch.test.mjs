@@ -166,3 +166,9 @@ test('remaining70 replay closes actual three shards, exact ten source editions, 
  const b=workflow.slice(workflow.indexOf('  remaining70-replay:'),workflow.indexOf('  mit-decode-replay:'));assert.match(b,/shard: \[4,5,7\]/u);assert.match(b,/PREVIEW_MODE" = ordinary/u);assert.match(b,/node test\/current-product-qa-preview-replay.mjs/u);assert.match(b,/node test\/current-product-qa-run.mjs/u);assert.doesNotMatch(b,/npm run build|fetch-model|TEL_DIRECT_SAVE/u);
  for(const key of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(key),workflow.indexOf(key)+600),/preview_target != 'fixed51-remaining70'/u);
 });
+
+test('remaining retry never samples an automatically mounted nonrequested first page',()=>{
+ const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');
+ assert.match(runner,/const passiveRequested=!remainingRetry\|\|fixedRemainingPreviewPages\(manifest,shard,row\).includes\(progressiveStage\?\.page\)/u);
+ for(const suffix of ['provisionalEligible','bodyOnlyEligible','eligible'])assert.ok(new RegExp('if\\(passiveRequested&&(?:!ready&&)?progressiveStage\\?\\.'+suffix).test(runner));
+});
