@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {target,projectTargetOutcome} from './current-product-qa-preview-target.mjs';
+import {target,projectTargetOutcome,extendObservationHarness,projectProofObservation} from './current-product-qa-preview-target.mjs';
 test('targeted real harness evidence must bind exact source, target page, direct adaptive owner and altered Canvas, not raw logs',()=>{
  const packageSHA='a'.repeat(64),r={stage:'actual-adaptive-preview-accepted',packageSHA,edition:target.edition,targetPage:5,knownTarget:true,outward:0,errors:[],dataset:{page:'5',ready:'true',imagesReady:'true',renderPath:'direct',adaptivePreviewTrace:JSON.stringify(['adaptive-owner-accepted','direct-adaptive-committed']),extra:'private synthetic marker'},before:[10,20,'b'.repeat(64)],after:[10,20,'c'.repeat(64)]};
  const read=(x,status=0)=>projectTargetOutcome({stdout:JSON.stringify(x),status,packageSHA});
@@ -55,4 +55,14 @@ test('bounded relative readiness poll timing preserves repeated stages without r
  assert.doesNotMatch(JSON.stringify(out.timing),/private|adaptive-owner-accepted|adaptive-target-visible/u);
  const good={stage:'actual-adaptive-preview-accepted',packageSHA,edition:target.edition,targetPage:target.page,knownTarget:true,outward:0,errors:[],readyElapsedMs:4500,dataset:{page:String(target.page),ready:'true',imagesReady:'true',renderPath:'direct',adaptivePreviewTrace:JSON.stringify(['adaptive-owner-accepted','direct-adaptive-committed'])},before:[10,20,'b'.repeat(64)],after:[10,20,'c'.repeat(64)]};
  const positive=projectTargetOutcome({stdout:[rows[0],good].map(x=>JSON.stringify(x)).join('\n'),status:0,packageSHA});assert.equal(positive.accepted,true);assert.equal(positive.timing.readyElapsedMs,4500);assert.deepEqual(positive.timing.observations,[{stage:s,elapsedMs:1234}]);
+});
+
+test('extended correctness diagnostic never passes prior strict latency or release gates',()=>{
+ const input="let ready=false,last='',deadline=Date.now()+75000;while(Date.now()<deadline){if(snap.ready){ready=true;readyElapsed=observedElapsed();break;}}";
+ const extended=extendObservationHarness(input);assert.match(extended,/deadline=Date.now\(\)\+75000,observeDeadline=deadline\+105000/u);assert.match(extended,/while\(Date.now\(\)<observeDeadline\)/u);assert.match(extended,/strict-preview-latency-held/u);assert.throws(()=>extendObservationHarness(input+input));assert.throws(()=>extendObservationHarness('invented'));
+ const packageSHA='a'.repeat(64),r={stage:'actual-adaptive-preview-accepted',packageSHA,edition:target.edition,targetPage:target.page,knownTarget:true,outward:0,errors:[],readyElapsedMs:85000,dataset:{page:'5',ready:'true',imagesReady:'true',renderPath:'direct',adaptivePreviewTrace:JSON.stringify(['adaptive-owner-accepted','direct-adaptive-committed'])},before:[10,20,'b'.repeat(64)],after:[10,20,'c'.repeat(64)]};
+ const q=projectProofObservation({stdout:JSON.stringify(r),status:0,packageSHA});
+ assert.equal(q.actualCorrectnessVerified,true);assert.equal(q.accepted,false);assert.equal(q.saveVerified,false);assert.equal(q.wholeDocumentSemanticAcceptance,false);assert.equal(q.priorStrict75sHeld,true);assert.equal(q.observedLatency,'beyond-strict-75s');
+ const early=projectProofObservation({stdout:JSON.stringify({...r,readyElapsedMs:70000}),status:0,packageSHA});assert.equal(early.actualCorrectnessVerified,true);assert.equal(early.accepted,false);assert.equal(early.priorStrict75sHeld,true);
+ const held=projectProofObservation({stdout:JSON.stringify({stage:'held-target-preview-ready',readyElapsedMs:180001}),status:1,packageSHA});assert.equal(held.actualCorrectnessVerified,false);assert.equal(held.accepted,false);assert.equal(held.priorStrict75sHeld,true);
 });

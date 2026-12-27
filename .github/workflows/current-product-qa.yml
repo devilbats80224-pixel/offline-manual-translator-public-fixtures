@@ -17,9 +17,9 @@ on:
         options: [ordinary, sop, both]
         default: ordinary
       preview_target:
-        description: Full fixed51 observation or exact Fo10 page 5 diagnostic
+        description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, foamtec-10-p5, foamtec-10-p5-replay]
+        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe]
         default: fixed51
 permissions:
   contents: read
@@ -32,7 +32,7 @@ env:
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-replay') && 'foamtec-10-p5' || 'fixed51' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || 'fixed51' }}
   PUBLIC_COMMIT: ${{ inputs.preview_only && '44856b5100d728d63c756050328564ff4e2dd2d2' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
   PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '44856b5100d728d63c756050328564ff4e2dd2d2' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
@@ -40,7 +40,7 @@ env:
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
-    if: inputs.preview_target != 'foamtec-10-p5-replay'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -141,7 +141,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'foamtec-10-p5-replay'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
@@ -327,7 +327,7 @@ jobs:
   preview-observation:
     name: Independent fixed51 Preview-only observation census (not release acceptance)
     needs: [package,output]
-    if: always() && inputs.preview_only == true && inputs.preview_target != 'foamtec-10-p5' && inputs.preview_target != 'foamtec-10-p5-replay' && needs.package.result == 'success'
+    if: always() && inputs.preview_only == true && inputs.preview_target != 'foamtec-10-p5' && inputs.preview_target != 'foamtec-10-p5-proof-observe' && needs.package.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
@@ -363,8 +363,8 @@ jobs:
           test "$OUTPUT_RESULT" = success
 
   preview-replay:
-    name: Reuse exact verified Fo10 Preview package (no build or Save)
-    if: inputs.preview_target == 'foamtec-10-p5-replay'
+    name: Reuse exact package for nonpassing extended Fo10 correctness observation
+    if: inputs.preview_target == 'foamtec-10-p5-proof-observe'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -372,7 +372,8 @@ jobs:
       actions: read
     env:
       PUBLIC_BATCH_SHARD: '1'
-      PUBLIC_BATCH_PACKAGE_SHA: 2201bfb606f5bb60b4bb282d91b752b6c2c82c2f2faf01f80302e42a9920b00a
+      PUBLIC_BATCH_PACKAGE_SHA: c7f835c07b41c2cbb595bce8db4a1adadd4641b795bca32cb82150074055e783
+      PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'
       PREVIEW_MODE: ${{ inputs.preview_mode }}
     steps:
       - name: Exact manual replay options only
@@ -406,7 +407,7 @@ jobs:
           set -euo pipefail
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
-      - name: Actual Fo10 page 5 mobile Preview replay (no Save)
+      - name: Nonpassing bounded Fo10 correctness observation (no Save)
         id: targeted
         working-directory: harness
         run: node test/current-product-qa-preview-target.mjs
@@ -420,10 +421,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && steps.targeted.outputs.targeted_receipt_ready == 'true'
         with:
-          name: current-product-preview-replay-foamtec-10-p5
+          name: current-product-preview-proof-observe-foamtec-10-p5
           path: ${{ steps.targeted.outputs.targeted_receipt_path }}
           retention-days: 1
           if-no-files-found: error
       - name: Closed replay first failure
         if: failure()
-        run: echo 'Expected exact prior successful producer archive and actual Fo10 Preview; actual first failed named step or closed target stage. No rebuilt package, Save, or release acceptance.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Original 75s gate remains held. This bounded actual correctness observation is intentionally nonpassing; no rebuilt package, Save, full51, or release acceptance.' >> "$GITHUB_STEP_SUMMARY"
