@@ -41,7 +41,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
    const events=text.startsWith(batchPrefix)&&text.length<=2048?projectNativeUiOmissionPhaseBatch(JSON.parse(text.slice(batchPrefix.length)),7):text.startsWith(prefix)&&text.length<=256?[projectNativeUiPreviewPhase(JSON.parse(text.slice(prefix.length)),7)]:null;
    if(!events)return;for(const event of events){if(!event)continue;
     const k=event.page+':'+event.ticket+':'+event.phase,seen=phaseCounts.get(event.page)??0;
-    if(phaseKeys.has(k)||seen>=77)continue;const receivedMs=Date.now()-start;if(!Number.isSafeInteger(receivedMs)||receivedMs<0||receivedMs>3600000)continue;
+    if(phaseKeys.has(k)||seen>=78)continue;const receivedMs=Date.now()-start;if(!Number.isSafeInteger(receivedMs)||receivedMs<0||receivedMs>3600000)continue;
     phaseKeys.add(k);phaseCounts.set(event.page,seen+1);uiPhases.push({...event,receivedMs});
    }
   }catch{/* no unrelated console payload */}});

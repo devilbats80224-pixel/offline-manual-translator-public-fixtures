@@ -216,5 +216,6 @@ test('hidden writer reused/reopened and written phases remain closed passive tim
  const {projectNativeUiOmissionPhaseBatch}=await import('./current-product-qa-preview.mjs');
  const phases=['hidden-writer-reused','hidden-written','hidden-candidate-ready'].map((n,i)=>({phase:'ui-layout-damage-omission-'+n,at:100+i}));
  assert.equal(projectNativeUiOmissionPhaseBatch({page:2,ticket:1,phases},7)?.length,3);
+ const event={page:2,ticket:1,phase:'ui-ocr-background-deferred',at:102};assert.deepEqual(projectNativeUiPreviewPhase(event,7),event);
  assert.equal(projectNativeUiOmissionPhaseBatch({page:2,ticket:1,phases:[...phases,{phase:'ui-layout-damage-omission-hidden-other',at:104}]},7),null);
 });
