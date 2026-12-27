@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {captureCurrentPreviewFrame,decodePreviewPair,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,previewFrameRefusal,validatePreviewRefusal,previewIndependentVisualObserved,projectAdaptiveGroupFrame,projectCornellReviewedTarget} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,previewFrameRefusal,validatePreviewRefusal,previewIndependentVisualObserved,projectAdaptiveGroupFrame,projectCornellReviewedTarget,projectPreviewAdaptiveTrace,validatePreviewAdaptiveTrace,PREVIEW_ADAPTIVE_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 test('actual Preview-only receipt independently checks current opaque frame hashes, does not imply Save or Chinese identity',()=>{
  const a=Buffer.from([255,255,255,255,255,255,255,255]),b=Buffer.from([0,0,0,255,255,255,255,255]);
@@ -71,4 +71,14 @@ test('Cornell exact whole group physical witness is distinct from current pixel 
  let proof=projectCornellReviewedTarget(d);assert.equal(proof.semanticGroupsCurrent,true);assert.equal(proof.physicalGroupCurrent,true);assert.equal(proof.pagesCurrent,true);assert.equal(proof.saveVerified,false);
  delete pages[5].frame.adaptiveGroups;proof=projectCornellReviewedTarget(d);assert.equal(proof.semanticGroupsCurrent,true);assert.equal(proof.physicalGroupCurrent,false);
  pages[5].frame.adaptiveGroups=group;d.nativeParagraphs.rows[0].targetSHA=sha('foreign');assert.equal(projectCornellReviewedTarget(d).semanticGroupsCurrent,false);
+});
+
+test('current-generation trace is finite evidence only, never arbitrary raw diagnostic',()=>{
+ const stages=['cover-selected','adaptive-group-hook-enter','adaptive-group-source-held','ordinary-primary-source-protected-overlap-held'];
+ assert.ok(stages.every(s=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(s)));
+ const p=projectPreviewAdaptiveTrace(stages);assert.ok(validatePreviewAdaptiveTrace(p));
+ assert.equal(projectPreviewAdaptiveTrace([...stages,'raw-unknown-text']),null);
+ assert.equal(projectPreviewAdaptiveTrace(Array(49).fill('cover-selected')),null);
+ assert.equal(projectPreviewAdaptiveTrace(['ordinary-primary-resource-graph-count-1025-ms-1']),null);
+ assert.equal(validatePreviewAdaptiveTrace({...p,traceSHA:sha('foreign')}),false);
 });

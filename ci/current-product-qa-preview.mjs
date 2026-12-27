@@ -3,13 +3,20 @@ import {validateNativeReadingOwnership} from './current-product-qa-native-readin
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // Browser-only, actual pair. Require product private current-generation
 // witness twice with identical connected Canvas refs, dimensions and bytes.
-export async function captureCurrentPreviewFrame({edition,page,diagnostic=false}){
+export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,traceVocabulary=null}){
  const held=reason=>diagnostic===true?{held:reason}:null;
  try{
   const stage=document.getElementById('pdf-compare-stage'),before=document.getElementById('pdf-compare-before'),after=document.getElementById('pdf-compare-after');
   if(!stage||!before||!after||before===after)return held('frame-identity-held');
   const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
-  let groupSignature,adaptiveGroups=null;
+  let groupSignature,adaptiveGroups=null,traceFirst=null,traceStable=true;
+  const readTrace=()=>{
+   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512||stage.dataset.adaptivePreviewTrace===undefined)return null;
+   const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
+   try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
+    const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})());
+   }catch{return null;}
+  };
   const projectGroups=r=>{
    if(r===undefined)return null;
    const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
@@ -33,13 +40,13 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false}
    return r?.schema==='current-preview-frame-v1' &&r.edition===edition&&r.page===page&&r.width===w&&r.height===h&&r.current===true&&
     before===document.getElementById('pdf-compare-before')&&after===document.getElementById('pdf-compare-after')&&before.isConnected&&after.isConnected&&before.width===w&&before.height===h&&after.width===w&&after.height===h;
   };
-  const route=stage.dataset.renderPath;if(!['direct','pdf','reviewed-atlas','local-region-original'].includes(route))return held('frame-route-held');if(!witness())return held('frame-generation-held');
+  const route=stage.dataset.renderPath;traceFirst=readTrace();if(!['direct','pdf','reviewed-atlas','local-region-original'].includes(route))return held('frame-route-held');if(!witness())return held('frame-generation-held');
   const read=c=>c.getContext('2d').getImageData(0,0,w,h).data;
   const a=read(before),b=read(after),digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',x)),v=>v.toString(16).padStart(2,'0')).join('');
   const ah=await digest(a),bh=await digest(b);
   if(!witness()||stage.dataset.renderPath!==route||await digest(read(before))!==ah||await digest(read(after))!==bh||!witness())return held('frame-terminal-held');
   const encode=x=>{let raw='';for(let i=0;i<x.length;i+=8192)raw+=String.fromCharCode(...x.subarray(i,i+8192));return btoa(raw);};
-  return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(adaptiveGroups?{adaptiveGroups}: {})};
+  traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(adaptiveGroups?{adaptiveGroups}: {}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
  }catch{return held('frame-capture-held');}
 }
 // Independent Node byte/opacity/geometry checks. Never persist raw
@@ -56,9 +63,10 @@ export function decodePreviewPair(value){
    return {width:w,height:h,pixels};
   };
   const source=decode(value.original,originalSHA),target=decode(value.target,targetSHA);if(!source||!target)return null;
+  const adaptiveTrace=projectPreviewAdaptiveTrace(value.adaptiveTrace);
   const adaptiveGroups=value.adaptiveGroups===undefined?null:projectAdaptiveGroupFrame(value.adaptiveGroups,{w,h});if(value.adaptiveGroups!==undefined&&!adaptiveGroups)return null;
   let changedPixels=0;for(let i=0;i<source.pixels.length;i+=3)if(!source.pixels.subarray(i,i+3).equals(target.pixels.subarray(i,i+3)))changedPixels++;
-  return {source,target,receipt:{schema:'actual-current-preview-canvas-v1',route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptiveGroups?{adaptiveGroups}:{})}};
+  return {source,target,receipt:{schema:'actual-current-preview-canvas-v1',route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptiveGroups?{adaptiveGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
  }catch{return null;}
 }
 export const previewPpm=frame=>Buffer.concat([Buffer.from('P6\n'+frame.width+' '+frame.height+'\n255\n'),frame.pixels]);
@@ -161,4 +169,39 @@ export function projectCornellReviewedTarget(d){
   return {...pin,current:matches.length===1,frameCurrent:!!frameCurrent,physical:matches.length===1&&physical.length===1?physical[0]:null,placementAcceptance:matches.length===1&&physical.length===1?'actual-current-preview-only':'unknown'};
  });
  return {semanticGroupsCurrent:groups.every(g=>g.current&&g.frameCurrent),physicalGroupCurrent:groups.filter(g=>g.physicalRequired).every(g=>g.current&&g.physical!==null),pagesCurrent:d.observationsComplete===true&&d.outward===0&&[...pages.values()].every(previewIndependentVisualObserved),groups,saveVerified:false,wholeDocumentSemanticAcceptance:false};
+}
+
+const traceStages=new Set((
+ 'cover-selected cover-not-selected direct-adaptive-committed direct-other-committed direct-unavailable direct-error-typeerror direct-error-referenceerror direct-error-rangeerror direct-error-other '+
+ 'adaptive-hook-enter adaptive-hook-carrier-enter adaptive-hook-carrier-held adaptive-hook-current-held adaptive-hook-exception-other adaptive-hook-exception-referenceerror adaptive-hook-exception-typeerror adaptive-hook-precondition-held adaptive-hook-source-enter adaptive-hook-source-held adaptive-hook-unit-held '+
+ 'adaptive-owner-accepted adaptive-owner-already-placed adaptive-owner-competing-or-nondirect-held adaptive-owner-compose-current adaptive-owner-compose-held adaptive-owner-loop-enter adaptive-owner-prepare-current adaptive-owner-prepare-held '+
+ 'ordinary-primary-authored-font-boundary ordinary-primary-combined-omission ordinary-primary-current-target ordinary-primary-isolated-omission ordinary-primary-source-font-membership-held ordinary-primary-source-font-role-held ordinary-primary-source-line-membership-held ordinary-primary-source-line-show-ambiguous ordinary-primary-source-line-show-missing ordinary-primary-source-paint-operators-held ordinary-primary-source-protected-inventory-held ordinary-primary-source-protected-overlap-held ordinary-primary-source-rebind-held ordinary-primary-source-selected-items-held ordinary-primary-source-style ordinary-primary-source-style-semantic-held ordinary-primary-source-transcript-held ordinary-primary-omission-hash ordinary-primary-resource-graph-authored-ref-count-held ordinary-primary-resource-graph-candidate-binding-held ordinary-primary-resource-graph-chunked ordinary-primary-resource-graph-current ordinary-primary-resource-graph-current-held ordinary-primary-resource-graph-direct ordinary-primary-resource-graph-held '+
+ 'ordinary-primary-source-seal ordinary-primary-native-transcript ordinary-primary-raw-slot-probe ordinary-primary-numeric-omission ordinary-primary-numeric-omission-exact-advance ordinary-primary-native-omission-proved ordinary-primary-native-readback-drift ordinary-primary-native-transcript-unavailable ordinary-primary-raw-native-slot-count ordinary-primary-raw-slot-budget ordinary-primary-raw-slot-probe-unbound ordinary-primary-source-resource ordinary-primary-source-resource-scope ordinary-primary-source-style-held ordinary-primary-source-neighbor-in-scope ordinary-primary-adaptive-original-ref-count '+
+ 'adaptive-preview-isolated-source adaptive-preview-isolated-target adaptive-preview-optical-graph adaptive-preview-optical-graph-current adaptive-preview-optical-image-copy adaptive-preview-optical-image-copy-current adaptive-preview-physical adaptive-preview-prior-frame-drift adaptive-preview-reopen adaptive-preview-resource-current adaptive-preview-rollback adaptive-preview-source-clip adaptive-preview-source-clip-current adaptive-preview-source-paint-support-current adaptive-preview-source-paint-support-held adaptive-read-clean adaptive-read-original adaptive-source-filter-exterior-retained adaptive-source-readback adaptive-target-fit adaptive-target-fit-current adaptive-target-fit-held adaptive-target-line-contract-held adaptive-target-visible '+
+ 'adaptive-host-context-current adaptive-host-retained-frame-current adaptive-owner-host-context-held adaptive-host-input-held adaptive-host-current-held adaptive-host-context-held adaptive-host-scale-held adaptive-host-scratch-held adaptive-host-viewport-held adaptive-host-frame-geometry-held adaptive-host-frame-bytes-held adaptive-host-frame-current-held adaptive-host-original-sha-held adaptive-host-candidate-sha-held adaptive-host-frame-exception-held adaptive-host-frame-proof-held adaptive-host-clip-held adaptive-host-prior-delta-held adaptive-host-write-held adaptive-host-prior-protected-held adaptive-host-cleanup-held adaptive-host-scope-held adaptive-host-outside-owner-held adaptive-host-terminal-held adaptive-host-exception-held '+
+ 'adaptive-filtered-source-bound adaptive-filtered-source-crop-baseline adaptive-filtered-source-crop-context-held adaptive-filtered-source-crop-render-held adaptive-filtered-source-crop-mismatch-held adaptive-filtered-source-full-baseline adaptive-filtered-source-full-context-held adaptive-filtered-source-full-render-held adaptive-filtered-source-full-mismatch-held adaptive-filtered-source-full-current adaptive-filtered-source-retained-full-current adaptive-filtered-source-full-raw-exterior-held adaptive-filtered-source-crop-current adaptive-filtered-source-current adaptive-filtered-source-open adaptive-filtered-source-render adaptive-source-paint-operator-rebind adaptive-source-paint-recorded-bounds adaptive-target-filter-current adaptive-target-filter-full-baseline adaptive-target-filter-full-baseline-current adaptive-target-filter-image-bound adaptive-target-filter-open adaptive-target-filter-raw-exterior-held adaptive-target-filter-render adaptive-target-image-copies-current adaptive-target-image-current adaptive-target-image-operator-current adaptive-target-image-render adaptive-target-image-source-current'
+).split(' '));
+// The product's graph refusal observer emits only finite phase/reason enums,
+ // followed by bounded decimal compared-object and elapsed counts. Preserve
+ // these exact codes without opening the closed trace to arbitrary strings.
+const graphPrefix='ordinary-primary-resource-graph-';
+const graphPhases=['input','source-digest','derivative-load','document-load','inventory','content-closure','manifest','original-objects','fresh-objects','trailer','final-manifest'];
+const graphReasons=['input','original-witness','source-current','source-digest','deadline','inventory','content-closure','chunk-count','chunk-membership','original-object-changed','stream-marker-coverage','chunk-coverage','candidate-coverage','trailer','preservation-bound','missing-ref','stream-bound','stream-content-changed','stream-marker','unknown-object-type','direct-cycle','graph-exception'];
+const graphCodes=new Map(graphPhases.flatMap(phase=>graphReasons.map(reason=>[graphPrefix+phase+'-'+reason,{phase,reason}])));
+function graphCounts(s){
+ const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);
+ if(!m)return null;const compared=Number(m[1]),elapsedMs=Number(m[2]);
+ return compared<=1024&&elapsedMs<=300000?{compared,elapsedMs}:null;
+}
+
+for(const t of ["direct-owner-composition-boundary", "adaptive-group-hook-enter", "adaptive-group-source-held", "adaptive-group-carrier-held"])traceStages.add(t);
+
+export const PREVIEW_ADAPTIVE_TRACE_VOCABULARY=Object.freeze([...traceStages,...graphCodes.keys()]);
+export function projectPreviewAdaptiveTrace(stages){
+ if(!Array.isArray(stages)||stages.length>48||stages.some(x=>typeof x!=='string'||!traceStages.has(x)&&!graphCodes.has(x)&&graphCounts(x)===null))return null;
+ return {schema:'current-preview-adaptive-trace-v1',stages:stages.slice(),traceSHA:sha(JSON.stringify(stages))};
+}
+export function validatePreviewAdaptiveTrace(value){
+ const p=projectPreviewAdaptiveTrace(value?.stages);
+ return !!p&&Object.keys(value).length===3&&value.schema===p.schema&&value.traceSHA===p.traceSHA;
 }

@@ -3,7 +3,7 @@
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fixedShards} from './current-product-qa-shards.mjs';
-import {validatePreviewNativeSourceEvidence,validatePreviewRefusal,previewIndependentVisualObserved} from './current-product-qa-preview.mjs';
+import {validatePreviewNativeSourceEvidence,validatePreviewRefusal,previewIndependentVisualObserved,validatePreviewAdaptiveTrace} from './current-product-qa-preview.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),pass=(v,msg)=>{if(!v)throw Error(msg);};
 const hex=x=>typeof x==='string'&&/^[0-9a-f]{64}$/u.test(x),commit=x=>typeof x==='string'&&/^[0-9a-f]{40}$/u.test(x);
 const mode=process.env.PREVIEW_MODE,modes=mode==='both'?['ordinary','sop']:[mode],packageSha=process.env.PUBLIC_BATCH_PACKAGE_SHA,run=process.env.GITHUB_RUN_ID,attempt=process.env.GITHUB_RUN_ATTEMPT;
@@ -29,7 +29,7 @@ for(const mode of modes){
      pass(validatePreviewRefusal(p),'preview first closed refusal identity');
      if(p.sourceNativeItems===null)v.sourceHeld++;else{v.nativeItems+=p.sourceNativeItems;v.nativeBound+=p.sourceNativeBoundItems;v.nativeUnbound+=p.sourceNativeUnboundItems;if(p.nativeReadingOwnership!==null){v.readingPages++;v.readingAdditional+=p.nativeReadingOwnership.additionalItems;}}
      if(p.frame?.schema==='actual-current-preview-canvas-v1'){
-      pass(p.frame.privateGenerationCurrent===true&&p.frame.saveVerified===false&&hex(p.frame.originalSHA)&&hex(p.frame.targetSHA)&&Number.isSafeInteger(p.frame.width)&&Number.isSafeInteger(p.frame.height)&&p.frame.width>0&&p.frame.height>0&&p.frame.width*p.frame.height<=1440000&&Number.isSafeInteger(p.frame.changedPixels)&&p.frame.changedPixels>=0&&p.frame.changedPixels<=p.frame.width*p.frame.height,'preview frame identity');v.observations++;
+      pass(p.frame.privateGenerationCurrent===true&&p.frame.saveVerified===false&&hex(p.frame.originalSHA)&&hex(p.frame.targetSHA)&&Number.isSafeInteger(p.frame.width)&&Number.isSafeInteger(p.frame.height)&&p.frame.width>0&&p.frame.height>0&&p.frame.width*p.frame.height<=1440000&&Number.isSafeInteger(p.frame.changedPixels)&&p.frame.changedPixels>=0&&p.frame.changedPixels<=p.frame.width*p.frame.height,'preview frame identity');if(p.frame.adaptiveTrace!==undefined)pass(validatePreviewAdaptiveTrace(p.frame.adaptiveTrace),'preview trace closed identity');v.observations++;
      }else {pass(p.frame?.schema==='actual-current-preview-held-v1'&&p.frame.saveVerified===false,'preview held frame');v.frameHeld++;}
      pass(Array.isArray(p.visibleResiduals)&&p.visibleResiduals.length<=1200,'preview visible residual shape');v.residuals+=p.visibleResiduals.length;
      if(previewIndependentVisualObserved(p))v.visualObserved++;else{v.visualHeld++;v.complete=false;}
