@@ -39,7 +39,7 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  const start=workflow.indexOf('  preview-replay:');assert.ok(start>0);const replay=workflow.slice(start,workflow.indexOf('  tel-normal-replay:'));
  assert.match(replay,/if: inputs.preview_target == 'foamtec-10-p5-proof-observe'/u);
  assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
- assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,4);
+ assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,5);
  assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
  assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
  assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);assert.match(replay,/PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'/u);
@@ -158,4 +158,11 @@ test('closed missed71 source list and sole MIT diagnostic no build or pure full5
  assert.throws(()=>fixedPreviewRows({...m,rows:m.rows.map(r=>r.id==='mit-lam-rainbow'?{...r,sha256:'a'.repeat(64)}:r)},7,diag));
  const block=workflow.slice(workflow.indexOf('  mit-decode-replay:'),workflow.indexOf('  preview-replay:'));assert.match(block,/PUBLIC_BATCH_SHARD: '7'/u);assert.match(block,/fixtures\/mit-lam-rainbow.pdf/u);assert.match(block,/PREVIEW_MODE" = ordinary/u);assert.match(block,/node test\/current-product-qa-preview-replay.mjs/u);assert.match(block,/node test\/current-product-qa-run.mjs/u);assert.doesNotMatch(block,/npm run build|fetch-model|TEL_DIRECT_SAVE/u);
  for(const key of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(key),workflow.indexOf(key)+500),/preview_target != 'mit-lam-page1-decode-diagnostic'/u);
+});
+
+test('remaining70 replay closes actual three shards, exact ten source editions, excludes previously seen MIT p1',async()=>{
+ const {fixedRemainingPreviewPages,FIXED_REMAINING_TARGET}=await import('./current-product-qa-shards.mjs'),m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8'));
+ let total=0;for(const shard of [4,5,7])for(const row of fixedPreviewRows(m,shard,FIXED_REMAINING_TARGET)){const pages=fixedRemainingPreviewPages(m,shard,row);total+=pages.length;if(row.id==='mit-lam-rainbow')assert.deepEqual(pages,[2]);else assert.deepEqual(pages,Array.from({length:row.pages},(_,i)=>i+1));assert.throws(()=>fixedRemainingPreviewPages(m,shard,{...row}));}assert.equal(total,70);
+ const b=workflow.slice(workflow.indexOf('  remaining70-replay:'),workflow.indexOf('  mit-decode-replay:'));assert.match(b,/shard: \[4,5,7\]/u);assert.match(b,/PREVIEW_MODE" = ordinary/u);assert.match(b,/node test\/current-product-qa-preview-replay.mjs/u);assert.match(b,/node test\/current-product-qa-run.mjs/u);assert.doesNotMatch(b,/npm run build|fetch-model|TEL_DIRECT_SAVE/u);
+ for(const key of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(key),workflow.indexOf(key)+600),/preview_target != 'fixed51-remaining70'/u);
 });

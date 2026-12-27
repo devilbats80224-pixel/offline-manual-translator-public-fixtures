@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prior,priorTel,priorMitDecode,validateReplayMetadata,bindReplayExpected,streamExactArchive} from './current-product-qa-preview-replay.mjs';
+import {prior,priorTel,priorMitDecode,priorRemaining,validateReplayMetadata,bindReplayExpected,streamExactArchive} from './current-product-qa-preview-replay.mjs';
 import pin from './current-product-qa-preview-product-pin.json' with {type:'json'};
 import {createHash} from 'node:crypto';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
@@ -51,4 +51,11 @@ test('MIT decode reuse requires exact previous successful producer and failed sh
  const args={artifact:a,job:j,run:r,targetJob:target,now};assert.equal(validateReplayMetadata(args,p),true);assert.equal(validateReplayMetadata({...args,targetJob:{...target,name:'Actual Preview only shard 5'}},p),false);assert.equal(validateReplayMetadata({...args,artifact:{...a,digest:'sha256:'+'a'.repeat(64)}},p),false);assert.equal(validateReplayMetadata({...args,now:Date.parse(p.expiresAt)},p),false);
  const e={PUBLIC_BATCH_PREVIEW_ONLY:'1',PUBLIC_BATCH_PREVIEW_TARGET:'mit-lam-page1-decode-diagnostic',PUBLIC_BATCH_SHARD:'7',PUBLIC_BATCH_PACKAGE_SHA:p.packageSHA,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REPOSITORY:p.repository,FIXTURE_PRIVATE:'false',FIXTURE_REPO_ID:String(p.repositoryId),FIXTURE_OWNER_ID:'260052141',PUBLIC_COMMIT:pin.commit,PUBLIC_BRANCH_HEAD:pin.commit,PUBLIC_BASE_COMMIT:pin.parent,PUBLIC_TREE:pin.tree,FIXTURE_CHECKOUT_SHA:'a'.repeat(40),GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'99',GITHUB_RUN_ATTEMPT:'1'};
  assert.equal(bindReplayExpected(e,p).run,String(p.run));assert.throws(()=>bindReplayExpected({...e,PUBLIC_BATCH_SHARD:'4'},p));assert.throws(()=>bindReplayExpected({...e,PUBLIC_BATCH_PREVIEW_TARGET:'fixed51'},p));
+});
+
+test('remaining replay binds each exact failed shard job, same prior package, wrong shard/expiry/digest denied',()=>{
+ for(const shard of ['4','5','7']){const p=priorRemaining[shard],now=Date.parse(p.expiresAt)-1,a={...artifact,id:p.artifactId,name:p.name,size_in_bytes:p.zipBytes,digest:'sha256:'+p.zipSHA,expires_at:p.expiresAt,workflow_run:{id:p.run,repository_id:p.repositoryId,head_repository_id:p.repositoryId,head_sha:p.fixtureCheckoutSHA}},j={...job,id:p.producerJob,run_id:p.run,head_sha:p.fixtureCheckoutSHA},r={...run,id:p.run,head_sha:p.fixtureCheckoutSHA},target={...targetJob,id:p.targetJob,run_id:p.run,head_sha:p.fixtureCheckoutSHA,name:'Actual Preview only shard '+shard,steps:[{name:'Actual fixed originals Preview only (independent observation)',status:'completed',conclusion:'failure'}]};
+ const args={artifact:a,job:j,run:r,targetJob:target,now};assert.equal(validateReplayMetadata(args,p),true);assert.equal(validateReplayMetadata({...args,targetJob:{...target,id:1}},p),false);assert.equal(validateReplayMetadata({...args,now:Date.parse(p.expiresAt)},p),false);
+ const e={PUBLIC_BATCH_PREVIEW_ONLY:'1',PUBLIC_BATCH_PREVIEW_TARGET:'fixed51-remaining70',PUBLIC_BATCH_SHARD:shard,PUBLIC_BATCH_PACKAGE_SHA:p.packageSHA,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REPOSITORY:p.repository,FIXTURE_PRIVATE:'false',FIXTURE_REPO_ID:String(p.repositoryId),FIXTURE_OWNER_ID:'260052141',PUBLIC_COMMIT:pin.commit,PUBLIC_BRANCH_HEAD:pin.commit,PUBLIC_BASE_COMMIT:pin.parent,PUBLIC_TREE:pin.tree,FIXTURE_CHECKOUT_SHA:'a'.repeat(40),GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'99',GITHUB_RUN_ATTEMPT:'1'};
+ assert.equal(bindReplayExpected(e,p).run,String(p.run));assert.throws(()=>bindReplayExpected({...e,PUBLIC_BATCH_SHARD:'0'},p));assert.throws(()=>bindReplayExpected({...e,PUBLIC_BATCH_PREVIEW_TARGET:'fixed51'},p));}
 });
