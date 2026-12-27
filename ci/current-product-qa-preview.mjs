@@ -68,31 +68,34 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const ah=await digest(a),bh=await digest(b);
   if(!witness()||stage.dataset.renderPath!==route||await digest(read(before))!==ah||await digest(read(after))!==bh||!witness())return held('frame-terminal-held');
   const encode=x=>{let raw='';for(let i=0;i<x.length;i+=8192)raw+=String.fromCharCode(...x.subarray(i,i+8192));return btoa(raw);};
-  traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(bodyOnly===true?{bodyOnly:true}:{}),...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}: {}),...(damagedGroups?{damagedGroups}:{}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
+  traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(bodyOnly===true?{bodyOnly:true,edition,page}:{}),...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}: {}),...(damagedGroups?{damagedGroups}:{}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
  }catch{return held('frame-capture-held');}
 }
 // Independent Node byte/opacity/geometry checks. Never persist raw
 // frame data. Opaque actual canvas RGB is passed to existing visual OCR.
-export function decodePreviewPair(value){
+export function decodePreviewPair(value,onRefusal){
+ const hold=reason=>{try{onRefusal?.(reason);}catch{}return null;};
  try{
   const {w,h,route,originalSHA,targetSHA}=value;
-  if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||!['direct','pdf','reviewed-atlas','local-region-original'].includes(route))return null;
-  const decode=(text,expected)=>{
-   if(typeof text!=='string'||text.length!==Math.ceil(w*h*4/3)*4||! /^[a-zA-Z0-9+/]+={0,2}$/u.test(text))return null;
-   const raw=Buffer.from(text,'base64');if(raw.length!==w*h*4||sha(raw)!==expected)return null;
+  if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000)return hold('frame-decode-geometry-held');
+  if(!['direct','pdf','reviewed-atlas','local-region-original'].includes(route))return hold('frame-decode-route-held');
+  if(value.bodyOnly===true&&(!/^[a-f0-9]{64}$/u.test(value.edition??'')||!Number.isSafeInteger(value.page)||value.page<1||value.page>384))return hold('frame-decode-body-identity-held');
+  const decode=(text,expected,side)=>{
+   if(typeof text!=='string'||text.length!==Math.ceil(w*h*4/3)*4||! /^[a-zA-Z0-9+/]+={0,2}$/u.test(text))return hold('frame-decode-'+side+'-base64-held');
+   const raw=Buffer.from(text,'base64');if(raw.length!==w*h*4)return hold('frame-decode-'+side+'-length-held');if(sha(raw)!==expected)return hold('frame-decode-'+side+'-sha-held');
    const pixels=Buffer.alloc(w*h*3);
-   for(let i=0,j=0;i<raw.length;i+=4,j+=3){if(raw[i+3]!==255)return null;pixels[j]=raw[i];pixels[j+1]=raw[i+1];pixels[j+2]=raw[i+2];}
+   for(let i=0,j=0;i<raw.length;i+=4,j+=3){if(raw[i+3]!==255)return hold('frame-decode-'+side+'-alpha-held');pixels[j]=raw[i];pixels[j+1]=raw[i+1];pixels[j+2]=raw[i+2];}
    return {width:w,height:h,pixels};
   };
-  const source=decode(value.original,originalSHA),target=decode(value.target,targetSHA);if(!source||!target)return null;
+  const source=decode(value.original,originalSHA,'original');if(!source)return null;const target=decode(value.target,targetSHA,'target');if(!target)return null;
   const adaptiveTrace=projectPreviewAdaptiveTrace(value.adaptiveTrace);
-  const adaptive=value.adaptive===undefined?null:projectAdaptiveOwnerFrame(value.adaptive,{w,h});if(value.adaptive!==undefined&&!adaptive)return null;
-  const adaptiveGroups=value.adaptiveGroups===undefined?null:projectAdaptiveGroupFrame(value.adaptiveGroups,{w,h});if(value.adaptiveGroups!==undefined&&!adaptiveGroups)return null;
-  const damagedGroups=value.damagedGroups===undefined?null:projectDamagedGroupFrame(value.damagedGroups,{w,h,source:source.pixels,target:target.pixels});if(value.damagedGroups!==undefined&&!damagedGroups)return null;
+  const adaptive=value.adaptive===undefined?null:projectAdaptiveOwnerFrame(value.adaptive,{w,h});if(value.adaptive!==undefined&&!adaptive)return hold('frame-decode-adaptive-held');
+  const adaptiveGroups=value.adaptiveGroups===undefined?null:projectAdaptiveGroupFrame(value.adaptiveGroups,{w,h});if(value.adaptiveGroups!==undefined&&!adaptiveGroups)return hold('frame-decode-adaptivegroups-held');
+  const damagedGroups=value.damagedGroups===undefined?null:projectDamagedGroupFrame(value.damagedGroups,{w,h,source:source.pixels,target:target.pixels});if(value.damagedGroups!==undefined&&!damagedGroups)return hold('frame-decode-damagedgroups-held');
   let changedPixels=0;for(let i=0;i<source.pixels.length;i+=3)if(!source.pixels.subarray(i,i+3).equals(target.pixels.subarray(i,i+3)))changedPixels++;
-  if(adaptive&&(adaptive.rows.reduce((n,r)=>n+r.changedPixels,0)>changedPixels||adaptive.rows.some(r=>adaptiveGroups?.groups.some(g=>g.members.includes(r.ordinal))||damagedGroups?.groups.some(g=>g.ordinal===r.ordinal))))return null;
-  return {source,target,receipt:{schema:value.bodyOnly===true?'actual-current-body-preview-canvas-v1':'actual-current-preview-canvas-v1',...(value.bodyOnly===true?{nativeBodyOnly:true,imagesReady:false}:{}),route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
- }catch{return null;}
+  if(adaptive&&(adaptive.rows.reduce((n,r)=>n+r.changedPixels,0)>changedPixels||adaptive.rows.some(r=>adaptiveGroups?.groups.some(g=>g.members.includes(r.ordinal))||damagedGroups?.groups.some(g=>g.ordinal===r.ordinal))))return hold('frame-decode-owner-overlap-held');
+  return {source,target,receipt:{schema:value.bodyOnly===true?'actual-current-body-preview-canvas-v1':'actual-current-preview-canvas-v1',...(value.bodyOnly===true?{nativeBodyOnly:true,imagesReady:false,edition:value.edition,page:value.page}:{}),route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
+ }catch{return hold('frame-decode-exception-held');}
 }
 // Independent actual frame RGB samples. The owner receipt must identify
 // exact disjoint rectangles and target; ordinary pixels outside them never
@@ -175,10 +178,19 @@ export function projectPreviewNativeSourceEvidence(p){
  return evidence;
 }
 
-const frameRefusals=new Set(['not-observed','frame-current-or-byte-held','frame-identity-held','frame-geometry-held','frame-route-held','frame-generation-held','frame-terminal-held','frame-capture-held','frame-decode-held']);
+const decodeRefusals=new Set(['frame-decode-geometry-held','frame-decode-route-held','frame-decode-body-identity-held','frame-decode-adaptive-held','frame-decode-adaptivegroups-held','frame-decode-damagedgroups-held','frame-decode-owner-overlap-held','frame-decode-exception-held',...['original','target'].flatMap(side=>['base64','length','sha','alpha'].map(kind=>'frame-decode-'+side+'-'+kind+'-held'))]);
+const frameRefusals=new Set(['not-observed','frame-current-or-byte-held','frame-identity-held','frame-geometry-held','frame-route-held','frame-generation-held','frame-terminal-held','frame-capture-held','frame-decode-held',...decodeRefusals]);
 const visualRefusals=new Set(['source-ocr-held','target-ocr-held','raster-comparison-held','graphic-observation-held']);
-export function previewFrameRefusal(capture){
- return frameRefusals.has(capture?.held)?capture.held:capture===null?'frame-current-or-byte-held':'frame-decode-held';
+export function previewFrameRefusal(capture,decodeReason){
+ return frameRefusals.has(capture?.held)?capture.held:capture===null?'frame-current-or-byte-held':decodeRefusals.has(decodeReason)?decodeReason:'frame-decode-held';
+}
+// A bounded passive current body frame is separate from completed figure/
+// association/visual observation. Only hashes and closed owner evidence leave this helper.
+export function projectBodyOnlyPreview({capture,edition,page,pages,elapsedMs}={}){
+ if(!/^[a-f0-9]{64}$/u.test(edition??'')||!Number.isSafeInteger(pages)||pages<1||pages>384||!Number.isSafeInteger(page)||page<1||page>pages||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>3600000)return null;
+ let reason;const pair=decodePreviewPair(capture,r=>reason=r),receipt=pair?.receipt;
+ const exact=receipt?.schema==='actual-current-body-preview-canvas-v1'&&receipt.edition===edition&&receipt.page===page&&receipt.nativeBodyOnly===true&&receipt.imagesReady===false;
+ return {elapsedMs,page,frame:exact?receipt:{schema:'actual-current-preview-held-v1',stage:pair?'frame-decode-body-identity-held':previewFrameRefusal(capture,reason),saveVerified:false},semanticAcceptance:'unknown',saveVerified:false,wholeDocumentSemanticAcceptance:false};
 }
 export function validatePreviewRefusal(p){
  return (p.frame?.schema==='actual-current-preview-canvas-v1'||frameRefusals.has(p.frame?.stage))&&
