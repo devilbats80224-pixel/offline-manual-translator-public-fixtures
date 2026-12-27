@@ -34,6 +34,20 @@ export function projectSelectedNativeOwners({target,selected,dom,pair,bodyOnly=f
   return {page:selected.page,edition:target.edition,route:frame.route,bodyOnly,width:frame.width,height:frame.height,originalSHA:frame.originalSHA,targetFrameSHA:frame.targetSHA,owners,changedPixels:frame.changedPixels,adaptiveTrace:frame.adaptiveTrace??null,physicalAcceptance:owners.every(r=>r.body&&r.physical)?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
  }catch{return null;}
 }
+// KLA diagnostic: independently verify actual raw frames and native region in
+// memory as above, then persist only the selected owner identity and closed
+// observational stage names. Never publish frame, region, anchor, graphic
+// graph or geometry digests, dimensions, or any other same-page owner.
+const klaStages=value=>Array.isArray(value?.stages)?value.stages.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x)).slice(0,48):[];
+export function projectKlaDiagnosticResult(result){
+ const expected=singleKlaNativeTarget.selected[0].owners[0],owner=result?.owners?.[0];
+ if(result?.page!==6||result.edition!==singleKlaNativeTarget.edition||result.owners?.length!==1||owner?.ordinal!==expected.ordinal||owner.sourceSHA!==expected.sourceSHA||owner.targetSHA!==expected.targetSHA)return null;
+ return {page:6,current:true,bodyOnly:result.bodyOnly===true,owners:[{...expected,body:owner.body===true,physical:owner.physical===true,changedPixels:Number.isSafeInteger(owner.changedPixels)&&owner.changedPixels>=0?owner.changedPixels:0}],adaptiveTrace:{stages:klaStages(result.adaptiveTrace),scope:'page-only-not-owner-attributed'},physicalAcceptance:result.physicalAcceptance==='verified-selected-owners'&&owner.body===true&&owner.physical===true?'verified-selected-owners':'held'};
+}
+function projectKlaDiagnosticStage(last){
+ if(last?.page!==6)return null;
+ return {page:6,current:last.committedPage===6&&last.ready===true&&last.updating===false,ready:last.ready===true,imagesReady:last.imagesReady===true,updating:last.updating===true,adaptiveTrace:{stages:klaStages(last.adaptiveTrace),scope:'page-only-not-owner-attributed'}};
+}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=process.env.PRIVATE_FIXTURE_ROOT,output=process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH,packageSHA=process.env.PUBLIC_BATCH_PACKAGE_SHA,shard=Number(process.env.PUBLIC_BATCH_SHARD),target=process.env.PUBLIC_BATCH_PREVIEW_TARGET==='kla-arizona-one-owner-replay'&&shard===5?singleKlaNativeTarget:selectedNativeTargets[shard],need=(v,s)=>{if(!v)throw Error(s);};
  let server,browser,ctx,page,stage='identity',outward=0,errors=0,start=Date.now();const pageResults=[];
@@ -64,7 +78,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     if(result?.physicalAcceptance==='verified-selected-owners')stage='selected-page-proved';
    }catch(e){refusal=refusal??(e?.name==='TimeoutError'?'bounded-stage-timeout':'selected-stage-held');}
    let last=null,timer;try{last=projectProgressivePreviewStage(await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]),target.pages);}catch{}finally{clearTimeout(timer);}
-   pageResults.push({page:n,stage,refusal,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,firstBodyOnly:first?.bodyOnly?first:null,result,last});
+   pageResults.push({page:n,stage,refusal,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,firstBodyOnly:first?.bodyOnly?(target===singleKlaNativeTarget?projectKlaDiagnosticResult(first):first):null,result:target===singleKlaNativeTarget?projectKlaDiagnosticResult(result):result,last:target===singleKlaNativeTarget?projectKlaDiagnosticStage(last):last});
   }
  }catch(e){pageResults.push({stage,refusal:e?.name==='TimeoutError'?'bounded-stage-timeout':'setup-held'});}
  finally{

@@ -25,3 +25,8 @@ test('KLA replay selects one existing exact p6 owner and cannot assert the other
  assert.deepEqual(t.selected[0].owners,[selectedNativeTargets[5].selected[0].owners[0]]);
  assert.equal(projectSelectedNativeOwners({target:t,selected:selectedNativeTargets[5].selected[0],dom:{},pair:{}}),null);
 });
+test('KLA diagnostic projects only existing selected identities, count/current and closed page trace',async()=>{
+ const {singleKlaNativeTarget:t,projectKlaDiagnosticResult}=await import('./current-product-qa-reviewed-native-targets.mjs'),o=t.selected[0].owners[0],owner={...o,body:true,physical:true,changedPixels:17,geometrySha:H('secret'),graphicGraphSHA:H('secret')};
+ const input={page:6,edition:t.edition,bodyOnly:false,owners:[owner],changedPixels:500,physicalAcceptance:'verified-selected-owners',width:42,originalSHA:H('secret'),targetFrameSHA:H('secret'),adaptiveTrace:{stages:['adaptive-raster-label-role-held','private other value'],traceSHA:H('secret')}};
+ const result=projectKlaDiagnosticResult(input);assert.equal(result.physicalAcceptance,'verified-selected-owners');assert.equal(result.owners[0].changedPixels,17);assert.deepEqual(result.adaptiveTrace,{stages:['adaptive-raster-label-role-held'],scope:'page-only-not-owner-attributed'});assert.equal(JSON.stringify(result).includes(H('secret')),false);assert.equal(Object.hasOwn(result,'changedPixels'),false);assert.equal(Object.hasOwn(result,'width'),false);assert.equal(projectKlaDiagnosticResult({...input,owners:[owner,owner]}),null);
+});
