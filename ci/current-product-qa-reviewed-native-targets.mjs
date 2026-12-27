@@ -70,7 +70,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  finally{
   let modelRequests=null;try{if(page){const v=await page.evaluate(()=>globalThis.__publisherInferenceWitness?.()??[]);modelRequests=Array.isArray(v)?v.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0):null;}}catch{}
   await ctx?.close();await browser?.close();if(server)await new Promise(r=>server.close(r));const complete=!!target&&pageResults.length===target.selected.length&&pageResults.every(p=>p.result?.physicalAcceptance==='verified-selected-owners')&&outward===0&&errors===0;
-  const report={schema:'actual-current-two-edition-selected-native-preview-v1',edition:target?.edition??null,id:target?.id??null,packageSHA,selectedPages:target?.selected.map(p=>p.page)??[],pageResults,outward,errors,modelRequests,elapsedMs:Date.now()-start,physicalAcceptance:complete?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
+  const report={schema:target===singleKlaNativeTarget?'actual-current-kla-one-owner-replay-v1':'actual-current-two-edition-selected-native-preview-v1',edition:target?.edition??null,id:target?.id??null,packageSHA,selectedPages:target?.selected.map(p=>p.page)??[],pageResults,outward,errors,modelRequests,elapsedMs:Date.now()-start,physicalAcceptance:complete?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
   if(output){await writeFile(output,JSON.stringify(report),{flag:'wx'});console.log(JSON.stringify(report));}if(!complete)process.exitCode=1;
  }
 }

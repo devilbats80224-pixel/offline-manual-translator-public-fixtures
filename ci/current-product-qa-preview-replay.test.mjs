@@ -45,3 +45,11 @@ test('TEL normal replay exact existing shard5 producer and earlier Save-held tar
  const env={PUBLIC_BATCH_PREVIEW_ONLY:'1',PUBLIC_BATCH_PREVIEW_TARGET:'tel-current-main-reviewed',PUBLIC_BATCH_SHARD:'5',PUBLIC_BATCH_PACKAGE_SHA:p.packageSHA,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REPOSITORY:p.repository,FIXTURE_PRIVATE:'false',FIXTURE_REPO_ID:String(p.repositoryId),FIXTURE_OWNER_ID:'260052141',PUBLIC_COMMIT:pin.commit,PUBLIC_BRANCH_HEAD:pin.commit,PUBLIC_BASE_COMMIT:pin.parent,PUBLIC_TREE:pin.tree,FIXTURE_CHECKOUT_SHA:'a'.repeat(40),GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'99',GITHUB_RUN_ATTEMPT:'1'};
  if(pin.commit===p.publicCommit&&pin.tree===p.publicTree){assert.equal(bindReplayExpected(env,p).run,String(p.run));assert.throws(()=>bindReplayExpected({...env,PUBLIC_BATCH_SHARD:'1'},p));}else assert.throws(()=>bindReplayExpected(env,p));
 });
+
+test('KLA one-owner replay pins exact existing failed selected shard and prior producer',async()=>{
+ const {priorKlaOne:p}=await import('./current-product-qa-preview-replay.mjs'),now=Date.parse(p.expiresAt)-1;
+ const a={...artifact,id:p.artifactId,name:p.name,size_in_bytes:p.zipBytes,digest:'sha256:'+p.zipSHA,expires_at:p.expiresAt,workflow_run:{id:p.run,repository_id:p.repositoryId,head_repository_id:p.repositoryId,head_sha:p.fixtureCheckoutSHA}};
+ const j={...job,id:p.producerJob,run_id:p.run,head_sha:p.fixtureCheckoutSHA},r={...run,id:p.run,run_attempt:1,head_sha:p.fixtureCheckoutSHA},target={...targetJob,id:p.targetJob,run_id:p.run,head_sha:p.fixtureCheckoutSHA,name:'Actual Preview only shard 5',steps:[{name:'Actual selected native owners in two exact original editions',status:'completed',conclusion:'failure'}]};
+ assert.ok(validateReplayMetadata({artifact:a,job:j,run:r,targetJob:target,now},p));assert.equal(validateReplayMetadata({artifact:a,job:j,run:r,targetJob:target,now:Date.parse(p.expiresAt)},p),false);
+ assert.equal(validateReplayMetadata({artifact:a,job:j,run:r,targetJob:{...target,name:'Actual Preview only shard 2'},now},p),false);
+});

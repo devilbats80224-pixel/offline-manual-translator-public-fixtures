@@ -18,3 +18,10 @@ test('exact closed selection observes only TEL whole p2/p3 and KLA p6 three type
  const edited={...dom,body:{6:{source,target:target.map((v,i)=>i===10?'晶圓':v)}}};assert.equal(projectSelectedNativeOwners({target:kla,selected,dom:edited,pair}).physicalAcceptance,'held');
  const wrong={...pair,receipt:{...pair.receipt,adaptive:{...adaptive,rows:rows.map((r,i)=>i===2?{...r,displayTargetSha:r.targetSha}:r)}}};assert.equal(projectSelectedNativeOwners({target:kla,selected,dom,pair:wrong}).physicalAcceptance,'held');
 });
+
+test('KLA replay selects one existing exact p6 owner and cannot assert the other two',async()=>{
+ const {singleKlaNativeTarget:t}=await import('./current-product-qa-reviewed-native-targets.mjs');
+ assert.deepEqual(t.selected.map(x=>[x.page,x.owners.map(o=>o.ordinal)]),[[6,[4]]]);
+ assert.deepEqual(t.selected[0].owners,[selectedNativeTargets[5].selected[0].owners[0]]);
+ assert.equal(projectSelectedNativeOwners({target:t,selected:selectedNativeTargets[5].selected[0],dom:{},pair:{}}),null);
+});
