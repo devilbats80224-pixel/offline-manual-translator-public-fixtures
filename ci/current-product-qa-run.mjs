@@ -39,7 +39,7 @@ import {cassetteFeedProcedureContext} from '../src/procedure-zh.mjs';
 import {identifyReviewedPdf,normalizeSourcePage,canIdentifyReviewedPdf} from '../src/public-reviewed-identification.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
 import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
-import {captureCurrentPreviewFrame,decodePreviewPair,previewFrameRefusal,previewIndependentVisualObserved,projectCornellReviewedTarget,projectTelReviewedTarget,projectPreviewMainRelations,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,projectPreviewNativeSourceEvidence,readProgressivePreviewStage,projectProgressivePreviewStage} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,previewFrameRefusal,previewIndependentVisualObserved,projectCornellReviewedTarget,projectTelReviewedTarget,projectPreviewMainRelations,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,projectPreviewNativeSourceEvidence,readProgressivePreviewStage,projectProgressivePreviewStage,captureCurrentProvisionalPreview,projectProvisionalPreview} from './current-product-qa-preview.mjs';
 import {projectNativeParagraphs} from './current-product-qa-native-paragraph.mjs';
 import {nativeSemanticGroupsForPage,screenNativeSemanticGroup} from '../src/source-semantic-group.mjs';
 import {projectNativeLogical} from './current-product-qa-native-logical.mjs';
@@ -154,7 +154,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const baseUrl='http://127.0.0.1:'+server.address().port,url=baseUrl+parentPath;
  browser=await chromium.launch();
  for(const row of selected){
-  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false;
+  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,provisionalPreview=null,provisionalAttempted=false;
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true,edition:row.sha256});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
@@ -201,6 +201,11 @@ try{
      const inference=await page.evaluate(()=>globalThis.__publisherInferenceWitness?.()??[]);
      const sample={elapsedMs:Date.now()-began,textPages:shown.textPages,textEmitted:shown.textEmitted,imagePages:shown.imagePages,imageScanned:shown.imageScanned,imageTranslated:shown.imageTranslated,imageProducer:shown.imageProducer,inference,saveReady:previewOnly?false:ready,previewReadingReady:previewOnly?ready:undefined,error:shown.error};
      const progressiveStage=previewOnly?projectProgressivePreviewStage(await page.evaluate(readProgressivePreviewStage),row.pages):null;
+     // Independently record one current provisional frame by hashes only.
+     if(!ready&&progressiveStage?.provisionalEligible&&!provisionalAttempted){
+      provisionalAttempted=true;const frame=projectProvisionalPreview(await page.evaluate(captureCurrentProvisionalPreview,{edition:row.sha256,page:progressiveStage.page}),{edition:row.sha256,page:progressiveStage.page});
+      if(frame)provisionalPreview={elapsedMs:Date.now()-began,page:progressiveStage.page,frame,semanticAcceptance:'unknown',saveVerified:false,wholeDocumentSemanticAcceptance:false};
+     }
      // One already-mounted, exact page-complete frame may be witnessed before
      // the unrelated image/memory terminal. Never select a page or cause a render.
      // Keep the observed frame separate from final whole-document acceptance.
@@ -403,7 +408,7 @@ try{
     rows:(p.rows??[]).map(r=>({kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,sourceAnchorSHA:r.sourceAnchorSHA,visualAnchorSHA:r.visualAnchorSHA,category:r.category,qaFlags:r.qaFlags,placement:'preview-target-identity-unproved'})),
     visualStatus:p.visualStatus??'not-observed',independentVisualRefusal:previewFrames.get(p.page)?.independentVisualRefusal??null,independentVisualCounts:p.independentVisualCounts??null,visibleResiduals:p.visibleResiduals??[],sourceGraphicObservation:p.sourceGraphicObservation??null,semanticAcceptance:'unknown',saveVerified:false}));
    const observationsComplete=stage==='preview-observed'&&outward===0&&previewPages.length===row.pages&&previewPages.every(p=>p.frame.schema==='actual-current-preview-canvas-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&previewIndependentVisualObserved(p));
-   receipts.push({schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,progressivePreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+   receipts.push({schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,progressivePreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
    console.log(JSON.stringify({id:row.id,stage,failureReason,observationsComplete,pagesObserved:previewPages.length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));
    continue;
   }

@@ -130,8 +130,18 @@ test('progressive preview stage is passive and never promotes incomplete or stal
  const {projectProgressivePreviewStage}=await import('./current-product-qa-preview.mjs');
  const stage={page:1,committedPage:1,ready:true,imagesReady:true,updating:false,trace:['damaged-preview-omission-original-transcript','untrusted raw source']};
  const actual=projectProgressivePreviewStage(stage,7);
- assert.equal(actual.eligible,true);assert.equal(actual.observationalOnly,true);assert.deepEqual(actual.adaptiveTrace.stages,['damaged-preview-omission-original-transcript']);
+ assert.equal(actual.eligible,true);assert.equal(actual.provisionalEligible,false);assert.equal(actual.observationalOnly,true);assert.deepEqual(actual.adaptiveTrace.stages,['damaged-preview-omission-original-transcript']);
  for(const change of [{imagesReady:false},{ready:false},{updating:true},{committedPage:2},{committedPage:null}])assert.equal(projectProgressivePreviewStage({...stage,...change},7).eligible,false);
  assert.equal(projectProgressivePreviewStage({...stage,page:8},7),null);
  assert.equal(projectProgressivePreviewStage({...stage,trace:[{}]},7),null);
+});
+
+test('provisional current frame is observational hash only, never a completed preview',async()=>{
+ const {projectProgressivePreviewStage,projectProvisionalPreview}=await import('./current-product-qa-preview.mjs');
+ const stage={page:1,committedPage:1,ready:true,imagesReady:false,updating:false,nativeProofDeferred:true,trace:[]},p=projectProgressivePreviewStage(stage,7);
+ assert.equal(p.provisionalEligible,true);assert.equal(p.eligible,false);assert.equal(projectProgressivePreviewStage({...stage,imagesReady:true},7).eligible,false);
+ for(const change of [{updating:true},{nativeProofDeferred:false},{committedPage:2},{ready:false}])assert.equal(projectProgressivePreviewStage({...stage,...change},7).provisionalEligible,false);
+ const edition='a'.repeat(64),frame={schema:'actual-current-provisional-preview-v1',edition,page:1,width:928,height:1200,route:'direct',originalSHA:'b'.repeat(64),targetSHA:'c'.repeat(64),current:true,imagesReady:false,nativeProofDeferred:true,observationalOnly:true,semanticAcceptance:'unknown',saveVerified:false,wholeDocumentSemanticAcceptance:false};
+ assert.deepEqual(projectProvisionalPreview(frame,{edition,page:1}),frame);
+ for(const change of [{current:false},{imageReady:true},{imagesReady:true},{nativeProofDeferred:false},{semanticAcceptance:'accepted'},{wholeDocumentSemanticAcceptance:true},{saveVerified:true},{targetSHA:'raw private payload'},{width:2000},{edition:'d'.repeat(64)}])assert.equal(projectProvisionalPreview({...frame,...change},{edition,page:1}),null);
 });

@@ -332,7 +332,7 @@ export function readProgressivePreviewStage(){
   if(!Number.isSafeInteger(page)||page<1||page>384)return null;
   const ready=stage.dataset.ready==='true',imagesReady=stage.dataset.imagesReady==='true',updating=stage.dataset.updating==='true';
   let trace=[];try{const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw==='string'&&raw.length<=8192){const v=JSON.parse(raw);if(Array.isArray(v)&&v.length<=48&&v.every(x=>typeof x==='string'))trace=v;}}catch{}
-  return {page,committedPage:Number.isSafeInteger(committedPage)&&committedPage>0?committedPage:null,ready,imagesReady,updating,trace};
+  return {page,committedPage:Number.isSafeInteger(committedPage)&&committedPage>0?committedPage:null,ready,imagesReady,updating,nativeProofDeferred:stage.dataset.nativeProofDeferred==='true',trace};
  }catch{return null;}
 }
 export function projectProgressivePreviewStage(value,pages){
@@ -340,7 +340,36 @@ export function projectProgressivePreviewStage(value,pages){
     value.committedPage!==null&&(!Number.isSafeInteger(value.committedPage)||value.committedPage<1||value.committedPage>pages)||
     !['ready','imagesReady','updating'].every(k=>typeof value[k]==='boolean')||!Array.isArray(value.trace)||value.trace.length>48||value.trace.some(x=>typeof x!=='string'))return null;
  // Never send arbitrary app text to artifact/log. Unknown stage names are omitted.
- const trace=projectPreviewAdaptiveTrace(value.trace.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x)));
- return {page:value.page,committedPage:value.committedPage,ready:value.ready,imagesReady:value.imagesReady,updating:value.updating,
-  eligible:value.ready&&value.imagesReady&&!value.updating&&value.committedPage===value.page,...(trace?{adaptiveTrace:trace}:{}),observationalOnly:true};
+ const trace=projectPreviewAdaptiveTrace(value.trace.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x))),nativeProofDeferred=value.nativeProofDeferred===true,current=value.ready&&!value.updating&&value.committedPage===value.page;
+ return {page:value.page,committedPage:value.committedPage,ready:value.ready,imagesReady:value.imagesReady,updating:value.updating,nativeProofDeferred,
+  eligible:current&&value.imagesReady&&!nativeProofDeferred,provisionalEligible:current&&!value.imagesReady&&nativeProofDeferred,...(trace?{adaptiveTrace:trace}:{}),observationalOnly:true};
+}
+
+// Observational browser hashes only: no pixel transport, OCR, placement
+// credit or full acceptance. Verify exact private current provisional
+// generation and both actual Canvas bytes twice.
+export async function captureCurrentProvisionalPreview({edition,page}){
+ try{
+  const stage=document.getElementById('pdf-compare-stage'),before=document.getElementById('pdf-compare-before'),after=document.getElementById('pdf-compare-after');
+  if(!stage||!before||!after||before===after)return null;
+  const w=before.width,h=before.height,route=stage.dataset.renderPath;
+  if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h||!['direct','pdf'].includes(route))return null;
+  const witness=()=>{
+   stage.dispatchEvent(new Event('paperflow-preview-frame-observe'));
+   const r=JSON.parse(stage.dataset.provisionalFrameObservation??'null');
+   return r?.schema==='current-provisional-frame-v1'&&r.edition===edition&&r.page===page&&r.width===w&&r.height===h&&r.current===true&&r.imagesReady===false&&r.nativeProofDeferred===true&&
+    stage.dataset.previewFrameObservation===undefined&&stage.dataset.ready==='true'&&stage.dataset.page===String(page)&&stage.dataset.imagesReady==='false'&&stage.dataset.nativeProofDeferred==='true'&&stage.dataset.updating!=='true'&&stage.dataset.renderPath===route&&
+    before===document.getElementById('pdf-compare-before')&&after===document.getElementById('pdf-compare-after')&&before.isConnected&&after.isConnected&&before.width===w&&before.height===h&&after.width===w&&after.height===h;
+  };
+  if(!witness())return null;
+  const digest=async c=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',c.getContext('2d').getImageData(0,0,w,h).data)),v=>v.toString(16).padStart(2,'0')).join('');
+  const originalSHA=await digest(before),targetSHA=await digest(after);
+  if(!witness()||await digest(before)!==originalSHA||await digest(after)!==targetSHA||!witness())return null;
+  return {schema:'actual-current-provisional-preview-v1',edition,page,width:w,height:h,route,originalSHA,targetSHA,current:true,imagesReady:false,nativeProofDeferred:true,observationalOnly:true,semanticAcceptance:'unknown',saveVerified:false,wholeDocumentSemanticAcceptance:false};
+ }catch{return null;}
+}
+export function projectProvisionalPreview(value,{edition,page}={}){
+ const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),fields=['schema','edition','page','width','height','route','originalSHA','targetSHA','current','imagesReady','nativeProofDeferred','observationalOnly','semanticAcceptance','saveVerified','wholeDocumentSemanticAcceptance'];
+ if(!value||Object.keys(value).length!==fields.length||fields.some(k=>!Object.hasOwn(value,k))||value.schema!=='actual-current-provisional-preview-v1'||value.edition!==edition||!hex(edition)||value.page!==page||!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(value.width)||!Number.isSafeInteger(value.height)||value.width<1||value.height<1||value.width*value.height>1440000||!['direct','pdf'].includes(value.route)||![value.originalSHA,value.targetSHA].every(hex)||value.current!==true||value.imagesReady!==false||value.nativeProofDeferred!==true||value.observationalOnly!==true||value.semanticAcceptance!=='unknown'||value.saveVerified!==false||value.wholeDocumentSemanticAcceptance!==false)return null;
+ return {...value};
 }
