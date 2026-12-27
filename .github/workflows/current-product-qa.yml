@@ -16,6 +16,11 @@ on:
         type: choice
         options: [ordinary, sop, both]
         default: ordinary
+      preview_target:
+        description: Full fixed51 observation or exact Fo10 page 5 diagnostic
+        type: choice
+        options: [fixed51, foamtec-10-p5]
+        default: fixed51
 permissions:
   contents: read
 env:
@@ -27,6 +32,7 @@ env:
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ inputs.preview_target == 'foamtec-10-p5' && 'foamtec-10-p5' || 'fixed51' }}
   PUBLIC_COMMIT: ${{ inputs.preview_only && '7121f11bb30f60adc57eba1dbe12cd3db02ffae0' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
   PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '7121f11bb30f60adc57eba1dbe12cd3db02ffae0' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
@@ -59,6 +65,11 @@ jobs:
           node-version: '24.22.3'
       - name: Verify explicit Preview dispatch and unchanged default Save gates
         run: node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
+      - name: Closed targeted Preview dispatch options
+        if: inputs.preview_target == 'foamtec-10-p5'
+        env:
+          PREVIEW_MODE: ${{ inputs.preview_mode }}
+        run: test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PREVIEW_MODE" = ordinary
       - name: Require exact owner-public fixture and pinned public product source
         run: bash ci/current-product-qa-bootstrap.sh
       - name: Existing native observer plus current hash-only QA regressions
@@ -68,7 +79,7 @@ jobs:
           npm ci --ignore-scripts
           cp ../ci/private-fixture-output-observation.mjs ../ci/private-fixture-output-observation.test.mjs ../ci/private-fixture-pdf-viewport.test.mjs test/
           cp ../ci/current-product-qa-*.mjs ../ci/current-product-qa-preview-product-pin.json test/
-          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-completion-reproof.test.mjs test/current-product-qa-completion-real-context.test.mjs test/current-product-qa-completion-work.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-reading-owner.test.mjs test/current-product-qa-preview.test.mjs test/current-product-qa-preview-package.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
+          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-completion-reproof.test.mjs test/current-product-qa-completion-real-context.test.mjs test/current-product-qa-completion-work.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-reading-owner.test.mjs test/current-product-qa-preview.test.mjs test/current-product-qa-preview-package.test.mjs test/current-product-qa-preview-target.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
       - name: Existing exact public bundle builder and independent distribution verify
         id: package
         working-directory: harness
@@ -111,7 +122,7 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+        shard: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[1]' || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}
     env:
       PUBLIC_BATCH_PACKAGE_SHA: ${{ needs.package.outputs.package_sha }}
       PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
@@ -137,10 +148,10 @@ jobs:
           set -euo pipefail
           export GIT_TERMINAL_PROMPT=0
           test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
-          node --input-type=module -e 'import {readFileSync} from "node:fs";import {fixedShards} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8")),n=Number(process.env.PUBLIC_BATCH_SHARD);if(!Number.isInteger(n)||n<0||n>=12)throw Error("preview shard");for(const row of fixedShards(m)[n].rows)console.log("/fixtures/"+row.id+".pdf");' | git -c credential.helper= sparse-checkout add --stdin
+          node --input-type=module -e 'import {readFileSync} from "node:fs";import {fixedShards} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8")),n=Number(process.env.PUBLIC_BATCH_SHARD);if(!Number.isInteger(n)||n<0||n>=12)throw Error("preview shard");const rows=fixedShards(m)[n].rows,selected=process.env.PUBLIC_BATCH_PREVIEW_TARGET==="foamtec-10-p5"?rows.filter(r=>r.id==="foamtec-10"&&r.sha256==="e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf"):rows;if(!selected.length)throw Error("preview source selection");for(const row of selected)console.log("/fixtures/"+row.id+".pdf");' | git -c credential.helper= sparse-checkout add --stdin
           # Fail closed if the installed checkout populated unrelated PDF
           # paths. The runner independently verifies each selected SHA.
-          node --input-type=module -e 'import {readFileSync,readdirSync} from "node:fs";import {fixedShards} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8")),n=Number(process.env.PUBLIC_BATCH_SHARD),want=fixedShards(m)[n].rows.map(r=>r.id+".pdf").sort(),got=readdirSync("fixtures").filter(x=>x.endsWith(".pdf")).sort();if(JSON.stringify(want)!==JSON.stringify(got))throw Error("preview shard source partition");'
+          node --input-type=module -e 'import {readFileSync,readdirSync} from "node:fs";import {fixedShards} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8")),n=Number(process.env.PUBLIC_BATCH_SHARD),want=fixedShards(m)[n].rows.filter(r=>process.env.PUBLIC_BATCH_PREVIEW_TARGET!=="foamtec-10-p5"||r.id==="foamtec-10").map(r=>r.id+".pdf").sort(),got=readdirSync("fixtures").filter(x=>x.endsWith(".pdf")).sort();if(JSON.stringify(want)!==JSON.stringify(got))throw Error("preview shard source partition");'
       - name: Exact same source and fixed registry
         run: bash ci/current-product-qa-bootstrap.sh
       - uses: actions/download-artifact@v4
@@ -185,7 +196,7 @@ jobs:
           if-no-files-found: error
       - name: Actual fixed originals Preview only (independent observation)
         id: preview
-        if: inputs.preview_only == true
+        if: inputs.preview_only == true && inputs.preview_target != 'foamtec-10-p5'
         working-directory: harness
         env:
           PREVIEW_MODE: ${{ inputs.preview_mode }}
@@ -216,6 +227,18 @@ jobs:
         with:
           name: current-product-preview-sop-${{ matrix.shard }}
           path: ${{ steps.preview.outputs.sop_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Exact Fo10 page 5 actual adaptive mobile Preview (no Save)
+        if: inputs.preview_only == true && inputs.preview_target == 'foamtec-10-p5'
+        id: targeted
+        working-directory: harness
+        run: node test/current-product-qa-preview-target.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.preview_only == true && inputs.preview_target == 'foamtec-10-p5' && steps.targeted.outputs.targeted_receipt_ready == 'true'
+        with:
+          name: current-product-preview-target-foamtec-10-p5
+          path: ${{ steps.targeted.outputs.targeted_receipt_path }}
           retention-days: 1
           if-no-files-found: error
       - name: Preview-only first failure
@@ -269,7 +292,7 @@ jobs:
   preview-observation:
     name: Independent fixed51 Preview-only observation census (not release acceptance)
     needs: [package,output]
-    if: always() && inputs.preview_only == true && needs.package.result == 'success'
+    if: always() && inputs.preview_only == true && inputs.preview_target != 'foamtec-10-p5' && needs.package.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:

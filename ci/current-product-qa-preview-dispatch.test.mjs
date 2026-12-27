@@ -13,10 +13,11 @@ test('manual Preview dispatch cannot skip mandatory ordinary PR Save/reopen or r
 });
 test('same single package and exact source partition for both independent modes, separately named receipts',()=>{
  assert.equal((workflow.match(/'current-product-preview-package' \|\| 'current-product-qa-package'/g)??[]).length,2,'one mode-specific upload and shared download');
- assert.match(workflow,/max-parallel: 6\s+matrix:\s+shard: \[0,1,2,3,4,5,6,7,8,9,10,11\]/u);
+ assert.match(workflow,/max-parallel: 6/u);
+ assert.ok(workflow.includes("fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[1]' || '[0,1,2,3,4,5,6,7,8,9,10,11]')"));
  assert.match(workflow,/both\) modes="ordinary sop";;/u);
  assert.match(workflow,/PUBLIC_BATCH_PREVIEW_ONLY=1 PUBLIC_BATCH_PREVIEW_MODE="\$mode"/u);
  assert.match(workflow,/name: current-product-preview-ordinary-/u);assert.match(workflow,/name: current-product-preview-sop-/u);
- assert.match(workflow,/fixedShards\(m\)\[n\]\.rows\)console\.log\("\/fixtures\/"\+row\.id\+"\.pdf"\)/u);
+ assert.match(workflow,/for\(const row of selected\)console\.log\("\/fixtures\/"\+row\.id\+"\.pdf"\)/u);
  assert.match(workflow,/if\(JSON.stringify\(want\)!==JSON.stringify\(got\)\)throw Error\("preview shard source partition"\)/u);
 });
