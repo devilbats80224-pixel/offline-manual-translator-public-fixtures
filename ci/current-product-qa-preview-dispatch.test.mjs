@@ -45,3 +45,11 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  assert.match(replay,/node test\/current-product-qa-preview-target\.mjs/u);
  assert.match(workflow,/package:\s+if: inputs.preview_target != 'foamtec-10-p5-proof-observe'/u);
 });
+
+test('new-build extended host specimen and terminal observation are explicit and cannot count as ordinary strict target',()=>{
+ assert.match(workflow,/preview_observe_terminal:[\s\S]*?type: boolean\s+default: false/u);
+ assert.match(workflow,/Actual pinned PDF\.js default versus alpha-backed source context specimen[\s\S]*?if: inputs.preview_only == true && inputs.preview_target == 'foamtec-10-p5' && inputs.preview_observe_terminal == true/u);
+ assert.match(workflow,/PUBLIC_BATCH_PREVIEW_BUILD_OBSERVE_ONLY: \$/u);
+ assert.match(workflow,/inputs.preview_observe_terminal != true && steps.targeted.outputs.targeted_receipt_ready/u);
+ assert.match(workflow,/name: current-product-preview-build-observe-foamtec-10-p5/u);assert.match(workflow,/Actual pinned PDF\.js default versus alpha-backed source context specimen[\s\S]*?continue-on-error: true/u);
+});

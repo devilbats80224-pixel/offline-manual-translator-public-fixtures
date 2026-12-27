@@ -66,3 +66,11 @@ test('extended correctness diagnostic never passes prior strict latency or relea
  const early=projectProofObservation({stdout:JSON.stringify({...r,readyElapsedMs:70000}),status:0,packageSHA});assert.equal(early.actualCorrectnessVerified,true);assert.equal(early.accepted,false);assert.equal(early.priorStrict75sHeld,true);
  const held=projectProofObservation({stdout:JSON.stringify({stage:'held-target-preview-ready',readyElapsedMs:180001}),status:1,packageSHA});assert.equal(held.actualCorrectnessVerified,false);assert.equal(held.accepted,false);assert.equal(held.priorStrict75sHeld,true);
 });
+
+test('new-build terminal observation never passes and distinguishes prior product latency from current measured latency',()=>{
+ const packageSHA='a'.repeat(64),r={stage:'actual-adaptive-preview-accepted',packageSHA,edition:target.edition,targetPage:target.page,knownTarget:true,outward:0,errors:[],readyElapsedMs:81000,dataset:{page:'5',ready:'true',imagesReady:'true',renderPath:'direct',adaptivePreviewTrace:JSON.stringify(['adaptive-owner-accepted','direct-adaptive-committed'])},before:[10,20,'b'.repeat(64)],after:[10,20,'c'.repeat(64)]};
+ const q=projectProofObservation({stdout:JSON.stringify(r),status:0,packageSHA,buildObservation:true});assert.equal(q.actualCorrectnessVerified,true);assert.equal(q.accepted,false);assert.equal(q.saveVerified,false);assert.equal(q.wholeDocumentSemanticAcceptance,false);assert.equal(q.sameCandidatePriorStrict75sHeld,false);assert.equal(q.priorStrict75sHeld,true);assert.equal(q.strict75sCurrentStatus,'held-latency');
+ const early=projectProofObservation({stdout:JSON.stringify({...r,readyElapsedMs:70000}),status:0,packageSHA,buildObservation:true});assert.equal(early.strict75sCurrentStatus,'observed-correct-within-75s');assert.equal(early.accepted,false);
+ const closed=['adaptive-host-context-current','adaptive-owner-host-context-held','adaptive-host-original-sha-held','adaptive-host-prior-delta-held','adaptive-host-terminal-held'];
+ const held=projectTargetOutcome({stdout:JSON.stringify({stage:'actual-adaptive-preview-held',dataset:{adaptivePreviewTrace:JSON.stringify([...closed,'adaptive-host-private-synthetic-held'])}}),status:1,packageSHA});assert.deepEqual(held.lastKnownTrace,closed);
+});

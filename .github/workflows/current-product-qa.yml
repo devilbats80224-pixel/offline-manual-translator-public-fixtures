@@ -21,6 +21,10 @@ on:
         type: choice
         options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe]
         default: fixed51
+      preview_observe_terminal:
+        description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -33,10 +37,10 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && '44856b5100d728d63c756050328564ff4e2dd2d2' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '44856b5100d728d63c756050328564ff4e2dd2d2' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '100ad472729539a79a47aa3511851e25062f3429' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '100ad472729539a79a47aa3511851e25062f3429' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '82a55a8abe7dd29fc241ba9a3a565663c255295c' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && 'a7ac9172c7ef712580c465a2effac7586cabf382' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -80,10 +84,11 @@ jobs:
       - name: Verify explicit Preview dispatch and unchanged default Save gates
         run: node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
       - name: Closed targeted Preview dispatch options
-        if: inputs.preview_target == 'foamtec-10-p5'
+        if: inputs.preview_target == 'foamtec-10-p5' || inputs.preview_observe_terminal == true
         env:
           PREVIEW_MODE: ${{ inputs.preview_mode }}
-        run: test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PREVIEW_MODE" = ordinary
+          EXACT_TARGET: ${{ inputs.preview_target }}
+        run: test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PREVIEW_MODE" = ordinary && test "$EXACT_TARGET" = foamtec-10-p5
       - name: Require exact owner-public fixture and pinned public product source
         run: bash ci/current-product-qa-bootstrap.sh
       - name: Verify exact existing source dependencies of mandatory native regressions
@@ -264,15 +269,32 @@ jobs:
           path: ${{ steps.preview.outputs.sop_path }}
           retention-days: 1
           if-no-files-found: error
+      - name: Actual pinned PDF.js default versus alpha-backed source context specimen (no target or Save)
+        if: inputs.preview_only == true && inputs.preview_target == 'foamtec-10-p5' && inputs.preview_observe_terminal == true
+        # This separate observation job is intentionally nonpassing. A
+        # held source specimen stays held but does not discard the actual
+        # terminal correctness observation of the same package.
+        continue-on-error: true
+        working-directory: harness
+        run: node test/current-product-qa-preview-host-context.mjs
       - name: Exact Fo10 page 5 actual adaptive mobile Preview (no Save)
         if: inputs.preview_only == true && inputs.preview_target == 'foamtec-10-p5'
         id: targeted
         working-directory: harness
+        env:
+          PUBLIC_BATCH_PREVIEW_BUILD_OBSERVE_ONLY: ${{ inputs.preview_observe_terminal && '1' || '0' }}
         run: node test/current-product-qa-preview-target.mjs
       - uses: actions/upload-artifact@v4
-        if: always() && inputs.preview_only == true && inputs.preview_target == 'foamtec-10-p5' && steps.targeted.outputs.targeted_receipt_ready == 'true'
+        if: always() && inputs.preview_only == true && inputs.preview_target == 'foamtec-10-p5' && inputs.preview_observe_terminal != true && steps.targeted.outputs.targeted_receipt_ready == 'true'
         with:
           name: current-product-preview-target-foamtec-10-p5
+          path: ${{ steps.targeted.outputs.targeted_receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.preview_only == true && inputs.preview_target == 'foamtec-10-p5' && inputs.preview_observe_terminal == true && steps.targeted.outputs.targeted_receipt_ready == 'true'
+        with:
+          name: current-product-preview-build-observe-foamtec-10-p5
           path: ${{ steps.targeted.outputs.targeted_receipt_path }}
           retention-days: 1
           if-no-files-found: error
@@ -375,9 +397,10 @@ jobs:
       PUBLIC_BATCH_PACKAGE_SHA: c7f835c07b41c2cbb595bce8db4a1adadd4641b795bca32cb82150074055e783
       PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'
       PREVIEW_MODE: ${{ inputs.preview_mode }}
+      PREVIEW_BUILD_OBSERVE: ${{ inputs.preview_observe_terminal && '1' || '0' }}
     steps:
       - name: Exact manual replay options only
-        run: test "$GITHUB_EVENT_NAME" = workflow_dispatch && test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PUBLIC_BATCH_PREVIEW_TARGET" = foamtec-10-p5 && test "$PREVIEW_MODE" = ordinary
+        run: test "$GITHUB_EVENT_NAME" = workflow_dispatch && test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PUBLIC_BATCH_PREVIEW_TARGET" = foamtec-10-p5 && test "$PREVIEW_MODE" = ordinary && test "$PREVIEW_BUILD_OBSERVE" = 0
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
