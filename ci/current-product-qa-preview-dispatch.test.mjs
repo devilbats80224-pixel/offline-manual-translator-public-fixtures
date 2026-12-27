@@ -160,3 +160,12 @@ test('two-edition actual selected native preview permits only exact existing ori
  assert.match(workflow,/Actual fixed originals Preview only \(independent observation\)[\s\S]*?inputs\.preview_target != 'reviewed-native-two-editions'/u);
  assert.match(workflow,/Actual selected native owners in two exact original editions[\s\S]*?inputs\.preview_only == true && inputs\.preview_target == 'reviewed-native-two-editions' && \(matrix\.shard == 2 \|\| matrix\.shard == 5\)[\s\S]*?current-product-qa-reviewed-native-targets\.mjs/u);
 });
+
+test('KLA one-owner same-package replay cannot invoke any build, full or other source route',()=>{
+ const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),target='kla-arizona-one-owner-replay';
+ assert.deepEqual(fixedPreviewRows(m,5,target).map(x=>[x.id,x.pages]),[['kla-arizona-p15',8]]);
+ for(let i=0;i<SHARDS;i++)if(i!==5)assert.throws(()=>fixedPreviewRows(m,i,target));
+ const body=workflow.split('  kla-native-one-replay:')[1].split('\n  tel-normal-replay:')[0];
+ assert.match(body,/inputs\.preview_target == 'kla-arizona-one-owner-replay'/u);assert.match(body,/PUBLIC_BATCH_KLA_ONE_REPLAY: '1'/u);
+ assert.doesNotMatch(body,/npm run build|Save and independent reopen/u);assert.match(body,/current-product-qa-reviewed-native-targets\.mjs/u);
+});
