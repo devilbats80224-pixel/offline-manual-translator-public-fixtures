@@ -14,7 +14,7 @@ test('manual Preview dispatch cannot skip mandatory ordinary PR Save/reopen or r
 });
 test('same single package and exact source partition for both independent modes, separately named receipts',()=>{
  assert.equal((workflow.match(/name: current-product-qa-package\b/gu)??[]).length,2,'literal default one upload and download');
- assert.equal((workflow.match(/name: current-product-preview-package\b/gu)??[]).length,2,'literal opt-in one upload and download');
+ assert.equal((workflow.match(/name: current-product-preview-package\b/gu)??[]).length,3,'one opt-in producer and two exact disjoint targeted package readers');
  assert.match(workflow,/if: inputs.preview_only != true\s+with:\s+name: current-product-qa-package/u);
  assert.match(workflow,/if: inputs.preview_only == true\s+with:\s+name: current-product-preview-package/u);
  assert.match(workflow,/max-parallel: 6/u);
@@ -85,17 +85,17 @@ test('TEL-only exact original target uses shard5 and preserves ordinary-only opt
 });
 
 test('closed TEL direct page2 specimen reuses only the exact TEL source and skips full OCR/Preview/Save',()=>{
- assert.match(workflow,/options: \[fixed51,[^\n]+tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay\]/u);
- assert.match(workflow,/\(inputs\.preview_target == 'tel-current-main-reviewed' \|\| \(inputs\.preview_target == 'tel-current-page2-direct' \|\| inputs\.preview_target == 'tel-current-page2-direct-save' \|\| inputs\.preview_target == 'tel-current-page2-normal-ui' \|\| inputs\.preview_target == 'tel-current-page2-direct-save-replay'\)\) && 'tel-current-main-reviewed'/u);
+ assert.match(workflow,/options: \[fixed51,[^\n]+tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save\]/u);
+ assert.match(workflow,/\(inputs\.preview_target == 'tel-current-main-reviewed' \|\| \(inputs\.preview_target == 'tel-current-page2-direct' \|\| inputs\.preview_target == 'tel-current-page2-direct-save' \|\| inputs\.preview_target == 'tel-current-page2-normal-ui' \|\| inputs\.preview_target == 'tel-current-page2-direct-save-replay' \|\| inputs\.preview_target == 'tel-current-reviewed-six-pages-with-selected-save'\)\) && 'tel-current-main-reviewed'/u);
  assert.match(workflow,/Actual fixed originals Preview only \(independent observation\)[\s\S]*?inputs\.preview_target != 'tel-current-page2-direct'/u);
  assert.match(workflow,/Actual exact TEL page2 direct Canvas selected owners[\s\S]*?matrix\.shard == 5[\s\S]*?node test\/native-reviewed-damaged-direct-browser\.mjs/u);
  assert.match(workflow,/name: current-product-tel-direct-page2-proof/u);
  assert.match(workflow,/TEL_DIRECT_PROOF_PATH="\$RUNNER_TEMP\/tel-direct-page2-proof\.json"/u);
- assert.match(workflow,/cornell-stepper-reviewed\|cornell-tel-reviewed\|tel-current-main-reviewed\|tel-current-page2-direct\|tel-current-page2-direct-save\) test/u);
+ assert.match(workflow,/cornell-stepper-reviewed\|cornell-tel-reviewed\|tel-current-main-reviewed\|tel-current-page2-direct\|tel-current-page2-direct-save\|tel-current-reviewed-six-pages-with-selected-save\) test/u);
 });
 
 test('isolated same-layout Save specimen is explicit, exact TEL shard only, default Preview stays no Save',()=>{
- assert.match(workflow,/options: \[fixed51,[^\n]+tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay\]/u);
+ assert.match(workflow,/options: \[fixed51,[^\n]+tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save\]/u);
  assert.match(workflow,/inputs\.preview_target != 'tel-current-page2-direct' && inputs\.preview_target != 'tel-current-page2-direct-save'/u);
  assert.match(workflow,/if test "\$\{\{ inputs\.preview_target \}\}" = tel-current-page2-direct-save; then export TEL_DIRECT_SAVE_PROOF=1; fi/u);
  assert.match(workflow,/inputs\.preview_target == 'tel-current-page2-direct-save' && matrix\.shard == 5 && steps\.tel_direct\.outputs\.ready == 'true'\s+with:\s+name: current-product-tel-direct-page2-save-proof/u);
@@ -108,5 +108,10 @@ test('TEL ordinary selected normal UI reuses exact prior package, excludes all p
 });
 
 test('exact prior synthetic setup correction is separate closed no-build p2 actual Save replay',()=>{
- const replay=workflow.slice(workflow.indexOf('  tel-direct-setup-replay:'));assert.match(replay,/if: inputs.preview_target == 'tel-current-page2-direct-save-replay'/u);assert.match(replay,/PUBLIC_BATCH_SHARD: '5'/u);assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);assert.match(replay,/node test\/current-product-qa-tel-direct-setup-replay.mjs/u);assert.match(replay,/TEL_DIRECT_SAVE_PROOF=1 TEL_DIRECT_PROOF_PATH=/u);assert.doesNotMatch(replay,/npm run build|id-token: write/u);
+ const replay=workflow.slice(workflow.indexOf('  tel-direct-setup-replay:'),workflow.indexOf('  tel-body-first-normal:'));assert.match(replay,/if: inputs.preview_target == 'tel-current-page2-direct-save-replay'/u);assert.match(replay,/PUBLIC_BATCH_SHARD: '5'/u);assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);assert.match(replay,/node test\/current-product-qa-tel-direct-setup-replay.mjs/u);assert.match(replay,/TEL_DIRECT_SAVE_PROOF=1 TEL_DIRECT_PROOF_PATH=/u);assert.doesNotMatch(replay,/npm run build|id-token: write/u);
+});
+
+test('one exact same package serves six direct reviewed pages and independent normal body-first job, selected p2 Save only',()=>{
+ assert.match(workflow,/if: inputs.preview_only == true && inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' && matrix.shard == 5/u);assert.match(workflow,/TEL_DIRECT_MULTI_PREVIEW=1 TEL_DIRECT_SAVE_PROOF=1 TEL_DIRECT_MULTI_SELECTED_SAVE=1/u);
+ const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'));assert.match(normal,/needs: package/u);assert.match(normal,/PUBLIC_BATCH_PACKAGE_SHA: \$\{\{ needs.package.outputs.package_sha \}\}/u);assert.match(normal,/name: current-product-preview-package/u);assert.match(normal,/node test\/current-product-qa-tel-normal-page2.mjs/u);assert.doesNotMatch(normal,/npm run build|TEL_DIRECT_SAVE_PROOF|id-token: write/u);
 });

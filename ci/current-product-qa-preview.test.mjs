@@ -1,4 +1,4 @@
-import {projectDamagedGroupFrame,validateDamagedPreviewPlacement,PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY,PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY,PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
+import {projectDamagedGroupFrame,validateDamagedPreviewPlacement,PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY,PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY,PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY,PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -76,7 +76,7 @@ test('Cornell exact whole group physical witness is distinct from current pixel 
 
 test('current-generation trace is finite evidence only, never arbitrary raw diagnostic',()=>{
  const stages=['cover-selected','adaptive-cover-group-records-current','adaptive-cover-group-selected','adaptive-cover-group-approved-role-held','adaptive-group-hook-enter','adaptive-group-source-union-held','adaptive-group-source-binding-held','adaptive-group-source-held','ordinary-primary-source-protected-overlap-held'];
- assert.equal(PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.length,13);assert.equal(PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY.length,15);assert.ok(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.filter(x=>!PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.includes(x)&&!PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY.includes(x)&&!PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY.includes(x)).length<=512);
+ assert.equal(PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.length,13);assert.equal(PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY.length,15);assert.ok(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.filter(x=>!PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.includes(x)&&!PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY.includes(x)&&!PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY.includes(x)&&!PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY.includes(x)).length<=512);
  assert.ok(stages.every(s=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(s)));assert.equal(PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY.length,4);assert.ok(validatePreviewAdaptiveTrace(projectPreviewAdaptiveTrace(PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY)));assert.equal(projectPreviewAdaptiveTrace(["damaged-preview-adaptive-role-flow-raw-text"]),null);
  const p=projectPreviewAdaptiveTrace(stages);assert.ok(validatePreviewAdaptiveTrace(p));
  assert.equal(projectPreviewAdaptiveTrace([...stages,'raw-unknown-text']),null);
@@ -123,7 +123,7 @@ test('damaged owner preview requires current exact main target and independent c
 test('measured source support trace preserves only closed geometry digest and bounded pixel counts',()=>{
  const hash='asp-'+'a'.repeat(64),counts='asp-delta-42-0-0-1',reason='adaptive-preview-source-paint-measured-current',p=projectPreviewAdaptiveTrace([hash,counts,reason]);assert.ok(p);assert.equal(validatePreviewAdaptiveTrace(p),true);
  for(const unsafe of ['asp-raw-text','asp-'+'A'.repeat(64),'asp-delta-1440001-0-0-0','asp-delta-01-0-0-0','asp-delta-0-0-0-0-0','adaptive-preview-source-paint-measured-unbounded'])assert.equal(projectPreviewAdaptiveTrace([unsafe]),null);
- assert.equal(PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.length,13);assert.equal(PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY.length,15);assert.ok(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.filter(x=>!PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.includes(x)&&!PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY.includes(x)&&!PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY.includes(x)).length<=512);
+ assert.equal(PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.length,13);assert.equal(PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY.length,15);assert.ok(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.filter(x=>!PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.includes(x)&&!PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY.includes(x)&&!PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY.includes(x)&&!PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY.includes(x)).length<=512);
 });
 
 test('progressive preview stage is passive and never promotes incomplete or stale page',async()=>{
@@ -179,3 +179,11 @@ test('pending selected page trace remains separate from previous page committed 
  const stale=projectSelectedPreviewAttempt({page:3,pages:7,elapsedMs:120001,completed:false,value:{...value,page:2}});assert.equal(stale.status,'unavailable');assert.equal(stale.stage,null);
  const ready=projectSelectedPreviewAttempt({page:3,pages:7,elapsedMs:500,completed:true,value:{...value,committedPage:3,updating:false}});assert.equal(ready.stage.eligible,true);assert.equal(ready.observationalOnly,true);
 });
+
+test('current body-only actual frame is independently sampled but never satisfies full image-ready observation',async()=>{
+ const edition='a'.repeat(64),rgba=Uint8ClampedArray.of(255,255,255,255),a={width:1,height:1,isConnected:true,getContext:()=>({getImageData:()=>({data:rgba.slice()})})},b={...a},proof={schema:'current-body-preview-frame-v1',edition,page:1,width:1,height:1,current:true,nativeBodyOnly:true,imagesReady:false},stage={dataset:{renderPath:'direct',nativeBodyOnly:'true',imagesReady:'false'},dispatchEvent(){this.dataset.bodyPreviewFrameObservation=JSON.stringify(proof);}};
+ const old=globalThis.document;globalThis.document={getElementById:id=>({'pdf-compare-stage':stage,'pdf-compare-before':a,'pdf-compare-after':b}[id])};
+ try{const received=await captureCurrentPreviewFrame({edition,page:1,bodyOnly:true});assert.ok(received);const result=decodePreviewPair(received);assert.equal(result.receipt.schema,'actual-current-body-preview-canvas-v1');assert.equal(result.receipt.imagesReady,false);assert.equal(result.receipt.saveVerified,false);assert.equal(await captureCurrentPreviewFrame({edition,page:1}),null);proof.imagesReady=true;assert.equal(await captureCurrentPreviewFrame({edition,page:1,bodyOnly:true}),null);proof.imagesReady=false;stage.dataset.nativeBodyOnly='false';assert.equal(await captureCurrentPreviewFrame({edition,page:1,bodyOnly:true}),null);}finally{globalThis.document=old;}
+});
+
+test('new exact glyph layer trace vocabulary is separately bounded and never arbitrary raw',()=>{assert.equal(PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY.length,19);assert.ok(validatePreviewAdaptiveTrace(projectPreviewAdaptiveTrace(PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY)));assert.equal(projectPreviewAdaptiveTrace(['damaged-preview-direct-canvas-layer-private']),null);});
