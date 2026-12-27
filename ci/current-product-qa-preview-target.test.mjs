@@ -30,3 +30,11 @@ test('preserve exact graph first refusal and bounded counts without leaking unkn
  assert.deepEqual(outcome(bad).lastKnownTrace,[]);assert.equal(outcome(bad).firstGraphRefusal,null);
  const missing=outcome([prefix+'inventory-inventory',prefix+'held']);assert.deepEqual(missing.firstGraphRefusal,{phase:'inventory',reason:'inventory',compared:null,elapsedMs:null});
 });
+
+test('full source fallback keeps only exact baseline, context, render and raw exterior closed stages',()=>{
+ const packageSHA='a'.repeat(64),route=['adaptive-filtered-source-crop-baseline','adaptive-filtered-source-crop-mismatch-held','adaptive-filtered-source-full-baseline','adaptive-filtered-source-full-current','adaptive-filtered-source-render','adaptive-filtered-source-full-raw-exterior-held','adaptive-filtered-source-full-private-synthetic-held','adaptive-hook-carrier-held'];
+ const out=projectTargetOutcome({stdout:JSON.stringify({stage:'actual-adaptive-preview-held',knownTarget:true,dataset:{renderPath:'direct',adaptivePreviewTrace:JSON.stringify(route)},outward:0,errors:[]}),status:1,packageSHA});
+ assert.equal(out.accepted,false);assert.equal(out.saveVerified,false);assert.deepEqual(out.lastKnownTrace,route.filter(x=>!x.includes('private')));assert.doesNotMatch(JSON.stringify(out),/private-synthetic/u);
+ const closed=['crop-context-held','crop-render-held','full-context-held','full-render-held','full-mismatch-held'].map(x=>'adaptive-filtered-source-'+x);
+ const o=projectTargetOutcome({stdout:JSON.stringify({stage:'actual-adaptive-preview-held',dataset:{adaptivePreviewTrace:JSON.stringify(closed)}}),status:1,packageSHA});assert.deepEqual(o.lastKnownTrace,closed);
+});
