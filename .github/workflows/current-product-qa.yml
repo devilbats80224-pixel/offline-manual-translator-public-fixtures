@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed]
+        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, foamtec-28-joined-source]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -36,15 +36,15 @@ env:
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || inputs.preview_target == 'tel-current-main-reviewed' && 'tel-current-main-reviewed' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && 'db384c7b38a3928c095595846313ca94c17909e4' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'db384c7b38a3928c095595846313ca94c17909e4' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || inputs.preview_target == 'tel-current-main-reviewed' && 'tel-current-main-reviewed' || inputs.preview_target == 'foamtec-28-joined-source' && 'foamtec-28-joined-source' || 'fixed51' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '3ca84394cd172f1be113486181005a4c8fd64c3b' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '3ca84394cd172f1be113486181005a4c8fd64c3b' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '699ac212d6a04a32e823816d15c52ffcf303e53b' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && 'e7907cc3734a9389f99bc5f6e1288fbc80f1c427' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'foamtec-28-joined-source'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -153,7 +153,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'foamtec-28-joined-source'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
@@ -494,3 +494,43 @@ jobs:
       - name: Closed replay first failure
         if: failure()
         run: echo 'Original 75s gate remains held. This bounded actual correctness observation is intentionally nonpassing; no rebuilt package, Save, full51, or release acceptance.' >> "$GITHUB_STEP_SUMMARY"
+  fo28-joined-source:
+    name: Exact existing Fo28 current approved source and main reading (not Preview or release)
+    if: inputs.preview_target == 'foamtec-28-joined-source'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+            /.github/workflows/current-product-qa.yml
+            /fixtures/foamtec-28.pdf
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Closed source-only dispatch and exact existing owner source custody
+        env:
+          MODE: ${{ inputs.preview_mode }}
+          OBSERVE_TERMINAL: ${{ inputs.preview_observe_terminal }}
+        run: |
+          set -euo pipefail
+          test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1
+          test "$PUBLIC_BATCH_PREVIEW_TARGET" = foamtec-28-joined-source
+          test "$MODE" = ordinary
+          test "$OBSERVE_TERMINAL" = false
+          bash ci/current-product-qa-bootstrap.sh
+      - name: Existing exact locked source parsing dependencies only
+        working-directory: harness
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Actual same-source approved joined association, old copied fallback RED and current main GREEN
+        run: node ci/current-product-qa-fo28-joined-source.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: current-product-fo28-joined-source-only-proof
+          path: ${{ runner.temp }}/fo28-joined-source-proof.json
+          retention-days: 1
+          if-no-files-found: error

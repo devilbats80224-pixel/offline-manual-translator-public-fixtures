@@ -83,3 +83,16 @@ test('TEL-only exact original target uses shard5 and preserves ordinary-only opt
  assert.match(workflow,/name: current-product-preview-target-tel-current-main-reviewed/);
  assert.match(workflow,/name: Exact current TEL owner source-only followup/);
 });
+test('Fo28 source-only selector preserves default package and output; no Preview, Save, or general source admission',()=>{
+ const source=workflow.slice(workflow.indexOf('  fo28-joined-source:'));
+ assert.match(source,/if: inputs.preview_target == 'foamtec-28-joined-source'/u);
+ assert.equal((workflow.match(/if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'foamtec-28-joined-source'/gu)??[]).length,2);
+ assert.match(source,/test "\$PUBLIC_BATCH_PREVIEW_ONLY" = 1/u);
+ assert.match(source,/test "\$PUBLIC_BATCH_PREVIEW_TARGET" = foamtec-28-joined-source/u);
+ assert.match(source,/test "\$MODE" = ordinary/u);
+ assert.match(source,/test "\$OBSERVE_TERMINAL" = false/u);
+ assert.match(source,/bash ci\/current-product-qa-bootstrap\.sh/u);
+ assert.match(source,/npm ci --ignore-scripts --no-audit --no-fund/u);
+ assert.deepEqual(source.match(/\/fixtures\/[^\n]+/gu),['/fixtures/foamtec-28.pdf']);
+ assert.doesNotMatch(source,/npm run build|playwright|download-artifact|Save pointer|id-token: write/u);
+});
