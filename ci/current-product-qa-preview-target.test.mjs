@@ -74,3 +74,9 @@ test('new-build terminal observation never passes and distinguishes prior produc
  const closed=['adaptive-host-context-current','adaptive-owner-host-context-held','adaptive-host-original-sha-held','adaptive-host-prior-delta-held','adaptive-host-terminal-held'];
  const held=projectTargetOutcome({stdout:JSON.stringify({stage:'actual-adaptive-preview-held',dataset:{adaptivePreviewTrace:JSON.stringify([...closed,'adaptive-host-private-synthetic-held'])}}),status:1,packageSHA});assert.deepEqual(held.lastKnownTrace,closed);
 });
+
+test('retain only closed exact source and host frame reuse stages, no arbitrary suffix',()=>{
+ const route=['adaptive-filtered-source-retained-full-current','adaptive-host-retained-frame-current','adaptive-host-retained-frame-current-private'];
+ const out=projectTargetOutcome({stdout:JSON.stringify({stage:'actual-adaptive-preview-held',dataset:{adaptivePreviewTrace:JSON.stringify(route)}}),status:1,packageSHA:'a'.repeat(64)});
+ assert.deepEqual(out.lastKnownTrace,route.slice(0,2));assert.equal(out.accepted,false);
+});
