@@ -60,6 +60,19 @@ jobs:
             /manifest.json
             /.github/workflows/current-product-qa.yml
             /scripts/repin-manual-preview-product.mjs
+            /fixtures/amat-p5000-rit-teos.pdf
+            /fixtures/foamtec-03.pdf
+            /fixtures/foamtec-22.pdf
+            /fixtures/foamtec-23.pdf
+            /fixtures/foamtec-26.pdf
+            /fixtures/foamtec-27.pdf
+            /fixtures/foamtec-28.pdf
+            /fixtures/foamtec-29.pdf
+            /fixtures/foamtec-31.pdf
+            /fixtures/foamtec-32.pdf
+            /fixtures/foamtec-34.pdf
+            /fixtures/foamtec-35.pdf
+            /fixtures/tel-rie-pc.pdf
       - uses: actions/setup-node@v5
         with:
           node-version: '24.22.3'
@@ -72,6 +85,11 @@ jobs:
         run: test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PREVIEW_MODE" = ordinary
       - name: Require exact owner-public fixture and pinned public product source
         run: bash ci/current-product-qa-bootstrap.sh
+      - name: Verify exact existing source dependencies of mandatory native regressions
+        if: inputs.preview_only == true
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'import {readFileSync,readdirSync} from "node:fs";const catalogue=JSON.parse(readFileSync("harness/src/native-filename-footer-catalog.json","utf8")),manifest=JSON.parse(readFileSync("manifest.json","utf8")),known=new Set(manifest.rows.map(r=>r.id)),want=[...new Set(["foamtec-03","foamtec-31","foamtec-32","foamtec-34","amat-p5000-rit-teos",...catalogue.map(r=>r.document)])].sort();if(want.length!==13||want.some(id=>!known.has(id)))throw Error("mandatory source fixture scope");const got=readdirSync("fixtures").filter(x=>x.endsWith(".pdf")).sort();if(JSON.stringify(want.map(id=>id+".pdf"))!==JSON.stringify(got))throw Error("mandatory source fixture partition");'
       - name: Existing native observer plus current hash-only QA regressions
         working-directory: harness
         run: |
@@ -104,8 +122,16 @@ jobs:
           fi
           echo "package_sha=$package_sha" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: inputs.preview_only != true
         with:
-          name: ${{ inputs.preview_only && 'current-product-preview-package' || 'current-product-qa-package' }}
+          name: current-product-qa-package
+          path: ${{ runner.temp }}/current-product/
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: inputs.preview_only == true
+        with:
+          name: current-product-preview-package
           path: ${{ runner.temp }}/current-product/
           retention-days: 1
           if-no-files-found: error
@@ -122,7 +148,8 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        shard: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[1]' || '[0,1,2,3,4,5,6,7,8,9,10,11]') }}
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+        exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[{"shard":0},{"shard":2},{"shard":3},{"shard":4},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || '[]') }}
     env:
       PUBLIC_BATCH_PACKAGE_SHA: ${{ needs.package.outputs.package_sha }}
       PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
@@ -155,8 +182,14 @@ jobs:
       - name: Exact same source and fixed registry
         run: bash ci/current-product-qa-bootstrap.sh
       - uses: actions/download-artifact@v4
+        if: inputs.preview_only != true
         with:
-          name: ${{ inputs.preview_only && 'current-product-preview-package' || 'current-product-qa-package' }}
+          name: current-product-qa-package
+          path: harness/dist/
+      - uses: actions/download-artifact@v4
+        if: inputs.preview_only == true
+        with:
+          name: current-product-preview-package
           path: harness/dist/
       - name: Verify shared product-only package exact bytes and run
         working-directory: harness

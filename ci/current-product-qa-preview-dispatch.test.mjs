@@ -12,12 +12,24 @@ test('manual Preview dispatch cannot skip mandatory ordinary PR Save/reopen or r
  assert.match(workflow,/permissions:\s+contents: read/u);assert.doesNotMatch(workflow,/id-token: write/u);
 });
 test('same single package and exact source partition for both independent modes, separately named receipts',()=>{
- assert.equal((workflow.match(/'current-product-preview-package' \|\| 'current-product-qa-package'/g)??[]).length,2,'one mode-specific upload and shared download');
+ assert.equal((workflow.match(/name: current-product-qa-package\b/gu)??[]).length,2,'literal default one upload and download');
+ assert.equal((workflow.match(/name: current-product-preview-package\b/gu)??[]).length,2,'literal opt-in one upload and download');
+ assert.match(workflow,/if: inputs.preview_only != true\s+with:\s+name: current-product-qa-package/u);
+ assert.match(workflow,/if: inputs.preview_only == true\s+with:\s+name: current-product-preview-package/u);
  assert.match(workflow,/max-parallel: 6/u);
- assert.ok(workflow.includes("fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[1]' || '[0,1,2,3,4,5,6,7,8,9,10,11]')"));
+ assert.match(workflow,/shard: \[0,1,2,3,4,5,6,7,8,9,10,11\]/u);
+ const prefix="exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '";assert.ok(workflow.includes(prefix));const exclude=workflow.split(prefix)[1].split("' || '[]')")[0];
+ assert.deepEqual(JSON.parse(exclude).map(r=>r.shard),[0,2,3,4,5,6,7,8,9,10,11]);
  assert.match(workflow,/both\) modes="ordinary sop";;/u);
  assert.match(workflow,/PUBLIC_BATCH_PREVIEW_ONLY=1 PUBLIC_BATCH_PREVIEW_MODE="\$mode"/u);
  assert.match(workflow,/name: current-product-preview-ordinary-/u);assert.match(workflow,/name: current-product-preview-sop-/u);
  assert.match(workflow,/for\(const row of selected\)console\.log\("\/fixtures\/"\+row\.id\+"\.pdf"\)/u);
  assert.match(workflow,/if\(JSON.stringify\(want\)!==JSON.stringify\(got\)\)throw Error\("preview shard source partition"\)/u);
+});
+
+test('opt-in producer checks only the exact existing 13 mandatory source PDFs, targeted output remains one original',()=>{
+ const producer=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:'));
+ const selected=[...producer.matchAll(/^\s+\/fixtures\/([a-z0-9-]+\.pdf)$/gmu)].map(m=>m[1]);
+ assert.deepEqual(selected,["amat-p5000-rit-teos.pdf","foamtec-03.pdf","foamtec-22.pdf","foamtec-23.pdf","foamtec-26.pdf","foamtec-27.pdf","foamtec-28.pdf","foamtec-29.pdf","foamtec-31.pdf","foamtec-32.pdf","foamtec-34.pdf","foamtec-35.pdf","tel-rie-pc.pdf"]);
+ assert.match(producer,/mandatory source fixture partition/u);assert.match(workflow,/rows.filter\(r=>r.id==="foamtec-10"&&r.sha256===/u);
 });
