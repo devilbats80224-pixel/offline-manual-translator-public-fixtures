@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save]
+        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-page5-direct-replay]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -36,7 +36,7 @@ env:
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save')) && 'tel-current-main-reviewed' || 'fixed51' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-page5-direct-replay')) && 'tel-current-main-reviewed' || 'fixed51' }}
   PUBLIC_COMMIT: ${{ inputs.preview_only && 'd68c0f4ad589a9510817fe04ec7515949bca0046' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
   PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'd68c0f4ad589a9510817fe04ec7515949bca0046' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
@@ -44,7 +44,7 @@ env:
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'tel-current-page5-direct-replay'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -153,7 +153,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'tel-current-page5-direct-replay'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
@@ -671,6 +671,68 @@ jobs:
           name: current-product-tel-direct-page2-save-replay-proof
           path: |
             ${{ runner.temp }}/tel-direct-page2-proof.json
+            ${{ runner.temp }}/preview-replay-package-receipt.json
+          retention-days: 1
+          if-no-files-found: error
+
+  tel-p5-replay:
+    name: Reuse exact TEL package for only previously held p5 Preview
+    if: inputs.preview_target == 'tel-current-page5-direct-replay'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PUBLIC_BATCH_SHARD: '5'
+      PUBLIC_BATCH_PACKAGE_SHA: 4868ce7a28e0df0c20f8fc5db70fd8f8d0434a3358ab1373aaff578714c4464b
+      PUBLIC_BATCH_TEL_P5_REPLAY: '1'
+      PREVIEW_MODE: ${{ inputs.preview_mode }}
+      PREVIEW_BUILD_OBSERVE: ${{ inputs.preview_observe_terminal && '1' || '0' }}
+    steps:
+      - name: Exact manual selected p5 replay options only
+        run: test "$GITHUB_EVENT_NAME" = workflow_dispatch && test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PUBLIC_BATCH_PREVIEW_TARGET" = tel-current-main-reviewed && test "$PREVIEW_MODE" = ordinary && test "$PREVIEW_BUILD_OBSERVE" = 0
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+            /fixtures/tel-oxs-appnote.pdf
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact same source and locked product tree (no build)
+        run: bash ci/current-product-qa-bootstrap.sh
+      - name: Verify prior successful package producer and exact existing artifact
+        working-directory: harness
+        env:
+          PREVIEW_REPLAY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cp ../ci/current-product-qa-*.mjs ../ci/current-product-qa-preview-product-pin.json test/
+          node test/current-product-qa-preview-replay.mjs
+      - name: Existing browser dependency setup only
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+      - name: Exact earlier product test-only p5 selection and closed trace then actual Preview
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          node test/current-product-qa-tel-p5-replay.mjs
+          TEL_DIRECT_HELD_FIVE=1 TEL_DIRECT_MULTI_PREVIEW=1 TEL_DIRECT_SAVE_PROOF=0 TEL_DIRECT_PROOF_PATH="$RUNNER_TEMP/tel-direct-page5-proof.json" node test/native-reviewed-damaged-direct-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: current-product-tel-direct-page5-replay-proof
+          path: |
+            ${{ runner.temp }}/tel-direct-page5-proof.json
             ${{ runner.temp }}/preview-replay-package-receipt.json
           retention-days: 1
           if-no-files-found: error
