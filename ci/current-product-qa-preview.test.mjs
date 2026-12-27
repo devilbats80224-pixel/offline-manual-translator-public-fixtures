@@ -119,3 +119,9 @@ test('damaged owner preview requires current exact main target and independent c
  const p={page:1,frame:{width:3,height:1}},d={sourceSha:edition,previewMainRelations:{groups:[{role:'reviewed-damaged-logical-reading',targetSHA,members:[{page:1,ordinal:5,originalSourceSHA:sourceSHA}]}]}};
  assert.equal(validateDamagedPreviewPlacement(v,d,p),true);assert.equal(validateDamagedPreviewPlacement({...v,groups:[{...g,targetSHA:'c'.repeat(64)}]},d,p),false);
 });
+
+test('measured source support trace preserves only closed geometry digest and bounded pixel counts',()=>{
+ const hash='asp-'+'a'.repeat(64),counts='asp-delta-42-0-0-1',reason='adaptive-preview-source-paint-measured-current',p=projectPreviewAdaptiveTrace([hash,counts,reason]);assert.ok(p);assert.equal(validatePreviewAdaptiveTrace(p),true);
+ for(const unsafe of ['asp-raw-text','asp-'+'A'.repeat(64),'asp-delta-1440001-0-0-0','asp-delta-01-0-0-0','asp-delta-0-0-0-0-0','adaptive-preview-source-paint-measured-unbounded'])assert.equal(projectPreviewAdaptiveTrace([unsafe]),null);
+ assert.ok(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.length<=512);
+});

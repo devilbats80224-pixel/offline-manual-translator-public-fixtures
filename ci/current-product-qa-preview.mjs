@@ -14,7 +14,7 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
    if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
    try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
-    const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})());
+    const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());
    }catch{return null;}
   };
   const projectGroups=r=>{
@@ -243,9 +243,15 @@ for(const t of ["adaptive-cover-cache-current","adaptive-cover-document-held","a
 for(const t of 'damaged-preview-subset-selected damaged-preview-cover-selected damaged-preview-cover-held damaged-preview-host-current damaged-preview-ordinary-current damaged-preview-ordinary-held damaged-preview-prior-incomplete-retained damaged-preview-selected-already-placed damaged-preview-retained-owner-protected damaged-preview-source-style damaged-preview-target-fit damaged-preview-visible damaged-preview-graph-visible damaged-preview-authored-witness damaged-preview-carrier-current damaged-preview-carrier-held damaged-preview-composed-current damaged-preview-compose-held damaged-preview-region-witness-current damaged-preview-region-witness-held'.split(' '))traceStages.add(t);
 for(const t of 'source-held raw-held raw-current probe-held probe-current readback-held'.split(' '))traceStages.add('ordinary-primary-adaptive-owned-underline-'+t);
 for(const t of ["carrier-input-held","carrier-omission-current-held","host-binding-held","host-carrier-held","host-current-held","host-exception-held","host-input-held","host-intent-held","host-omission-held","host-owner-retained","host-source-held","intent-current","intent-exception","intent-group","intent-input","intent-owner-page","intent-page","intent-raw-owner","omission-clean-candidate","omission-clean-transcript","omission-content","omission-current","omission-exception","omission-final-seal","omission-foreign-show","omission-hidden-probe","omission-hidden-raw-identity","omission-hidden-transcript","omission-input","omission-input-proof","omission-line-scope","omission-line-text-offset","omission-line-unique-show","omission-line-source-show-conflict","omission-operator-owner","omission-original-transcript","omission-overlapping-ranges","omission-owner-binding","omission-raw-identity","omission-slots","source-annotations","source-current","source-document","source-exception","source-final-current","source-geometry-correspondence","source-geometry-current","source-geometry-protected-conflict","source-geometry-unavailable","source-input","source-operator-owner","source-operators","source-owner","source-owner-page","source-page","source-page-identity","source-raw-items","source-reconstruction","source-seal"])traceStages.add('damaged-preview-'+t);
+for(const t of ['current','protected-delta-held','ambiguous-delta-held','empty-delta-held','protected-geometry-held','geometry-held'])traceStages.add('adaptive-preview-source-paint-measured-'+t);
+function measuredSupportCode(s){
+ if(/^asp-[a-f0-9]{64}$/u.test(s))return true;
+ const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);
+ return !!m&&m.slice(1).every(v=>Number(v)<=1440000);
+}
 export const PREVIEW_ADAPTIVE_TRACE_VOCABULARY=Object.freeze([...traceStages,...graphCodes.keys()]);
 export function projectPreviewAdaptiveTrace(stages){
- if(!Array.isArray(stages)||stages.length>48||stages.some(x=>typeof x!=='string'||!traceStages.has(x)&&!graphCodes.has(x)&&graphCounts(x)===null))return null;
+ if(!Array.isArray(stages)||stages.length>48||stages.some(x=>typeof x!=='string'||!traceStages.has(x)&&!graphCodes.has(x)&&graphCounts(x)===null&&!measuredSupportCode(x)))return null;
  return {schema:'current-preview-adaptive-trace-v1',stages:stages.slice(),traceSHA:sha(JSON.stringify(stages))};
 }
 export function validatePreviewAdaptiveTrace(value){
