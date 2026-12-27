@@ -11,7 +11,7 @@ export function patchTelP5Replay({core,runner}={}){
  let c=one(core,'heldFive?[2,6,3,5,7]:[2,4,6,3,5,7]','heldFive?[5]:[2,4,6,3,5,7]');
  const enumValues=['direct-canvas-layer-authored-opaque-color-held','direct-canvas-layer-authored-white-edge-held','direct-canvas-compositor-scope-overlap-ink',...['input','tile','independent-alpha','current','create','write','output','reopen','page-shape','image-raw','terminal','render'].map(x=>'direct-canvas-glyph-layer-'+x+'-held')];
  c=one(c,"'direct-canvas-glyph-layer-current','direct-canvas-pixel-proof'","'direct-canvas-glyph-layer-current',"+enumValues.map(x=>JSON.stringify(x)).join(',')+",'direct-canvas-pixel-proof'");
- let r=one(r,'heldFive?[2,6,3,5,7]:[2,4,6,3,5,7],expectedCounts=heldFive?[3,1,2,2,2]:[3,2,1,2,2,2]','heldFive?[5]:[2,4,6,3,5,7],expectedCounts=heldFive?[2]:[3,2,1,2,2,2]');
+ let r=one(runner,'heldFive?[2,6,3,5,7]:[2,4,6,3,5,7],expectedCounts=heldFive?[3,1,2,2,2]:[3,2,1,2,2,2]','heldFive?[5]:[2,4,6,3,5,7],expectedCounts=heldFive?[2]:[3,2,1,2,2,2]');
  r=one(r,'assert.ok(!heldFive||multi);','assert.ok(heldFive&&multi&&!save);');
  return Object.freeze({core:c,runner:r});
 }
