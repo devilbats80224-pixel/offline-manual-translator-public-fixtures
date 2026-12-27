@@ -53,11 +53,12 @@ jobs:
             /ci/
             /manifest.json
             /.github/workflows/current-product-qa.yml
+            /scripts/repin-manual-preview-product.mjs
       - uses: actions/setup-node@v5
         with:
           node-version: '24.22.3'
       - name: Verify explicit Preview dispatch and unchanged default Save gates
-        run: node --test ci/current-product-qa-preview-dispatch.test.mjs
+        run: node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
       - name: Require exact owner-public fixture and pinned public product source
         run: bash ci/current-product-qa-bootstrap.sh
       - name: Existing native observer plus current hash-only QA regressions
