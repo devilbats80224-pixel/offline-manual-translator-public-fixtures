@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, reviewed-native-two-editions, tel-current-normal-ui-fresh]
+        options: [fixed51, reviewed-native-two-editions, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
