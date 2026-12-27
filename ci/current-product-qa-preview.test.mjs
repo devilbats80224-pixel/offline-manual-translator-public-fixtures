@@ -155,3 +155,16 @@ test('ordinary adaptive frame binds exact current owner source and target, no gr
  for(const bad of [{...page,rows:[{...page.rows[0],targetSHA:'3'.repeat(64)}]},{...page,rows:[{...page.rows[0],ordinal:4}]},{...page,frame:{...page.frame,changedPixels:4}},{...page,frame:{...page.frame,adaptiveGroups:{groups:[{members:[4,5]}]}}},{...page,frame:{...page.frame,privateGenerationCurrent:false}}])assert.equal(validateAdaptivePreviewPlacement(value,doc,bad),false);
  assert.equal(validateAdaptivePreviewPlacement(undefined,doc,page),true);
 });
+
+test('passive OCR timing returns only bounded current page numeric observations, no source content or acceptance',async()=>{
+ const {readOcrPipelineObservation}=await import('./current-product-qa-preview.mjs');
+ const times=['scanAt','scanLastAt','sourceReadyAt','sourceReadyLastAt','recognizeAt','recognizeLastAt','recognizeDoneAt','consumeAt','consumeLastAt','consumeDoneAt','commitAt','previewAt','previewLastAt','previewDoneAt'];
+ const numbers=['scanPasses','renderMs','cropRenderMs','recognizeCalls','recognizeCompleted','recognizeMs','ownerCheckMs','consumeMs','readingMs','commitMs','previewAttempts','previewMs'];
+ const row=Object.assign({page:1},Object.fromEntries(times.map(k=>[k,null])),Object.fromEntries(numbers.map(k=>[k,0])),{scanAt:2,sourceReadyAt:20,recognizeCalls:2,recognizeCompleted:1,recognizeMs:7});
+ const raw={timing:{schema:'ocr-pipeline-timing-v1',rows:[row]},lanes:1,work:{wholeImage:1,suspectCrop:0,imageCrop:1,other:0,completed:1},phases:[['crop-render',1,1,2,400,20],null]};
+ const result=readOcrPipelineObservation({pages:7,raw});assert.equal(result.timing.rows[0].recognizeMs,7);assert.equal(result.phases[0][0],'crop-render');assert.equal(result.work.completed,1);assert.equal(result.lanes,1);
+ for(const bad of [{...row,raw:'SECRET'}, {...row,page:8},{...row,recognizeDoneAt:'SECRET'},{...row,recognizeCompleted:3},{...row,previewMs:-1}]){
+  assert.equal(readOcrPipelineObservation({pages:7,raw:{...raw,timing:{...raw.timing,rows:[bad]}}}).timing,null);
+ }
+ const unsafe=readOcrPipelineObservation({pages:7,raw:{...raw,phases:[['secret raw text',1,1,2,400,20],null],work:{...raw.work,source:'secret'}}});assert.equal(unsafe.work,null);assert.deepEqual(unsafe.phases,[null,null]);
+});

@@ -406,3 +406,32 @@ export function projectProvisionalPreview(value,{edition,page}={}){
  if(!value||Object.keys(value).length!==fields.length||fields.some(k=>!Object.hasOwn(value,k))||value.schema!=='actual-current-provisional-preview-v1'||value.edition!==edition||!hex(edition)||value.page!==page||!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(value.width)||!Number.isSafeInteger(value.height)||value.width<1||value.height<1||value.width*value.height>1440000||!['direct','pdf'].includes(value.route)||![value.originalSHA,value.targetSHA].every(hex)||value.current!==true||value.imagesReady!==false||value.nativeProofDeferred!==true||value.observationalOnly!==true||value.semanticAcceptance!=='unknown'||value.saveVerified!==false||value.wholeDocumentSemanticAcceptance!==false)return null;
  return {...value};
 }
+
+// Passive bounded numeric timing, never an acceptance gate. Validate inside
+// browser before transfer, and on the receiving side again. The original
+// page/word strings, OCR content and images never enter this receipt.
+export function readOcrPipelineObservation({pages,raw}={}){
+ try{
+  if(!Number.isSafeInteger(pages)||pages<1||pages>256)return null;
+  const int=(x,max=86400000)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
+  const exact=(x,keys)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Reflect.ownKeys(x).length===keys.length&&keys.every(k=>{const d=Object.getOwnPropertyDescriptor(x,k);return d&&Object.hasOwn(d,'value');});
+  const safeJson=(value,max)=>typeof value==='string'&&value.length<=max?JSON.parse(value):null;
+  if(raw===undefined){
+   const d=document.getElementById('progress')?.dataset;if(!d)return null;
+   raw={timing:safeJson(d.ocrPipelineTiming,256000),lanes:['1','2'].includes(d.ocrLanes)?Number(d.ocrLanes):null,work:safeJson(d.ocrWork,300),phases:[safeJson(d.ocrPhase0,300),safeJson(d.ocrPhase1,300)]};
+  }
+  if(!exact(raw,['timing','lanes','work','phases']))return null;
+  const counters=['wholeImage','suspectCrop','imageCrop','other','completed'],phaseNames=new Set(['source-open','page-open','render','whole-image','crop-render','suspect-crop','image-crop','wordmark','ready','band-cleanup']);
+  const times=['scanAt','scanLastAt','sourceReadyAt','sourceReadyLastAt','recognizeAt','recognizeLastAt','recognizeDoneAt','consumeAt','consumeLastAt','consumeDoneAt','commitAt','previewAt','previewLastAt','previewDoneAt'];
+  const numbers=['scanPasses','renderMs','cropRenderMs','recognizeCalls','recognizeCompleted','recognizeMs','ownerCheckMs','consumeMs','readingMs','commitMs','previewAttempts','previewMs'];
+  const keys=['page',...times,...numbers],rows=raw.timing?.rows;
+  let timing=null;
+  if(exact(raw.timing,['schema','rows'])&&raw.timing.schema==='ocr-pipeline-timing-v1'&&Array.isArray(rows)&&rows.length<=pages&&rows.every((r,i)=>exact(r,keys)&&int(r.page,pages)&&r.page>0&&(!i||rows[i-1].page<r.page)&&times.every(k=>r[k]===null||int(r[k]))&&numbers.every(k=>int(r[k]))&&r.recognizeCompleted<=r.recognizeCalls)){
+   timing={schema:raw.timing.schema,rows:rows.map(r=>Object.fromEntries(keys.map(k=>[k,r[k]])))};
+  }
+  const work=exact(raw.work,counters)&&counters.every(k=>int(raw.work[k],1000000))?Object.fromEntries(counters.map(k=>[k,raw.work[k]])):null;
+  const phases=Array.isArray(raw.phases)&&raw.phases.length===2?raw.phases.map(p=>Array.isArray(p)&&p.length===6&&phaseNames.has(p[0])&&int(p[1],pages)&&p[1]>0&&p.slice(2).every(x=>int(x))?p.slice():null):[null,null];
+  const lanes=[1,2].includes(raw.lanes)?raw.lanes:null;
+  return timing||work||lanes||phases.some(Boolean)?{timing,lanes,work,phases}:null;
+ }catch{return null;}
+}
