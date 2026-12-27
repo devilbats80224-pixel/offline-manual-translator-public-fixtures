@@ -149,3 +149,11 @@ test('fresh normal-only current package invokes no direct shard or Save',()=>{
  assert.ok(producer.includes(target));assert.ok(output.includes("inputs.preview_target != '"+target+"'"));
  assert.ok(normal.includes("inputs.preview_target == '"+target+"'"));assert.match(normal,/needs: package/u);assert.match(normal,/current-product-preview-package/u);assert.doesNotMatch(normal,/TEL_DIRECT_SAVE_PROOF|npm run build/u);
 });
+
+test('fresh p1-only exact candidate invokes one direct shard and preserves previous successful pages and Save',()=>{
+ const target='tel-current-reviewed-page1-only';
+ assert.ok(workflow.includes(target+', tel-current-reviewed-page5-and-normal-ui'));
+ const start=workflow.indexOf('      - name: Actual current TEL page 1 only'),end=workflow.indexOf('      - name: Actual still-held TEL page 5 only',start),block=workflow.slice(start,end);
+ assert.ok(block.includes("inputs.preview_target == '"+target+"' && matrix.shard == 5"));assert.match(block,/TEL_DIRECT_PAGE1_ONLY=1 TEL_DIRECT_MULTI_PREVIEW=1 TEL_DIRECT_SAVE_PROOF=0/u);assert.doesNotMatch(block,/TEL_DIRECT_HELD_FIVE|TEL_DIRECT_PAGE5_ONLY|TEL_DIRECT_MULTI_SELECTED_SAVE|TEL_DIRECT_SAVE_PROOF=1/u);
+ assert.match(block,/name: current-product-tel-reviewed-page1-only-proof/u);const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'));assert.ok(!normal.includes(target));
+});
