@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {selectedNativeTargets,projectSelectedNativeOwners} from './current-product-qa-reviewed-native-targets.mjs';
+import {selectedNativeTargets,projectSelectedNativeOwners,projectLithiusDiagnosticResult,projectLithiusDiagnosticStage} from './current-product-qa-reviewed-native-targets.mjs';
 import {captureCurrentPreviewFrame,decodePreviewPair} from './current-product-qa-preview.mjs';
 const H=x=>createHash('sha256').update(x).digest('hex');
 test('exact closed selection observes only TEL whole p2/p3 and KLA p6 three typed rows, not generic change',async()=>{
@@ -17,4 +17,13 @@ test('exact closed selection observes only TEL whole p2/p3 and KLA p6 three type
  assert.equal(projectSelectedNativeOwners({target:kla,selected,dom,pair:{...pair,receipt:{...pair.receipt,adaptive:undefined}}}).physicalAcceptance,'held');
  const edited={...dom,body:{6:{source,target:target.map((v,i)=>i===10?'晶圓':v)}}};assert.equal(projectSelectedNativeOwners({target:kla,selected,dom:edited,pair}).physicalAcceptance,'held');
  const wrong={...pair,receipt:{...pair.receipt,adaptive:{...adaptive,rows:rows.map((r,i)=>i===2?{...r,displayTargetSha:r.targetSha}:r)}}};assert.equal(projectSelectedNativeOwners({target:kla,selected,dom,pair:wrong}).physicalAcceptance,'held');
+});
+
+test('exact TEL diagnostic redacts all derived source/frame/region/geometry identifiers and keeps closed stage only',()=>{
+ const target=selectedNativeTargets[2],selected=target.selected[0],expected=selected.owners[0],result={page:2,edition:target.edition,owners:[{...expected,body:true,physical:true,changedPixels:123,beforeRegionSha:'private',afterRegionSha:'private',geometrySha:'private',anchorSha:'private'}],bodyOnly:false,physicalAcceptance:'verified-selected-owners',originalSHA:'private',targetFrameSHA:'private',width:100,height:100,adaptiveTrace:{stages:['adaptive-primary-target-grammar-held','asp-'+'a'.repeat(64),'untrusted'],'sha':'private'}};
+ const r=projectLithiusDiagnosticResult(result,selected);assert.deepEqual(r.owners,[{ordinal:expected.ordinal,sourceSHA:expected.sourceSHA,targetSHA:expected.targetSHA,body:true,physical:true,changedPixels:123}]);assert.deepEqual(r.adaptiveTrace.stages,['adaptive-primary-target-grammar-held']);
+ assert.equal(r.physicalAcceptance,'verified-selected-owners');assert.equal(r.saveVerified,false);assert.equal(JSON.stringify(r).includes('private'),false);assert.equal(r.width,undefined);
+ assert.equal(projectLithiusDiagnosticResult({...result,owners:[{...result.owners[0],targetSHA:'foreign'}]},selected),null);
+ assert.equal(projectLithiusDiagnosticResult({...result,owners:[{...result.owners[0],changedPixels:1440001}]},selected).physicalAcceptance,'held');
+ const stage=projectLithiusDiagnosticStage({page:2,committedPage:2,ready:true,imagesReady:true,updating:false,adaptiveTrace:result.adaptiveTrace,geometry:'private'},selected);assert.equal(stage.current,true);assert.equal(JSON.stringify(stage).includes('private'),false);assert.equal(projectLithiusDiagnosticStage({page:3},selected),null);
 });

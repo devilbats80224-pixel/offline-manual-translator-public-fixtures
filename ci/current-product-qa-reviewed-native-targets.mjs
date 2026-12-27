@@ -33,6 +33,21 @@ export function projectSelectedNativeOwners({target,selected,dom,pair,bodyOnly=f
   return {page:selected.page,edition:target.edition,route:frame.route,bodyOnly,width:frame.width,height:frame.height,originalSHA:frame.originalSHA,targetFrameSHA:frame.targetSHA,owners,changedPixels:frame.changedPixels,adaptiveTrace:frame.adaptiveTrace??null,physicalAcceptance:owners.every(r=>r.body&&r.physical)?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
  }catch{return null;}
 }
+// TEL Lithius-only bounded proof: independently verify raw actual frames
+// and owner regions in memory above. Persist only selected preexisting source
+// and target identities, current/physical state, bounded counts and closed
+// phase names. Never persist any derived frame/region/geometry/graph hash.
+const lithiusStages=value=>Array.isArray(value?.stages)?value.stages.filter(x=>typeof x==='string'&&PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x)&&!x.startsWith('asp-')).slice(0,48):[];
+export function projectLithiusDiagnosticResult(result,selected){
+ const target=selectedNativeTargets[2],expected=selected?.owners?.[0],owner=result?.owners?.[0];
+ if(!target.selected.includes(selected)||result?.page!==selected.page||result.edition!==target.edition||result.owners?.length!==1||!expected||owner?.ordinal!==expected.ordinal||owner.sourceSHA!==expected.sourceSHA||owner.targetSHA!==expected.targetSHA)return null;
+ const body=owner.body===true,physical=owner.physical===true&&body&&result.physicalAcceptance==='verified-selected-owners',changed=Number.isSafeInteger(owner.changedPixels)&&owner.changedPixels>0&&owner.changedPixels<=1440000?owner.changedPixels:0;
+ return {page:selected.page,current:true,bodyOnly:result.bodyOnly===true,owners:[{ordinal:expected.ordinal,sourceSHA:expected.sourceSHA,targetSHA:expected.targetSHA,body,physical:physical&&changed>0,changedPixels:physical?changed:0}],adaptiveTrace:{stages:lithiusStages(result.adaptiveTrace),scope:'page-only-not-owner-attributed'},physicalAcceptance:physical&&changed>0?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
+}
+export function projectLithiusDiagnosticStage(last,selected){
+ if(!selectedNativeTargets[2].selected.includes(selected)||last?.page!==selected.page)return null;
+ return {page:selected.page,current:last.committedPage===selected.page&&last.ready===true&&last.updating===false,ready:last.ready===true,imagesReady:last.imagesReady===true,updating:last.updating===true,adaptiveTrace:{stages:lithiusStages(last.adaptiveTrace),scope:'page-only-not-owner-attributed'}};
+}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=process.env.PRIVATE_FIXTURE_ROOT,output=process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH,packageSHA=process.env.PUBLIC_BATCH_PACKAGE_SHA,shard=Number(process.env.PUBLIC_BATCH_SHARD),target=selectedNativeTargets[shard],need=(v,s)=>{if(!v)throw Error(s);};
  let server,browser,ctx,page,stage='identity',outward=0,errors=0,start=Date.now();const pageResults=[];
@@ -63,7 +78,8 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     if(result?.physicalAcceptance==='verified-selected-owners')stage='selected-page-proved';
    }catch(e){refusal=refusal??(e?.name==='TimeoutError'?'bounded-stage-timeout':'selected-stage-held');}
    let last=null,timer;try{last=projectProgressivePreviewStage(await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]),target.pages);}catch{}finally{clearTimeout(timer);}
-   pageResults.push({page:n,stage,refusal,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,firstBodyOnly:first?.bodyOnly?first:null,result,last});
+   const privateLithius=process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only';
+   pageResults.push({page:n,stage,refusal,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,firstBodyOnly:first?.bodyOnly?(privateLithius?projectLithiusDiagnosticResult(first,selected):first):null,result:privateLithius?projectLithiusDiagnosticResult(result,selected):result,last:privateLithius?projectLithiusDiagnosticStage(last,selected):last});
   }
  }catch(e){pageResults.push({stage,refusal:e?.name==='TimeoutError'?'bounded-stage-timeout':'setup-held'});}
  finally{
