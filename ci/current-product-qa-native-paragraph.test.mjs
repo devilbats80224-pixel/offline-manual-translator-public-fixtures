@@ -129,3 +129,22 @@ test('cross-page main projection requires paired live markers without granting p
   progress.dataset.nativeCrossMainObservation=JSON.stringify([g]);delete r.tr.dataset.nativeCrossPageGroups;assert.throws(()=>domWitness());
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
 });
+
+test('reviewed damaged logical main marker is exact source-only and requires passive live relation',async()=>{
+ const {domWitness,validateNativeBodyProjectionWitness,collectNativeSplitMainWitness}=await import('./current-product-qa-dom-witness.mjs');
+ const raw=['deposi�on','is removed','foreign'],target='沉積物已移除',corrected=['deposition','is removed'],members=[0,1].map(i=>({page:1,ordinal:i+1,originalSourceSHA:H(raw[i]),logicalSourceSHA:H(corrected[i])})),g={kind:'reviewed-damaged-logical-reading',members,sourceSHA:H(corrected.join(' ')),targetSHA:H(target)};
+ const tr={textContent:[target,'',raw[2]].join('\n'),dataset:{nativeBodyResults:JSON.stringify(raw),nativeBodyProjectedResults:JSON.stringify([target,'',raw[2]]),nativeBodyGroups:'[]',nativeBodySplitGroups:JSON.stringify([g])}},progress={dataset:{nativeParagraphObservation:'[]',nativeCrossMainObservation:'[]',nativeSplitMainObservation:JSON.stringify([g])},dispatchEvent(){}};
+ const card={querySelector:k=>k==='h3'?{textContent:'PDF 第 1 頁'}:k.includes('source')?{textContent:raw.join('\n')}:tr,querySelectorAll:()=>[]};
+ const previous=globalThis.document;
+ try{globalThis.document={querySelectorAll:k=>k==='#results > section'?[card]:[],querySelector:()=>null,getElementById:k=>k==='progress'?progress:null};
+  const actual=domWitness();assert.deepEqual(actual.body[1].target,raw);assert.equal(actual.nativeParagraphs[1].visible,null);assert.equal(validateNativeBodyProjectionWitness(actual),true);assert.deepEqual(collectNativeSplitMainWitness(actual),[g]);
+  for(const mutate of [
+   w=>delete w.body[1].projection.split,w=>w.body[1].projection.split[0].kind='foreign',w=>w.body[1].projection.split[0].members[0].originalSourceSHA=H('fake'),
+   w=>w.body[1].projection.split[0].members[1].ordinal=3,w=>w.body[1].projection.split[0].members[0].page=2,w=>w.body[1].projection.results[1]='偽造',
+   w=>w.body[1].projection.results[0]='假譯文',w=>w.body[1].target[0]='覆蓋正文',w=>w.liveNativeSplitMain=[],w=>w.liveNativeSplitMain=[g,g],
+   w=>w.body[1].projection.split[0].sourceSHA=H('wrong corrected logical')
+  ]){const forged=structuredClone(actual);mutate(forged);assert.equal(validateNativeBodyProjectionWitness(forged),false);}
+  progress.dataset.nativeSplitMainObservation='[]';assert.equal(validateNativeBodyProjectionWitness(domWitness()),false);
+  progress.dataset.nativeSplitMainObservation=JSON.stringify([g]);delete tr.dataset.nativeBodySplitGroups;assert.throws(()=>domWitness());
+ }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});

@@ -44,12 +44,14 @@ import {recoverNativeDamagedLigatureSource} from '../src/native-damaged-ligature
 import {splitClipNativeSource} from '../src/native-split-clip-source.mjs';
 import {repeatedNativeGlyphLogicalSource} from '../src/native-repeated-glyph-logical-source.mjs';
 import {screenClosedSourceOnlyDraft} from '../src/source-semantic-group.mjs';
-import {domWitness,projectLocalBodyFailureRows,validateNativeBodyProjectionWitness,collectNativeCrossMainWitness} from './current-product-qa-dom-witness.mjs';
+import {domWitness,projectLocalBodyFailureRows,validateNativeBodyProjectionWitness,collectNativeCrossMainWitness,collectNativeSplitMainWitness} from './current-product-qa-dom-witness.mjs';
 import {preparePublicReconstructedBodyReading,readPublicReconstructedBodyReading,prepareReviewedCrossPageSourcePage,readReviewedCrossPageSourceGroup,readReviewedCrossPageCurrent} from '../src/public-reconstructed-body-reading.mjs';
 import {prepareReviewedCompleteNativeAssociations,reviewedNativeCompleteGroupsForPage,reviewedNativeCompleteGroupTarget,nativeSemanticGroupCurrent,compatibleReviewedParagraphTerms} from '../src/source-semantic-group.mjs';
 import {detectAutomaticMemoryScopeForDocument} from '../src/automatic-translation-memory.mjs';
 import {scopedLexicalConflict} from '../src/scoped-lexical-resolution.mjs';
 import {catalogConflict} from '../src/document-consumables.mjs';
+import {reproveSplitMainGroups} from './current-product-qa-split-main.mjs';
+import {captureSplitClipNativePage,bindSplitClipNativePage,prepareSplitClipNativeInputs,readSplitClipNativeInput} from '../src/native-split-clip-runtime.mjs';
 const need=x=>{if(!x)throw Error('served output guard');};
 const hex=x=>/^[a-f0-9]{64}$/u.test(x??'');
 const shard=Number(process.env.PUBLIC_BATCH_SHARD),run=process.env.GITHUB_RUN_ID,attempt=process.env.GITHUB_RUN_ATTEMPT;
@@ -91,7 +93,7 @@ async function inspect(input,{sourceGraph=false,edition=null}={}){
      graphicPlan=planSourceGraphics(list,OPS,viewport,annotations.length);
     }catch{} // Explicit unknown source graphic inventory; no false exemption.
     const geometry=JSON.stringify([page.view,page.rotate]),items=t.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height,pixelBox=viewportPixelBox(viewport,x,y,w,h);return {text:i.str,x,y,w,h,pixelBox,upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};});
-    let readingGroups=null,sourceSection=null,logicalSourceProofs=null,logicalCandidateCount=null;
+    let readingGroups=null,sourceSection=null,logicalSourceProofs=null,logicalCandidateCount=null,splitCandidate=null;
     if(sourceGraph)try{const {section}=await extractNativePdfPageText({pg:page,raw:t,view:page.getViewport({scale:1}),p,OPS});sourceSection=section;readingGroups=captureNativeReadingGroups({raw:t,section,native:items,geometry,edition,page:p,ownershipForPage:nativeItemOwnershipForPage,lineProjection:nativeLineSourceProjection});
      // Same exact original source page/list, before cleanup. No second PDF
      // realm, raster, OCR, model, or unproved source text in receipt.
@@ -116,8 +118,11 @@ async function inspect(input,{sourceGraph=false,edition=null}={}){
        logicalSourceProofs.push({ordinal,kind:proof.kind,source:proof.source,originalSource:unit.orig,rawIndices:proof.rawIndices,operators:proof.operators,manufacturerSource});
       }catch{} // missing source/font proof remains unproved, never absent.
      }
+     // Capture only the original damaged source candidate when the direct
+     // independent font read was incomplete. Do not retain a new PDF copy.
+     if(operatorList&&potential.some(({ordinal,unit})=>unit.orig.includes('�')&&!logicalSourceProofs.some(q=>q.ordinal===ordinal)))splitCandidate=captureSplitClipNativePage({section,items:t.items,list:operatorList,OPS});
     }catch{}
-    pages.push({graphicPlan,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection,logicalSourceProofs,logicalCandidateCount,...(sourceGraph?{sourceRaw:t}:{})});
+    pages.push({graphicPlan,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection,logicalSourceProofs,logicalCandidateCount,...(sourceGraph?{sourceRaw:t,splitCandidate}:{})});
    }finally{page.cleanup();}
   }
   return pages;
@@ -246,8 +251,8 @@ try{
    try{
     const doc={fileDigest:row.sha256,sections:sourcePages.map(p=>p.sourceSection),renderComparison(){throw Error('observer cannot paint');},scannedPages:[]};
     doc.nativeSourceItemAt=bindNativeItemOwnershipDocument(doc.sections,doc.fileDigest);
-    const projectedPages=Object.keys(body).filter(p=>body[p].projection).map(Number),approved=new Map(),tokens=new Map(),cross=collectNativeCrossMainWitness(observation);
-    need(cross!==null&&JSON.stringify(cross)===JSON.stringify(collectNativeCrossMainWitness(savedParagraphDom)));
+    const projectedPages=Object.keys(body).filter(p=>body[p].projection).map(Number),approved=new Map(),tokens=new Map(),cross=collectNativeCrossMainWitness(observation),split=collectNativeSplitMainWitness(observation);
+    need(cross!==null&&JSON.stringify(cross)===JSON.stringify(collectNativeCrossMainWitness(savedParagraphDom))&&split!==null&&JSON.stringify(split)===JSON.stringify(collectNativeSplitMainWitness(savedParagraphDom)));
     if(projectedPages.length){
      need(inputBytes&&sha(inputBytes)===row.sha256&&associationTerms?.preset==='auto'&&associationTerms.terms===defaultTerms('auto')&&associationTerms.publicAuto===false&&associationTerms.memoryEnabled===true&&doc.sections.every(s=>s.units.length));
      const profile=detectDocumentProfile(doc.sections),scope=detectAutomaticMemoryScopeForDocument(doc,profile),defaults=parseGlossary(defaultTerms(profile)),catalogue=applyCatalogFacts(deriveConsumableTerms(doc.sections),doc.sections,[]);
@@ -255,6 +260,25 @@ try{
      const resolved=resolveScopedLexicalTerms({defaults,current:defaults,catalogue,reviewed:reviewedCorpusTerms(doc.sections,row.sha256),reviewedAuthoritative:!!verifiedPublicSource(row.sha256)});
      const stamp=JSON.stringify([...resolved.terms]),current=()=>JSON.stringify([...resolved.terms])===stamp,blocked=source=>!!(catalogConflict(source,catalogue)??scopedLexicalConflict(source,resolved));
      doc.publicReconstructedBodyReadingAt=p=>readPublicReconstructedBodyReading(tokens.get(p));
+     // A direct source font read can be incomplete (e.g. actual Fo14
+     // constituent paths are asynchronous). One bounded original-only PDF
+     // realm per affected page independently remints source, never renders
+     // or asks a model. Keep this evidence separate from raw QA counts.
+     const splitProofPages=sourcePages.map(s=>({...s,logicalSourceProofs:s.logicalSourceProofs?.slice()}));
+     for(const page of [...new Set(split.flatMap(g=>g.members.map(m=>m.page)))]){
+      const missing=split.flatMap(g=>g.members).filter(m=>m.page===page&&m.originalSourceSHA!==m.logicalSourceSHA&&!splitProofPages[page-1].logicalSourceProofs?.some(q=>q.ordinal===m.ordinal));
+      if(!missing.length)continue;
+      const section=doc.sections[page-1],candidate=sourcePages[page-1].splitCandidate;
+      need(candidate&&bindSplitClipNativePage(candidate,doc,doc.fileDigest));
+      const revision=['independent-split-main-source',row.sha256,page],tokens=await prepareSplitClipNativeInputs({candidate,doc,section,edition:doc.fileDigest,source:new Uint8Array(inputBytes),OPS,open:(data,extra)=>getDocument({...extra,data,verbosity:VerbosityLevel.ERRORS}),revision,readRevision:()=>revision,current});
+      for(const marker of missing){
+       const unit=section.units[marker.ordinal-1],matches=tokens.map(t=>readSplitClipNativeInput(t,doc,page,unit)).filter(Boolean);
+       need(matches.length===1);const q=matches[0];
+       need(q.kind==='damaged-ligature'&&q.originalSourceSHA===marker.originalSourceSHA&&q.sourceSHA===marker.logicalSourceSHA&&q.sourceOnly===true&&q.paintAuthority===false&&q.automaticStore===false);
+       splitProofPages[page-1].logicalSourceProofs.push({ordinal:marker.ordinal,kind:q.kind,source:q.source,originalSource:unit.orig,rawIndices:q.rawIndices,operators:q.operators});
+      }
+     }
+     need(reproveSplitMainGroups({markers:split,body,doc,sourcePages:splitProofPages,terms:resolved.terms,profile,current,blocked}));
      for(const p of projectedPages.filter(p=>body[p].projection.groups.length)){
       const token=await preparePublicReconstructedBodyReading({source:new Uint8Array(inputBytes),edition:row.sha256,pageCount:doc.sections.length,raw:sourcePages[p-1].sourceRaw,section:doc.sections[p-1],sections:doc.sections});
       need(token);tokens.set(p,token);
