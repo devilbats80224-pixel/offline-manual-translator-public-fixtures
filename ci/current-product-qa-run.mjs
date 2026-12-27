@@ -6,7 +6,8 @@ import path from 'node:path';
 import {chromium} from '@playwright/test';
 import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
-import {fixedShards,fixedPreviewRows,CORNELL_PREVIEW_TARGET,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET,MIT_DECODE_DIAGNOSTIC,FO15_DECODE_DIAGNOSTIC,FIXED_REMAINING_TARGET,fixedRemainingPreviewPages,DECODE_HELD_TARGET,fixedDecodeHeldPreviewPages,SHARDS} from './current-product-qa-shards.mjs';
+import {fixedShards,fixedPreviewRows,CORNELL_PREVIEW_TARGET,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET,MIT_DECODE_DIAGNOSTIC,FO15_DECODE_DIAGNOSTIC,FIXED_REMAINING_TARGET,fixedRemainingPreviewPages,DECODE_HELD_TARGET,fixedDecodeHeldPreviewPages,READINESS_HELD_TARGET,SHARDS} from './current-product-qa-shards.mjs';
+import {sameReadinessPage,readinessPassPages,projectReadinessPage} from './current-product-qa-readiness-pages.mjs';
 import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox,exactNativeSpan,literalReason} from './private-fixture-output-observation.mjs';
@@ -67,10 +68,10 @@ need(sha(manifestBytes)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de
 const groups=fixedShards(manifest),byId=new Map(manifest.rows.map(x=>[x.id,x]));need(Number.isInteger(shard)&&shard>=0&&shard<SHARDS);
 const previewTarget=process.env.PUBLIC_BATCH_PREVIEW_TARGET??'fixed51';
 const targetedPair=previewTarget===CORNELL_TEL_PREVIEW_TARGET,targetedCornell=previewTarget===CORNELL_PREVIEW_TARGET||targetedPair&&shard===4,targetedTel=(targetedPair||previewTarget===TEL_PREVIEW_TARGET)&&shard===5,targeted=targetedCornell||targetedTel;
-const decodeDiagnostic=previewTarget===MIT_DECODE_DIAGNOSTIC||previewTarget===FO15_DECODE_DIAGNOSTIC,remainingRetry=previewTarget===FIXED_REMAINING_TARGET,decodeHeldRetry=previewTarget===DECODE_HELD_TARGET,decodeDoc=process.env.PUBLIC_BATCH_DECODE_DOC;
-need(!(targeted||decodeDiagnostic||remainingRetry||decodeHeldRetry)||process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_MODE==='ordinary');
-need(previewTarget==='fixed51'||targeted||decodeDiagnostic||remainingRetry||decodeHeldRetry);
-const selected=(targeted||decodeDiagnostic||remainingRetry||decodeHeldRetry)?fixedPreviewRows(manifest,shard,previewTarget,decodeDoc):groups[shard].rows;
+const decodeDiagnostic=previewTarget===MIT_DECODE_DIAGNOSTIC||previewTarget===FO15_DECODE_DIAGNOSTIC,remainingRetry=previewTarget===FIXED_REMAINING_TARGET,decodeHeldRetry=previewTarget===DECODE_HELD_TARGET,decodeDoc=process.env.PUBLIC_BATCH_DECODE_DOC,readinessRetry=previewTarget===READINESS_HELD_TARGET;
+need(!(targeted||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry)||process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_MODE==='ordinary');
+need(previewTarget==='fixed51'||targeted||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry);
+const selected=(targeted||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry)?fixedPreviewRows(manifest,shard,previewTarget,decodeDoc):groups[shard].rows;
 const root=await realpath(path.join(fixtureRoot,'fixtures'));
 async function readFixture(row){
  const expected=byId.get(row.id),p=path.join(root,row.id+'.pdf'),st=await lstat(p);
@@ -155,7 +156,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const baseUrl='http://127.0.0.1:'+server.address().port,url=baseUrl+parentPath;
  browser=await chromium.launch();
  for(const row of selected){
-  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[];
+  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map();
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true,edition:row.sha256});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
@@ -179,6 +180,84 @@ try{
     for(const id of ['#public-auto','#public-sentence-enable','#page-step'])await page.locator(id).evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
     await page.locator('#go').click({timeout:15000});
    }else await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:bytes});
+   if(readinessRetry){
+    // Same product/one actual document, independent page-first observation.
+    // Existing workflow timeout unchanged; reserve terminal receipt/cleanup.
+    const began=Date.now(),deadline=began+600000,attempted=new Set(),completed=new Set(),remaining=()=>Math.max(1,deadline-Date.now());
+    const bounded=async(read,ms)=>{let timer;try{return await Promise.race([Promise.resolve().then(read).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),Math.max(1,Math.min(ms,remaining()))))]);}finally{clearTimeout(timer);}};
+    const witness=async()=>{const v=await bounded(()=>page.evaluate(domWitness),15000);return v&&validateNativeBodyProjectionWitness(v)?v:null;};
+    const terminalReady=()=>page.evaluate(edition=>{try{return JSON.parse(document.getElementById('progress')?.dataset.associationBatchTerminal??'null')?.edition===edition;}catch{return false;}},row.sha256);
+    const visuals=(p,pair)=>{
+     let visual={status:'independent-ocr-or-raster-held',rows:[]},visualSourceLines=[],graphicObservation=null,independentVisualRefusal='source-ocr-held';
+     try{
+      visualSourceLines=visualOcr(previewPpm(pair.source),pair.source);
+      independentVisualRefusal='target-ocr-held';const targetLines=visualOcr(previewPpm(pair.target),pair.target);
+      independentVisualRefusal='raster-comparison-held';
+      visual=visibleResiduals({sourceFrame:pair.source,targetFrame:pair.target,sourceLines:visualSourceLines,targetLines});
+      // Graphic source plan is made at the source's independent scale=2.
+      // Never use a differently sized actual Canvas as that crop geometry.
+      independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1];if(q.graphicPlan&&Math.abs(pair.source.width-q.rasterSize[0])<=1&&Math.abs(pair.source.height-q.rasterSize[1])<=1)
+       graphicObservation={...q.graphicPlan,regions:observeGraphicRegions(q.graphicPlan,pair.source,pair.target,visualOcr,visibleResiduals)};
+     independentVisualRefusal=null;
+     }catch{/* retain first closed stage only, never raw exception */}
+     return {receipt:pair.receipt,visual,visualSourceLines,graphicObservation,independentVisualRefusal};
+
+    };
+    const attemptPage=async(p,pass)=>{
+     const old=readinessAttempts.get(p),entry={stage:'page-selection-held',count:(old?.count??0)+1,elapsedMs:Date.now()-began};readinessAttempts.set(p,entry);attempted.add(p);
+     const setStage=s=>{entry.stage=s;entry.elapsedMs=Date.now()-began;};
+     try{
+      if(Date.now()>=deadline){setStage('observation-budget-held');return;}
+      // Actual page selector is enabled immediately for emitted body.
+      await page.waitForFunction(n=>[...document.querySelectorAll('#results > section')].some(c=>c.querySelector('h3')?.textContent==='PDF 第 '+n+' 頁'),p,{timeout:Math.min(120000,remaining())});
+      if(!await page.locator('#pdf-compare').isVisible())await page.locator('#pdf-compare-open').click({timeout:Math.min(15000,remaining())});
+      const select=page.locator('#pdf-compare-page');
+      await page.waitForFunction(n=>{const e=document.getElementById('pdf-compare-page'),o=[...(e?.options??[])].find(x=>x.value===String(n));return !!o&&!o.disabled&&!e.disabled&&!e.closest('#pdf-compare')?.hidden;},p,{timeout:Math.min(15000,remaining())});
+      const before=await witness();if(!before?.body?.[p]){setStage('body-current-held');return;}
+      // Never revisit a fully observed prior generation; only previously
+      // unobserved final image frame, same original+body source identity.
+      const previous=readinessWitnesses.get(p);
+      if(pass===2&&previous&&JSON.stringify(previous.body[p]?.source)!==JSON.stringify(before.body[p]?.source)){setStage('body-projection-changed');return;}
+      if(await select.inputValue()!==String(p))await select.selectOption(String(p),{timeout:Math.min(15000,remaining())});
+      setStage('page-first-useful-held');
+      const hasCurrent=await page.waitForFunction(n=>{const d=document.getElementById('pdf-compare-stage')?.dataset;return d?.page===String(n)&&d.ready==='true'&&(d.nativeBodyOnly==='true'&&d.imagesReady==='false'||d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true');},p,{timeout:Math.min(120000,remaining())});
+      await hasCurrent.dispose();
+      const stageState=await bounded(()=>page.locator('#pdf-compare-stage').evaluate(e=>({bodyOnly:e.dataset.nativeBodyOnly==='true'&&e.dataset.imagesReady==='false',full:e.dataset.imagesReady==='true'&&e.dataset.updating!=='true'&&e.dataset.nativeBodyOnly!=='true'})),15000);
+      if(stageState?.bodyOnly){
+       if(!readinessEarly.has(p)){
+        const currentBefore=await witness();const capture=await bounded(()=>page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,bodyOnly:true,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),30000);
+        const frame=projectBodyOnlyPreview({capture,edition:row.sha256,page:p,pages:row.pages,elapsedMs:Date.now()-began}),after=await witness();
+        if(frame?.frame?.schema==='actual-current-body-preview-canvas-v1'&&sameReadinessPage(currentBefore,after,p)){readinessEarly.add(p);readinessWitnesses.set(p,after);setStage('body-only-current');}
+       }
+       // Let the already selected page naturally upgrade; never trigger
+       // another render while its own image work is still in flight.
+       setStage(readinessEarly.has(p)?'body-only-current':'page-full-upgrade-held');
+       try{const h=await page.waitForFunction(n=>{const d=document.getElementById('pdf-compare-stage')?.dataset;return d?.page===String(n)&&d.ready==='true'&&d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true';},p,{timeout:Math.min(pass===1?15000:120000,remaining())});await h.dispose();}catch{return;}
+      }else if(!stageState?.full)return;
+      setStage('full-frame-held');const currentBefore=await witness();if(!currentBefore?.body?.[p])return;
+      let decodeReason;const capture=await bounded(()=>page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),30000),pair=decodePreviewPair(capture,r=>decodeReason=r),after=await witness();
+      if(!pair||pair.receipt.schema!=='actual-current-preview-canvas-v1'||!sameReadinessPage(currentBefore,after,p))return;
+      // Same exact independent visual OCR/raster criteria as old full route.
+      const frame=visuals(p,pair);previewFrames.set(p,frame);readinessWitnesses.set(p,after);completed.add(p);
+      setStage(frame.independentVisualRefusal===null?'full-current':'independent-visual-held');
+     }catch{/* closed last stage retained; other pages continue */}
+    };
+    // First passage: each emitted page once, without global association
+    // terminal. Second passage only pages which did not yield full frame.
+    for(const p of readinessPassPages(row.pages,completed,attempted,1)){if(Date.now()>=deadline)break;await attemptPage(p,1);}
+    // The same source remains registered; pending pages are revisited once.
+    for(const p of readinessPassPages(row.pages,completed,attempted,2)){if(Date.now()>=deadline)break;await attemptPage(p,2);}
+    observation=await witness();need(!!observation);({body,ocr}=observation);savedParagraphDom=observation;
+    for(const [p,w] of readinessWitnesses)if(previewFrames.has(p)&&!sameReadinessPage(w,observation,p)){previewFrames.delete(p);readinessAttempts.get(p).stage='body-projection-changed';}
+    // Terminal association is a separate authority, never a precondition
+    // for the independently verified current page observation.
+    if(await bounded(terminalReady,1500)===true){
+     const readTerminal=()=>page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
+     const a=await bounded(readTerminal,1500),terms=await bounded(()=>page.evaluate(readAssociationTerms),1500),stores=await bounded(()=>readStoreSnapshot(row.sha256,'fresh-terminal'),15000),b=await bounded(readTerminal,1500);
+     if(a?.edition===row.sha256&&JSON.stringify(a)===JSON.stringify(b)&&terms&&stores){associationTerminal=a;associationTerms=terms;associationAfter=stores;}
+    }
+    stage='preview-observed';
+   }else{
    stage='reading-ready';
    // One ordinary fresh installation per source. The shipped exact
    // reviewed corpus/partial result path remains active; no seed injection
@@ -298,6 +377,7 @@ try{
     }
    }catch{} // Missing report remains unknown, never visual acceptance.
    stage='observed';
+   }
    }
   }catch(error){failureReason=error?.name==='TimeoutError'?'bounded-stage-timeout':error instanceof TypeError?'stage-type-error':error instanceof RangeError?'stage-range-error':'stage-refused';}finally{await context?.close().catch(()=>{});}
   const pages=[],associationWitnesses=[];
@@ -433,6 +513,13 @@ try{
    const observationsComplete=stage==='preview-observed'&&outward===0&&previewPages.length===row.pages&&previewPages.every(p=>p.frame.schema==='actual-current-preview-canvas-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&previewIndependentVisualObserved(p));
    const requestedPreviewPages=decodeHeldRetry?fixedDecodeHeldPreviewPages(manifest,shard,row,decodeDoc):remainingRetry?fixedRemainingPreviewPages(manifest,shard,row):null;
    const requestedObservationsComplete=(remainingRetry||decodeHeldRetry)&&stage==='preview-observed'&&outward===0&&requestedPreviewPages.every(n=>previewPages.filter(p=>p.page===n&&p.frame.schema==='actual-current-preview-canvas-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&previewIndependentVisualObserved(p)).length===1);
+   if(readinessRetry){
+    const requestedPreviewPages=Array.from({length:row.pages},(_,i)=>i+1);
+    const compact=previewPages.map(p=>projectReadinessPage({page:p.page,frame:p.frame,bodyPaired:p.bodyPaired,identityComplete:p.observedPairIdentityComplete,visualObserved:previewIndependentVisualObserved(p),early:readinessEarly.has(p.page),attempt:readinessAttempts.get(p.page)}));
+    const requestedObservationsComplete=outward===0&&compact.length===row.pages&&compact.every(p=>p.fullyObserved);
+    receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:requestedObservationsComplete,associationTerminalCurrent:association!==null,outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+    console.log(JSON.stringify({id:row.id,stage,pagesObserved:compact.filter(p=>p.fullyObserved).length,earlyBodyObserved:compact.filter(p=>p.earlyBodyCurrent).length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));continue;
+   }
    receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
    console.log(JSON.stringify({id:row.id,stage,failureReason,observationsComplete,pagesObserved:previewPages.length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));
    continue;
@@ -445,11 +532,11 @@ try{
 }finally{await browser?.close();if(server.listening)await new Promise(r=>server.close(r));}
 if(previewOnly){
  const targetEvidence=receipts.length===1?(targetedCornell?projectCornellReviewedTarget(receipts[0]):targetedTel?projectTelReviewedTarget(receipts[0]):null):null;
- const content=JSON.stringify({schema:decodeHeldRetry?'fixed51-decode-held17-preview-observation-v1':remainingRetry?'fixed51-remaining70-preview-observation-v1':previewTarget===FO15_DECODE_DIAGNOSTIC?'foamtec-15-page1-decode-diagnostic-v1':decodeDiagnostic?'mit-lam-page1-decode-diagnostic-v1':targetedCornell?'cornell-reviewed-preview-observation-v1':targetedTel?'tel-reviewed-preview-observation-v1':'fixed51-preview-observation-v1',...(targeted?{targetEvidence}:{}),mode:previewMode,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),publicCommit:process.env.PUBLIC_COMMIT,fixtureCheckoutSHA:process.env.FIXTURE_CHECKOUT_SHA,receipts,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+ const content=JSON.stringify({schema:readinessRetry?'fixed51-readiness-held25-preview-observation-v1':decodeHeldRetry?'fixed51-decode-held17-preview-observation-v1':remainingRetry?'fixed51-remaining70-preview-observation-v1':previewTarget===FO15_DECODE_DIAGNOSTIC?'foamtec-15-page1-decode-diagnostic-v1':decodeDiagnostic?'mit-lam-page1-decode-diagnostic-v1':targetedCornell?'cornell-reviewed-preview-observation-v1':targetedTel?'tel-reviewed-preview-observation-v1':'fixed51-preview-observation-v1',...(targeted?{targetEvidence}:{}),mode:previewMode,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),publicCommit:process.env.PUBLIC_COMMIT,fixtureCheckoutSHA:process.env.FIXTURE_CHECKOUT_SHA,receipts,saveVerified:false,wholeDocumentSemanticAcceptance:false});
  const output=path.join(directory,'preview-receipt.json');await writeFile(output,content,{flag:'wx',mode:0o600});const actual=await readFile(output);need(sha(actual)===sha(content));await writeFile(path.join(directory,'preview-receipt.sha256'),sha(actual)+'\n',{flag:'wx',mode:0o600});
  await appendFile(process.env.GITHUB_OUTPUT,`preview_receipt_ready=true\npreview_receipt_path=${directory}\n`);
  if(targeted)console.log(JSON.stringify({schema:targetedCornell?'cornell-reviewed-preview-target-v1':'tel-reviewed-preview-target-v1',targetEvidence,saveVerified:false,wholeDocumentSemanticAcceptance:false}));
- if(receipts.some(r=>!((remainingRetry||decodeHeldRetry)?r.requestedObservationsComplete:r.observationsComplete)||r.association===null)||targetedCornell&&(targetEvidence?.semanticGroupsCurrent!==true||targetEvidence?.physicalGroupCurrent!==true||targetEvidence?.pagesCurrent!==true)||targetedTel&&(targetEvidence?.captionCurrent!==true||targetEvidence?.pagesCurrent!==true))process.exitCode=1;
+ if(receipts.some(r=>!((remainingRetry||decodeHeldRetry||readinessRetry)?r.requestedObservationsComplete:r.observationsComplete)||(readinessRetry?r.associationTerminalCurrent!==true:r.association===null))||targetedCornell&&(targetEvidence?.semanticGroupsCurrent!==true||targetEvidence?.physicalGroupCurrent!==true||targetEvidence?.pagesCurrent!==true)||targetedTel&&(targetEvidence?.captionCurrent!==true||targetEvidence?.pagesCurrent!==true))process.exitCode=1;
 }else{
 const content=JSON.stringify({schema:4,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),publicCommit:process.env.PUBLIC_COMMIT,fixtureCheckoutSHA:process.env.FIXTURE_CHECKOUT_SHA,prHeadSHA:process.env.PR_HEAD_SHA??'',prBaseSHA:process.env.PR_BASE_SHA??'',receipts}),output=path.join(directory,'receipt.json');
 await writeFile(output,content,{flag:'wx',mode:0o600});const check=await readFile(output);need(sha(check)===sha(content));

@@ -1,0 +1,17 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {sameReadinessPage,readinessPassPages,projectReadinessPage} from './current-product-qa-readiness-pages.mjs';
+test('same current page body and OCR exact, not other page or target changes',()=>{
+ const a={body:{1:{source:['a'],target:['b']},2:{source:['x'],target:['y']}},ocr:{1:{source:['s'],target:['t']}}};
+ const b=structuredClone(a);b.body[2].target=['new'];assert.equal(sameReadinessPage(a,b,1),true);
+ b.body[1].target=['new'];assert.equal(sameReadinessPage(a,b,1),false);
+ assert.equal(sameReadinessPage(a,{...a,ocr:{}},1),false);assert.equal(sameReadinessPage(a,b,3),false);
+});
+test('only previously unobserved full pages may revisit, no successful repeat',()=>{
+ assert.deepEqual(readinessPassPages(4,new Set([1]),new Set([1,2]),1),[3,4]);
+ assert.deepEqual(readinessPassPages(4,new Set([1,3]),new Set([1,2,3]),2),[2]);
+});
+test('body-only never full, independently current visual requires all gates, public receipt minimal',()=>{
+ const full={schema:'actual-current-preview-canvas-v1',privateGenerationCurrent:true,originalSHA:'private',width:100},base={page:1,frame:full,bodyPaired:true,identityComplete:true,visualObserved:true,early:true,attempt:{stage:'full-current',count:1,elapsedMs:4}};
+ assert.equal(projectReadinessPage(base).fullyObserved,true);assert.equal(projectReadinessPage({...base,visualObserved:false}).fullyObserved,false);
+ assert.equal(projectReadinessPage({...base,frame:{schema:'actual-current-body-preview-canvas-v1',privateGenerationCurrent:true}}).fullyObserved,false);assert.equal(JSON.stringify(projectReadinessPage(base)).includes('private'),false);assert.equal(Object.hasOwn(projectReadinessPage(base),'width'),false);
+});

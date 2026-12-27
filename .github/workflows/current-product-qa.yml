@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, fixed51-decode-held17, foamtec-15-page1-decode-diagnostic, fixed51-remaining70, mit-lam-page1-decode-diagnostic, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
+        options: [fixed51, fixed51-readiness-held25, fixed51-decode-held17, foamtec-15-page1-decode-diagnostic, fixed51-remaining70, mit-lam-page1-decode-diagnostic, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -36,7 +36,7 @@ env:
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || 'fixed51' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || 'fixed51' }}
   PUBLIC_COMMIT: ${{ inputs.preview_only && '9b67ff4b60798b2839a218312d46e7b8c1b87e50' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
   PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '9b67ff4b60798b2839a218312d46e7b8c1b87e50' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
@@ -44,7 +44,7 @@ env:
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -153,7 +153,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && inputs.preview_target != 'tel-current-normal-ui-fresh'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && inputs.preview_target != 'tel-current-normal-ui-fresh'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
@@ -502,6 +502,79 @@ jobs:
         run: |
           printf 'Expected 12 exact shard observations per requested mode. Actual matrix result: %s. No Save or whole-document semantic acceptance granted.\n' "$OUTPUT_RESULT" >> "$GITHUB_STEP_SUMMARY"
           test "$OUTPUT_RESULT" = success
+
+  readiness-held25-replay:
+    name: Independent early current Preview shard ${{ matrix.shard }} (same package)
+    if: inputs.preview_target == 'fixed51-readiness-held25'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [4, 7]
+    env:
+      PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
+      PUBLIC_BATCH_PACKAGE_SHA: 1c1f1b84e05cff4fa35e08df24f656560e64bfe529c349ac7f57856cd999826b
+      PUBLIC_BATCH_READINESS_HELD_REPLAY: '1'
+      PREVIEW_MODE: ${{ inputs.preview_mode }}
+      PREVIEW_BUILD_OBSERVE: ${{ inputs.preview_observe_terminal && '1' || '0' }}
+    steps:
+      - name: Exact ordinary missing readiness shard only
+        run: test "$GITHUB_EVENT_NAME" = workflow_dispatch && test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PUBLIC_BATCH_PREVIEW_TARGET" = fixed51-readiness-held25 && test "$PREVIEW_MODE" = ordinary && test "$PREVIEW_BUILD_OBSERVE" = 0
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact remaining original manifest partition
+        run: |
+          set -euo pipefail
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          node --input-type=module -e 'import {readFileSync} from "node:fs";import {fixedPreviewRows} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8")),n=Number(process.env.PUBLIC_BATCH_SHARD);for(const r of fixedPreviewRows(m,n,process.env.PUBLIC_BATCH_PREVIEW_TARGET))console.log("/fixtures/"+r.id+".pdf");' | git -c credential.helper= sparse-checkout add --stdin
+          node --input-type=module -e 'import {readFileSync,readdirSync} from "node:fs";import {fixedPreviewRows} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8")),want=fixedPreviewRows(m,Number(process.env.PUBLIC_BATCH_SHARD),process.env.PUBLIC_BATCH_PREVIEW_TARGET).map(r=>r.id+".pdf").sort(),got=readdirSync("fixtures").filter(x=>x.endsWith(".pdf")).sort();if(JSON.stringify(want)!==JSON.stringify(got))throw Error("remaining exact source partition");'
+      - name: Exact same source and locked product tree (no build)
+        run: bash ci/current-product-qa-bootstrap.sh
+      - name: Verify prior successful package producer and exact existing artifact
+        working-directory: harness
+        env:
+          PREVIEW_REPLAY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cp ../ci/private-fixture-output-observation.mjs test/
+          cp ../ci/current-product-qa-*.mjs ../ci/current-product-qa-preview-product-pin.json test/
+          node test/current-product-qa-preview-replay.mjs
+      - name: Existing browser dependency setup only
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          if ! command -v pdftoppm >/dev/null || ! command -v tesseract >/dev/null || [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+      - name: Actual early selected current page observations only (no Save)
+        id: preview
+        working-directory: harness
+        env:
+          PUBLIC_BATCH_PREVIEW_MODE: ordinary
+        run: node test/current-product-qa-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.preview.outputs.preview_receipt_ready == 'true'
+        with:
+          name: current-product-fixed51-readiness-held25-${{ matrix.shard }}
+          path: |
+            ${{ steps.preview.outputs.preview_receipt_path }}
+            ${{ runner.temp }}/preview-replay-package-receipt.json
+          retention-days: 1
+          if-no-files-found: error
 
   decode-held17-replay:
     name: Fresh one-document decode-held Preview ${{ matrix.doc }} (same package)
