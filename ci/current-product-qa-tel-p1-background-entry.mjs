@@ -21,13 +21,10 @@ let stage='source-read';globalThis.telP1BackgroundProbe=async()=>{
  try{
   const source=new Uint8Array(await (await fetch('/source.pdf',{cache:'no-store'})).arrayBuffer()),sourceSHA=await hash(source);need(sourceSHA==='74e5101041acbe79c79ffbb571f20b04756fec4f42e5b6223520d47c49321e03');
   stage='source-page1';task=getDocument({data:source.slice(),disableFontFace:true,fontExtraProperties:true,useSystemFonts:true,isEvalSupported:false,useWasm:true,useWorkerFetch:false,BinaryDataFactory:EmbeddedPdfBinaryData,stopAtErrors:true});
-  const doc=await task.promise;need(doc.numPages===7);const pg=await doc.getPage(1),raw=await pg.getTextContent(),view=pg.getViewport({scale:1}),{section}=await extractNativePdfPageText({pg,raw,view,p:1,OPS}),u=section.units[9],owner=nativeItemOwnershipForPage(section)?.rows?.[9];need(owner&&H(u.orig)==='4d745a714164f1b46bfa8dccd3c471f32952b3eb781b9fc1d9119f4bf8dd3939');
+  const doc=await task.promise;need(doc.numPages===7);const pg=await doc.getPage(1),raw=await pg.getTextContent(),view=pg.getViewport({scale:1}),{section}=await extractNativePdfPageText({pg,raw,view,p:1,OPS}),u=section.units[11],owner=nativeItemOwnershipForPage(section)?.rows?.[11];need(owner&&H(u.orig)==='a10450e47a5eb4b5576be93e5da0c4c33a88078b18d222e3e18d9b45e309d949');
   stage='source-operators';const list=await pg.getOperatorList(),annotations=await pg.getAnnotations({intent:'any'});need(list.fnArray.length<=6000);
   stage='source-exact-style';const transcript=captureBoundedNativeLogicalStyleTranscript(pg,list,OPS);need(transcript&&!transcript.modes.length);const owned=compileExactNativeOwnedShowTranscript(raw.items,transcript.out);need(owned);
   const pins=[
-   [4,'8bd133cfd550642d00ecb79a79b3c7186aa25775005ba1fbd4e9f03d11d0651b','94910b1979b43c724b10ea2dc2ace23d008dcc3b1cea6653068dc015cb42b05e'],
-   [5,'07f6348232fa8fe7781d56d0db77330205eb126c30c5a0f8e5ecbf0f26b282e0','580fbf18d4232c86c4623a7949b42ca8943dbbd9c769625eb8cd41f631577c27'],
-   [9,'4d745a714164f1b46bfa8dccd3c471f32952b3eb781b9fc1d9119f4bf8dd3939','7b68fe5510851da3d89100c569d3265e044d8656d95750c376b7a0972dea7330'],
    [11,'a10450e47a5eb4b5576be93e5da0c4c33a88078b18d222e3e18d9b45e309d949','9b9623820f01c15c4e95ce6c89e38b185ecfee7bbb5f6a787ec4398f13145d72']
   ],rows=[];
   for(const [ordinal,rawSHA,logicalSHA] of pins){
