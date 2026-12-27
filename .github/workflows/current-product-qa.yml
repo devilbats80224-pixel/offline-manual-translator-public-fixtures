@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save]
+        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -36,11 +36,11 @@ env:
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save')) && 'tel-current-main-reviewed' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && 'd68c0f4ad589a9510817fe04ec7515949bca0046' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'd68c0f4ad589a9510817fe04ec7515949bca0046' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui')) && 'tel-current-main-reviewed' || 'fixed51' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && 'e926164a0ff2b32fec1b862b7225a1d64d14841d' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'e926164a0ff2b32fec1b862b7225a1d64d14841d' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && 'fd4685fa5b0d8f83e3c406a37c03f5658b581b4a' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && 'f38ebacc7c3559dc83ff5b31e88f3bb2c4c4e5c4' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -84,7 +84,7 @@ jobs:
       - name: Verify explicit Preview dispatch and unchanged default Save gates
         run: node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
       - name: Closed targeted Preview dispatch options
-        if: inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' || inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save') || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_observe_terminal == true
+        if: inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' || inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save') || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_observe_terminal == true
         env:
           PREVIEW_MODE: ${{ inputs.preview_mode }}
           EXACT_TARGET: ${{ inputs.preview_target }}
@@ -93,7 +93,7 @@ jobs:
           test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PREVIEW_MODE" = ordinary
           case "$EXACT_TARGET" in
             foamtec-10-p5) ;;
-            cornell-stepper-reviewed|cornell-tel-reviewed|tel-current-main-reviewed|tel-current-page2-direct|tel-current-page2-direct-save|tel-current-reviewed-six-pages-with-selected-save|tel-current-reviewed-held-five-with-selected-save) test "${{ inputs.preview_observe_terminal }}" = false ;;
+            cornell-stepper-reviewed|cornell-tel-reviewed|tel-current-main-reviewed|tel-current-page2-direct|tel-current-page2-direct-save|tel-current-reviewed-six-pages-with-selected-save|tel-current-reviewed-held-five-with-selected-save|tel-current-reviewed-page5-and-normal-ui) test "${{ inputs.preview_observe_terminal }}" = false ;;
             *) exit 2 ;;
           esac
       - name: Require exact owner-public fixture and pinned public product source
@@ -163,7 +163,7 @@ jobs:
       max-parallel: 6
       matrix:
         shard: [0,1,2,3,4,5,6,7,8,9,10,11]
-        exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[{"shard":0},{"shard":2},{"shard":3},{"shard":4},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-stepper-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-tel-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save')) && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":4},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || '[]') }}
+        exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[{"shard":0},{"shard":2},{"shard":3},{"shard":4},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-stepper-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-tel-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui')) && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":4},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || '[]') }}
     env:
       PUBLIC_BATCH_PACKAGE_SHA: ${{ needs.package.outputs.package_sha }}
       PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
@@ -243,7 +243,7 @@ jobs:
           if-no-files-found: error
       - name: Actual fixed originals Preview only (independent observation)
         id: preview
-        if: inputs.preview_only == true && inputs.preview_target != 'foamtec-10-p5' && inputs.preview_target != 'tel-current-page2-direct' && inputs.preview_target != 'tel-current-page2-direct-save' && inputs.preview_target != 'tel-current-reviewed-six-pages-with-selected-save' && inputs.preview_target != 'tel-current-reviewed-held-five-with-selected-save'
+        if: inputs.preview_only == true && inputs.preview_target != 'foamtec-10-p5' && inputs.preview_target != 'tel-current-page2-direct' && inputs.preview_target != 'tel-current-page2-direct-save' && inputs.preview_target != 'tel-current-reviewed-six-pages-with-selected-save' && inputs.preview_target != 'tel-current-reviewed-held-five-with-selected-save' && inputs.preview_target != 'tel-current-reviewed-page5-and-normal-ui'
         working-directory: harness
         env:
           PREVIEW_MODE: ${{ inputs.preview_mode }}
@@ -354,6 +354,23 @@ jobs:
         with:
           name: current-product-tel-reviewed-held-five-proof
           path: ${{ runner.temp }}/tel-reviewed-held-five-proof.json
+          retention-days: 1
+          if-no-files-found: error
+      - name: Actual still-held TEL page 5 only (no Save)
+        if: inputs.preview_only == true && inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' && matrix.shard == 5
+        id: tel_page5_only
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          result=0
+          TEL_DIRECT_PAGE5_ONLY=1 TEL_DIRECT_MULTI_PREVIEW=1 TEL_DIRECT_SAVE_PROOF=0 TEL_DIRECT_PROOF_PATH="$RUNNER_TEMP/tel-reviewed-page5-only-proof.json" node test/native-reviewed-damaged-direct-browser.mjs || result=1
+          if test -f "$RUNNER_TEMP/tel-reviewed-page5-only-proof.json"; then printf 'ready=true\n' >> "$GITHUB_OUTPUT"; else result=1; fi
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.preview_only == true && inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' && matrix.shard == 5 && steps.tel_page5_only.outputs.ready == 'true'
+        with:
+          name: current-product-tel-reviewed-page5-only-proof
+          path: ${{ runner.temp }}/tel-reviewed-page5-only-proof.json
           retention-days: 1
           if-no-files-found: error
       - name: Exact current TEL owner source-only followup (no render or Save)
@@ -677,7 +694,7 @@ jobs:
 
   tel-body-first-normal:
     name: Actual current ordinary TEL body-first UI in same shared package
-    if: inputs.preview_only == true && (inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save')
+    if: inputs.preview_only == true && (inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui')
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 12

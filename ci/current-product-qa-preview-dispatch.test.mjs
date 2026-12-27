@@ -85,17 +85,17 @@ test('TEL-only exact original target uses shard5 and preserves ordinary-only opt
 });
 
 test('closed TEL direct page2 specimen reuses only the exact TEL source and skips full OCR/Preview/Save',()=>{
- assert.match(workflow,/options: \[fixed51,[^\n]+tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save\]/u);
- assert.match(workflow,/\(inputs\.preview_target == 'tel-current-main-reviewed' \|\| \(inputs\.preview_target == 'tel-current-page2-direct' \|\| inputs\.preview_target == 'tel-current-page2-direct-save' \|\| inputs\.preview_target == 'tel-current-page2-normal-ui' \|\| inputs\.preview_target == 'tel-current-page2-direct-save-replay' \|\| inputs\.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' \|\| inputs\.preview_target == 'tel-current-reviewed-held-five-with-selected-save'\)\) && 'tel-current-main-reviewed'/u);
+ assert.match(workflow,/options: \[fixed51,[^\n]+tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save(?:, [^\n]*)?\]/u);
+ assert.match(workflow,/\(inputs\.preview_target == 'tel-current-main-reviewed' \|\| \(inputs\.preview_target == 'tel-current-page2-direct' \|\| inputs\.preview_target == 'tel-current-page2-direct-save' \|\| inputs\.preview_target == 'tel-current-page2-normal-ui' \|\| inputs\.preview_target == 'tel-current-page2-direct-save-replay' \|\| inputs\.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' \|\| inputs\.preview_target == 'tel-current-reviewed-held-five-with-selected-save' \|\| inputs\.preview_target == 'tel-current-reviewed-page5-and-normal-ui'\)\) && 'tel-current-main-reviewed'/u);
  assert.match(workflow,/Actual fixed originals Preview only \(independent observation\)[\s\S]*?inputs\.preview_target != 'tel-current-page2-direct'/u);
  assert.match(workflow,/Actual exact TEL page2 direct Canvas selected owners[\s\S]*?matrix\.shard == 5[\s\S]*?node test\/native-reviewed-damaged-direct-browser\.mjs/u);
  assert.match(workflow,/name: current-product-tel-direct-page2-proof/u);
  assert.match(workflow,/TEL_DIRECT_PROOF_PATH="\$RUNNER_TEMP\/tel-direct-page2-proof\.json"/u);
- assert.match(workflow,/cornell-stepper-reviewed\|cornell-tel-reviewed\|tel-current-main-reviewed\|tel-current-page2-direct\|tel-current-page2-direct-save\|tel-current-reviewed-six-pages-with-selected-save\|tel-current-reviewed-held-five-with-selected-save\) test/u);
+ assert.match(workflow,/cornell-stepper-reviewed\|cornell-tel-reviewed\|tel-current-main-reviewed\|tel-current-page2-direct\|tel-current-page2-direct-save\|tel-current-reviewed-six-pages-with-selected-save\|tel-current-reviewed-held-five-with-selected-save\|tel-current-reviewed-page5-and-normal-ui\) test/u);
 });
 
 test('isolated same-layout Save specimen is explicit, exact TEL shard only, default Preview stays no Save',()=>{
- assert.match(workflow,/options: \[fixed51,[^\n]+tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save\]/u);
+ assert.match(workflow,/options: \[fixed51,[^\n]+tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save(?:, [^\n]*)?\]/u);
  assert.match(workflow,/inputs\.preview_target != 'tel-current-page2-direct' && inputs\.preview_target != 'tel-current-page2-direct-save'/u);
  assert.match(workflow,/if test "\$\{\{ inputs\.preview_target \}\}" = tel-current-page2-direct-save; then export TEL_DIRECT_SAVE_PROOF=1; fi/u);
  assert.match(workflow,/inputs\.preview_target == 'tel-current-page2-direct-save' && matrix\.shard == 5 && steps\.tel_direct\.outputs\.ready == 'true'\s+with:\s+name: current-product-tel-direct-page2-save-proof/u);
@@ -117,7 +117,7 @@ test('one exact same package serves six direct reviewed pages and independent no
 });
 test('held-five exact direct scope uses distinct receipt and same normal UI package without changing existing six target',()=>{
  const target='tel-current-reviewed-held-five-with-selected-save';
- assert.match(workflow,/options: \[[^\n]*tel-current-reviewed-held-five-with-selected-save\]/u);
+ assert.match(workflow,/options: \[[^\n]*tel-current-reviewed-held-five-with-selected-save(?:, [^\n]*)?\]/u);
  assert.ok(workflow.includes("inputs.preview_target == '"+target+"' && matrix.shard == 5"));
  const start=workflow.indexOf('      - name: Actual five still-held TEL pages'),end=workflow.indexOf('      - name: Exact current TEL owner source-only followup',start),held=workflow.slice(start,end);
  assert.match(held,/TEL_DIRECT_HELD_FIVE=1 TEL_DIRECT_MULTI_PREVIEW=1 TEL_DIRECT_SAVE_PROOF=1 TEL_DIRECT_MULTI_SELECTED_SAVE=1/u);
@@ -125,4 +125,17 @@ test('held-five exact direct scope uses distinct receipt and same normal UI pack
  assert.match(workflow,/name: current-product-tel-reviewed-six-pages-proof/u);
  const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'));
  assert.ok(normal.includes(target));assert.match(normal,/needs: package/u);assert.match(normal,/name: current-product-preview-package/u);
+});
+
+test('new exact page5-only Preview and normal UI share one producer; no previous direct pages or Save',()=>{
+ const target='tel-current-reviewed-page5-and-normal-ui';
+ assert.ok(workflow.includes('tel-current-reviewed-page5-and-normal-ui]'));
+ assert.ok(workflow.includes("inputs.preview_target == '"+target+"' && matrix.shard == 5"));
+ const start=workflow.indexOf('      - name: Actual still-held TEL page 5 only'),end=workflow.indexOf('      - name: Exact current TEL owner source-only followup',start),block=workflow.slice(start,end);
+ assert.match(block,/TEL_DIRECT_PAGE5_ONLY=1 TEL_DIRECT_MULTI_PREVIEW=1 TEL_DIRECT_SAVE_PROOF=0/u);
+ assert.doesNotMatch(block,/TEL_DIRECT_HELD_FIVE|TEL_DIRECT_MULTI_SELECTED_SAVE|TEL_DIRECT_SAVE_PROOF=1/u);
+ assert.match(block,/name: current-product-tel-reviewed-page5-only-proof/u);
+ assert.match(workflow,/inputs.preview_target != 'tel-current-reviewed-page5-and-normal-ui'/u);
+ const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'));assert.ok(normal.includes(target));
+ assert.match(normal,/needs: package/u);assert.match(normal,/name: current-product-preview-package/u);
 });
