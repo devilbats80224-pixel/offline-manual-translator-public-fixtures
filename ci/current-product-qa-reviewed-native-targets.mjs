@@ -5,8 +5,7 @@ import {readFile,writeFile,lstat,realpath} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {chromium} from '@playwright/test';
-import {captureCurrentPreviewFrame,decodePreviewPair,previewFrameRefusal,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,readProgressivePreviewStage,projectProgressivePreviewStage} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,projectAdaptiveOwnerFrame,previewFrameRefusal,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,readProgressivePreviewStage,projectProgressivePreviewStage} from './current-product-qa-preview.mjs';
 import {domWitness} from './current-product-qa-dom-witness.mjs';
 import {fixedPreviewRows} from './current-product-qa-shards.mjs';
 const H=x=>createHash('sha256').update(x).digest('hex');
@@ -24,14 +23,14 @@ export function projectSelectedNativeOwners({target,selected,dom,pair,bodyOnly=f
   if(!Object.values(selectedNativeTargets).includes(target)||!target.selected.includes(selected))return null;
   const p=dom?.body?.[selected.page],frame=pair?.receipt;
   if(!p||!frame||frame.privateGenerationCurrent!==true||frame.route!=='direct'||(bodyOnly?frame.schema!=='actual-current-body-preview-canvas-v1'||frame.nativeBodyOnly!==true||frame.imagesReady!==false||frame.edition!==target.edition||frame.page!==selected.page:frame.schema!=='actual-current-preview-canvas-v1'))return null;
-  const a=frame.adaptive,rows=a?.edition===target.edition&&a.page===selected.page?a.rows:[],owners=selected.owners.map(expected=>{
+  const a=frame.adaptive,exact=projectAdaptiveOwnerFrame(a,{w:frame.width,h:frame.height,edition:target.edition,page:selected.page}),rows=exact&&exact.rows.reduce((n,r)=>n+r.changedPixels,0)<=frame.changedPixels?exact.rows:[],owners=selected.owners.map(expected=>{
    const {ordinal,sourceSHA,targetSHA,typedLabelRole,displayTargetSha}=expected,source=p.source?.[ordinal],reading=p.projection?.results?.[ordinal]??p.target?.[ordinal];
    const body=typeof source==='string'&&typeof reading==='string'&&H(source)===sourceSHA&&H(reading)===targetSHA;
    const found=rows.filter(r=>r.ordinal===ordinal&&r.sourceSha===sourceSHA&&r.targetSha===targetSHA&&r.changedPixels>0&&(displayTargetSha===null?r.role===undefined:r.role==='reviewed-native-raster-label-v1'&&r.typedLabelRole===typedLabelRole&&r.displayTargetSha===displayTargetSha));
    const paint=body&&found.length===1?found[0]:null;
    return {...expected,body,physical:!!paint,...(paint?{beforeRegionSha:paint.beforeRegionSha,afterRegionSha:paint.afterRegionSha,geometrySha:paint.geometrySha,anchorSha:paint.anchorSha,changedPixels:paint.changedPixels,...(paint.role?{graphicGraphSHA:paint.graphicGraphSHA}: {})}:{changedPixels:0})};
   });
-  return {page:selected.page,edition:target.edition,route:frame.route,bodyOnly,width:frame.width,height:frame.height,originalSHA:frame.originalSHA,targetFrameSHA:frame.targetSHA,owners,changedPixels:frame.changedPixels,physicalAcceptance:owners.every(r=>r.body&&r.physical)?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
+  return {page:selected.page,edition:target.edition,route:frame.route,bodyOnly,width:frame.width,height:frame.height,originalSHA:frame.originalSHA,targetFrameSHA:frame.targetSHA,owners,changedPixels:frame.changedPixels,adaptiveTrace:frame.adaptiveTrace??null,physicalAcceptance:owners.every(r=>r.body&&r.physical)?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
  }catch{return null;}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
@@ -43,7 +42,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   need(H(manifest)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5'&&rows.length===1&&rows[0].id===target.id&&rows[0].sha256===target.edition&&st.isFile()&&!st.isSymbolicLink()&&await realpath(sourcePath)===sourcePath&&st.size===rows[0].bytes,'exact fixture source');
   const source=await readFile(sourcePath),html=await readFile('dist/維修手冊_離線翻譯.html');need(H(source)===target.edition&&H(html)===packageSHA,'exact bytes');
   server=createServer((q,r)=>{if(q.method==='GET'&&q.url==='/'){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});r.end(html);}else r.writeHead(404).end();});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
-  stage='browser';browser=await chromium.launch({headless:true,args:['--disable-background-networking'],timeout:20000});ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1120,height:780}});await ctx.route(/^https?:/u,r=>{if(r.request().url()===url&&r.request().method()==='GET')return r.continue();outward++;return r.abort();});await ctx.routeWebSocket('**/*',async s=>{outward++;await s.close();});page=await ctx.newPage();page.on('pageerror',()=>errors++);
+  stage='browser';const {chromium}=await import('@playwright/test');browser=await chromium.launch({headless:true,args:['--disable-background-networking'],timeout:20000});ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1120,height:780}});await ctx.route(/^https?:/u,r=>{if(r.request().url()===url&&r.request().method()==='GET')return r.continue();outward++;return r.abort();});await ctx.routeWebSocket('**/*',async s=>{outward++;await s.close();});page=await ctx.newPage();page.on('pageerror',()=>errors++);
   stage='original-upload';await page.goto(url,{waitUntil:'load',timeout:45000});
   for(const id of ['public-auto','public-sentence-enable','auto-start','page-step'])if(await page.locator('#'+id).count())await page.locator('#'+id).evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
   await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:source});await page.waitForFunction(()=>document.getElementById('go')?.disabled===false,null,{timeout:30000});start=Date.now();await page.locator('#go').click();
