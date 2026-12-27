@@ -37,6 +37,7 @@ import {cassetteFeedProcedureContext} from '../src/procedure-zh.mjs';
 import {identifyReviewedPdf,normalizeSourcePage,canIdentifyReviewedPdf} from '../src/public-reviewed-identification.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
 import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,previewPpm,projectPreviewAssociation} from './current-product-qa-preview.mjs';
 import {projectNativeParagraphs} from './current-product-qa-native-paragraph.mjs';
 import {nativeSemanticGroupsForPage,screenNativeSemanticGroup} from '../src/source-semantic-group.mjs';
 import {projectNativeLogical} from './current-product-qa-native-logical.mjs';
@@ -79,7 +80,8 @@ function visualOcr(ppm,frame,timeout=25000){
 }
 const packageSha=process.env.PUBLIC_BATCH_PACKAGE_SHA;
 need(hex(packageSha)&&Number.isInteger(shard)&&shard>=0&&shard<SHARDS&&/^\d+$/u.test(run??'')&&/^\d+$/u.test(attempt??'')&&path.isAbsolute(process.env.RUNNER_TEMP??'')&&path.isAbsolute(process.env.GITHUB_OUTPUT??''));
-const directory=path.join(process.env.RUNNER_TEMP,`served-51-${run}-${attempt}-${shard}`);await mkdir(directory,{mode:0o700});
+need(process.env.PUBLIC_BATCH_PREVIEW_ONLY!=='1'||['ordinary','sop'].includes(process.env.PUBLIC_BATCH_PREVIEW_MODE??'ordinary'));
+const directory=path.join(process.env.RUNNER_TEMP,`${process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'?'preview-'+(process.env.PUBLIC_BATCH_PREVIEW_MODE??'ordinary'):'served'}-51-${run}-${attempt}-${shard}`);await mkdir(directory,{mode:0o700});
 const html=await readFile('dist/維修手冊_離線翻譯.html');need(sha(html)===packageSha);
 async function inspect(input,{sourceGraph=false,edition=null}={}){
  const task=getDocument({data:new Uint8Array(input),isEvalSupported:false,disableFontFace:true,useSystemFonts:false,verbosity:VerbosityLevel.ERRORS});
@@ -133,29 +135,43 @@ async function inspect(input,{sourceGraph=false,edition=null}={}){
 }
 function heldGraphic(plan){try{return plan===null?null:projectGraphicObservation({...plan,regions:observeGraphicRegions(plan,null,null,visualOcr,visibleResiduals),...observeGraphicGroupContextFields(plan,null)});}catch{return null;}}
 
-const receipts=[];
-const server=createServer((q,s)=>{if(q.method!=='GET'||q.url!=='/')return s.writeHead(404).end();s.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(html);});
+const receipts=[],previewOnly=process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1',previewMode=previewOnly?(process.env.PUBLIC_BATCH_PREVIEW_MODE??'ordinary'):'ordinary';
+need(['ordinary','sop'].includes(previewMode));
+const seedRows=previewOnly&&previewMode==='ordinary'?(await import('../src/verified-contextual-backfill.json',{with:{type:'json'}})).default.rows:[];
+const parentPath=previewMode==='sop'?'/sop-browser/':'/',bridgePath='/offline-manual-translator/sop-full.html';
+const bridgeHTML=previewMode==='sop'?Buffer.from((await import('../scripts/stage-pages.mjs')).localFullSopBundle(html.toString('utf8'),{verifiedHostPreview:true})):null;
+const parentHTML=previewMode==='sop'?Buffer.from('<!doctype html><meta charset="utf-8"><script>window.ready=false;addEventListener("message",e=>{const f=document.querySelector("iframe");if(e.origin===location.origin&&e.source===f?.contentWindow&&e.data?.type==="sop:full-ready:v1"&&/^[0-9a-f]{32}$/.test(e.data.nonce)){window.ready=true;window.readyNonce=e.data.nonce;}});</script><iframe src="'+bridgePath+'"></iframe>'):html;
+
+const server=createServer((q,s)=>{const b=q.method!=='GET'?null:q.url===parentPath?parentHTML:q.url===bridgePath?bridgeHTML:null;if(!b)return s.writeHead(404).end();s.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(b);});
 let browser;
 try{
- server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port+'/';
+ server.listen(0,'127.0.0.1');await once(server,'listening');const baseUrl='http://127.0.0.1:'+server.address().port,url=baseUrl+parentPath;
  browser=await chromium.launch();
  for(const row of selected){
-  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null;
+  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map();
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true,edition:row.sha256});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
-   await context.route(/^https?:/u,r=>{const req=r.request();return req.method()==='GET'&&req.url()===url&&req.isNavigationRequest()?r.continue():(outward++,r.abort());});
+   await context.route(/^https?:/u,r=>{const req=r.request();return req.method()==='GET'&&(req.url()===url||previewMode==='sop'&&req.url()===baseUrl+bridgePath)&&req.isNavigationRequest()?r.continue():(outward++,r.abort());});
    await context.routeWebSocket('**/*',async socket=>{outward++;await socket.close();});
    await context.addInitScript(installPublisherInferenceWitness);
-   const page=await context.newPage();const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&page.url()===url);
+   const parentPage=await context.newPage();const response=await parentPage.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&parentPage.url()===url);let page=parentPage;
+   if(previewMode==='sop'){await parentPage.waitForFunction(()=>window.ready===true,null,{timeout:120000});page=parentPage.frames().find(f=>f.url()===baseUrl+bridgePath);need(page);}
    await page.locator('#public-auto').evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
    const readStoreSnapshot=async(edition,phase)=>{
-    const {snapshot,metrics}=await page.evaluate(readAssociationStores,{edition,measure:true});
+    const {snapshot,metrics}=await page.evaluate(readAssociationStores,{edition,measure:true,...(previewOnly?{previewOnly:true}:{})});
     console.log(JSON.stringify({id:row.id,stage:'association-storage-timing',phase,...metrics}));
     return snapshot;
    };
+   if(previewOnly&&previewMode==='ordinary')await page.waitForFunction(n=>{try{const d=JSON.parse(document.getElementById('progress')?.dataset.contextualMemory??'null');return d?.base?.eligible===n&&d.base.durableReadback===true;}catch{return false;}},seedRows.length,{timeout:45000});
    associationBefore=await readStoreSnapshot(null,'before-upload');
-   stage='ordinary-upload';await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:bytes});
+   stage='ordinary-upload';
+   if(previewMode==='sop'){
+    stage='sop-bridge-upload';await parentPage.evaluate(encoded=>{const f=document.querySelector('iframe'),c=new MessageChannel(),id='0123456789abcdef0123456789abcdef';window.qaTerminal=null;window.qaPort=c.port1;c.port1.onmessage=({data})=>{if(data?.id===id&&['sop:full-accepted:v1','sop:full-error:v1'].includes(data.type))window.qaTerminal=data.type;};c.port1.start();f.contentWindow.postMessage({type:'sop:full-open:v1',id,nonce:window.readyNonce,page:1,file:new File([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))],'Public-publisher-fixture.pdf',{type:'application/pdf'})},location.origin,[c.port2]);},bytes.toString('base64'));
+    await parentPage.waitForFunction(()=>window.qaTerminal!==null,null,{timeout:120000});need(await parentPage.evaluate(()=>window.qaTerminal)==='sop:full-accepted:v1');
+    for(const id of ['#public-auto','#public-sentence-enable','#page-step'])await page.locator(id).evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
+    await page.locator('#go').click({timeout:15000});
+   }else await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:bytes});
    stage='reading-ready';
    // One ordinary fresh installation per source. The shipped exact
    // reviewed corpus/partial result path remains active; no seed injection
@@ -168,12 +184,16 @@ try{
      const remaining=deadline-Date.now();
      if(remaining<=0){const e=new Error('bounded reading readiness');e.name='TimeoutError';throw e;}
      let ready=false;
-     try{await page.waitForFunction(()=>document.getElementById('save')?.disabled===false,null,{timeout:Math.min(15000,remaining)});ready=true;}
+     try{
+      if(previewOnly)await page.waitForFunction(({pages,edition})=>{try{const e=document.getElementById('progress');return document.querySelectorAll('#results > section').length===pages&&JSON.parse(e?.dataset.associationBatchTerminal??'null')?.edition===edition;}catch{return false;}},{pages:row.pages,edition:row.sha256},{timeout:Math.min(15000,remaining)});
+      else await page.waitForFunction(()=>document.getElementById('save')?.disabled===false,null,{timeout:Math.min(15000,remaining)});
+      ready=true;}
+
      catch(e){if(e?.name!=='TimeoutError')throw e;}
      const shown=await page.evaluate(publisherDomWitness,{pageNumber:1,targets:[]});
      const inference=await page.evaluate(()=>globalThis.__publisherInferenceWitness?.()??[]);
-     const sample={elapsedMs:Date.now()-began,textPages:shown.textPages,textEmitted:shown.textEmitted,imagePages:shown.imagePages,imageScanned:shown.imageScanned,imageTranslated:shown.imageTranslated,imageProducer:shown.imageProducer,inference,saveReady:ready,error:shown.error};
-     progressSnapshots.push({elapsedMs:sample.elapsedMs,textPages:sample.textPages,textEmitted:sample.textEmitted,imagePages:sample.imagePages,imageScanned:sample.imageScanned,imageTranslated:sample.imageTranslated,saveReady:ready,error:shown.error===true});
+     const sample={elapsedMs:Date.now()-began,textPages:shown.textPages,textEmitted:shown.textEmitted,imagePages:shown.imagePages,imageScanned:shown.imageScanned,imageTranslated:shown.imageTranslated,imageProducer:shown.imageProducer,inference,saveReady:previewOnly?false:ready,previewReadingReady:previewOnly?ready:undefined,error:shown.error};
+     progressSnapshots.push({elapsedMs:sample.elapsedMs,textPages:sample.textPages,textEmitted:sample.textEmitted,imagePages:sample.imagePages,imageScanned:sample.imageScanned,imageTranslated:sample.imageTranslated,saveReady:previewOnly?false:ready,previewReadingReady:previewOnly?ready:undefined,error:shown.error===true});
      console.log(JSON.stringify({id:row.id,stage:'reading-progress',...progressSnapshots.at(-1)}));
      if(ready){
       // Save-ready precedes the ordinary job's final learning/history writes.
@@ -187,6 +207,31 @@ try{
      if(shown.error)throw Error('actual application reported error');
     }
    }finally{observation=await page.evaluate(domWitness);need(validateNativeBodyProjectionWitness(observation));({body,ocr}=observation);}
+   if(previewOnly){
+    stage='preview-open';await page.locator('#pdf-compare-open').click({timeout:15000});
+    for(let p=1;p<=row.pages;p++){
+     const select=page.locator('#pdf-compare-page');if(await select.inputValue()!==String(p))await select.selectOption(String(p),{timeout:15000});
+     stage='preview-page-current';await page.waitForFunction(n=>{const s=document.getElementById('pdf-compare-stage')?.dataset;return s?.page===String(n)&&s.ready==='true'&&s.imagesReady==='true'&&s.updating!=='true';},p,{timeout:120000});
+     const pair=decodePreviewPair(await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p}));
+     if(!pair){previewFrames.set(p,{receipt:{schema:'actual-current-preview-held-v1',stage:'frame-current-or-byte-held',saveVerified:false}});continue;}
+     let visual={status:'independent-ocr-or-raster-held',rows:[]},visualSourceLines=[],graphicObservation=null;
+     try{
+      visualSourceLines=visualOcr(previewPpm(pair.source),pair.source);
+      const targetLines=visualOcr(previewPpm(pair.target),pair.target);
+      visual=visibleResiduals({sourceFrame:pair.source,targetFrame:pair.target,sourceLines:visualSourceLines,targetLines});
+      // Graphic source plan is made at the source's independent scale=2.
+      // Never use a differently sized actual Canvas as that crop geometry.
+      const q=sourcePages[p-1];if(q.graphicPlan&&Math.abs(pair.source.width-q.rasterSize[0])<=1&&Math.abs(pair.source.height-q.rasterSize[1])<=1)
+       graphicObservation={...q.graphicPlan,regions:observeGraphicRegions(q.graphicPlan,pair.source,pair.target,visualOcr,visibleResiduals)};
+     }catch{/* independent OCR/crop evidence held */}
+     previewFrames.set(p,{receipt:pair.receipt,visual,visualSourceLines,graphicObservation});
+    }
+    const terminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
+    const stores=await readStoreSnapshot(row.sha256,'after-preview'),terms=await page.evaluate(readAssociationTerms);
+    const observed=await page.evaluate(domWitness);need(validateNativeBodyProjectionWitness(observed)&&JSON.stringify(observed.body)===JSON.stringify(body)&&JSON.stringify(terminal)===JSON.stringify(associationTerminal)&&JSON.stringify(stores)===JSON.stringify(associationAfter)&&JSON.stringify(terms)===JSON.stringify(associationTerms));
+    // This is actual post-Preview reading readback, NOT a Save result.
+    savedParagraphDom=observed;stage='preview-observed';
+   }else{
    stage='ordinary-save';const download=await ordinarySaveDownload(page,detail=>console.log(JSON.stringify({id:row.id,stage:'ordinary-save-diagnostic',...detail})),observation?.saveActionability,{edition:row.sha256,terminal:associationTerminal});
    let out;try{out=await readFile(await download.path());need(out.length>0&&out.length<=96*1024*1024);}finally{await download.delete();}
    // Recheck the same terminal and actual independent local durable readback
@@ -206,10 +251,11 @@ try{
     }
    }catch{} // Missing report remains unknown, never visual acceptance.
    stage='observed';
+   }
   }catch(error){failureReason=error?.name==='TimeoutError'?'bounded-stage-timeout':error instanceof TypeError?'stage-type-error':error instanceof RangeError?'stage-range-error':'stage-refused';}finally{await context?.close().catch(()=>{});}
   const pages=[],associationWitnesses=[];
   if(sourcePages.length===row.pages)for(let i=0;i<sourcePages.length;i++){
-   const p=sourcePages[i],out=outPages[i];let visual={status:'not-observed',rows:[]},visualSourceLines=[];
+   const p=sourcePages[i],out=outPages[i];let visual=previewFrames.get(i+1)?.visual??{status:'not-observed',rows:[]},visualSourceLines=previewFrames.get(i+1)?.visualSourceLines??[];
    const inArgs={page:i+1,sourceSha:row.sha256,body:body[i+1],ocr:ocr[i+1],native:p.items,output:out?.items??null,layout,samePageGeometry:p.geometry===out?.geometry};
    try{
    const preliminary=await observePrivatePage(inArgs);
@@ -230,8 +276,8 @@ try{
      }else visual={status:'output-geometry-or-output-unavailable',rows:[],sourceVisualLines:visualSourceLines.length,nativeOverlapVisual,visualOnlySourceCandidates:visualSourceLines.length-nativeOverlapVisual};
     }catch{visual={status:'independent-ocr-or-raster-held',rows:[]};}
    }
-   const graphicObservation=p.graphicPlan===null?null:{...p.graphicPlan,...observeGraphicRegionsWithContinuation(p.graphicPlan,sourceFrame,targetFrame,visualOcr,visibleResiduals,{edition:row.sha256,page:i+1,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputSHA:outputSha})};
-   const observer=needsVisual&&visual.status!=='not-observed'?await observePrivatePage({...inArgs,visualSourceLines,visible:visual}):preliminary;
+   const graphicObservation=previewOnly?(previewFrames.get(i+1)?.graphicObservation??null):p.graphicPlan===null?null:{...p.graphicPlan,...observeGraphicRegionsWithContinuation(p.graphicPlan,sourceFrame,targetFrame,visualOcr,visibleResiduals,{edition:row.sha256,page:i+1,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputSHA:outputSha})};
+   const observer=(previewOnly||needsVisual)&&visual.status!=='not-observed'?await observePrivatePage({...inArgs,visualSourceLines,visible:visual}):preliminary;
    const nativeReadingOwnership=observer.bodyPaired&&observer.omittedRows===0?projectNativeReadingOwnership({edition:row.sha256,page:i+1,raw:p.sourceRaw,section:p.sourceSection,native:p.items,geometry:p.geometry,source:body[i+1].source,target:body[i+1].target,physicalRows:observer.rows,ownershipForPage:nativeItemOwnershipForPage,lineProjection:nativeLineSourceProjection,literalReason}):null;
    associationWitnesses[i]=observer.rows.filter(r=>r.kind==='body').map(r=>({ordinal:r.ordinal,nativeWitness:r.nativeWitness}));
    pages.push(projectCurrentPageQA({document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNative:p.items,outputNative:out?.items??null,sourceGeometry:p.geometry,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputNativeSHA:out?sha(JSON.stringify(out.items)):null,outputGeometrySHA:out?sha(out.geometry):null,graphicObservation,body:body[i+1],ocr:ocr[i+1],layout,observation:observer,nativeReadingOwnership}));
@@ -241,7 +287,8 @@ try{
   let successful=stage==='observed'&&outward===0&&pages.length===row.pages&&pages.every(p=>p.schema==='actual-current-page-qa-projection-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&p.outputGeometrySHA===p.sourceGeometrySHA);
   const modelRequests=observation?.inference?.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0)??null;
   let association=null,reusable=null;
-  if(associationTerminal&&associationBefore&&associationAfter){
+  if(previewOnly){association=projectPreviewAssociation({mode:previewMode,edition:row.sha256,seeds:seedRows,before:associationBefore,after:associationAfter,terminal:associationTerminal});}
+  else if(associationTerminal&&associationBefore&&associationAfter){
    try{
     const sections=Array.from({length:row.pages},(_,i)=>({units:(body[i+1]?.source??[]).map(text=>({text}))}));
     const scope=detectAutomaticMemoryScope(sections),profile=detectDocumentProfile(sections);
@@ -321,14 +368,32 @@ try{
   const bodyFailureEvidence=projectLocalBodyFailureRows({edition:row.sha256,sourcePages,body,pages,observed:observation?.localBodyFailures,ownershipForPage:nativeItemOwnershipForPage});
   const receipt={id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,successful,outputSha,resultSha:outputSha&&pages.length?sha(JSON.stringify([row.sha256,packageSha,outputSha,pages])):null,
    memoryHits:observation?.memoryHits??null,procedureHits:observation?.procedureHits??null,reviewedPack:observation?.reviewedPack??'unknown',modelRequests,pagesObserved:pages,outward,progressSnapshots,association,nativeParagraphs,nativeLogical,completionRepair,bodyFailureEvidence};
+  if(previewOnly){
+   const previewPages=pages.map(p=>({page:p.page,edition:p.edition,sourceNativeSHA:p.sourceNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,
+    frame:previewFrames.get(p.page)?.receipt??{schema:'actual-current-preview-held-v1',stage:'not-observed',saveVerified:false},
+    bodyPaired:p.bodyPaired??false,observedPairIdentityComplete:p.observedPairIdentityComplete??false,counts:p.counts??null,
+    rows:(p.rows??[]).map(r=>({kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,sourceAnchorSHA:r.sourceAnchorSHA,visualAnchorSHA:r.visualAnchorSHA,category:r.category,qaFlags:r.qaFlags,placement:'preview-target-identity-unproved'})),
+    visualStatus:p.visualStatus??'not-observed',independentVisualCounts:p.independentVisualCounts??null,visibleResiduals:p.visibleResiduals??[],sourceGraphicObservation:p.sourceGraphicObservation??null,semanticAcceptance:'unknown',saveVerified:false}));
+   const observationsComplete=stage==='preview-observed'&&outward===0&&previewPages.length===row.pages&&previewPages.every(p=>p.frame.schema==='actual-current-preview-canvas-v1'&&p.bodyPaired&&p.observedPairIdentityComplete);
+   receipts.push({schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+   console.log(JSON.stringify({id:row.id,stage,failureReason,observationsComplete,pagesObserved:previewPages.length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));
+   continue;
+  }
   receipts.push(receipt);
   const summary={};for(const p of pages)for(const [k,v] of Object.entries(p.counts??{}))summary[k]=(summary[k]??0)+v;
   console.log(JSON.stringify({id:row.id,stage,failureReason,successful,pagesObserved:pages.length,expectedPages:row.pages,outward,memoryHits:receipt.memoryHits,procedureHits:receipt.procedureHits,modelRequests,visibleResiduals:pages.reduce((n,p)=>n+(p.visibleResiduals?.length??0),0),...summary}));
 
  }
 }finally{await browser?.close();if(server.listening)await new Promise(r=>server.close(r));}
+if(previewOnly){
+ const content=JSON.stringify({schema:'fixed51-preview-observation-v1',mode:previewMode,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),publicCommit:process.env.PUBLIC_COMMIT,fixtureCheckoutSHA:process.env.FIXTURE_CHECKOUT_SHA,receipts,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+ const output=path.join(directory,'preview-receipt.json');await writeFile(output,content,{flag:'wx',mode:0o600});const actual=await readFile(output);need(sha(actual)===sha(content));await writeFile(path.join(directory,'preview-receipt.sha256'),sha(actual)+'\n',{flag:'wx',mode:0o600});
+ await appendFile(process.env.GITHUB_OUTPUT,`preview_receipt_ready=true\npreview_receipt_path=${directory}\n`);
+ if(receipts.some(r=>!r.observationsComplete||r.association===null))process.exitCode=1;
+}else{
 const content=JSON.stringify({schema:4,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),publicCommit:process.env.PUBLIC_COMMIT,fixtureCheckoutSHA:process.env.FIXTURE_CHECKOUT_SHA,prHeadSHA:process.env.PR_HEAD_SHA??'',prBaseSHA:process.env.PR_BASE_SHA??'',receipts}),output=path.join(directory,'receipt.json');
 await writeFile(output,content,{flag:'wx',mode:0o600});const check=await readFile(output);need(sha(check)===sha(content));
 await writeFile(path.join(directory,'receipt.sha256'),sha(check)+'\n',{flag:'wx',mode:0o600});
 await appendFile(process.env.GITHUB_OUTPUT,`receipt_ready=true\nreceipt_path=${directory}\n`);
 if(receipts.some(r=>!r.successful||r.association===null))process.exitCode=1;
+}

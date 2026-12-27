@@ -54,7 +54,7 @@ export async function readAssociationStores(input){
   if(memory.version!==1||!Number.isSafeInteger(memory.revision)||memory.revision<1||typeof memory.cleared!=='boolean')throw Error('invalid durable identity');
   revision=memory.revision;
   const parsed=JSON.parse(memory.data.automatic||'{"version":1,"rows":[]}');
-  if(parsed.version!==1||!Array.isArray(parsed.rows)||parsed.rows.length>240)throw Error('invalid durable memory');
+  if(parsed.version!==1||!Array.isArray(parsed.rows)||parsed.rows.length>(input?.previewOnly===true?5000:240))throw Error('invalid durable memory');
   memoryRows=await Promise.all(parsed.rows.map(async r=>({key:r.key,targetSHA:r.blocked===true?null:await hash(r.translation)})));
  }
  let pages=records.length===1?[]:null;
