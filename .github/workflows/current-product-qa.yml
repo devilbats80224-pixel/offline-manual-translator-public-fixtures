@@ -37,10 +37,10 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || inputs.preview_target == 'tel-current-page2-direct') && 'tel-current-main-reviewed' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && '2817b08cd0e9fa460992d05fdd35c943e64ca246' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '2817b08cd0e9fa460992d05fdd35c943e64ca246' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && 'a230e6155d9708fd174ba5aec8815a0d11c4f253' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'a230e6155d9708fd174ba5aec8815a0d11c4f253' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && 'ca9cab3ce43539892c7c87855ad84dfe4bf862d2' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && '7272aa9d4b8257207231ee6e66ebd614ce506ee1' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -304,7 +304,7 @@ jobs:
         run: |
           set -euo pipefail
           result=0
-          node --input-type=module -e 'import{writeFileSync}from"node:fs";import{probeCurrentReviewedDamagedMainSource as probe}from"./test/native-reviewed-damaged-current-source-fixture.mjs";const proof=await probe(process.env.PRIVATE_FIXTURE_ROOT,{directPreviewPage:2});const page=proof.pages[0],p=page?.directPreview;writeFileSync(process.env.RUNNER_TEMP+"/tel-direct-page2-proof.json",JSON.stringify(proof),{flag:"wx"});console.log(JSON.stringify({page:2,expected:3,identityMatched:proof.identityMatched,status:p?.status??"held",elapsedMs:p?.elapsedMs??null,stages:p?.stages??[],owners:p?.owners?.length??0,saveVerified:false,wholeDocumentSemanticAcceptance:false}));if(proof.page!==2||proof.expected!==3||proof.identityMatched!==3||proof.providerCalls!==0||proof.opens!==proof.closes||proof.saveVerified!==false||proof.wholeDocumentSemanticAcceptance!==false||p?.physicalAcceptance!=="verified-selected-owners"||p?.owners?.length!==3||!p.layoutSHA||p.changedPixels!==p.owners.reduce((n,g)=>n+g.changedPixels,0))process.exitCode=1;' || result=1
+          TEL_DIRECT_PROOF_PATH="$RUNNER_TEMP/tel-direct-page2-proof.json" node test/native-reviewed-damaged-direct-browser.mjs || result=1
           if test -f "$RUNNER_TEMP/tel-direct-page2-proof.json"; then printf 'ready=true\n' >> "$GITHUB_OUTPUT"; else result=1; fi
           exit "$result"
       - uses: actions/upload-artifact@v4
