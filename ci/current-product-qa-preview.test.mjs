@@ -229,3 +229,14 @@ test('new passive body observer failure or deadline never replaces primary readi
  resolveLate({frame:{schema:'untrusted-late'}});assert.equal(result.body,null);
  const observed={frame:{schema:'actual-current-body-preview-canvas-v1'}};assert.deepEqual(await run(async()=>observed,Date.now()+1000),{body:observed,primary});
 });
+
+test('typed native raster labels retain canonical and actual optical target without loosening ordinary owner schema',async()=>{
+ const {projectAdaptiveOwnerFrame,validateAdaptivePreviewPlacement,decodePreviewPair}=await import('./current-product-qa-preview.mjs');
+ const h=x=>sha(x),edition=h('edition'),source=h('native label'),target=h('canonical reading'),compact='46bfeddd02d4ef249aa6fc166b63995ffcfe3d7f65d7c55b2bad09bb50e6dc55';
+ const row={ordinal:4,sourceSha:source,targetSha:target,anchorSha:h('anchor'),geometrySha:h('geometry'),beforeRegionSha:h('before'),afterRegionSha:h('after'),changedPixels:1,sourceLines:1,targetLines:1,kind:'adaptive-owner-region',previewOnly:true,saveVerified:false};
+ const frame={schema:'adaptive-owner-preview-placement-v1',edition,page:6,rows:[row]},geo={w:1,h:1,edition,page:6},typed={...row,role:'reviewed-native-raster-label-v1',typedLabelRole:'wafer-workpiece-noun',displayTargetSha:compact,graphicGraphSHA:h('graph')};
+ assert.ok(projectAdaptiveOwnerFrame(frame,geo));const good={...frame,rows:[typed]};assert.ok(projectAdaptiveOwnerFrame(good,geo));
+ const a=Buffer.from([255,255,255,255]),b=Buffer.from([0,0,0,255]),wire={w:1,h:1,route:'direct',originalSHA:h(a),targetSHA:h(b),original:a.toString('base64'),target:b.toString('base64'),adaptive:good};assert.ok(decodePreviewPair(wire)?.receipt.adaptive);
+ const p={page:6,edition,frame:{schema:'actual-current-preview-canvas-v1',privateGenerationCurrent:true,width:1,height:1,changedPixels:1},rows:[{kind:'body',ordinal:5,sourceSHA:source,targetSHA:target}]};assert.ok(validateAdaptivePreviewPlacement(good,{sourceSha:edition},p));assert.equal(validateAdaptivePreviewPlacement(good,{sourceSha:edition},{...p,rows:[{...p.rows[0],targetSHA:compact}]}),false);
+ for(const x of [{...row,displayTargetSha:compact},{...typed,typedLabelRole:'unknown'},{...typed,typedLabelRole:'navigation-control-label'},{...typed,displayTargetSha:h('foreign')},{...typed,graphicGraphSHA:'bad'},{...typed,role:'other'},{...typed,extra:true}])assert.equal(projectAdaptiveOwnerFrame({...frame,rows:[x]},geo),null);
+});
