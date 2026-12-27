@@ -217,3 +217,15 @@ test('early body-only observation retains exact current page, never image-comple
  const old=globalThis.document;globalThis.document={getElementById:id=>({'pdf-compare-stage':stage,'pdf-compare-before':a,'pdf-compare-after':b}[id])};
  try{const capture=await captureCurrentPreviewFrame({edition,page:1,bodyOnly:true,diagnostic:true}),expected={capture,edition,page:1,pages:2,elapsedMs:100};const result=projectBodyOnlyPreview(expected);assert.equal(result.frame.schema,'actual-current-body-preview-canvas-v1');assert.equal(result.frame.edition,edition);assert.equal(result.frame.imagesReady,false);assert.equal(result.semanticAcceptance,'unknown');assert.equal(result.wholeDocumentSemanticAcceptance,false);assert.equal(previewIndependentVisualObserved({frame:result.frame}),false);assert.equal(projectBodyOnlyPreview({...expected,page:2}).frame.stage,'frame-decode-body-identity-held');assert.equal(projectBodyOnlyPreview({...expected,edition:'b'.repeat(64)}).frame.stage,'frame-decode-body-identity-held');proof.current=false;const stale=await captureCurrentPreviewFrame({edition,page:1,bodyOnly:true,diagnostic:true});assert.equal(projectBodyOnlyPreview({...expected,capture:stale}).frame.stage,'frame-generation-held');}finally{globalThis.document=old;}
 });
+
+test('new passive body observer failure or deadline never replaces primary reading completion',async()=>{
+ const {observeBodyOnlyPreviewBestEffort}=await import('./current-product-qa-preview.mjs');
+ const primary={stage:'reading-ready',ready:true};
+ const run=async(observe,deadline)=>({body:await observeBodyOnlyPreviewBestEffort({observe,deadline}),primary});
+ for(const observe of [()=>{throw Error('not a primary failure');},async()=>{throw Error('navigation');}])assert.deepEqual(await run(observe,Date.now()+1000),{body:null,primary});
+ let called=0;assert.deepEqual(await run(()=>{called++;return 'late';},Date.now()-1),{body:null,primary});assert.equal(called,0);
+ let resolveLate;const start=Date.now(),pending=new Promise(r=>{resolveLate=r;});
+ const result=await run(()=>{called++;return pending;},start+30);assert.deepEqual(result,{body:null,primary});assert.equal(called,1);
+ resolveLate({frame:{schema:'untrusted-late'}});assert.equal(result.body,null);
+ const observed={frame:{schema:'actual-current-body-preview-canvas-v1'}};assert.deepEqual(await run(async()=>observed,Date.now()+1000),{body:observed,primary});
+});

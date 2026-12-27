@@ -186,6 +186,16 @@ export function previewFrameRefusal(capture,decodeReason){
 }
 // A bounded passive current body frame is separate from completed figure/
 // association/visual observation. Only hashes and closed owner evidence leave this helper.
+// Optional passive evidence cannot replace the primary readiness outcome.
+export async function observeBodyOnlyPreviewBestEffort({observe,deadline}={}){
+ const remaining=Math.min(1500,deadline-Date.now());
+ if(!Number.isFinite(remaining)||remaining<=0||typeof observe!=='function')return null;
+ const cutoff=Date.now()+remaining;let timer;
+ try{
+  const value=await Promise.race([Promise.resolve().then(observe),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),remaining);})]);
+  return Date.now()<cutoff?value:null;
+ }catch{return null;}finally{clearTimeout(timer);}
+}
 export function projectBodyOnlyPreview({capture,edition,page,pages,elapsedMs}={}){
  if(!/^[a-f0-9]{64}$/u.test(edition??'')||!Number.isSafeInteger(pages)||pages<1||pages>384||!Number.isSafeInteger(page)||page<1||page>pages||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>3600000)return null;
  let reason;const pair=decodePreviewPair(capture,r=>reason=r),receipt=pair?.receipt;

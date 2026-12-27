@@ -39,7 +39,7 @@ import {cassetteFeedProcedureContext} from '../src/procedure-zh.mjs';
 import {identifyReviewedPdf,normalizeSourcePage,canIdentifyReviewedPdf} from '../src/public-reviewed-identification.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
 import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
-import {captureCurrentPreviewFrame,decodePreviewPair,previewFrameRefusal,projectBodyOnlyPreview,previewIndependentVisualObserved,projectCornellReviewedTarget,projectTelReviewedTarget,projectPreviewMainRelations,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,projectPreviewNativeSourceEvidence,readProgressivePreviewStage,projectProgressivePreviewStage,projectSelectedPreviewAttempt,captureCurrentProvisionalPreview,projectProvisionalPreview,readOcrPipelineObservation} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,previewFrameRefusal,projectBodyOnlyPreview,observeBodyOnlyPreviewBestEffort,previewIndependentVisualObserved,projectCornellReviewedTarget,projectTelReviewedTarget,projectPreviewMainRelations,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,projectPreviewNativeSourceEvidence,readProgressivePreviewStage,projectProgressivePreviewStage,projectSelectedPreviewAttempt,captureCurrentProvisionalPreview,projectProvisionalPreview,readOcrPipelineObservation} from './current-product-qa-preview.mjs';
 import {projectNativeParagraphs} from './current-product-qa-native-paragraph.mjs';
 import {nativeSemanticGroupsForPage,screenNativeSemanticGroup} from '../src/source-semantic-group.mjs';
 import {projectNativeLogical} from './current-product-qa-native-logical.mjs';
@@ -211,8 +211,11 @@ try{
      // Independent already-mounted body-only observation, including while
      // a different figure generation is updating. No render/selection.
      if(progressiveStage?.bodyOnlyEligible&&!bodyOnlyAttempted){
-      bodyOnlyAttempted=true;const p=progressiveStage.page,capture=await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,bodyOnly:true,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY});
-      bodyOnlyPreview=projectBodyOnlyPreview({capture,edition:row.sha256,page:p,pages:row.pages,elapsedMs:Date.now()-began});
+      bodyOnlyAttempted=true;const p=progressiveStage.page;
+      bodyOnlyPreview=await observeBodyOnlyPreviewBestEffort({deadline,observe:async()=>{
+       const capture=await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,bodyOnly:true,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY});
+       return projectBodyOnlyPreview({capture,edition:row.sha256,page:p,pages:row.pages,elapsedMs:Date.now()-began});
+      }});
      }
      // One already-mounted, exact page-complete frame may be witnessed before
      // the unrelated image/memory terminal. Never select a page or cause a render.
