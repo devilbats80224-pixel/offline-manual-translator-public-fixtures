@@ -115,3 +115,14 @@ test('one exact same package serves six direct reviewed pages and independent no
  assert.match(workflow,/if: inputs.preview_only == true && inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' && matrix.shard == 5/u);assert.match(workflow,/TEL_DIRECT_MULTI_PREVIEW=1 TEL_DIRECT_SAVE_PROOF=1 TEL_DIRECT_MULTI_SELECTED_SAVE=1/u);
  const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'));assert.match(normal,/needs: package/u);assert.match(normal,/PUBLIC_BATCH_PACKAGE_SHA: \$\{\{ needs.package.outputs.package_sha \}\}/u);assert.match(normal,/name: current-product-preview-package/u);assert.match(normal,/node test\/current-product-qa-tel-normal-page2.mjs/u);assert.doesNotMatch(normal,/npm run build|TEL_DIRECT_SAVE_PROOF|id-token: write/u);
 });
+test('held-five exact direct scope uses distinct receipt and same normal UI package without changing existing six target',()=>{
+ const target='tel-current-reviewed-held-five-with-selected-save';
+ assert.match(workflow,/options: \[[^\n]*tel-current-reviewed-held-five-with-selected-save\]/u);
+ assert.ok(workflow.includes("inputs.preview_target == '"+target+"' && matrix.shard == 5"));
+ const start=workflow.indexOf('      - name: Actual five still-held TEL pages'),end=workflow.indexOf('      - name: Exact current TEL owner source-only followup',start),held=workflow.slice(start,end);
+ assert.match(held,/TEL_DIRECT_HELD_FIVE=1 TEL_DIRECT_MULTI_PREVIEW=1 TEL_DIRECT_SAVE_PROOF=1 TEL_DIRECT_MULTI_SELECTED_SAVE=1/u);
+ assert.match(held,/name: current-product-tel-reviewed-held-five-proof/u);
+ assert.match(workflow,/name: current-product-tel-reviewed-six-pages-proof/u);
+ const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'));
+ assert.ok(normal.includes(target));assert.match(normal,/needs: package/u);assert.match(normal,/name: current-product-preview-package/u);
+});

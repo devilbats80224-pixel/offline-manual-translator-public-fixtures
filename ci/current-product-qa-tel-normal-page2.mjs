@@ -7,7 +7,7 @@ import {createServer} from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from '@playwright/test';
-import {captureCurrentPreviewFrame,decodePreviewPair,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,readProgressivePreviewStage,projectProgressivePreviewStage} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,readProgressivePreviewStage,projectProgressivePreviewStage,NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase} from './current-product-qa-preview.mjs';
 import {domWitness,collectNativeSplitMainWitness} from './current-product-qa-dom-witness.mjs';
 const H=x=>createHash('sha256').update(x).digest('hex'),edition='74e5101041acbe79c79ffbb571f20b04756fec4f42e5b6223520d47c49321e03';
 export const exactOwners=Object.freeze([
@@ -28,24 +28,39 @@ export function projectTelNormalPage2({dom,pair,bodyOnly=false}={}){
  }catch{return null;}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const root=process.env.PRIVATE_FIXTURE_ROOT,output=process.env.TEL_NORMAL_PAGE2_PROOF_PATH,packageSHA=process.env.PUBLIC_BATCH_PACKAGE_SHA,need=(v,s)=>{if(!v)throw Error(s);};let server,browser,ctx,page,stage='identity',result=null,outward=0,errors=0,start=Date.now(),selectedAt=null;
+ const root=process.env.PRIVATE_FIXTURE_ROOT,output=process.env.TEL_NORMAL_PAGE2_PROOF_PATH,packageSHA=process.env.PUBLIC_BATCH_PACKAGE_SHA,need=(v,s)=>{if(!v)throw Error(s);};let server,browser,ctx,page,stage='identity',result=null,outward=0,errors=0,start=Date.now(),selectedAt=null;const uiPhases=[],phaseKeys=new Set(),phaseCounts=new Map();
  try{
   need(path.isAbsolute(root??'')&&path.isAbsolute(output??'')&&/^[a-f0-9]{64}$/u.test(packageSHA??''),'closed inputs');
   const manifest=await readFile(path.join(root,'manifest.json')),source=await readFile(path.join(root,'fixtures','tel-oxs-appnote.pdf')),html=await readFile('dist/維修手冊_離線翻譯.html');need(H(manifest)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5'&&H(source)===edition&&H(html)===packageSHA,'exact bytes');
   server=createServer((q,r)=>{if(q.method==='GET'&&q.url==='/'){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});r.end(html);}else r.writeHead(404).end();});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
   stage='browser';browser=await chromium.launch({headless:true,args:['--disable-background-networking'],timeout:20000});ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});await ctx.route(/^https?:/u,r=>{if(r.request().url()===url)return r.continue();outward++;return r.abort();});await ctx.routeWebSocket('**/*',async s=>{outward++;await s.close();});page=await ctx.newPage();page.on('pageerror',()=>errors++);
+  // Listen before source upload, retain finite closed events in the Node
+  // host rather than depending on a terminal evaluate in a busy tab.
+  page.on('console',message=>{try{
+   const prefix='PAPERFLOW_NATIVE_UI_PHASE:';if(message.type()!=='debug'||!message.text().startsWith(prefix)||message.text().length>256)return;
+   const event=projectNativeUiPreviewPhase(JSON.parse(message.text().slice(prefix.length)),7);if(!event)return;
+   const k=event.page+':'+event.ticket+':'+event.phase,seen=phaseCounts.get(event.page)??0;
+   if(phaseKeys.has(k)||seen>=64)return;const receivedMs=Date.now()-start;if(!Number.isSafeInteger(receivedMs)||receivedMs<0||receivedMs>3600000)return;
+   phaseKeys.add(k);phaseCounts.set(event.page,seen+1);uiPhases.push({...event,receivedMs});
+  }catch{/* no unrelated console payload */}});
+  await page.addInitScript(phases=>{document.addEventListener('paperflow-preview-ui-phase',e=>{try{
+   const d=e.detail,s=document.getElementById('pdf-compare-stage');
+   if(e.target!==s||!d||Object.keys(d).sort().join('|')!=='at|page|phase|ticket'||!phases.includes(d.phase)||![d.page,d.ticket,d.at].every(Number.isSafeInteger)||d.page<1||d.page>7||d.ticket<1||d.at<0)return;
+   console.debug('PAPERFLOW_NATIVE_UI_PHASE:'+JSON.stringify({page:d.page,ticket:d.ticket,phase:d.phase,at:d.at}));
+  }catch{}},true);},NATIVE_UI_PREVIEW_PHASES);
+
   stage='original-upload';await page.goto(url,{waitUntil:'load',timeout:45000});
   for(const id of ['public-auto','public-sentence-enable','auto-start','page-step'])if(await page.locator('#'+id).count())await page.locator('#'+id).evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
   await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:source});await page.waitForFunction(()=>document.getElementById('go')?.disabled===false,null,{timeout:30000});start=Date.now();await page.locator('#go').click();
   stage='selected-body-current';await page.waitForFunction(()=>[...document.querySelectorAll('#results > section')].some(e=>/^PDF 第 2 頁$/u.test(e.querySelector('h3')?.textContent??'')),null,{timeout:120000});
   stage='normal-preview-open';if(!await page.locator('#pdf-compare').isVisible())await page.locator('#pdf-compare-open').click({timeout:15000});
   stage='actual-selected-page';const select=page.locator('#pdf-compare-page');await page.waitForFunction(()=>Array.from(document.querySelector('#pdf-compare-page')?.options??[]).some(o=>o.value==='2'),null,{timeout:15000});if(await select.inputValue()!=='2')await select.selectOption('2',{timeout:15000});selectedAt=Date.now();
-  stage='actual-page2-first-useful-ready';await page.waitForFunction(()=>{const s=document.getElementById('pdf-compare-stage')?.dataset;return s?.page==='2'&&s.ready==='true'&&s.updating!=='true'&&(s.imagesReady==='true'||s.nativeBodyOnly==='true'&&s.imagesReady==='false');},null,{timeout:120000});
+  stage='actual-page2-first-useful-ready';await page.waitForFunction(()=>{const s=document.getElementById('pdf-compare-stage')?.dataset;return s?.page==='2'&&s.ready==='true'&&(s.nativeBodyOnly==='true'&&s.imagesReady==='false'||s.imagesReady==='true'&&s.updating!=='true'&&s.nativeBodyOnly!=='true');},null,{timeout:120000});
   stage='actual-page2-frame';const bodyOnly=await page.locator('#pdf-compare-stage').evaluate(e=>e.dataset.nativeBodyOnly==='true'&&e.dataset.imagesReady==='false');
   const captured=await page.evaluate(captureCurrentPreviewFrame,{edition,page:2,bodyOnly,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),pair=decodePreviewPair(captured),dom=await page.evaluate(domWitness);
   result=projectTelNormalPage2({dom,pair,bodyOnly});need(result,'private current frame or projection held');
   const modelRequests=Array.isArray(dom.inference)?dom.inference.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0):null;
-  result={...result,stage:'actual-page2-observed',packageSHA,elapsedMs:Date.now()-start,selectedElapsedMs:Date.now()-selectedAt,modelRequests,outward,errors};need(outward===0&&errors===0&&result.physicalAcceptance==='verified-selected-owners','selected physical held');
- }catch(e){let observed=null,timer;try{if(page)observed=projectProgressivePreviewStage(await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]),7);}catch{}finally{clearTimeout(timer);}if(!result)result={schema:'actual-tel-normal-page2-selected-v1',edition,page:2,packageSHA,stage,status:'held',lastCurrentStage:observed,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,outward,errors,saveVerified:false,wholeDocumentSemanticAcceptance:false};process.exitCode=1;}
+  result={...result,stage:'actual-page2-observed',packageSHA,elapsedMs:Date.now()-start,selectedElapsedMs:Date.now()-selectedAt,modelRequests,outward,errors,uiPhases};need(outward===0&&errors===0&&result.physicalAcceptance==='verified-selected-owners','selected physical held');
+ }catch(e){let observed=null,timer;try{if(page)observed=projectProgressivePreviewStage(await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]),7);}catch{}finally{clearTimeout(timer);}if(!result)result={schema:'actual-tel-normal-page2-selected-v1',edition,page:2,packageSHA,stage,status:'held',lastCurrentStage:observed,uiPhases,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,outward,errors,saveVerified:false,wholeDocumentSemanticAcceptance:false};process.exitCode=1;}
  finally{await ctx?.close();await browser?.close();if(server)await new Promise(r=>server.close(r));if(output&&result){await writeFile(output,JSON.stringify(result),{flag:'wx'});console.log(JSON.stringify(result));}}
 }

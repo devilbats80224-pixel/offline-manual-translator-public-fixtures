@@ -1,4 +1,4 @@
-import {projectDamagedGroupFrame,validateDamagedPreviewPlacement,PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY,PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY,PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY,PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
+import {NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase,projectDamagedGroupFrame,validateDamagedPreviewPlacement,PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY,PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY,PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY,PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -187,3 +187,15 @@ test('current body-only actual frame is independently sampled but never satisfie
 });
 
 test('new exact glyph layer trace vocabulary is separately bounded and never arbitrary raw',()=>{assert.equal(PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY.length,19);assert.ok(validatePreviewAdaptiveTrace(projectPreviewAdaptiveTrace(PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY)));assert.equal(projectPreviewAdaptiveTrace(['damaged-preview-direct-canvas-layer-private']),null);});
+test('closed host phase capture and retained body during distinct figure update are observational only',()=>{
+ const event={page:2,ticket:3,phase:'ui-direct-export-start',at:1000};
+ assert.deepEqual(projectNativeUiPreviewPhase(event,7),event);
+ for(const bad of [{...event,phase:'arbitrary source'},{...event,page:8},{...event,ticket:0},{...event,at:-1},{...event,text:'not permitted'},Object.assign(Object.create(null),event)])assert.equal(projectNativeUiPreviewPhase(bad,7),null);
+ assert.ok(NATIVE_UI_PREVIEW_PHASES.includes('ui-frame-mounted'));assert.ok(NATIVE_UI_PREVIEW_PHASES.includes('ui-completion-audit-end'));
+ const value={page:2,committedPage:2,ready:true,imagesReady:false,updating:true,nativeBodyOnly:true,nativeProofDeferred:false,trace:[]};
+ const result=projectProgressivePreviewStage(value,7);assert.equal(result.bodyOnlyEligible,true);assert.equal(result.eligible,false);assert.equal(result.observationalOnly,true);
+ assert.equal(projectProgressivePreviewStage({...value,committedPage:1},7).bodyOnlyEligible,false);
+ assert.equal(projectProgressivePreviewStage({...value,imagesReady:true},7).eligible,false);
+ assert.equal(projectProgressivePreviewStage({...value,nativeProofDeferred:true},7).bodyOnlyEligible,false);
+ for(const stage of ['damaged-preview-direct-canvas-layer-authored-opaque-color-held','damaged-preview-direct-canvas-layer-authored-white-edge-held','damaged-preview-direct-canvas-compositor-scope-overlap-ink','damaged-preview-direct-canvas-glyph-layer-independent-alpha-held'])assert.ok(projectPreviewAdaptiveTrace([stage]));
+});

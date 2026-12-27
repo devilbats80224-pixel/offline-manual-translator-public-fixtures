@@ -11,7 +11,7 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
   let groupSignature,adaptive=null,adaptiveGroups=null,damagedGroups=null,traceFirst=null,traceStable=true;
   const readTrace=()=>{
-   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512+13+15+4+19||stage.dataset.adaptivePreviewTrace===undefined)return null;
+   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512+13+15+4+19+15||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
    try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
     const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());
@@ -282,7 +282,7 @@ export const PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY=Object.freeze(['authored-a
 for(const t of PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY)traceStages.add(t);
 export const PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY=Object.freeze(['original','clean','plan','current'].map(s=>'damaged-preview-adaptive-role-flow-'+s));
 for(const t of PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY)traceStages.add(t);
-export const PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY=Object.freeze(['body-proof-reused','direct-canvas-glyph-layer','direct-canvas-glyph-layer-current','direct-canvas-layer-compose-held','direct-canvas-layer-mask-white-held','direct-canvas-layer-mask-owner-held','direct-canvas-layer-color-repeat-held','direct-canvas-layer-authored-color-held','direct-canvas-compositor-authored-compositor-delta','direct-canvas-compositor-visible-carrier-delta','direct-canvas-compositor-exterior-delta','direct-canvas-compositor-protected-delta','direct-canvas-compositor-scope-geometry','direct-canvas-compositor-source-ink-mixture','direct-canvas-compositor-target-clean-nonwhite','direct-canvas-compositor-target-original-nonwhite','direct-canvas-compositor-source-dark-count','direct-canvas-compositor-target-dark-count','direct-canvas-compositor-authored-mask-coverage'].map(t=>'damaged-preview-'+t));
+export const PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY=Object.freeze(['body-proof-reused','direct-canvas-glyph-layer','direct-canvas-glyph-layer-current','direct-canvas-layer-compose-held','direct-canvas-layer-mask-white-held','direct-canvas-layer-mask-owner-held','direct-canvas-layer-color-repeat-held','direct-canvas-layer-authored-color-held','direct-canvas-compositor-authored-compositor-delta','direct-canvas-compositor-visible-carrier-delta','direct-canvas-compositor-exterior-delta','direct-canvas-compositor-protected-delta','direct-canvas-compositor-scope-geometry','direct-canvas-compositor-source-ink-mixture','direct-canvas-compositor-target-clean-nonwhite','direct-canvas-compositor-target-original-nonwhite','direct-canvas-compositor-source-dark-count','direct-canvas-compositor-target-dark-count','direct-canvas-compositor-authored-mask-coverage','direct-canvas-layer-authored-opaque-color-held','direct-canvas-layer-authored-white-edge-held','direct-canvas-compositor-scope-overlap-ink','direct-canvas-glyph-layer-input-held','direct-canvas-glyph-layer-tile-held','direct-canvas-glyph-layer-independent-alpha-held','direct-canvas-glyph-layer-current-held','direct-canvas-glyph-layer-create-held','direct-canvas-glyph-layer-write-held','direct-canvas-glyph-layer-output-held','direct-canvas-glyph-layer-reopen-held','direct-canvas-glyph-layer-page-shape-held','direct-canvas-glyph-layer-image-raw-held','direct-canvas-glyph-layer-terminal-held','direct-canvas-glyph-layer-render-held'].map(t=>'damaged-preview-'+t));
 for(const t of PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY)traceStages.add(t);
 for(const t of ['current','protected-delta-held','ambiguous-delta-held','empty-delta-held','protected-geometry-held','geometry-held'])traceStages.add('adaptive-preview-source-paint-measured-'+t);
 function measuredSupportCode(s){
@@ -362,6 +362,14 @@ export function projectTelReviewedTarget(d){
  return {...held,captionCurrent:!!frameCurrent&&matches?.length===1,pagesCurrent:d.observationsComplete===true&&d.outward===0&&[...pages.values()].every(previewIndependentVisualObserved)};
 }
 
+// Exact passive phase vocabulary. Host keeps small timestamped events
+// even if the final browser evaluate is busy. No user text, progress bar,
+// frame pixels or acceptance is inferred from these events.
+export const NATIVE_UI_PREVIEW_PHASES=Object.freeze(['ui-selected','ui-figure-start','ui-figure-end','ui-generation-start','ui-generation-end','ui-adaptive-cover-start','ui-adaptive-cover-end','ui-damaged-cover-start','ui-damaged-cover-end','ui-direct-request','ui-direct-queued','ui-direct-enter','ui-prior-retired','ui-background-drain-start','ui-background-drain-end','ui-active-drain-start','ui-active-drain-end','ui-direct-export-start','ui-direct-export-end','ui-direct-return','ui-fallback-queued','ui-fallback-export-start','ui-fallback-export-end','ui-frame-mount-start','ui-frame-mounted','ui-first-paint','ui-completion-audit-start','ui-completion-audit-end','ui-stale','ui-error','ui-finished']);
+export function projectNativeUiPreviewPhase(value,pages){
+ if(!value||Object.getPrototypeOf(value)!==Object.prototype||Object.keys(value).sort().join('|')!=='at|page|phase|ticket'||!Number.isSafeInteger(pages)||pages<1||pages>384||!Number.isSafeInteger(value.page)||value.page<1||value.page>pages||!Number.isSafeInteger(value.ticket)||value.ticket<1||value.ticket>1000000||!NATIVE_UI_PREVIEW_PHASES.includes(value.phase)||!Number.isSafeInteger(value.at)||value.at<0||value.at>3600000)return null;
+ return {page:value.page,ticket:value.ticket,phase:value.phase,at:value.at};
+}
 // Passive status only: the DOM stage may be pending, stale or not displayed.
 // No event, render, selection or pixel reading occurs here. The sole current
 // frame observation still requires captureCurrentPreviewFrame's private proof.
@@ -371,9 +379,9 @@ export function readProgressivePreviewStage(){
   if(!pane||!stage||!select||pane.hidden||!pane.isConnected||!stage.isConnected)return null;
   const page=Number(select.value),committedPage=Number(stage.dataset.page);
   if(!Number.isSafeInteger(page)||page<1||page>384)return null;
-  const ready=stage.dataset.ready==='true',imagesReady=stage.dataset.imagesReady==='true',updating=stage.dataset.updating==='true';
+  const ready=stage.dataset.ready==='true',imagesReady=stage.dataset.imagesReady==='true',updating=stage.dataset.updating==='true',nativeBodyOnly=stage.dataset.nativeBodyOnly==='true';
   let trace=[];try{const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw==='string'&&raw.length<=8192){const v=JSON.parse(raw);if(Array.isArray(v)&&v.length<=48&&v.every(x=>typeof x==='string'))trace=v;}}catch{}
-  return {page,committedPage:Number.isSafeInteger(committedPage)&&committedPage>0?committedPage:null,ready,imagesReady,updating,nativeProofDeferred:stage.dataset.nativeProofDeferred==='true',tracePage:Number(stage.dataset.adaptivePreviewTracePage)||null,trace};
+  return {page,committedPage:Number.isSafeInteger(committedPage)&&committedPage>0?committedPage:null,ready,imagesReady,updating,...(nativeBodyOnly?{nativeBodyOnly:true}:{}),nativeProofDeferred:stage.dataset.nativeProofDeferred==='true',tracePage:Number(stage.dataset.adaptivePreviewTracePage)||null,trace};
  }catch{return null;}
 }
 export function projectProgressivePreviewStage(value,pages){
@@ -381,9 +389,9 @@ export function projectProgressivePreviewStage(value,pages){
     value.committedPage!==null&&(!Number.isSafeInteger(value.committedPage)||value.committedPage<1||value.committedPage>pages)||
     !['ready','imagesReady','updating'].every(k=>typeof value[k]==='boolean')||!Array.isArray(value.trace)||value.trace.length>48||value.trace.some(x=>typeof x!=='string'))return null;
  // Never send arbitrary app text to artifact/log. Unknown stage names are omitted.
- const trace=projectPreviewAdaptiveTrace(value.trace.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x))),nativeProofDeferred=value.nativeProofDeferred===true,current=value.ready&&!value.updating&&value.committedPage===value.page;
+ const trace=projectPreviewAdaptiveTrace(value.trace.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x))),nativeProofDeferred=value.nativeProofDeferred===true,bodyOnly=value.nativeBodyOnly===true,current=value.ready&&!value.updating&&value.committedPage===value.page;
  return {page:value.page,committedPage:value.committedPage,ready:value.ready,imagesReady:value.imagesReady,updating:value.updating,nativeProofDeferred,
-  eligible:current&&value.imagesReady&&!nativeProofDeferred,provisionalEligible:current&&!value.imagesReady&&nativeProofDeferred,...(trace?{adaptiveTrace:trace}:{}),observationalOnly:true};
+  eligible:current&&value.imagesReady&&!nativeProofDeferred&&!bodyOnly,provisionalEligible:current&&!value.imagesReady&&nativeProofDeferred&&!bodyOnly,...(bodyOnly?{nativeBodyOnly:true,bodyOnlyEligible:value.ready&&value.committedPage===value.page&&!value.imagesReady&&!nativeProofDeferred}:{}),...(trace?{adaptiveTrace:trace}:{}),observationalOnly:true};
 }
 
 // The selected page may not have committed before a bounded observation
