@@ -41,7 +41,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
    const events=text.startsWith(batchPrefix)&&text.length<=2048?projectNativeUiOmissionPhaseBatch(JSON.parse(text.slice(batchPrefix.length)),7):text.startsWith(prefix)&&text.length<=256?[projectNativeUiPreviewPhase(JSON.parse(text.slice(prefix.length)),7)]:null;
    if(!events)return;for(const event of events){if(!event)continue;
     const k=event.page+':'+event.ticket+':'+event.phase,seen=phaseCounts.get(event.page)??0;
-    if(phaseKeys.has(k)||seen>=74)continue;const receivedMs=Date.now()-start;if(!Number.isSafeInteger(receivedMs)||receivedMs<0||receivedMs>3600000)continue;
+    if(phaseKeys.has(k)||seen>=77)continue;const receivedMs=Date.now()-start;if(!Number.isSafeInteger(receivedMs)||receivedMs<0||receivedMs>3600000)continue;
     phaseKeys.add(k);phaseCounts.set(event.page,seen+1);uiPhases.push({...event,receivedMs});
    }
   }catch{/* no unrelated console payload */}});
@@ -50,7 +50,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
    if(e.target!==s||!d||Object.keys(d).sort().join('|')!=='at|page|phase|ticket'||!phases.includes(d.phase)||![d.page,d.ticket,d.at].every(Number.isSafeInteger)||d.page<1||d.page>7||d.ticket<1||d.at<0)return;
    console.debug('PAPERFLOW_NATIVE_UI_PHASE:'+JSON.stringify({page:d.page,ticket:d.ticket,phase:d.phase,at:d.at}));
   }catch{}},true);document.addEventListener('paperflow-preview-ui-omission-phases',e=>{try{
-   const d=e.detail,s=document.getElementById('pdf-compare-stage');if(e.target!==s||!d||Object.keys(d).sort().join('|')!=='page|phases|ticket'||!Number.isSafeInteger(d.page)||!Number.isSafeInteger(d.ticket)||d.page<1||d.page>7||d.ticket<1||!Array.isArray(d.phases)||!d.phases.length||d.phases.length>10||d.phases.some(r=>!r||Object.keys(r).sort().join('|')!=='at|phase'||!phases.includes(r.phase)||!r.phase.startsWith('ui-layout-damage-omission-')||!Number.isSafeInteger(r.at)||r.at<0))return;
+   const d=e.detail,s=document.getElementById('pdf-compare-stage');if(e.target!==s||!d||Object.keys(d).sort().join('|')!=='page|phases|ticket'||!Number.isSafeInteger(d.page)||!Number.isSafeInteger(d.ticket)||d.page<1||d.page>7||d.ticket<1||!Array.isArray(d.phases)||!d.phases.length||d.phases.length>12||d.phases.some(r=>!r||Object.keys(r).sort().join('|')!=='at|phase'||!phases.includes(r.phase)||!r.phase.startsWith('ui-layout-damage-omission-')||!Number.isSafeInteger(r.at)||r.at<0))return;
    console.debug('PAPERFLOW_NATIVE_UI_OMISSION_PHASES:'+JSON.stringify({page:d.page,ticket:d.ticket,phases:d.phases.map(r=>({phase:r.phase,at:r.at}))}));
   }catch{}},true);},NATIVE_UI_PREVIEW_PHASES);
 

@@ -210,3 +210,10 @@ test('omission timing batch is closed, bounded monotonic and never a source or p
  assert.deepEqual(project(good,7),good.phases.map(r=>({page:2,ticket:1,...r})));
  for(const bad of [{...good,source:'private'},{...good,page:8},{...good,phases:[{...good.phases[0],raw:'forbidden'}]},{...good,phases:[good.phases[1],good.phases[0]]},{...good,phases:[good.phases[0],good.phases[0]]},{...good,phases:[{phase:'ui-frame-mounted',at:100}]},{...good,phases:Array(11).fill(good.phases[0])}])assert.equal(project(bad,7),null);
 });
+
+
+test('hidden writer reused/reopened and written phases remain closed passive timestamps',()=>{
+ const phases=['hidden-writer-reused','hidden-written','hidden-candidate-ready'].map((n,i)=>({phase:'ui-layout-damage-omission-'+n,at:100+i}));
+ assert.equal(projectNativeUiOmissionPhaseBatch({page:2,ticket:1,phases},7)?.length,3);
+ assert.equal(projectNativeUiOmissionPhaseBatch({page:2,ticket:1,phases:[...phases,{phase:'ui-layout-damage-omission-hidden-other',at:104}]},7),null);
+});
