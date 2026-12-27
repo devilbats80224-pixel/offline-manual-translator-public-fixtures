@@ -148,3 +148,29 @@ test('reviewed damaged logical main marker is exact source-only and requires pas
   progress.dataset.nativeSplitMainObservation=JSON.stringify([g]);delete tr.dataset.nativeBodySplitGroups;assert.throws(()=>domWitness());
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
 });
+
+test('closed fragment role cannot promote a generic five-member or wrong exact group',async()=>{
+ const {domWitness,validateNativeBodyProjectionWitness}=await import('./current-product-qa-dom-witness.mjs');
+ const raw=Array.from({length:14},(_,i)=>'source '+i),first=10,members=Array.from({length:5},(_,i)=>({page:1,ordinal:first+i})),target='完整五段譯文',projected=raw.slice();projected[first-1]=target;for(const m of members.slice(1))projected[m.ordinal-1]='';
+ const group={members,sourceSHA:H(raw.slice(first-1).join(' ')),targetSHA:H(target)},reading={members,status:'whole-reading-screened',source:raw.slice(first-1).join(' '),target};
+ const row={dataset:{members:JSON.stringify(members),nativeParagraphObservation:reading.status},querySelector:k=>({textContent:k.includes('source')?reading.source:reading.target})};
+ const tr={textContent:projected.join('\n'),dataset:{nativeBodyResults:JSON.stringify(raw),nativeBodyProjectedResults:JSON.stringify(projected),nativeBodyGroups:JSON.stringify([group])}},progress={dataset:{nativeParagraphObservation:JSON.stringify([reading])},dispatchEvent(){}};
+ const card={querySelector:k=>k==='h3'?{textContent:'PDF 第 1 頁'}:k.includes('source')?{textContent:raw.join('\n')}:tr,querySelectorAll:k=>k.includes('native-paragraph-observation')?[row]:[]};
+ const saved=globalThis.document;try{globalThis.document={querySelectorAll:k=>k==='#results > section'?[card]:[],querySelector:()=>null,getElementById:k=>k==='progress'?progress:null};
+  assert.throws(()=>domWitness());tr.dataset.nativeBodyGroups=JSON.stringify([{...group,closedFragmentRole:'raised-degree-procedure-v1'}]);assert.throws(()=>domWitness());
+  tr.dataset.nativeBodyGroups=JSON.stringify([{...group,closedFragmentRole:'duration-label-v1'}]);assert.throws(()=>domWitness());
+ }finally{if(saved===undefined)delete globalThis.document;else globalThis.document=saved;}
+ const {args}=fixture(),g={role:'native-reviewed-complete-reading',members:members.map(m=>({page:m.page,ordinal:m.ordinal-1})),source:reading.source};
+ assert.throws(()=>projectNativeParagraphs({...args,approvedGroupsForPage:()=>[g],closedRoleForGroup:()=>null}));
+ assert.throws(()=>projectNativeParagraphs({...args,approvedGroupsForPage:()=>[g],closedRoleForGroup:()=>'raised-degree-procedure-v1'}));
+});
+
+test('exact raised-degree source-only group never substitutes missing physical member receipts',()=>{
+ const edition='055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39',roles=['912a2c95fa2368e4a7d37786eff8aed2cdbe5c1eb679c9aae794494c17c202c9','face3176375387ae38947ea9b982533a6132d8429d2e1a702431665704aa4da7','65c74c15a686187bb6bbf9958f494fc6b80068034a659a9ad44991b08c58f2d2','39d9f40b96edc23c863e999a482f71a7269b18a00734f83262471ce40426b8ec','33ca1e3f8660bab00a2989bd836e79a9b599bca1a7a00957bbe5bf107f7586ad'];
+ const members=roles.map((sourceSHA,i)=>({page:1,ordinal:10+i,sourceSHA,proof:null})),r={page:1,members,sourceSHA:'22623f38ad925d8f019cd76221c054e1f577ed335683721c3be3b1c3bb5a814b',targetSHA:'8cfb5ce7b339e04d83531b854769a2551215631c45c28cc13b23a489c079f592',status:'whole-reading-screened',closedFragmentRole:'raised-degree-procedure-v1',physicalMemberState:'not-all-original-or-unknown',semanticAcceptance:'unknown',placementAcceptance:'unknown',automaticPromotion:false},v={schema:'native-paragraph-observation-v1',edition,rows:[r],indexSHA:hash([r])},d={sourceSha:edition,pages:1,pagesObserved:[{rows:members.map(m=>({kind:'body',ordinal:m.ordinal,sourceSHA:m.sourceSHA,targetSHA:m.sourceSHA}))}]};
+ assert.equal(validateNativeParagraphProjection(v,d),true);
+ for(const mutate of [x=>x.rows[0].physicalMemberState='all-original',x=>delete x.rows[0].closedFragmentRole,x=>x.rows[0].members[2].sourceSHA=H('forged'),x=>x.rows[0].targetSHA=H('forged'),x=>x.rows[0].semanticAcceptance='complete']){
+  const x=structuredClone(v);mutate(x);x.indexSHA=hash(x.rows);assert.equal(validateNativeParagraphProjection(x,d),false);
+ }
+ const drift=structuredClone(d);drift.pagesObserved[0].rows[2].targetSHA=H('foreign');assert.equal(validateNativeParagraphProjection(v,drift),false);
+});

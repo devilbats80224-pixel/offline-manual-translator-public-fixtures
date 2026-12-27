@@ -285,7 +285,7 @@ try{
       const assoc=prepareReviewedCompleteNativeAssociations(doc,p-1,{profile,scope,terms:resolved.terms,current,blocked});
       const groups=reviewedNativeCompleteGroupsForPage(doc,p-1,assoc),selected=[];
       for(const marker of body[p].projection.groups){
-       const match=groups.filter(g=>nativeSemanticGroupCurrent(g,doc)&&JSON.stringify(g.members.map(m=>({page:m.page,ordinal:m.ordinal+1})))===JSON.stringify(marker.members)&&sha(g.source)===marker.sourceSHA&&sha(reviewedNativeCompleteGroupTarget(g,doc)?.text??'')===marker.targetSHA);
+       const match=groups.filter(g=>nativeSemanticGroupCurrent(g,doc)&&JSON.stringify(g.members.map(m=>({page:m.page,ordinal:m.ordinal+1})))===JSON.stringify(marker.members)&&sha(g.source)===marker.sourceSHA&&sha(reviewedNativeCompleteGroupTarget(g,doc)?.text??'')===marker.targetSHA&&(reviewedNativeCompleteGroupTarget(g,doc)?.closedFragmentRole??null)===(marker.closedFragmentRole??null));
        need(match.length===1);selected.push(match[0]);
       }
       approved.set(p,selected);
@@ -296,8 +296,8 @@ try{
       need(proof&&readReviewedCrossPageCurrent(proof,doc)===proof&&proof.profile===profile&&proof.scope===scope&&compatibleReviewedParagraphTerms(resolved.terms,profile,proof.source)&&!blocked(proof.source)&&![...(resolved.terms.userKeys??[])].some(k=>typeof k!=='string'||!k.length||proof.source.toLowerCase().includes(k.toLowerCase()))&&proof.members.every(m=>!blocked(doc.sections[m.page-1].units[m.index].text))&&JSON.stringify(proof.members.map(m=>({page:m.page,ordinal:m.index+1})))===JSON.stringify(marker.members)&&sha(proof.source)===marker.sourceSHA&&sha(proof.target)===marker.targetSHA&&current());
      }
     }
-    nativeParagraphs=projectNativeParagraphs({edition:row.sha256,sourcePages,body,observed:observation?.nativeParagraphs,saved:savedParagraphDom?.nativeParagraphs,live:observation?.liveNativeParagraphs,savedLive:savedParagraphDom?.liveNativeParagraphs,doc,groupsForPage:nativeSemanticGroupsForPage,approvedGroupsForPage:(_doc,i)=>approved.get(i+1)??[],screen:screenNativeSemanticGroup,maintenance:maintenanceContext(doc.sections.flatMap(s=>s.units.map(u=>u.text)))});
-    if(projectedPages.length)need(projectedPages.every(p=>body[p].projection.groups.every(g=>nativeParagraphs.rows.some(r=>r.page===p&&r.sourceSHA===g.sourceSHA&&r.targetSHA===g.targetSHA&&r.status==='whole-reading-screened'&&r.physicalMemberState==='all-original'&&JSON.stringify(r.members.map(({page,ordinal})=>({page,ordinal})))===JSON.stringify(g.members)))));
+    nativeParagraphs=projectNativeParagraphs({edition:row.sha256,sourcePages,body,observed:observation?.nativeParagraphs,saved:savedParagraphDom?.nativeParagraphs,live:observation?.liveNativeParagraphs,savedLive:savedParagraphDom?.liveNativeParagraphs,doc,groupsForPage:nativeSemanticGroupsForPage,approvedGroupsForPage:(_doc,i)=>approved.get(i+1)??[],closedRoleForGroup:g=>reviewedNativeCompleteGroupTarget(g,doc)?.closedFragmentRole??null,screen:screenNativeSemanticGroup,maintenance:maintenanceContext(doc.sections.flatMap(s=>s.units.map(u=>u.text)))});
+    if(projectedPages.length)need(projectedPages.every(p=>body[p].projection.groups.every(g=>nativeParagraphs.rows.some(r=>r.page===p&&r.sourceSHA===g.sourceSHA&&r.targetSHA===g.targetSHA&&r.status==='whole-reading-screened'&&(r.closedFragmentRole??null)===(g.closedFragmentRole??null)&&(r.physicalMemberState==='all-original'||g.closedFragmentRole==='raised-degree-procedure-v1'&&r.physicalMemberState==='not-all-original-or-unknown'&&g.members.every(m=>body[p].target[m.ordinal-1]===body[p].source[m.ordinal-1]))&&JSON.stringify(r.members.map(({page,ordinal})=>({page,ordinal})))===JSON.stringify(g.members)))));
    }catch{if(Object.values(body).some(p=>p?.projection)){successful=false;failureReason='stage-refused';}} // Unknown observation never changes physical or semantic acceptance.
   }
   let nativeLogical=null;

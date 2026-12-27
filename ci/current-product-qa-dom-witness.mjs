@@ -42,7 +42,8 @@ export function domWitness(mode='reading'){
     const seen=new Set(),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
     let last=0;
     for(const g of groups){
-     if(!g||Object.keys(g).length!==3||!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||g.members.length<2||g.members.length>4)throw Error('invalid projected group');
+     if(!g||Object.keys(g).length!==(Object.hasOwn(g,'closedFragmentRole')?4:3)||!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||g.members.length<2||
+        (Object.hasOwn(g,'closedFragmentRole')?!(g.closedFragmentRole==='duration-label-v1'&&g.members.length===3&&g.sourceSHA==='db98199da8c2c3117e3ae156af27980001427025a3bfc19294775dede7a03ce6'&&g.targetSHA==='f98107532e7d1d6465d3537cf1b918e2d2f8ae8968637bd760af178b55549cd9'&&p===1&&g.members[0]?.ordinal===18||g.closedFragmentRole==='raised-degree-procedure-v1'&&g.members.length===5&&g.sourceSHA==='22623f38ad925d8f019cd76221c054e1f577ed335683721c3be3b1c3bb5a814b'&&g.targetSHA==='8cfb5ce7b339e04d83531b854769a2551215631c45c28cc13b23a489c079f592'&&p===1&&g.members[0]?.ordinal===10):g.members.length>4))throw Error('invalid projected group');
      for(const [i,m] of g.members.entries()){
       if(!m||Object.keys(m).length!==2||m.page!==p||!Number.isSafeInteger(m.ordinal)||m.ordinal<1||m.ordinal>source.length||seen.has(m.ordinal)||m.ordinal<=last||i&&m.ordinal!==g.members[i-1].ordinal+1)throw Error('invalid projected owner');
       const n=m.ordinal-1;
@@ -178,7 +179,8 @@ export function validateNativeBodyProjectionWitness(witness){
    if(!Number.isSafeInteger(page)||page<1||page>120||!Array.isArray(source)||!Array.isArray(target)||!Array.isArray(rows)||source.length!==target.length||source.length!==rows.length||[...source,...target,...rows].some(x=>typeof x!=='string')||!Array.isArray(groups)||!groups.length&&!projection.cross?.length&&!projection.split?.length||!Array.isArray(local)||!Array.isArray(live))return false;
    const seen=new Set();let last=0;
    for(const g of groups){
-    if(!g||Object.keys(g).length!==3||!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||g.members.length<2||g.members.length>4)return false;
+    if(!g||Object.keys(g).length!==(Object.hasOwn(g,'closedFragmentRole')?4:3)||!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||g.members.length<2||
+        (Object.hasOwn(g,'closedFragmentRole')?!(g.closedFragmentRole==='duration-label-v1'&&g.members.length===3&&g.sourceSHA==='db98199da8c2c3117e3ae156af27980001427025a3bfc19294775dede7a03ce6'&&g.targetSHA==='f98107532e7d1d6465d3537cf1b918e2d2f8ae8968637bd760af178b55549cd9'&&page===1&&g.members[0]?.ordinal===18||g.closedFragmentRole==='raised-degree-procedure-v1'&&g.members.length===5&&g.sourceSHA==='22623f38ad925d8f019cd76221c054e1f577ed335683721c3be3b1c3bb5a814b'&&g.targetSHA==='8cfb5ce7b339e04d83531b854769a2551215631c45c28cc13b23a489c079f592'&&page===1&&g.members[0]?.ordinal===10):g.members.length>4))return false;
     for(const [i,m] of g.members.entries()){
      if(!m||Object.keys(m).length!==2||m.page!==page||!Number.isSafeInteger(m.ordinal)||m.ordinal<=last||m.ordinal>source.length||seen.has(m.ordinal)||i&&m.ordinal!==g.members[i-1].ordinal+1)return false;
      const n=m.ordinal-1;if(!source[n].trim()||target[n]!==source[n]||(!i?(!rows[n].trim()||!/\p{Script=Han}/u.test(rows[n])||rows[n]===target[n]):rows[n]!==''))return false;
