@@ -168,3 +168,12 @@ test('TEL Lithius-only selector cannot select KLA or fixed corpus or Save',()=>{
  assert.match(workflow,/Actual exact TEL Lithius selected whole native owners only\s+if: inputs.preview_only == true && inputs.preview_target == 'reviewed-native-lithius-only' && matrix.shard == 2/u);
  assert.match(workflow,/Actual fixed originals Preview only \(independent observation\)[\s\S]*?inputs.preview_target != 'reviewed-native-lithius-only'/u);
 });
+
+test('Fo04 exact Preview-only dispatch uses one existing original shard and preserves default checks',()=>{
+ const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),t='reviewed-native-foamtec-04-rotation';
+ assert.deepEqual(fixedPreviewRows(m,6,t).map(r=>r.id),['foamtec-04']);assert.throws(()=>fixedPreviewRows(m,5,t));
+ assert.match(workflow,/inputs\.preview_target == 'reviewed-native-foamtec-04-rotation' && matrix\.shard == 6/u);
+ assert.match(workflow,/Actual fixed originals Preview only \(independent observation\)[\s\S]*?inputs\.preview_target != 'reviewed-native-foamtec-04-rotation'/u);
+ assert.match(workflow,/reviewed-native-two-editions\|reviewed-native-lithius-only\|reviewed-native-foamtec-04-rotation\)/u);
+ assert.match(workflow,/inputs\.preview_target == 'reviewed-native-foamtec-04-rotation' && '\[\{"shard":0\},\{"shard":1\},\{"shard":2\},\{"shard":3\},\{"shard":4\},\{"shard":5\},\{"shard":7\},\{"shard":8\},\{"shard":9\},\{"shard":10\},\{"shard":11\}\]'/u);
+});
