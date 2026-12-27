@@ -33,3 +33,15 @@ test('opt-in producer checks only the exact existing 13 mandatory source PDFs, t
  assert.deepEqual(selected,["amat-p5000-rit-teos.pdf","foamtec-03.pdf","foamtec-22.pdf","foamtec-23.pdf","foamtec-26.pdf","foamtec-27.pdf","foamtec-28.pdf","foamtec-29.pdf","foamtec-31.pdf","foamtec-32.pdf","foamtec-34.pdf","foamtec-35.pdf","tel-rie-pc.pdf"]);
  assert.match(producer,/mandatory source fixture partition/u);assert.match(workflow,/rows.filter\(r=>r.id==="foamtec-10"&&r.sha256===/u);
 });
+
+test('manual prior artifact replay has one scoped read job, no rebuild/default gate bypass',()=>{
+ const start=workflow.indexOf('  preview-replay:');assert.ok(start>0);const replay=workflow.slice(start);
+ assert.match(replay,/if: inputs.preview_target == 'foamtec-10-p5-replay'/u);
+ assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
+ assert.equal((workflow.match(/actions: read/gu)??[]).length,1);
+ assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
+ assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
+ assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);
+ assert.match(replay,/node test\/current-product-qa-preview-target\.mjs/u);
+ assert.match(workflow,/package:\s+if: inputs.preview_target != 'foamtec-10-p5-replay'/u);
+});

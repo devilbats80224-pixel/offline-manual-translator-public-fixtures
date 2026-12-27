@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic
         type: choice
-        options: [fixed51, foamtec-10-p5]
+        options: [fixed51, foamtec-10-p5, foamtec-10-p5-replay]
         default: fixed51
 permissions:
   contents: read
@@ -32,7 +32,7 @@ env:
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ inputs.preview_target == 'foamtec-10-p5' && 'foamtec-10-p5' || 'fixed51' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-replay') && 'foamtec-10-p5' || 'fixed51' }}
   PUBLIC_COMMIT: ${{ inputs.preview_only && '1b103eec49faaf7d9dae8f8bac5dfd4cc656beff' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
   PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '1b103eec49faaf7d9dae8f8bac5dfd4cc656beff' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
@@ -40,6 +40,7 @@ env:
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
+    if: inputs.preview_target != 'foamtec-10-p5-replay'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -97,7 +98,7 @@ jobs:
           npm ci --ignore-scripts
           cp ../ci/private-fixture-output-observation.mjs ../ci/private-fixture-output-observation.test.mjs ../ci/private-fixture-pdf-viewport.test.mjs test/
           cp ../ci/current-product-qa-*.mjs ../ci/current-product-qa-preview-product-pin.json test/
-          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-completion-reproof.test.mjs test/current-product-qa-completion-real-context.test.mjs test/current-product-qa-completion-work.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-reading-owner.test.mjs test/current-product-qa-preview.test.mjs test/current-product-qa-preview-package.test.mjs test/current-product-qa-preview-target.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
+          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-completion-reproof.test.mjs test/current-product-qa-completion-real-context.test.mjs test/current-product-qa-completion-work.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-reading-owner.test.mjs test/current-product-qa-preview.test.mjs test/current-product-qa-preview-package.test.mjs test/current-product-qa-preview-target.test.mjs test/current-product-qa-preview-replay.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
       - name: Existing exact public bundle builder and independent distribution verify
         id: package
         working-directory: harness
@@ -140,6 +141,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
+    if: inputs.preview_target != 'foamtec-10-p5-replay'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
@@ -325,7 +327,7 @@ jobs:
   preview-observation:
     name: Independent fixed51 Preview-only observation census (not release acceptance)
     needs: [package,output]
-    if: always() && inputs.preview_only == true && inputs.preview_target != 'foamtec-10-p5' && needs.package.result == 'success'
+    if: always() && inputs.preview_only == true && inputs.preview_target != 'foamtec-10-p5' && inputs.preview_target != 'foamtec-10-p5-replay' && needs.package.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
@@ -359,3 +361,69 @@ jobs:
         run: |
           printf 'Expected 12 exact shard observations per requested mode. Actual matrix result: %s. No Save or whole-document semantic acceptance granted.\n' "$OUTPUT_RESULT" >> "$GITHUB_STEP_SUMMARY"
           test "$OUTPUT_RESULT" = success
+
+  preview-replay:
+    name: Reuse exact verified Fo10 Preview package (no build or Save)
+    if: inputs.preview_target == 'foamtec-10-p5-replay'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PUBLIC_BATCH_SHARD: '1'
+      PUBLIC_BATCH_PACKAGE_SHA: 2201bfb606f5bb60b4bb282d91b752b6c2c82c2f2faf01f80302e42a9920b00a
+      PREVIEW_MODE: ${{ inputs.preview_mode }}
+    steps:
+      - name: Exact manual replay options only
+        run: test "$GITHUB_EVENT_NAME" = workflow_dispatch && test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PUBLIC_BATCH_PREVIEW_TARGET" = foamtec-10-p5 && test "$PREVIEW_MODE" = ordinary
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+            /fixtures/foamtec-10.pdf
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Focused manual replay custody regression only
+        run: node --test ci/current-product-qa-preview-replay.test.mjs
+      - name: Exact same source and locked product tree (no build)
+        run: bash ci/current-product-qa-bootstrap.sh
+      - name: Verify previous successful producer and stream exact existing package
+        working-directory: harness
+        env:
+          PREVIEW_REPLAY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cp ../ci/current-product-qa-*.mjs ../ci/current-product-qa-preview-product-pin.json test/
+          node test/current-product-qa-preview-replay.mjs
+      - name: Existing browser dependency setup only
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Actual Fo10 page 5 mobile Preview replay (no Save)
+        id: targeted
+        working-directory: harness
+        run: node test/current-product-qa-preview-target.mjs
+      - name: Attach closed prior package provenance to target receipt
+        if: always() && steps.targeted.outputs.targeted_receipt_ready == 'true'
+        run: |
+          set -euo pipefail
+          expected="$RUNNER_TEMP/preview-target-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test -f "$expected/target-preview-receipt.json"
+          cp "$RUNNER_TEMP/preview-replay-package-receipt.json" "$expected/preview-replay-package-receipt.json"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.targeted.outputs.targeted_receipt_ready == 'true'
+        with:
+          name: current-product-preview-replay-foamtec-10-p5
+          path: ${{ steps.targeted.outputs.targeted_receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Closed replay first failure
+        if: failure()
+        run: echo 'Expected exact prior successful producer archive and actual Fo10 Preview; actual first failed named step or closed target stage. No rebuilt package, Save, or release acceptance.' >> "$GITHUB_STEP_SUMMARY"
