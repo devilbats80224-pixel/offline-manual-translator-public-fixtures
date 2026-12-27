@@ -39,7 +39,7 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  const start=workflow.indexOf('  preview-replay:');assert.ok(start>0);const replay=workflow.slice(start,workflow.indexOf('  tel-normal-replay:'));
  assert.match(replay,/if: inputs.preview_target == 'foamtec-10-p5-proof-observe'/u);
  assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
- assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,6);
+ assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,7);
  assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
  assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
  assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);assert.match(replay,/PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'/u);
@@ -169,7 +169,7 @@ test('remaining70 replay closes actual three shards, exact ten source editions, 
 
 test('remaining retry never samples an automatically mounted nonrequested first page',()=>{
  const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');
- assert.match(runner,/const passiveRequested=decodeDiagnostic\?progressiveStage\?\.page===1:!remainingRetry\|\|fixedRemainingPreviewPages\(manifest,shard,row\).includes\(progressiveStage\?\.page\)/u);
+ assert.match(runner,/const passiveRequested=decodeDiagnostic\?progressiveStage\?\.page===1:decodeHeldRetry\?fixedDecodeHeldPreviewPages\(manifest,shard,row,decodeDoc\).includes\(progressiveStage\?\.page\):!remainingRetry\|\|fixedRemainingPreviewPages\(manifest,shard,row\).includes\(progressiveStage\?\.page\)/u);
  for(const suffix of ['provisionalEligible','bodyOnlyEligible','eligible'])assert.ok(new RegExp('if\\(passiveRequested&&(?:!ready&&)?progressiveStage\\?\\.'+suffix).test(runner));
 });
 
@@ -184,4 +184,13 @@ test('both one-page diagnostics reject passive sampling of any other mounted pag
  const allowed=new Function('decodeDiagnostic','remainingRetry','fixedRemainingPreviewPages','manifest','shard','row','progressiveStage','return '+line);
  for(const p of [undefined,2,3,4])assert.equal(allowed(true,false,()=>{throw Error('wrong scope');},null,4,null,p===undefined?null:{page:p}),false);
  assert.equal(allowed(true,false,()=>{throw Error('wrong scope');},null,4,null,{page:1}),true);
+});
+
+test('fresh exact decode-held workers select 17 pages only, prior Fo15p1 never sampled',async()=>{
+ const {DECODE_HELD_DOCS,DECODE_HELD_TARGET,fixedDecodeHeldPreviewPages}=await import('./current-product-qa-shards.mjs'),m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8'));let n=0;
+ assert.deepEqual(DECODE_HELD_DOCS,['yale-kla-p7','foamtec-06','foamtec-15']);for(const doc of DECODE_HELD_DOCS){const rows=fixedPreviewRows(m,4,DECODE_HELD_TARGET,doc);assert.equal(rows.length,1);const pages=fixedDecodeHeldPreviewPages(m,4,rows[0],doc);n+=pages.length;if(doc==='foamtec-15')assert.deepEqual(pages,[2,3,4]);assert.throws(()=>fixedPreviewRows(m,7,DECODE_HELD_TARGET,doc));}
+ assert.equal(n,17);assert.throws(()=>fixedPreviewRows(m,4,DECODE_HELD_TARGET,'asml-cornell-stepper-training'));assert.throws(()=>fixedPreviewRows(m,4,DECODE_HELD_TARGET));
+ const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8'),line=runner.match(/const passiveRequested=(.*);/u)[1],allowed=new Function('decodeDiagnostic','remainingRetry','decodeHeldRetry','fixedDecodeHeldPreviewPages','fixedRemainingPreviewPages','manifest','shard','row','decodeDoc','progressiveStage','return '+line),row=fixedPreviewRows(m,4,DECODE_HELD_TARGET,'foamtec-15')[0];assert.equal(allowed(false,false,true,fixedDecodeHeldPreviewPages,null,m,4,row,row.id,{page:1}),false);assert.equal(allowed(false,false,true,fixedDecodeHeldPreviewPages,null,m,4,row,row.id,{page:2}),true);
+ const block=workflow.slice(workflow.indexOf('  decode-held17-replay:'),workflow.indexOf('  fo15-decode-replay:'));assert.match(block,/doc: \[yale-kla-p7, foamtec-06, foamtec-15\]/u);assert.match(block,/PUBLIC_BATCH_DECODE_DOC: \$\{\{ matrix.doc \}\}/u);assert.match(block,/PREVIEW_MODE" = ordinary/u);assert.match(block,/node test\/current-product-qa-preview-replay.mjs/u);assert.doesNotMatch(block,/npm run build|fetch-model|TEL_DIRECT_SAVE/u);
+ for(const k of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(k),workflow.indexOf(k)+900),/preview_target != 'fixed51-decode-held17'/u);
 });
