@@ -1,26 +1,28 @@
 import {createHash} from 'node:crypto';
+import {validateNativeReadingOwnership} from './current-product-qa-native-reading-owner.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // Browser-only, actual pair. Require product private current-generation
 // witness twice with identical connected Canvas refs, dimensions and bytes.
-export async function captureCurrentPreviewFrame({edition,page}){
+export async function captureCurrentPreviewFrame({edition,page,diagnostic=false}){
+ const held=reason=>diagnostic===true?{held:reason}:null;
  try{
   const stage=document.getElementById('pdf-compare-stage'),before=document.getElementById('pdf-compare-before'),after=document.getElementById('pdf-compare-after');
-  if(!stage||!before||!after||before===after)return null;
-  const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return null;
+  if(!stage||!before||!after||before===after)return held('frame-identity-held');
+  const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
   const witness=()=>{
    stage.dispatchEvent(new Event('paperflow-preview-frame-observe'));
    const r=JSON.parse(stage.dataset.previewFrameObservation??'null');
    return r?.schema==='current-preview-frame-v1'&&r.edition===edition&&r.page===page&&r.width===w&&r.height===h&&r.current===true&&
     before===document.getElementById('pdf-compare-before')&&after===document.getElementById('pdf-compare-after')&&before.isConnected&&after.isConnected&&before.width===w&&before.height===h&&after.width===w&&after.height===h;
   };
-  const route=stage.dataset.renderPath;if(!['direct','pdf','reviewed-atlas','local-region-original'].includes(route)||!witness())return null;
+  const route=stage.dataset.renderPath;if(!['direct','pdf','reviewed-atlas','local-region-original'].includes(route))return held('frame-route-held');if(!witness())return held('frame-generation-held');
   const read=c=>c.getContext('2d').getImageData(0,0,w,h).data;
   const a=read(before),b=read(after),digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',x)),v=>v.toString(16).padStart(2,'0')).join('');
   const ah=await digest(a),bh=await digest(b);
-  if(!witness()||stage.dataset.renderPath!==route||await digest(read(before))!==ah||await digest(read(after))!==bh||!witness())return null;
+  if(!witness()||stage.dataset.renderPath!==route||await digest(read(before))!==ah||await digest(read(after))!==bh||!witness())return held('frame-terminal-held');
   const encode=x=>{let raw='';for(let i=0;i<x.length;i+=8192)raw+=String.fromCharCode(...x.subarray(i,i+8192));return btoa(raw);};
   return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b)};
- }catch{return null;}
+ }catch{return held('frame-capture-held');}
 }
 // Independent Node byte/opacity/geometry checks. Never persist raw
 // frame data. Opaque actual canvas RGB is passed to existing visual OCR.
@@ -60,4 +62,52 @@ export function projectPreviewAssociation({mode,edition,seeds,before,after,termi
   return {schema:'actual-preview-association-v1',mode,expectedSeedCount:418,seedReadbackCount:418,newUnverifiedCount:next.size-418,
    baselineSHA:sha(JSON.stringify([...prior].sort())),finalSHA:sha(JSON.stringify([...next].sort())),beforeRevision:before.revision,afterRevision:after.revision,historyReadback:terminal.historySaved,automaticPromotion:false,saveVerified:false};
  }catch{return null;}
+}
+
+// The SOP bridge intentionally disables durable memory. Independent native
+// paragraph source remint must verify that exact isolation, not require the
+// ordinary UI memory toggle. No source, target or placement gate changes.
+export function paragraphObserverMemoryPolicy({previewOnly,mode,memoryEnabled,edition,seeds,before,after,terminal}={}){
+ if(previewOnly!==true||mode==='ordinary')return memoryEnabled===true;
+ if(mode!=='sop'||memoryEnabled!==false)return false;
+ const isolated=projectPreviewAssociation({mode,edition,seeds,before,after,terminal});
+ return isolated?.schema==='actual-preview-association-v1'&&isolated.mode==='sop'&&isolated.expectedSeedCount===0&&isolated.seedReadbackCount===0&&isolated.newUnverifiedCount===0&&isolated.historyReadback===false&&isolated.automaticPromotion===false&&isolated.saveVerified===false;
+}
+
+// Preserve the already independently computed source-only ownership in
+// the Preview DTO. The exact serialized rows remain unclassified for
+// physical placement and unknown for semantic acceptance.
+export function validatePreviewNativeSourceEvidence(p){
+ const names=['sourceNativeItems','sourceNativeBoundItems','sourceNativeUnboundItems','nativeReadingOwnership'];
+ if(!p||!names.every(k=>Object.hasOwn(p,k))||!Array.isArray(p.rows)||p.rows.length>2500)return false;
+ const [items,bound,unbound,ownership]=names.map(k=>p[k]);
+ if(items===null||bound===null||unbound===null)return items===null&&bound===null&&unbound===null&&ownership===null&&p.bodyPaired===false&&p.observedPairIdentityComplete===false&&p.rows.length===0;
+ if(![items,bound,unbound].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=20000)||bound+unbound!==items)return false;
+ return ownership===null||validateNativeReadingOwnership(ownership,p);
+}
+export function projectPreviewNativeSourceEvidence(p){
+ const evidence={sourceNativeItems:p.sourceNativeItems??null,sourceNativeBoundItems:p.sourceNativeBoundItems??null,sourceNativeUnboundItems:p.sourceNativeUnboundItems??null,nativeReadingOwnership:p.nativeReadingOwnership??null};
+ const bound={...p,...evidence,rows:p.rows??[],bodyPaired:p.bodyPaired??false,observedPairIdentityComplete:p.observedPairIdentityComplete??false};
+ if(!validatePreviewNativeSourceEvidence(bound))throw Error('preview-source-only-ownership-held');
+ return evidence;
+}
+
+const frameRefusals=new Set(['not-observed','frame-current-or-byte-held','frame-identity-held','frame-geometry-held','frame-route-held','frame-generation-held','frame-terminal-held','frame-capture-held','frame-decode-held']);
+const visualRefusals=new Set(['source-ocr-held','target-ocr-held','raster-comparison-held','graphic-observation-held']);
+export function previewFrameRefusal(capture){
+ return frameRefusals.has(capture?.held)?capture.held:capture===null?'frame-current-or-byte-held':'frame-decode-held';
+}
+export function validatePreviewRefusal(p){
+ return (p.frame?.schema==='actual-current-preview-canvas-v1'||frameRefusals.has(p.frame?.stage))&&
+  (p.independentVisualRefusal===null||p.frame?.schema==='actual-current-preview-canvas-v1'&&visualRefusals.has(p.independentVisualRefusal));
+}
+
+// Complete observation requires the independent visual sample, not merely
+// a paired current Canvas. Zero residuals are not evidence if OCR was held.
+export function previewIndependentVisualObserved(p){
+ const c=p?.independentVisualCounts,rows=p?.visibleResiduals;
+ const required=['sourceVisualLines','targetVisualLines','unmatchedVisual','literalVisual','sameTextChangedPixels'];
+ return p?.frame?.schema==='actual-current-preview-canvas-v1'&&p.visualStatus==='independent-ocr-and-raster-observed'&&p.independentVisualRefusal===null&&
+  Array.isArray(rows)&&rows.length<=1200&&!!c&&required.every(k=>Number.isSafeInteger(c[k])&&c[k]>=0)&&
+  c.sourceVisualLines===c.unmatchedVisual+c.literalVisual+c.sameTextChangedPixels+rows.length;
 }

@@ -40,3 +40,15 @@ test('oriented source-only frame derives exact cardinal baseline and viewport; f
  const {args,p}=orientedFixture(),q=projectNativeReadingOwnership(args);assert.equal(q.additionalItems,1);assert.equal(q.rows[0].kind,'native-oriented-extraction-source-items-only');assert.ok(validateNativeReadingOwnership(q,p));
  for(const change of [x=>x.row.geometrySHA=sha('forged geometry'),x=>{x.args.section.view.transform[4]+=1;const box=x.args.section.units[0].boxes[0],line=JSON.stringify(['text','orig','x','y','w','h','noOverlay'].map(k=>box[k]));const frame={rotation:90,direction:90,baseline:[[10,20],[10,25]],viewportAdvance:[[21,10],[26,10],[21,0],[26,0]]};x.row.geometrySHA=hash([[line,frame,JSON.stringify([100,100,90,[0,0,100,100],[0,1,1,0,1,0]])]]);},x=>x.args.geometry=JSON.stringify([[0,0,101,100],90]),x=>{const r=x.args.raw.items[0];r.transform[0]=10;r.transform[1]=0;r.transform[2]=0;r.transform[3]=10;x.row.lineItemSHAs=[hash([[r.str,r.dir,r.transform,r.width,r.height,r.hasEOL,r.fontName]])];}]){const x=orientedFixture();change(x);assert.equal(projectNativeReadingOwnership(x.args)?.additionalItems??0,0);}
 });
+
+test('Preview carries the exact existing source-only owner projection and denominators without promoting placement',async()=>{
+ const {projectPreviewNativeSourceEvidence,validatePreviewNativeSourceEvidence}=await import('./current-product-qa-preview.mjs');
+ const {args,p}=fixture(),q=projectNativeReadingOwnership(args);assert.ok(q);const projection={...p,sourceNativeBoundItems:p.sourceNativeItems-p.sourceNativeUnboundItems,nativeReadingOwnership:q,bodyPaired:true,observedPairIdentityComplete:true};
+ const evidence=projectPreviewNativeSourceEvidence(projection),page={...projection,...evidence};
+ assert.equal(evidence.nativeReadingOwnership,q);assert.equal(validatePreviewNativeSourceEvidence(page),true);assert.equal(q.physicalOwnerAcceptance,'unknown');assert.equal(q.semanticAcceptance,'unknown');assert.equal(q.visualAcceptance,'unknown');
+ const malformed=[{sourceNativeBoundItems:2},{nativeReadingOwnership:{...q,edition:sha('foreign')}},{nativeReadingOwnership:{...q,physicalOwnerAcceptance:'accepted'}},{rows:page.rows.map(r=>({...r,targetSHA:sha('other')}))},{nativeReadingOwnership:{...q,rows:[...q.rows,...q.rows]}}];
+ for(const patch of malformed)assert.equal(validatePreviewNativeSourceEvidence({...page,...patch}),false);
+ const held={...p,sourceNativeItems:undefined,sourceNativeUnboundItems:undefined,rows:[],bodyPaired:false,observedPairIdentityComplete:false},heldEvidence=projectPreviewNativeSourceEvidence(held);
+ assert.equal(heldEvidence.sourceNativeItems,null);assert.equal(heldEvidence.nativeReadingOwnership,null);assert.equal(validatePreviewNativeSourceEvidence({...held,...heldEvidence}),true);assert.equal(validatePreviewNativeSourceEvidence({...held,...heldEvidence,nativeReadingOwnership:q}),false);
+ const missing={...page};delete missing.nativeReadingOwnership;assert.equal(validatePreviewNativeSourceEvidence(missing),false);
+});

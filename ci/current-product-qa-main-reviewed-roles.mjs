@@ -32,6 +32,7 @@ export function reconstructedMainProofRequired(markers,page){
  }catch{return null;}
 }
 const canonicalMarker=stamp=>{const m=JSON.parse(stamp);m.members=Object.freeze(m.members.map(x=>Object.freeze(x)));return Object.freeze(m);};
+const reviewedWholeProofs=new WeakMap();
 export async function reproveReviewedMainMarker({doc,page,marker,completeGroups,profile,scope,terms,current,blocked,context,readers}={}){
  try{
   const {reviewedNativeSingletonGroupsForPage,reviewedPinnedParagraphCandidatesForPage,reviewedNativeCompleteGroupTarget,nativeSemanticGroupCurrent,translateNativeContinuedParagraph,commitContinuedParagraphReading,currentApprovedCommittedParagraphReading,acceptsApprovedEtchText,acceptsApprovedBrandText}=readers;
@@ -52,12 +53,37 @@ export async function reproveReviewedMainMarker({doc,page,marker,completeGroups,
     if(!fragments?.current()||!live())return null;
     return {group,marker:canonicalMarker(stamp),current:()=>live()&&fragments.current()&&live()};
    }
-   return live()?{group,marker:canonicalMarker(stamp),current:live}:null;
+   if(!live())return null;
+   const proof=Object.freeze({group,marker:canonicalMarker(stamp),current:live});
+   if(!closed&&group.role==='native-reviewed-complete-reading'&&group.members.length>=2&&group.members.length<=4)reviewedWholeProofs.set(proof,{doc,page,group});
+   return proof;
   }
   let requests=0;const reading=await translateNativeContinuedParagraph(group,doc,{current:live,translate:()=>{requests++;throw Error('observer may not request inference');},maintenance:!!context.maintenanceContext,reviewedTerms:terms,reviewedProfile:profile,reviewedScope:scope,reviewedContext:context,accept:text=>acceptsApprovedEtchText(group.source,text)&&acceptsApprovedBrandText(group.source,text),...(prior?{reviewedPinnedOnly:true}:{})});
   if(requests||!reading||!live()||reading.sourceOnly!==true||reading.paintAuthority!==false||reading.automaticMemory!==false||sha(reading.text)!==marker.targetSHA||prior&&reading.reviewedPinnedParagraph!==true||!commitContinuedParagraphReading(reading,doc,live))return null;
   const proof=currentApprovedCommittedParagraphReading(reading,doc,page);
   if(!proof?.current()||sha(proof.source)!==marker.sourceSHA||sha(proof.text)!==marker.targetSHA||(proof.singleMemberMainRole??null)!==single||(proof.priorReviewedParagraphRole??null)!==prior||!eq(proof.ordinals,marker.members.map(m=>m.ordinal-1)))return null;
   return live()?{group,marker:canonicalMarker(stamp),current:()=>live()&&proof.current()&&live()}:null;
+ }catch{return null;}
+}
+
+// Independent reviewed whole-source witness; never a missing physical proof.
+export function readReviewedWholeSourceProof(proof,{doc,page,group,sourcePage,ownershipForPage,pair}={}){
+ try{
+  const seal=reviewedWholeProofs.get(proof),section=doc.sections[page-1],marker=proof?.marker;
+  if(!seal||seal.doc!==doc||seal.page!==page||seal.group!==group||sourcePage.sourceSection!==section||typeof ownershipForPage!=='function'||!proof.current()||
+   !Array.isArray(pair.source)||!Array.isArray(pair.target)||!Array.isArray(sourcePage.sourceRaw?.items)||!Array.isArray(sourcePage.items))return null;
+  const raw=sourcePage.sourceRaw.items,owners=ownershipForPage(section);
+  if(!owners||owners.itemCount!==raw.length||owners.rows.length!==section.units.length)return null;
+  const ownerStamp=JSON.stringify(owners),rawStamp=JSON.stringify(raw),nativeStamp=JSON.stringify(sourcePage.items),geometry=sourcePage.geometry,pairStamp=JSON.stringify([pair.source,pair.target]);
+  const indices=[],memberOwnerSHAs=[],memberSourceSHAs=[];
+  for(const m of group.members){
+   const u=section.units[m.ordinal],r=owners.rows[m.ordinal],source=pair.source[m.ordinal];
+   if(m.page!==page||!u||typeof source!=='string'||u.orig!==source||u.text!==source||pair.target[m.ordinal]!==source||r?.role!=='native-extraction-source-items-only'||r.ordinal!==m.ordinal||r.sourceSHA!==sha(source)||
+    !Array.isArray(r.indices)||!r.indices.length||r.indices.some(n=>!Number.isSafeInteger(n)||n<0||n>=raw.length))return null;
+   indices.push(...r.indices);memberOwnerSHAs.push(sha(JSON.stringify(r)));memberSourceSHAs.push(r.sourceSHA);
+  }
+  if(indices.some((n,i)=>i>0&&n<=indices[i-1])||group.source!==group.members.map(m=>pair.source[m.ordinal]).join(' ')||sha(group.source)!==marker.sourceSHA||!proof.current()||JSON.stringify(ownershipForPage(section))!==ownerStamp||JSON.stringify(owners)!==ownerStamp||JSON.stringify(raw)!==rawStamp||JSON.stringify(sourcePage.items)!==nativeStamp||sourcePage.geometry!==geometry||JSON.stringify([pair.source,pair.target])!==pairStamp)return null;
+  const value={schema:'reviewed-whole-source-evidence-v1',sourceNativeSHA:sha(JSON.stringify(sourcePage.items)),sourceGeometrySHA:sha(sourcePage.geometry),memberSourceSHAs,memberOwnerSHAs,sourceOnly:true,paintAuthority:false,automaticPromotion:false};
+  return Object.freeze({...value,proofSHA:sha(JSON.stringify([doc.fileDigest,page,marker.sourceSHA,marker.targetSHA,marker.members,value]))});
  }catch{return null;}
 }

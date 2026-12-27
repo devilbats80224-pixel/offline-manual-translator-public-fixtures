@@ -210,3 +210,28 @@ test('raised Celsius exact reviewed native members remain source-only, not physi
   }
  }
 });
+
+test('independently reviewed whole source can be screened despite two physically ambiguous source rows, never grants placement',async()=>{
+ const {reproveReviewedMainMarker}=await import('./current-product-qa-main-reviewed-roles.mjs');
+ const edition=H('edition'),page=1,geometry='[view,0]',source=['A','B','C'],target='完整中文';
+ const raw={items:source.map((str,i)=>({str,dir:'ltr',transform:[10,0,0,10,[0,20,22][i],20],width:5,height:10,hasEOL:false,fontName:'f'}))};
+ const project=r=>({text:r.map(x=>x.str).join(''),orig:r.map(x=>x.str).join(''),x:r[0].transform[4],y:20,w:r.length*5,h:10});
+ const boxes=raw.items.map(r=>({...project([r]),noOverlay:false})),section={p:page,units:boxes.map(b=>({text:b.text,orig:b.orig,boxes:[b]}))};
+ const items=raw.items.map(x=>({text:x.str,x:x.transform[4],y:20,w:5,h:10}));
+ const lineBytes=b=>JSON.stringify(['text','orig','x','y','w','h','noOverlay'].map(k=>b[k]));
+ const owner={itemCount:3,rows:boxes.map((b,i)=>({ordinal:i,sourceSHA:H(b.text),geometrySHA:hash([lineBytes(b)]),indices:[i],lineItemSHAs:[hash([[raw.items[i].str,'ltr',raw.items[i].transform,5,10,false,'f']])],role:'native-extraction-source-items-only'}))};
+ const ownershipForPage=s=>s===section?owner:null,readingGroups=captureNativeReadingGroups({raw,section,native:items,geometry,edition,page,ownershipForPage,lineProjection:project});
+ const doc={fileDigest:edition,sections:[section]},group={role:'native-reviewed-complete-reading',members:source.map((_,ordinal)=>({page,ordinal})),source:source.join(' ')};
+ const members=source.map((_,i)=>({page,ordinal:i+1})),marker={members,sourceSHA:H(group.source),targetSHA:H(target)},reading={members,status:'whole-reading-screened',source:group.source,target};
+ let live=true;const proof=await reproveReviewedMainMarker({doc,page,marker,completeGroups:[group],profile:'fab',scope:null,terms:new Map(),current:()=>live,blocked:()=>false,context:{},readers:{nativeSemanticGroupCurrent:(g,d)=>g===group&&d===doc&&live,reviewedNativeCompleteGroupTarget:()=>({text:target,current:()=>live})}});
+ assert.ok(proof?.current());
+ const observed={1:{groups:[reading],visible:{source:group.source,target}}},args={edition,sourcePages:[{items,geometry,readingGroups,sourceRaw:raw,sourceSection:section}],body:{1:{source:source.slice(),target:source.slice()}},observed,saved:structuredClone(observed),live:[reading],savedLive:structuredClone([reading]),doc,groupsForPage:()=>[],approvedGroupsForPage:()=>[group],approvedProofForGroup:()=>proof,ownershipForPage,screen:(_g,_d,x)=>x.text===target?{reading:'whole-reading-screened'}:null};
+ const d={sourceSha:edition,pages:1,pagesObserved:[{page,edition,sourceNativeItems:3,sourceNativeSHA:hash(items),sourceGeometrySHA:H(geometry),rows:source.map((s,i)=>({kind:'body',ordinal:i+1,sourceSHA:H(s),targetSHA:H(s)}))}]};
+ const r=projectNativeParagraphs(args);assert.equal(r.rows[0].status,'whole-reading-screened');assert.deepEqual(r.rows[0].members.map(m=>!!m.proof),[true,false,false]);assert.equal(r.rows[0].physicalMemberState,'not-all-original-or-unknown');assert.equal(r.rows[0].placementAcceptance,'unknown');assert.equal(r.rows[0].automaticPromotion,false);assert.ok(r.rows[0].reviewedWholeSourceEvidence);assert.equal(validateNativeParagraphProjection(r,d),true);
+ const denied=a=>assert.equal(projectNativeParagraphs(a).rows[0].status,'whole-reading-unbound');
+ denied({...args,approvedProofForGroup:()=>({...proof})});denied({...args,approvedProofForGroup:()=>null});denied({...args,doc:{...doc}});denied({...args,body:{1:{source:source.slice(),target:['A','異動','C']}}});denied({...args,savedLive:[]});
+ owner.rows[1].indices=[0];denied(args);owner.rows[1].indices=[1];
+ const original=reading.target;reading.target='其他中文';args.observed[1].visible.target=reading.target;args.saved=structuredClone(args.observed);args.savedLive=structuredClone(args.live);denied(args);reading.target=original;
+ const changed=structuredClone(r);changed.rows[0].physicalMemberState='all-original';changed.indexSHA=hash(changed.rows);assert.equal(validateNativeParagraphProjection(changed,d),false);
+ live=false;denied(args);
+});
