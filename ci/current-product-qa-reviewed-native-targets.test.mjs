@@ -32,7 +32,7 @@ test('Fo04 native rotated current observation independently checks exact selecte
  const dom={body:{3:{source:['','','','synthetic source'],target:['','','','示意譯文']}}};
  const report=projectSelectedNativeOwners({target,selected,dom,pair});
  assert.equal(report.physicalAcceptance,'held');assert.equal(report.owners[0].physical,false);
- assert.equal(report.exteriorPreserved,true);assert.deepEqual(report.adaptiveTrace,['rotated-direct-enter','rotated-direct-current-frame']);
+ assert.equal(report.exteriorPreserved,true);assert.equal(Object.hasOwn(report,'changedPixels'),false);assert.equal(report.owners[0].changedPixels,0);assert.deepEqual(report.adaptiveTrace,['rotated-direct-enter','rotated-direct-current-frame']);
  assert.equal(/"rect":|"geometrySha":|"anchorSha":|RegionSha":|FrameSHA":|"originalSHA":|"width":|"height":|synthetic source|示意譯文/u.test(JSON.stringify(report)),false);
 });
 
