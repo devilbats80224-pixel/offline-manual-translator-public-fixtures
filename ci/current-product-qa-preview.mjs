@@ -9,10 +9,28 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false}
   const stage=document.getElementById('pdf-compare-stage'),before=document.getElementById('pdf-compare-before'),after=document.getElementById('pdf-compare-after');
   if(!stage||!before||!after||before===after)return held('frame-identity-held');
   const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
+  let groupSignature,adaptiveGroups=null;
+  const projectGroups=r=>{
+   if(r===undefined)return null;
+   const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
+   const keys=(o,ks)=>o&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
+   if(!keys(r,['schema','edition','page','groups'])||r.schema!=='adaptive-reviewed-paragraph-preview-placement-v1'||r.edition!==edition||r.page!==page||!Array.isArray(r.groups)||r.groups.length<1||r.groups.length>4)throw Error('group held');
+   const groups=r.groups.map(g=>{
+    if(!keys(g,['role','members','sourceSHA','targetSHA','geometrySha','beforeRegionSha','afterRegionSha','changedPixels','sourceLines','targetLines','kind','previewOnly','saveVerified'])||
+      !['reviewed-native-paragraph-v1','native-reviewed-complete-reading'].includes(g.role)||!Array.isArray(g.members)||g.members.length<2||g.members.length>4||g.members.some((n,i)=>!Number.isSafeInteger(n)||n<0||i>0&&n!==g.members[i-1]+1)||
+      ![g.sourceSHA,g.targetSHA,g.geometrySha,g.beforeRegionSha,g.afterRegionSha].every(hex)||g.beforeRegionSha===g.afterRegionSha||!Number.isSafeInteger(g.changedPixels)||g.changedPixels<1||g.changedPixels>w*h||
+      ![g.sourceLines,g.targetLines].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=24)||g.kind!=='adaptive-reviewed-paragraph-region'||g.previewOnly!==true||g.saveVerified!==false)throw Error('group held');
+    return {role:g.role,members:g.members.slice(),sourceSHA:g.sourceSHA,targetSHA:g.targetSHA,geometrySha:g.geometrySha,beforeRegionSha:g.beforeRegionSha,afterRegionSha:g.afterRegionSha,changedPixels:g.changedPixels,sourceLines:g.sourceLines,targetLines:g.targetLines,kind:g.kind,previewOnly:true,saveVerified:false};
+   });
+   if(new Set(groups.flatMap(g=>g.members)).size!==groups.reduce((n,g)=>n+g.members.length,0))throw Error('group overlap held');
+   return {schema:r.schema,edition,page,groups};
+  };
   const witness=()=>{
    stage.dispatchEvent(new Event('paperflow-preview-frame-observe'));
    const r=JSON.parse(stage.dataset.previewFrameObservation??'null');
-   return r?.schema==='current-preview-frame-v1'&&r.edition===edition&&r.page===page&&r.width===w&&r.height===h&&r.current===true&&
+   const observed=projectGroups(r?.adaptiveGroups),signature=JSON.stringify(observed);
+   if(groupSignature===undefined){groupSignature=signature;adaptiveGroups=observed;}else if(groupSignature!==signature)return false;
+   return r?.schema==='current-preview-frame-v1' &&r.edition===edition&&r.page===page&&r.width===w&&r.height===h&&r.current===true&&
     before===document.getElementById('pdf-compare-before')&&after===document.getElementById('pdf-compare-after')&&before.isConnected&&after.isConnected&&before.width===w&&before.height===h&&after.width===w&&after.height===h;
   };
   const route=stage.dataset.renderPath;if(!['direct','pdf','reviewed-atlas','local-region-original'].includes(route))return held('frame-route-held');if(!witness())return held('frame-generation-held');
@@ -21,7 +39,7 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false}
   const ah=await digest(a),bh=await digest(b);
   if(!witness()||stage.dataset.renderPath!==route||await digest(read(before))!==ah||await digest(read(after))!==bh||!witness())return held('frame-terminal-held');
   const encode=x=>{let raw='';for(let i=0;i<x.length;i+=8192)raw+=String.fromCharCode(...x.subarray(i,i+8192));return btoa(raw);};
-  return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b)};
+  return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(adaptiveGroups?{adaptiveGroups}: {})};
  }catch{return held('frame-capture-held');}
 }
 // Independent Node byte/opacity/geometry checks. Never persist raw
@@ -38,8 +56,9 @@ export function decodePreviewPair(value){
    return {width:w,height:h,pixels};
   };
   const source=decode(value.original,originalSHA),target=decode(value.target,targetSHA);if(!source||!target)return null;
+  const adaptiveGroups=value.adaptiveGroups===undefined?null:projectAdaptiveGroupFrame(value.adaptiveGroups,{w,h});if(value.adaptiveGroups!==undefined&&!adaptiveGroups)return null;
   let changedPixels=0;for(let i=0;i<source.pixels.length;i+=3)if(!source.pixels.subarray(i,i+3).equals(target.pixels.subarray(i,i+3)))changedPixels++;
-  return {source,target,receipt:{schema:'actual-current-preview-canvas-v1',route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false}};
+  return {source,target,receipt:{schema:'actual-current-preview-canvas-v1',route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptiveGroups?{adaptiveGroups}:{})}};
  }catch{return null;}
 }
 export const previewPpm=frame=>Buffer.concat([Buffer.from('P6\n'+frame.width+' '+frame.height+'\n255\n'),frame.pixels]);
@@ -110,4 +129,36 @@ export function previewIndependentVisualObserved(p){
  return p?.frame?.schema==='actual-current-preview-canvas-v1'&&p.visualStatus==='independent-ocr-and-raster-observed'&&p.independentVisualRefusal===null&&
   Array.isArray(rows)&&rows.length<=1200&&!!c&&required.every(k=>Number.isSafeInteger(c[k])&&c[k]>=0)&&
   c.sourceVisualLines===c.unmatchedVisual+c.literalVisual+c.sameTextChangedPixels+rows.length;
+}
+
+const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),exactKeys=(o,ks)=>o&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
+export function projectAdaptiveGroupFrame(r,{w,h,edition,page}={}){
+ if(!exactKeys(r,['schema','edition','page','groups'])||r.schema!=='adaptive-reviewed-paragraph-preview-placement-v1'||!hex(r.edition)||!Number.isSafeInteger(r.page)||r.page<1||edition!==undefined&&r.edition!==edition||page!==undefined&&r.page!==page||!Array.isArray(r.groups)||r.groups.length<1||r.groups.length>4||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000)return null;
+ const all=[];
+ for(const g of r.groups){
+  if(!exactKeys(g,['role','members','sourceSHA','targetSHA','geometrySha','beforeRegionSha','afterRegionSha','changedPixels','sourceLines','targetLines','kind','previewOnly','saveVerified'])||!['reviewed-native-paragraph-v1','native-reviewed-complete-reading'].includes(g.role)||
+    !Array.isArray(g.members)||g.members.length<2||g.members.length>4||g.members.some((n,i)=>!Number.isSafeInteger(n)||n<0||i>0&&n!==g.members[i-1]+1)||
+    ![g.sourceSHA,g.targetSHA,g.geometrySha,g.beforeRegionSha,g.afterRegionSha].every(hex)||g.beforeRegionSha===g.afterRegionSha||!Number.isSafeInteger(g.changedPixels)||g.changedPixels<1||g.changedPixels>w*h||
+    ![g.sourceLines,g.targetLines].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=24)||g.kind!=='adaptive-reviewed-paragraph-region'||g.previewOnly!==true||g.saveVerified!==false)return null;
+  all.push(...g.members);
+ }
+ return new Set(all).size===all.length?r:null;
+}
+const cornellEdition='00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042';
+const cornellReviewedPins=Object.freeze([
+ Object.freeze({page:6,members:[3,4],sourceSHA:'465c20450a8c89963b4e1fe31596bd59ad583b3196414c5ddcca8989d7457fdf',targetSHA:'cce0cfce794ea4d8004c8c976bbfdb90a4abaffde1b5fd53cdfaeecaba0b700c'}),
+ Object.freeze({page:12,members:[6,7],sourceSHA:'23f12ecfc919ca36a59c4449ac10ce1237af029d961573589bce29c4691565ac',targetSHA:'32bceef62229eda41d59e6bd884054cf754a0058cb2171548a7c4af8edf4c3ea'}),
+ Object.freeze({page:6,members:[7,8],sourceSHA:'1edce077d8e8ae0d4f8de2c5f238723fee981793966f000c009c47decf46b9c1',targetSHA:'292dd9f922ebf2b373ead505c02874402fa2d22bc7133884c9a41ab273b7dc9e',physicalRequired:true})
+]);
+export function projectCornellReviewedTarget(d){
+ const held={semanticGroupsCurrent:false,physicalGroupCurrent:false,pagesCurrent:false,groups:[],saveVerified:false,wholeDocumentSemanticAcceptance:false};
+ if(d?.id!=='asml-cornell-stepper-training'||d.sourceSha!==cornellEdition||d.pages!==14||d.mode!=='ordinary'||d.saveVerified!==false||d.wholeDocumentSemanticAcceptance!==false||!Array.isArray(d.previewPages)||d.previewPages.length!==14)return held;
+ const pages=new Map(d.previewPages.map(p=>[p.page,p]));if(pages.size!==14||Array.from({length:14},(_,i)=>i+1).some(n=>pages.get(n)?.edition!==cornellEdition))return held;
+ const groups=cornellReviewedPins.map(pin=>{
+  const matches=(Array.isArray(d.nativeParagraphs?.rows)?d.nativeParagraphs.rows:[]).filter(g=>g.page===pin.page&&g.sourceSHA===pin.sourceSHA&&g.targetSHA===pin.targetSHA&&g.status==='whole-reading-screened'&&g.automaticPromotion===false&&g.placementAcceptance==='unknown'&&Array.isArray(g.members)&&g.members.length===pin.members.length&&g.members.every((m,i)=>m.page===pin.page&&m.ordinal===pin.members[i])&&(!pin.physicalRequired||g.priorReviewedParagraphRole==='reviewed-native-paragraph-v1'));
+  const page=pages.get(pin.page),frame=page.frame,frameCurrent=frame?.schema==='actual-current-preview-canvas-v1'&&frame.privateGenerationCurrent===true&&hex(frame.originalSHA)&&hex(frame.targetSHA),receipt=frameCurrent&&projectAdaptiveGroupFrame(frame.adaptiveGroups,{w:frame.width,h:frame.height,edition:cornellEdition,page:pin.page});
+  const physical=receipt?receipt.groups.filter(g=>g.sourceSHA===pin.sourceSHA&&g.targetSHA===pin.targetSHA&&g.members.length===pin.members.length&&g.members.every((m,i)=>m+1===pin.members[i])&&g.changedPixels<=frame.changedPixels&&frame.originalSHA!==frame.targetSHA&&(!pin.physicalRequired||g.role==='reviewed-native-paragraph-v1'&&g.sourceLines===9)):[];
+  return {...pin,current:matches.length===1,frameCurrent:!!frameCurrent,physical:matches.length===1&&physical.length===1?physical[0]:null,placementAcceptance:matches.length===1&&physical.length===1?'actual-current-preview-only':'unknown'};
+ });
+ return {semanticGroupsCurrent:groups.every(g=>g.current&&g.frameCurrent),physicalGroupCurrent:groups.filter(g=>g.physicalRequired).every(g=>g.current&&g.physical!==null),pagesCurrent:d.observationsComplete===true&&d.outward===0&&[...pages.values()].every(previewIndependentVisualObserved),groups,saveVerified:false,wholeDocumentSemanticAcceptance:false};
 }

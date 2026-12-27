@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {captureCurrentPreviewFrame,decodePreviewPair,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,previewFrameRefusal,validatePreviewRefusal,previewIndependentVisualObserved} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,previewFrameRefusal,validatePreviewRefusal,previewIndependentVisualObserved,projectAdaptiveGroupFrame,projectCornellReviewedTarget} from './current-product-qa-preview.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 test('actual Preview-only receipt independently checks current opaque frame hashes, does not imply Save or Chinese identity',()=>{
  const a=Buffer.from([255,255,255,255,255,255,255,255]),b=Buffer.from([0,0,0,255,255,255,255,255]);
@@ -58,4 +58,17 @@ test('paired current frame alone cannot make a held independent visual sample co
  assert.equal(previewIndependentVisualObserved(ready),true);
  for(const bad of [{visualStatus:'not-observed'},{visualStatus:'geometry-mismatch'},{independentVisualRefusal:'source-ocr-held'},{independentVisualRefusal:'target-ocr-held'},{independentVisualRefusal:'raster-comparison-held'},{independentVisualRefusal:'graphic-observation-held'},{independentVisualCounts:null},{independentVisualCounts:{...ready.independentVisualCounts,sourceVisualLines:4}},{frame:{schema:'actual-current-preview-held-v1'}},{visibleResiduals:[{}]}])assert.equal(previewIndependentVisualObserved({...ready,...bad}),false);
  assert.equal(previewIndependentVisualObserved({...ready,independentVisualCounts:{...ready.independentVisualCounts,sourceVisualLines:4},visibleResiduals:[{}]}),true);
+});
+
+test('Cornell exact whole group physical witness is distinct from current pixel change; foreign/stale/partial held',()=>{
+ const edition='00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042',targetPin={page:6,members:[7,8],sourceSHA:'1edce077d8e8ae0d4f8de2c5f238723fee981793966f000c009c47decf46b9c1',targetSHA:'292dd9f922ebf2b373ead505c02874402fa2d22bc7133884c9a41ab273b7dc9e'};
+ const g={role:'reviewed-native-paragraph-v1',members:[6,7],sourceSHA:targetPin.sourceSHA,targetSHA:targetPin.targetSHA,geometrySha:sha('geometry'),beforeRegionSha:sha('before'),afterRegionSha:sha('after'),changedPixels:3,sourceLines:9,targetLines:3,kind:'adaptive-reviewed-paragraph-region',previewOnly:true,saveVerified:false},group={schema:'adaptive-reviewed-paragraph-preview-placement-v1',edition,page:6,groups:[g]};
+ const evidence=projectAdaptiveGroupFrame(group,{w:4,h:4,edition,page:6});assert.equal(evidence,group);
+ for(const bad of [{...group,page:7},{...group,groups:[g,g]},{...group,groups:[{...g,members:[7,6]}]},{...group,groups:[{...g,saveVerified:true}]},{...group,groups:[{...g,geometrySha:'raw'}]}])assert.equal(projectAdaptiveGroupFrame(bad,{w:4,h:4,edition,page:6}),null);
+ const pages=Array.from({length:14},(_,i)=>({edition,page:i+1,frame:{schema:'actual-current-preview-canvas-v1',width:4,height:4,originalSHA:sha('before frame'),targetSHA:sha('after frame'),changedPixels:3,privateGenerationCurrent:true,...(i===5?{adaptiveGroups:group}:{})},visualStatus:'independent-ocr-and-raster-observed',independentVisualRefusal:null,independentVisualCounts:{sourceVisualLines:0,targetVisualLines:0,unmatchedVisual:0,literalVisual:0,sameTextChangedPixels:0},visibleResiduals:[]}));
+ const pins=[{page:6,members:[3,4],sourceSHA:'465c20450a8c89963b4e1fe31596bd59ad583b3196414c5ddcca8989d7457fdf',targetSHA:'cce0cfce794ea4d8004c8c976bbfdb90a4abaffde1b5fd53cdfaeecaba0b700c'},{page:12,members:[6,7],sourceSHA:'23f12ecfc919ca36a59c4449ac10ce1237af029d961573589bce29c4691565ac',targetSHA:'32bceef62229eda41d59e6bd884054cf754a0058cb2171548a7c4af8edf4c3ea'},targetPin];
+ const d={id:'asml-cornell-stepper-training',mode:'ordinary',sourceSha:edition,pages:14,saveVerified:false,wholeDocumentSemanticAcceptance:false,observationsComplete:true,outward:0,previewPages:pages,nativeParagraphs:{rows:pins.map((q,i)=>({...q,members:q.members.map(ordinal=>({page:q.page,ordinal})),status:'whole-reading-screened',automaticPromotion:false,placementAcceptance:'unknown',...(i===2?{priorReviewedParagraphRole:'reviewed-native-paragraph-v1'}:{})}))}};
+ let proof=projectCornellReviewedTarget(d);assert.equal(proof.semanticGroupsCurrent,true);assert.equal(proof.physicalGroupCurrent,true);assert.equal(proof.pagesCurrent,true);assert.equal(proof.saveVerified,false);
+ delete pages[5].frame.adaptiveGroups;proof=projectCornellReviewedTarget(d);assert.equal(proof.semanticGroupsCurrent,true);assert.equal(proof.physicalGroupCurrent,false);
+ pages[5].frame.adaptiveGroups=group;d.nativeParagraphs.rows[0].targetSHA=sha('foreign');assert.equal(projectCornellReviewedTarget(d).semanticGroupsCurrent,false);
 });
