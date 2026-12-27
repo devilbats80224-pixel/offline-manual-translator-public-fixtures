@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fixedPreviewRows,SHARDS,CORNELL_TEL_PREVIEW_TARGET} from './current-product-qa-shards.mjs';
+import {fixedPreviewRows,SHARDS,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET} from './current-product-qa-shards.mjs';
 import {readFileSync} from 'node:fs';
 const workflow=readFileSync(new URL('../.github/workflows/current-product-qa.yml',import.meta.url),'utf8');
 test('manual Preview dispatch cannot skip mandatory ordinary PR Save/reopen or reuse its aggregate',()=>{
@@ -72,4 +72,14 @@ test('combined Cornell/TEL target admits only exact separately pinned originals 
  for(let s=0;s<SHARDS;s++)if(s!==4&&s!==5)assert.throws(()=>fixedPreviewRows(m,s,t));
  assert.throws(()=>fixedPreviewRows({...m,rows:m.rows.map(r=>r.id==='tel-oxs-appnote'?{...r,sha256:'b'.repeat(64)}:r)},5,t));
  assert.match(workflow,/name: current-product-preview-target-cornell-tel-reviewed-/u);
+});
+
+test('TEL-only exact original target uses shard5 and preserves ordinary-only opt-in, no Cornell copy',()=>{
+ const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8'));
+ assert.deepEqual(fixedPreviewRows(m,5,TEL_PREVIEW_TARGET).map(x=>[x.id,x.pages]),[['tel-oxs-appnote',7]]);
+ for(let s=0;s<SHARDS;s++)if(s!==5)assert.throws(()=>fixedPreviewRows(m,s,TEL_PREVIEW_TARGET));
+ assert.throws(()=>fixedPreviewRows({...m,rows:m.rows.map(r=>r.id==='tel-oxs-appnote'?{...r,sha256:'a'.repeat(64)}:r)},5,TEL_PREVIEW_TARGET));
+ assert.match(workflow,/cornell-stepper-reviewed\|cornell-tel-reviewed\|tel-current-main-reviewed/);
+ assert.match(workflow,/name: current-product-preview-target-tel-current-main-reviewed/);
+ assert.match(workflow,/name: Exact current TEL owner source-only followup/);
 });
