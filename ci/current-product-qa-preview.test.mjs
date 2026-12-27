@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {captureCurrentPreviewFrame,decodePreviewPair,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,previewFrameRefusal,validatePreviewRefusal,previewIndependentVisualObserved,projectAdaptiveGroupFrame,projectCornellReviewedTarget,projectPreviewAdaptiveTrace,validatePreviewAdaptiveTrace,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,projectPreviewMainRelations,validatePreviewMainRelations} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,previewFrameRefusal,validatePreviewRefusal,previewIndependentVisualObserved,projectAdaptiveGroupFrame,projectCornellReviewedTarget,projectPreviewAdaptiveTrace,validatePreviewAdaptiveTrace,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,projectPreviewMainRelations,validatePreviewMainRelations,projectTelReviewedTarget} from './current-product-qa-preview.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 test('actual Preview-only receipt independently checks current opaque frame hashes, does not imply Save or Chinese identity',()=>{
  const a=Buffer.from([255,255,255,255,255,255,255,255]),b=Buffer.from([0,0,0,255,255,255,255,255]);
@@ -95,4 +95,15 @@ test('independently enriched damaged main source survives Preview DTO with no ph
  assert.equal(validatePreviewMainRelations(v,{...d,nativeLogical:{rows:[]}}),false);
  assert.equal(validatePreviewMainRelations(v,{...d,previewPages:[{...d.previewPages[0],rows:[{...raw,targetSHA:sha(target)}]}]}),false);
  assert.equal(validatePreviewMainRelations({...v,indexSHA:sha('wrong')},d),false);
+});
+
+test('new TEL exact corrected source + current main caption requires actual independent source proof, not frame change',()=>{
+ const edition='74e5101041acbe79c79ffbb571f20b04756fec4f42e5b6223520d47c49321e03',original='4d745a714164f1b46bfa8dccd3c471f32952b3eb781b9fc1d9119f4bf8dd3939',logical='7b68fe5510851da3d89100c569d3265e044d8656d95750c376b7a0972dea7330',target='ade39a88c14e55685a77f58f958227ed7d105394722293b106e8324979f5107b';
+ const m={page:1,ordinal:10,sourceNativeSHA:sha('native'),sourceGeometrySHA:sha('geometry'),originalSourceSHA:original,logicalSourceSHA:logical,logicalProofSHA:sha('source-proof')},groups=[{role:'reviewed-damaged-logical-reading',sourceSHA:logical,targetSHA:target,members:[m],mainReadingCurrent:true,physicalAcceptance:'unknown',automaticPromotion:false}];
+ const pages=Array.from({length:7},(_,i)=>({page:i+1,edition,sourceNativeSHA:m.sourceNativeSHA,sourceGeometrySHA:m.sourceGeometrySHA,rows:i?[]:[{kind:'body',ordinal:10,sourceSHA:original,targetSHA:original}],frame:{schema:'actual-current-preview-canvas-v1',privateGenerationCurrent:true,originalSHA:sha('before'),targetSHA:sha('after')},visualStatus:'independent-ocr-and-raster-observed',independentVisualRefusal:null,independentVisualCounts:{sourceVisualLines:0,targetVisualLines:0,unmatchedVisual:0,literalVisual:0,sameTextChangedPixels:0},visibleResiduals:[]}));
+ const d={id:'tel-oxs-appnote',mode:'ordinary',sourceSha:edition,pages:7,saveVerified:false,wholeDocumentSemanticAcceptance:false,observationsComplete:true,outward:0,previewPages:pages,nativeLogical:{rows:[{page:1,ordinal:10,originalSourceSHA:original,sourceSHA:logical,sourceProofSHA:m.logicalProofSHA,automaticPromotion:false,placementAcceptance:'unknown'}]},previewMainRelations:{schema:'preview-current-main-relations-v1',edition,groups,indexSHA:sha(JSON.stringify(groups)),saveVerified:false,wholeDocumentSemanticAcceptance:false}};
+ assert.equal(projectTelReviewedTarget(d).captionCurrent,true);assert.equal(projectTelReviewedTarget(d).pagesCurrent,true);assert.equal(projectTelReviewedTarget(d).physicalAcceptance,'unknown');
+ assert.equal(projectTelReviewedTarget({...d,previewMainRelations:null}).captionCurrent,false);
+ assert.equal(projectTelReviewedTarget({...d,nativeLogical:{rows:[]}}).captionCurrent,false);
+ groups[0].targetSHA=sha('wrong');d.previewMainRelations.indexSHA=sha(JSON.stringify(groups));assert.equal(projectTelReviewedTarget(d).captionCurrent,false);
 });

@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed]
+        options: [fixed51, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -36,7 +36,7 @@ env:
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || 'fixed51' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || 'fixed51' }}
   PUBLIC_COMMIT: ${{ inputs.preview_only && '13886f116ab39d898609df9eb2916e5dbd72c202' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
   PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '13886f116ab39d898609df9eb2916e5dbd72c202' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
@@ -84,7 +84,7 @@ jobs:
       - name: Verify explicit Preview dispatch and unchanged default Save gates
         run: node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
       - name: Closed targeted Preview dispatch options
-        if: inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' || inputs.preview_observe_terminal == true
+        if: inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' || inputs.preview_observe_terminal == true
         env:
           PREVIEW_MODE: ${{ inputs.preview_mode }}
           EXACT_TARGET: ${{ inputs.preview_target }}
@@ -93,7 +93,7 @@ jobs:
           test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PREVIEW_MODE" = ordinary
           case "$EXACT_TARGET" in
             foamtec-10-p5) ;;
-            cornell-stepper-reviewed) test "${{ inputs.preview_observe_terminal }}" = false ;;
+            cornell-stepper-reviewed|cornell-tel-reviewed) test "${{ inputs.preview_observe_terminal }}" = false ;;
             *) exit 2 ;;
           esac
       - name: Require exact owner-public fixture and pinned public product source
@@ -163,7 +163,7 @@ jobs:
       max-parallel: 6
       matrix:
         shard: [0,1,2,3,4,5,6,7,8,9,10,11]
-        exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[{"shard":0},{"shard":2},{"shard":3},{"shard":4},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-stepper-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || '[]') }}
+        exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[{"shard":0},{"shard":2},{"shard":3},{"shard":4},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-stepper-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-tel-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || '[]') }}
     env:
       PUBLIC_BATCH_PACKAGE_SHA: ${{ needs.package.outputs.package_sha }}
       PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
@@ -263,7 +263,7 @@ jobs:
           done
           exit "$result"
       - uses: actions/upload-artifact@v4
-        if: always() && inputs.preview_only == true && inputs.preview_target != 'cornell-stepper-reviewed' && steps.preview.outputs.ordinary_ready == 'true'
+        if: always() && inputs.preview_only == true && inputs.preview_target != 'cornell-stepper-reviewed' && inputs.preview_target != 'cornell-tel-reviewed' && steps.preview.outputs.ordinary_ready == 'true'
         with:
           name: current-product-preview-ordinary-${{ matrix.shard }}
           path: ${{ steps.preview.outputs.ordinary_path }}
@@ -280,6 +280,13 @@ jobs:
         if: always() && inputs.preview_only == true && inputs.preview_target == 'cornell-stepper-reviewed' && steps.preview.outputs.ordinary_ready == 'true'
         with:
           name: current-product-preview-target-cornell-stepper-reviewed
+          path: ${{ steps.preview.outputs.ordinary_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.preview_only == true && inputs.preview_target == 'cornell-tel-reviewed' && steps.preview.outputs.ordinary_ready == 'true'
+        with:
+          name: current-product-preview-target-cornell-tel-reviewed-${{ matrix.shard }}
           path: ${{ steps.preview.outputs.ordinary_path }}
           retention-days: 1
           if-no-files-found: error

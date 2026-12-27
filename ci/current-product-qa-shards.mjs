@@ -19,7 +19,7 @@ export function fixedShards(manifest){
  return groups;
 }
 
-export const CORNELL_PREVIEW_TARGET='cornell-stepper-reviewed';
+export const CORNELL_PREVIEW_TARGET='cornell-stepper-reviewed',CORNELL_TEL_PREVIEW_TARGET='cornell-tel-reviewed';
 const exactPreviewTargets=Object.freeze({
  'foamtec-10-p5':Object.freeze({id:'foamtec-10',sha256:'e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf',shard:1}),
  [CORNELL_PREVIEW_TARGET]:Object.freeze({id:'asml-cornell-stepper-training',sha256:'00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042',shard:4,pages:14})
@@ -28,7 +28,7 @@ export function fixedPreviewRows(manifest,shard,target='fixed51'){
  need(Number.isInteger(shard)&&shard>=0&&shard<SHARDS,'preview shard');
  const rows=fixedShards(manifest)[shard].rows;
  if(target==='fixed51')return rows;
- const expected=Object.hasOwn(exactPreviewTargets,target)?exactPreviewTargets[target]:null;
+ const expected=target===CORNELL_TEL_PREVIEW_TARGET?(shard===4?exactPreviewTargets[CORNELL_PREVIEW_TARGET]:shard===5?{id:'tel-oxs-appnote',sha256:'74e5101041acbe79c79ffbb571f20b04756fec4f42e5b6223520d47c49321e03',shard:5,pages:7}:null):Object.hasOwn(exactPreviewTargets,target)?exactPreviewTargets[target]:null;
  need(!!expected&&expected.shard===shard,'preview target partition');
  const selected=rows.filter(r=>r.id===expected.id&&r.sha256===expected.sha256&&(expected.pages===undefined||r.pages===expected.pages));
  need(selected.length===1,'preview target exact edition');return selected;

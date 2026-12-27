@@ -255,3 +255,16 @@ export function validatePreviewMainRelations(v,d){
  }
  return true;
 }
+
+// New actual TEL caption role is a complete current main reading, not paint.
+// Require the independent exact damaged-source proof and active published
+// main marker. Other TEL paragraphs and physical placement remain separate.
+const telCaption=Object.freeze({edition:'74e5101041acbe79c79ffbb571f20b04756fec4f42e5b6223520d47c49321e03',page:1,ordinal:10,originalSourceSHA:'4d745a714164f1b46bfa8dccd3c471f32952b3eb781b9fc1d9119f4bf8dd3939',sourceSHA:'7b68fe5510851da3d89100c569d3265e044d8656d95750c376b7a0972dea7330',targetSHA:'ade39a88c14e55685a77f58f958227ed7d105394722293b106e8324979f5107b'});
+export function projectTelReviewedTarget(d){
+ const held={caption:telCaption,captionCurrent:false,pagesCurrent:false,physicalAcceptance:'unknown',saveVerified:false,wholeDocumentSemanticAcceptance:false};
+ if(d?.id!=='tel-oxs-appnote'||d.sourceSha!==telCaption.edition||d.mode!=='ordinary'||d.pages!==7||d.saveVerified!==false||d.wholeDocumentSemanticAcceptance!==false||!Array.isArray(d.previewPages)||d.previewPages.length!==7)return held;
+ const pages=new Map(d.previewPages.map(p=>[p.page,p]));if(pages.size!==7||Array.from({length:7},(_,i)=>i+1).some(n=>pages.get(n)?.edition!==telCaption.edition))return held;
+ const p=pages.get(telCaption.page),frame=p.frame,frameCurrent=frame?.schema==='actual-current-preview-canvas-v1'&&frame.privateGenerationCurrent===true&&hex(frame.originalSHA)&&hex(frame.targetSHA);
+ const v=d.previewMainRelations,valid=validatePreviewMainRelations(v,d),matches=valid&&v?.groups?.filter(g=>g.role==='reviewed-damaged-logical-reading'&&g.sourceSHA===telCaption.sourceSHA&&g.targetSHA===telCaption.targetSHA&&g.members.length===1&&g.members[0].page===telCaption.page&&g.members[0].ordinal===telCaption.ordinal&&g.members[0].originalSourceSHA===telCaption.originalSourceSHA&&g.members[0].logicalSourceSHA===telCaption.sourceSHA&&hex(g.members[0].logicalProofSHA));
+ return {...held,captionCurrent:!!frameCurrent&&matches?.length===1,pagesCurrent:d.observationsComplete===true&&d.outward===0&&[...pages.values()].every(previewIndependentVisualObserved)};
+}

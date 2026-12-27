@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fixedPreviewRows,SHARDS} from './current-product-qa-shards.mjs';
+import {fixedPreviewRows,SHARDS,CORNELL_TEL_PREVIEW_TARGET} from './current-product-qa-shards.mjs';
 import {readFileSync} from 'node:fs';
 const workflow=readFileSync(new URL('../.github/workflows/current-product-qa.yml',import.meta.url),'utf8');
 test('manual Preview dispatch cannot skip mandatory ordinary PR Save/reopen or reuse its aggregate',()=>{
@@ -63,4 +63,13 @@ test('Cornell target exact existing shard/source, distinct artifact, no full cen
  assert.match(workflow,/name: current-product-preview-target-cornell-stepper-reviewed/u);
  const preview=workflow.slice(workflow.indexOf('  preview-observation:'),workflow.indexOf('  preview-replay:'));
  assert.match(preview,/inputs.preview_target == 'fixed51'/u);
+});
+
+test('combined Cornell/TEL target admits only exact separately pinned originals in shards4 and5',()=>{
+ const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),t=CORNELL_TEL_PREVIEW_TARGET;
+ assert.deepEqual(fixedPreviewRows(m,4,t).map(x=>[x.id,x.pages]),[['asml-cornell-stepper-training',14]]);
+ assert.deepEqual(fixedPreviewRows(m,5,t).map(x=>[x.id,x.pages]),[['tel-oxs-appnote',7]]);
+ for(let s=0;s<SHARDS;s++)if(s!==4&&s!==5)assert.throws(()=>fixedPreviewRows(m,s,t));
+ assert.throws(()=>fixedPreviewRows({...m,rows:m.rows.map(r=>r.id==='tel-oxs-appnote'?{...r,sha256:'b'.repeat(64)}:r)},5,t));
+ assert.match(workflow,/name: current-product-preview-target-cornell-tel-reviewed-/u);
 });
