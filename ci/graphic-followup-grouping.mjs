@@ -19,7 +19,7 @@ export function selectRemainingGraphicScope(plan,receiptBytes,shard){
   for(const p of d.pagesObserved){
    need(p.schema==='actual-current-page-qa-projection-v1'&&p.document===d.id&&p.edition===d.sourceSha&&hex(p.sourceNativeSHA)&&hex(p.sourceGeometrySHA)&&p.packageSHA===m.packageSHA,'page identity');
    if(!p.sourceGraphicObservation)continue;
-   const g=projectGraphicObservation(p.sourceGraphicObservation),selected=[];
+   const g=projectGraphicObservation(p.sourceGraphicObservation,p.rows??null,p),selected=[];
    for(const x of g.regions){
     let cat;
     if(x.state==='negative-source-region-unverified'&&!FIRST.has(shard)){

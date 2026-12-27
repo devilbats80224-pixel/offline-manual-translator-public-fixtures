@@ -7,9 +7,10 @@ import {printedLiteralPolicy,verifiedInstitutionHeaderLiteral} from '../src/prin
 import {publicFilenameFooterSource} from '../src/native-filename-footer.mjs';
 import {exactNativeSpan} from './private-fixture-output-observation.mjs';
 import {maintenanceContext} from '../src/translation-quality.mjs';
-import {placementFailureReader} from './current-product-qa-placement.mjs';
+import {placementFailureReader,sourceRotationProof} from './current-product-qa-placement.mjs';
 import phrasePack from '../src/public-technical-phrase-pack.json' with {type:'json'};
-import {projectGraphicObservation} from './current-product-qa-graphics.mjs';
+import {validateNativeReadingOwnership} from './current-product-qa-native-reading-owner.mjs';
+import {projectGraphicObservation,bindGraphicCropRows} from './current-product-qa-graphics.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const int=x=>Number.isSafeInteger(x)&&x>=0;
@@ -116,7 +117,7 @@ function verifiedFilenameFooterContext({r,p,body,bodyRows,document,edition,page,
  }catch{return false;}
 }
 
-export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,sourceNative=null,outputNative=null,graphicObservation=null,body,ocr,layout=null,observation:p}){
+export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,sourceNative=null,outputNative=null,sourceGeometry=null,graphicObservation=null,body,ocr,layout=null,observation:p,nativeReadingOwnership=null}){
  need(/^[a-z0-9][a-z0-9-]{0,100}$/.test(document)&&Number.isInteger(page)&&page>0&&hex(edition)&&hex(packageSHA)&&(outputSHA===null||hex(outputSHA))&&hex(sourceNativeSHA)&&hex(sourceGeometrySHA)&&(outputNativeSHA===null||hex(outputNativeSHA))&&(outputGeometrySHA===null||hex(outputGeometrySHA)),'invalid current fixture identity');
  need(p?.page===page&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems&&[p.sourceNativeItems,p.sourceNativeBoundItems,p.sourceNativeUnboundItems,p.omittedRows].every(int)&&Array.isArray(p.rows)&&p.rows.length<=2500&&p.counts&&counters.every(k=>int(p.counts[k])),'invalid observer page totals');
  need(p.bodyPaired===(pairValid(body)===true)&&p.ocrPaired===(pairValid(ocr)===true),'observer pair witness mismatch');
@@ -124,7 +125,7 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
  const total=(p.bodyPaired?body.source.length:0)+(p.ocrPaired?ocr.source.length:0);
  need(categories.reduce((n,k)=>n+p.counts[k],0)===total&&placements.reduce((n,k)=>n+p.counts[k],0)===total&&p.rows.length+p.omittedRows===total,'incomplete observer counts');
  const seen=new Set(),rows=[],count=countsOf(counters);
- const failureFor=placementFailureReader({layout,page,edition,body,ocr,omittedRows:p.omittedRows});
+ const failureFor=placementFailureReader({layout,page,edition,body,ocr,omittedRows:p.omittedRows,sourceGeometrySHA,sourceRotation:sourceRotationProof(sourceGeometry,sourceGeometrySHA)});
  const delta=countsOf(categories),bodyRows=p.rows.filter(r=>r.kind==='body');
  const nativePageLines=p.bodyPaired&&p.omittedRows===0&&bodyRows.length===body.source.length&&bodyRows.every(r=>Number.isSafeInteger(r.ordinal)&&r.ordinal>0&&r.ordinal<=body.source.length&&sha(body.source[r.ordinal-1])===r.sourceSha&&!!r.nativeWitness&&sourceWitness(r,p))?body.source:null;
  const maintenance=!!nativePageLines&&maintenanceContext(nativePageLines);
@@ -155,7 +156,7 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
   else if(r.category==='definiteTextUntranslated'&&policy?.role==='part-number-form'){category='other';flags.push('printed-identity-role-review');}
   else if(r.category==='definiteTextUntranslated'&&policy?.role==='unscoped-symbol'){category='other';flags.push('printed-symbol-role-review');}
   if(category!==r.category){delta[r.category]--;delta[category]++;}
-  rows.push({kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSha,targetSHA:r.targetSha,sourceAnchorSHA:r.nativeWitness?sha(JSON.stringify(r.nativeWitness)):null,visualAnchorSHA:r.visualWitness?sha(JSON.stringify(r.visualWitness)):null,category,placement:r.placement,...failureFor({placement:r.placement,kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSha,targetSHA:r.targetSha,source:s,target:t}),procedureRelation:r.procedureRelation,qaFlags:[...new Set(flags)].sort()});
+  rows.push({kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSha,targetSHA:r.targetSha,sourceAnchorSHA:r.nativeWitness?sha(JSON.stringify(r.nativeWitness)):null,visualAnchorSHA:r.visualWitness?sha(JSON.stringify(r.visualWitness)):null,category,placement:r.placement,...failureFor({placement:r.placement,kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSha,targetSHA:r.targetSha,source:s,target:t,sourceAnchorSHA:r.nativeWitness?sha(JSON.stringify(r.nativeWitness)):null,visualAnchorSHA:r.visualWitness?sha(JSON.stringify(r.visualWitness)):null}),procedureRelation:r.procedureRelation,qaFlags:[...new Set(flags)].sort()});
  }
  for(const k of counters)need(count[k]<=p.counts[k]&&(p.omittedRows>0||count[k]===p.counts[k]),'observer row totals mismatch');
  const projectedCounts=Object.fromEntries(counters.map(k=>[k,p.counts[k]]));
@@ -163,9 +164,11 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
  const v=p.visible;need(v&&typeof v.status==='string'&&Array.isArray(v.rows)&&v.rows.length<=1200,'invalid independent visual result');
  const visualRows=v.rows.map(r=>{need(r.kind==='independent-visible-unchanged-english'&&hex(r.sourceSha)&&hex(r.targetSha),'invalid independent residual identity');return {sourceSHA:r.sourceSha,targetSHA:r.targetSha,sourceBoxSHA:sha(JSON.stringify(r.sourceBox)),targetBoxSHA:sha(JSON.stringify(r.targetBox))};});
  const visualStatus=['not-observed','geometry-mismatch','independent-ocr-and-raster-observed','output-geometry-or-output-unavailable','independent-ocr-or-raster-held'].includes(v.status)?v.status:'unknown';
- const graphic=graphicObservation===null?null:projectGraphicObservation(graphicObservation);
+ const graphic=graphicObservation===null?null:projectGraphicObservation(bindGraphicCropRows(graphicObservation,p.rows,rows,visualRows),rows,{edition,page,sourceNativeSHA,sourceGeometrySHA,outputSHA,visibleResiduals:visualRows});
  const visualCounts={};for(const k of ['sourceVisualLines','targetVisualLines','nativeOverlapVisual','visualOnlySourceCandidates','unmatchedVisual','literalVisual','sameTextChangedPixels']){
   const n=v[k];need(n===undefined||int(n),'invalid independent visual count');visualCounts[k]=n??null;
  }
- return {schema:'actual-current-page-qa-projection-v1',document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,bodySourceNonemptyCount,bodyPaired:p.bodyPaired,ocrPaired:p.ocrPaired,sourceNativeItems:p.sourceNativeItems,sourceNativeBoundItems:p.sourceNativeBoundItems,sourceNativeUnboundItems:p.sourceNativeUnboundItems,omittedRows:p.omittedRows,counts:projectedCounts,rows,visualStatus,sourceGraphicObservation:graphic,independentVisualCounts:visualCounts,visibleResiduals:visualRows,observedPairIdentityComplete:p.bodyPaired&&p.omittedRows===0&&(p.sourceNativeItems===0||bodySourceNonemptyCount>0),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'};
+ const readingPage={edition,page,sourceNativeSHA,sourceGeometrySHA,sourceNativeItems:p.sourceNativeItems,sourceNativeUnboundItems:p.sourceNativeUnboundItems,rows};
+ if(nativeReadingOwnership!==null)need(validateNativeReadingOwnership(nativeReadingOwnership,readingPage),'reading source-only ownership projection');
+ return {schema:'actual-current-page-qa-projection-v1',...(nativeReadingOwnership!==null?{nativeReadingOwnership}:{}),document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,bodySourceNonemptyCount,bodyPaired:p.bodyPaired,ocrPaired:p.ocrPaired,sourceNativeItems:p.sourceNativeItems,sourceNativeBoundItems:p.sourceNativeBoundItems,sourceNativeUnboundItems:p.sourceNativeUnboundItems,omittedRows:p.omittedRows,counts:projectedCounts,rows,visualStatus,sourceGraphicObservation:graphic,independentVisualCounts:visualCounts,visibleResiduals:visualRows,observedPairIdentityComplete:p.bodyPaired&&p.omittedRows===0&&(p.sourceNativeItems===0||bodySourceNonemptyCount>0),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'};
 }

@@ -5,6 +5,7 @@ on:
       - '.github/workflows/graphic-negative-five.yml'
       - 'ci/graphic-negative-*'
       - 'ci/current-product-qa-graphics.mjs'
+      - 'ci/graphic-durable-*'
 permissions:
   contents: read
 jobs:
@@ -14,7 +15,6 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: read
-      actions: read
     strategy:
       fail-fast: false
       max-parallel: 5
@@ -28,8 +28,8 @@ jobs:
       PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
       SHARD: ${{ matrix.shard }}
       PLAN_SHA: 6cead8df1666341a2fbcf8c837badc5c53669dcd6381712a3f74f91d43b28dfe
-      PUBLIC_COMMIT: b99b683d3b4b2a293c4c2ecc80851984ca22b40a
-      PUBLIC_TREE: b5dba00a062358ef74c702baff0a54b594b864ea
+      HISTORICAL_SOURCE_RUN: '51520311114'
+      DURABLE_PLAN_SHA: 1775ed06da7224a7f92594bbdd248ccb1dd1ef1e35ca67d76822eca0d22103f0
     steps:
       - uses: actions/checkout@v5
         with:
@@ -50,34 +50,32 @@ jobs:
           test "$(sha256sum ci/graphic-negative-pass-plan.json|cut -d' ' -f1)" = "$PLAN_SHA"
           test "$(sha256sum ci/graphic-negative-artifact.py|cut -d' ' -f1)" = 31de9f7da1d179f43262da40f00d045238c7b6c107ae7f26433d80eb751727d1
           test "$(sha256sum ci/graphic-negative-artifact.test.py|cut -d' ' -f1)" = 4155ec8064bd2f6cba8fd8b5156e0b8c55f56706b95b64c7489722fcda09cc00
-          test "$(sha256sum ci/graphic-negative-pass.mjs|cut -d' ' -f1)" = 55668aa4a8eb497a749428750a8e797aff3479c41a1bb26214ccd86bbef273bb
+          test "$(sha256sum ci/graphic-negative-pass.mjs|cut -d' ' -f1)" = 23d1e71d1dac3754243585aaca8f08df7184e176c70d22ae266fc5edeb349c4a
           test "$(sha256sum ci/graphic-negative-pass.test.mjs|cut -d' ' -f1)" = 67f5d7c5c7dcee1c9126d037af54042fa701492169cedbf89b572af3f6f8f804
           test "$(sha256sum ci/graphic-negative-pass-run.mjs|cut -d' ' -f1)" = 4c0220ad4696172f9cf18c7f03829b7fdd56ff687c06e757f055ec0f90e612cb
-          test "$(sha256sum ci/current-product-qa-graphics.mjs|cut -d' ' -f1)" = 97ebd1efd52d5d1db6bbd01f435d3a52b7a576d2fe075b1416f716dc761428ef
+          test "$(sha256sum ci/current-product-qa-graphics.mjs|cut -d' ' -f1)" = 11e7fa6aa176ad4be0471f74b3d49ac34885a008ba24e1afba726fe3c8f4a78d
           test "$(sha256sum ci/private-fixture-output-observation.mjs|cut -d' ' -f1)" = 1796722edc74d81029aa22115d5294f2c2689844a777b0192fe7f3e1c828439a
           node --test ci/graphic-negative-pass.test.mjs
           python3 -B ci/graphic-negative-artifact.test.py
-      - name: Read only the one exact same-repository prior typed artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify durable historical scope and bind current product pins
         run: |
           set -euo pipefail
+          test "$(sha256sum ci/graphic-durable-source-plan.json|cut -d' ' -f1)" = "$DURABLE_PLAN_SHA"
+          test "$(sha256sum ci/graphic-durable-source.mjs|cut -d' ' -f1)" = 60e73cfa0bde2719d4653ca5bc83a51b5783dbb958063352362c91f1ba4fd6db
+          test "$(sha256sum ci/graphic-durable-source-run.mjs|cut -d' ' -f1)" = 0f144004b878072bf5ed9c257d3fc78df789d802e6ce65eb7c174a7513ace4d5
+          test "$(sha256sum ci/graphic-durable-source.test.mjs|cut -d' ' -f1)" = b76cfe8da45db36e391df3fe678e811fe17242422ee937c8996179fbe951195b
+          node --test ci/graphic-durable-source.test.mjs
+          # The fixture's single current-product binding is the authority.
+          # No arbitrary workflow dispatch input or latest-branch fallback.
+          file=.github/workflows/current-product-qa.yml
+          commit=$(sed -nE 's/^  PUBLIC_COMMIT: ([a-f0-9]{40})$/\1/p' "$file")
+          tree=$(sed -nE 's/^  PUBLIC_TREE: ([a-f0-9]{40})$/\1/p' "$file")
+          [[ "$commit" =~ ^[a-f0-9]{40}$ && "$tree" =~ ^[a-f0-9]{40}$ ]]
+          echo "PUBLIC_COMMIT=$commit" >> "$GITHUB_ENV"
+          echo "PUBLIC_TREE=$tree" >> "$GITHUB_ENV"
           umask 077
-          d=$(mktemp -d "$RUNNER_TEMP/graphic-negative-five.XXXXXXXX")
-          entry=$(jq -ce --argjson s "$SHARD" '.shards|map(select(.shard==$s))|if length==1 then .[0] else error("scope") end' ci/graphic-negative-pass-plan.json)
-          id=$(jq -r .artifactID <<< "$entry")
-          zipsha=$(jq -r .archiveSHA <<< "$entry")
-          [[ "$id" =~ ^[0-9]+$ && "$zipsha" =~ ^[a-f0-9]{64}$ ]]
-          info=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '[.id,.name,.expired,.digest,.workflow_run.id] | @tsv')
-          expected=$(printf '%s\t%s\tfalse\tsha256:%s\t%s' "$id" "current-product-qa-$SHARD" "$zipsha" "51518008550")
-          test "$info" = "$expected"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$d/prior.zip"
-          python3 -B ci/graphic-negative-artifact.py ci/graphic-negative-pass-plan.json "$PLAN_SHA" "$SHARD" "$d/prior.zip" "$d/receipt.json" > "$d/verified.json"
-          echo "GRAPHIC_NEGATIVE_PRIOR_RECEIPT=$d/receipt.json" >> "$GITHUB_ENV"
-          echo "GRAPHIC_NEGATIVE_PRIOR_SHA=$(jq -r .receiptSHA "$d/verified.json")" >> "$GITHUB_ENV"
-          echo "GRAPHIC_NEGATIVE_PACKAGE_SHA=$(jq -r .packageSHA "$d/verified.json")" >> "$GITHUB_ENV"
-          echo "GRAPHIC_NEGATIVE_COUNT=$(jq -r .negativeCount "$d/verified.json")" >> "$GITHUB_ENV"
-          echo "GRAPHIC_NEGATIVE_OUTPUT=$d/followup.json" >> "$GITHUB_ENV"
+          d=$(mktemp -d "$RUNNER_TEMP/graphic-durable.XXXXXXXX")
+          echo "GRAPHIC_DURABLE_OUTPUT=$d/followup.json" >> "$GITHUB_ENV"
       - name: Existing exact public parser dependencies only (no browser or model)
         run: |
           set -euo pipefail
@@ -88,26 +86,20 @@ jobs:
           test "$(git -C harness rev-parse HEAD)" = "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse 'HEAD^{tree}')" = "$PUBLIC_TREE"
           test "$(sha256sum harness/package-lock.json|cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
-          cp ci/graphic-negative-pass.mjs ci/graphic-negative-pass-run.mjs ci/current-product-qa-graphics.mjs ci/private-fixture-output-observation.mjs harness/test/
+          cp ci/graphic-durable-source.mjs ci/graphic-durable-source-run.mjs ci/current-product-qa-graphics.mjs ci/private-fixture-output-observation.mjs harness/test/
           cd harness
           npm ci --ignore-scripts
-          if ! command -v pdftoppm >/dev/null || ! command -v tesseract >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng
-          fi
-          command -v pdftoppm >/dev/null
-          tesseract --list-langs | grep -Fx eng
-      - name: Exact negative source regions only
+      - name: Rebind actual original source and all historical member geometry
         working-directory: harness
-        run: node test/graphic-negative-pass-run.mjs
+        run: node test/graphic-durable-source-run.mjs
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: graphic-negative-followup-${{ matrix.shard }}
-          path: ${{ env.GRAPHIC_NEGATIVE_OUTPUT }}
+          path: ${{ env.GRAPHIC_DURABLE_OUTPUT }}
           retention-days: 1
           if-no-files-found: error
       - name: Bounded source-only diagnosis
         if: always()
         run: |
-          echo 'Only prior exact negative source ROI, no first-pass positives or unscanned ROI; uniform crop proves blank rendered pixels only, all other negatives remain unknown. No provider, raw text, output PDF, or acceptance.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Actual original PDF/native/operator source identities must rebind to the exact historical crop scope. No repeat OCR when unchanged; historical evidence is not current OCR, semantic, visual, no-text, or placement acceptance. Drift requires a new exact current typed source receipt and only affected ROI follow-up.' >> "$GITHUB_STEP_SUMMARY"

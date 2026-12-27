@@ -21,18 +21,25 @@ const run=shards=>aggregateCurrentQAWithLedger({manifestBytes,receipts:encode(sh
 const repin=d=>{d.resultSha=sha(JSON.stringify([d.sourceSha,d.packageSha,d.outputSha,d.pagesObserved]));};
 test('same 51/384 aggregate unchanged, derives only compact deterministic diagnostic and retains unknown inventory',()=>{
  const a=make(),old=aggregateCurrentQA(manifest,a,expected),v=run(a);
- const {defectLedger,...base}=v;assert.deepEqual(base,old);assert.equal(defectLedger.status,'derived');assert.equal(defectLedger.summary.graphicInventoryUnknownPages,384);assert.equal(defectLedger.summary.ocrUnpairedUnknownPages,384);assert.equal(defectLedger.visualAcceptance,'unknown');assert.equal(defectLedger.automaticPromotion,false);assert.equal(defectLedger.documents,undefined);assert.deepEqual(run([...a].reverse()),v);
+ const {defectLedger,...base}=v;assert.deepEqual(base,old);assert.equal(defectLedger.status,'derived');assert.equal(defectLedger.summary.graphicInventoryUnknownPages,384);assert.equal(defectLedger.summary.ocrUnpairedUnknownPages,384);assert.equal(defectLedger.visualAcceptance,'unknown');assert.equal(defectLedger.automaticPromotion,false);assert.equal(defectLedger.documents,undefined);assert.equal(defectLedger.tmProvenance.summary.automaticMemoryEligible,0);assert.equal(defectLedger.tmProvenance.entries.length,0);assert.deepEqual(run([...a].reverse()),v);
  assert.equal(currentQARequiredSuccess(v),false); // TEL reviewed reading gate is still required.
+ const c=defectLedger.completionReport;
+ assert.equal(c.rowObservations,0);assert.equal(c.findingKeys,0);
+ assert.equal(c.pagesWithNoBodyMarker,384);assert.equal(c.graphicsInventoryUnknownPages,384);
+ assert.equal(defectLedger.completionWork.summary.documents,51);assert.equal(defectLedger.completionWork.summary.pages,384);assert.equal(defectLedger.completionWork.completeTranslationAcceptance,false);assert.equal(defectLedger.executorBatches['native-graphic-inventory'].documents,51);
+ assert.equal(c.completeTranslationAcceptance,false);assert.equal(c.semanticAcceptance,'unknown');assert.equal(c.visualAcceptance,'unknown');
+ assert.equal(currentQARequiredSuccess({...v,telReadingRegression:{complete:true}}),true);
+
 });
 test('missing shard retains original partial diagnostic and cannot pass; digest/foreign identity refuses',()=>{
- const a=make().slice(1),v=run(a);assert.equal(v.completeActualPairedOutput,false);assert.equal(v.defectLedger.status,'not-derived-incomplete-aggregate');assert.equal(currentQARequiredSuccess(v),false);
+ const a=make().slice(1),v=run(a);assert.equal(v.completeActualPairedOutput,false);assert.equal(v.defectLedger.status,'not-derived-incomplete-aggregate');assert.equal(v.defectLedger.completionReport.status,'held-incomplete-evidence');assert.equal(v.defectLedger.completionReport.completeTranslationAcceptance,false);assert.equal(v.defectLedger.completionWork,undefined);assert.equal(currentQARequiredSuccess(v),false);
  const clean=make(),receipts=encode(clean);receipts[0].receiptSHA=sha('stale');assert.throws(()=>aggregateCurrentQAWithLedger({manifestBytes,receipts,expected}),/digest/);
  clean[0].run='foreign';assert.throws(()=>run(clean));
 });
 test('identity inconsistent with claimed protected literal is old aggregate compatible but ledger refusal holds mandatory result',()=>{
  const a=make(),d=a[0].receipts[0],p=d.pagesObserved[0];p.bodySourceNonemptyCount=1;p.sourceNativeItems=1;p.sourceNativeBoundItems=1;p.rows=[{kind:'body',ordinal:1,sourceSHA:sha('s'),targetSHA:sha('wrong'),sourceAnchorSHA:sha('native'),visualAnchorSHA:null,category:'approvedLiteral',placement:'originalNativeStillSearchable',placementFailureKind:null,placementFailureAnchorSHA:null,placementStyleDiagnostic:null,procedureRelation:false,qaFlags:[]}];p.counts.approvedLiteral=1;p.counts.originalNativeStillSearchable=1;repin(d);
  assert.equal(aggregateCurrentQA(manifest,a,expected).completeActualPairedOutput,true);
- const v=run(a);assert.equal(v.defectLedger.status,'refused-typed-ledger');assert.equal(v.defectLedger.summary,null);assert.equal(currentQARequiredSuccess({...v,telReadingRegression:{complete:true}}),false);
+ const v=run(a);assert.equal(v.defectLedger.status,'refused-typed-ledger');assert.equal(v.defectLedger.completionReport.completeTranslationAcceptance,false);assert.equal(v.defectLedger.summary,null);assert.equal(currentQARequiredSuccess({...v,telReadingRegression:{complete:true}}),false);
 });
 test('raised-degree component exact typed flag no auto promotion; unknown future flag not emitted raw or accepted',()=>{
  const a=make(),d=a[0].receipts[0],p=d.pagesObserved[0];p.bodySourceNonemptyCount=2;p.sourceNativeItems=2;p.sourceNativeBoundItems=2;
@@ -53,4 +60,23 @@ test('complete aggregate and ledger agree on anchored unknown layout observation
  assert.deepEqual(base,old);assert.equal(v.completeActualPairedOutput,true);assert.equal(defectLedger.status,'derived');assert.equal(defectLedger.summary.placementCause.unknown,1);assert.equal(defectLedger.summary.visualOnlyObservations,1);assert.equal(defectLedger.summary.physicalOwnerKeys,0);assert.equal(defectLedger.semanticAcceptance,'unknown');assert.equal(defectLedger.visualAcceptance,'unknown');assert.equal(defectLedger.automaticPromotion,false);
  row.placementFailureAnchorSHA=sha('foreign-row');repin(d);assert.throws(()=>run(a),/invalid placement failure diagnostic/);
  row.placementFailureAnchorSHA=null;repin(d);assert.equal(run(a).defectLedger.summary.placementCause.unknown,1);
+});
+
+test('partial receipt keeps source-only grouped review and exact conflicting context apart from output acceptance',()=>{
+ const shards=make().slice(1),docs=shards.flatMap(s=>s.receipts),[a,b,c]=docs.filter(d=>d.pages>1);
+ const mk=(p,sourceSHA,targetSHA,ordinal=1)=>({kind:'body',ordinal,sourceSHA,targetSHA,sourceAnchorSHA:sha(p.edition+':'+ordinal),visualAnchorSHA:null,category:'chineseScreenClear',placement:'placementUnknown',placementFailureKind:null,placementFailureAnchorSHA:null,placementStyleDiagnostic:null,procedureRelation:true,qaFlags:[]});
+ const put=(p,r)=>{p.bodySourceNonemptyCount=1;p.sourceNativeItems=1;p.sourceNativeBoundItems=1;p.rows=[r];p.counts[r.category]=1;p.counts[r.placement]=1;};
+ const scope='fab:amat-p5000-pecvd',profile='fab',sourceSHA=sha('same source'),nextSHA=sha('same neighbor');
+ for(const [d,t] of [[a,'target A'],[b,'target B']]){
+  const [p,n]=d.pagesObserved,r=mk(p,sourceSHA,sha(t)),next=mk(n,nextSHA,sha('neighbor target'));put(p,r);put(n,next);
+  const context={profile,scopeSHA:sha(JSON.stringify(scope)),previousSHA:'document-start',nextSHA,contextSHA:sha(JSON.stringify(['reviewed-native-context-v1',profile,scope,'complete-native-prose','document-start',sourceSHA,nextSHA]))};
+  const q=(page,row,first)=>({page:page.page,ordinal:row.ordinal,sourceSHA:row.sourceSHA,targetSHA:row.targetSHA,nativeAnchorSHA:row.sourceAnchorSHA,sourceNativeSHA:page.sourceNativeSHA,sourceGeometrySHA:page.sourceGeometrySHA,pageReceiptSHA:sha('history'),liveState:'verified-current-relation',context:first?context:null,state:first?'new-context-review-input':'held',memoryState:'not-found',memoryScopeSHA:null,memoryProofSHA:null,memoryPairSHA:null,memoryReproof:null});
+  d.association={schema:'fresh-association-observer-v2',edition:d.sourceSha,terminalState:'not-eligible',historyReadback:true,batch:null,baselineMemoryCount:0,finalMemoryCount:0,beforeRevision:null,afterRevision:null,rows:[q(p,r,true),q(n,next,false)],automaticPromotion:false};repin(d);
+ }
+ const p=c.pagesObserved[0],r=mk(p,sha('held source'),sha('held source'));r.sourceAnchorSHA=null;r.category='unboundSource';r.procedureRelation=false;put(p,r);p.sourceNativeBoundItems=0;p.sourceNativeUnboundItems=1;p.bodyPaired=false;p.observedPairIdentityComplete=false;p.outputNativeSHA=null;p.outputGeometrySHA=null;c.successful=false;
+ const q={ordinal:1,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,readingState:'unchanged-nonliteral-candidate',geometrySHA:sha('source geometry'),kind:'native-extraction-source-items-only',memberIndices:[0],memberSHA:sha('source member'),lineItemSHAs:[sha('line')]};q.ownerSHA=sha(JSON.stringify(['native-reading-owner-only-v1',p.edition,p.page,p.sourceNativeSHA,p.sourceGeometrySHA,q.ordinal,q.sourceSHA,q.targetSHA,q.readingState,q.geometrySHA,q.kind,q.memberIndices,q.memberSHA,q.lineItemSHAs]));p.nativeReadingOwnership={schema:'native-reading-owner-only-v1',edition:p.edition,page:p.page,sourceNativeSHA:p.sourceNativeSHA,sourceGeometrySHA:p.sourceGeometrySHA,sourceNativeItems:1,additionalItems:1,rows:[q],physicalOwnerAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'};repin(c);
+ const old=aggregateCurrentQA(manifest,shards,expected),v=run(shards),{defectLedger,...base}=v,g=defectLedger.partialSourceAssociation;
+ assert.deepEqual(base,old);assert.equal(defectLedger.status,'not-derived-incomplete-aggregate');assert.equal(currentQARequiredSuccess({...v,telReadingRegression:{complete:true}}),false);assert.equal(defectLedger.completionWork,undefined);assert.equal(g.summary.contextConflictHeld,2);assert.equal(g.summary.sourceGroups,1);assert.equal(g.summary.observedNewDurableKeys,0);assert.ok(g.summary.missingReceipts>0);assert.equal(g.sourceGroups[0].outputState,'output-held-or-unknown');assert.equal(g.sourceGroups[0].ownerSHA,q.ownerSHA);assert.equal(g.associations.length,2);assert.ok(g.associations.every(x=>x.reviewRoute==='conflicting-context-held'&&x.outputState==='paired-output-observed'));assert.equal(g.automaticStore,false);assert.equal(g.paintAuthority,false);assert.equal(g.executorAuthority,false);assert.equal(g.completeTranslationAcceptance,false);
+ // A malformed owner cannot pass the old validator through the new report.
+ q.ownerSHA=sha('forged');repin(c);assert.throws(()=>run(shards),/source-only reading owner/);
 });

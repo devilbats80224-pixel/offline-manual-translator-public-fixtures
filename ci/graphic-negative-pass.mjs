@@ -21,7 +21,7 @@ export function selectGraphicNegatives({receiptBytes,receiptSHA,manifestSHA,pack
   for(const p of d.pagesObserved){
    need(validPage(p)&&p.document===d.id&&p.edition===d.sourceSha&&p.packageSHA===packageSHA&&p.page<=d.pages&&!seenPages.has(p.page),'prior page identity');seenPages.add(p.page);
    if(p.sourceGraphicObservation===null)continue;
-   const g=projectGraphicObservation(p.sourceGraphicObservation);
+   const g=projectGraphicObservation(p.sourceGraphicObservation,p.rows??null,p);
    const negatives=g.regions.filter(x=>x.state==='negative-source-region-unverified');
    if(!negatives.length)continue;
    need(negatives.length<=MAX_PAGE_REGIONS&&negatives.every(x=>x.withinPage&&x.sourceCropCompleted&&x.sourceEnglishLines===0&&!x.targetCropCompleted&&x.targetEnglishLines===null&&x.visibleResidualCount===null),'prior negative region state');

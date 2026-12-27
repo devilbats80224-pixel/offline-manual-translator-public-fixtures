@@ -107,6 +107,18 @@ test('exact current style failure projects only evaluated closed subtype, never 
  const source='Clean valve',target='清潔閥門',base={page:1,source,translation:target,state:'style-unresolved',reason:'無法確認原行的字色或字型變化，保留原樣並列出譯文'};
  const make=async layout=>{const a=args();a.body={source:[source],target:[target]};a.layout=layout;a.observation=await observePrivatePage({page:1,sourceSha:a.edition,body:a.body,native:[{text:source,x:2,y:4,w:20,h:10,upright:true}],layout});return projectCurrentPageQA(a);};
  const p=await make([{...base,styleDiagnostic:{styleAt:'ink-unconfirmed',colorPlan:'paired-label-unbound'}}]);assert.equal(p.rows[0].placementFailureKind,'style-ink-or-font-unconfirmed');assert.deepEqual(p.rows[0].placementStyleDiagnostic,{styleAt:'ink-unconfirmed',colorPlan:'paired-label-unbound'});assert.equal(p.counts.actualUnplacedReport,1);
+ // New contextual role holds distinguish the known broad ink family,
+ // without guessing a more specific failed crop/proof stage.
+ const contextualReason='原文強調字色尚未逐一確認，保留原行供校對';
+ const held=await make([{...base,reason:contextualReason}]);
+ assert.equal(held.rows[0].placementFailureKind,'style-ink-or-font-unconfirmed');
+ assert.deepEqual(held.rows[0].placementStyleDiagnostic,{styleAt:'unknown',colorPlan:'unknown'});
+ assert.equal(held.rows[0].placement,'actualUnplacedReport');assert.equal(held.counts.actualUnplacedReport,1);
+ assert.equal(held.semanticAcceptance,'unknown');assert.equal(held.visualAcceptance,'unknown');assert.ok(!JSON.stringify(held).includes(contextualReason));
+ const different=await make([{...base,reason:contextualReason+'。'}]);assert.equal(different.rows[0].placementFailureKind,'unknown');
+ const wrongState=await make([{...base,reason:contextualReason,state:'overflow'}]);assert.equal(wrongState.rows[0].placementFailureKind,'fit-overflow');
+ const wrongSource=await make([{...base,reason:contextualReason,source:source+' '}]);assert.equal(wrongSource.rows[0].placementFailureKind,'unknown');
+
  for(const bad of [undefined,{styleAt:'secret text',colorPlan:'available'},{styleAt:'ink-unconfirmed',colorPlan:'available',box:[1,2,3,4]},{styleAt:'ink-unconfirmed'},Object.create({styleAt:'ink-unconfirmed',colorPlan:'available'})]){
   const r=(await make([{...base,styleDiagnostic:bad}])).rows[0];assert.deepEqual(r.placementStyleDiagnostic,{styleAt:'unknown',colorPlan:'unknown'});assert.ok(!JSON.stringify(r).includes('secret text'));assert.ok(!JSON.stringify(r).includes('box'));
  }
@@ -237,13 +249,21 @@ test('exact four reviewed raised-degree native groups classify only five bound n
  assert.equal(positives,5);
 });
 
-test('actual reviewed native filename/footer source witnesses admit only 68 exact unchanged printed identities',async()=>{
+test('actual reviewed native filename/footer source witnesses admit only 72 exact unchanged printed identities',async()=>{
  const {readFile}=await import('node:fs/promises'),path=await import('node:path'),{fileURLToPath}=await import('node:url');
  const {getDocument,OPS,VerbosityLevel}=await import('pdfjs-dist/legacy/build/pdf.mjs');
  const {extractNativePdfPageText}=await import('../src/native-page-text.mjs');
  const {viewportPixelBox}=await import('./private-fixture-output-observation.mjs');
  const {default:catalog}=await import('../src/native-filename-footer-catalog.json',{with:{type:'json'}});
- const root=process.env.PRIVATE_FIXTURE_ROOT||fileURLToPath(new URL('../',import.meta.url));let accepted=0;
+ const {verifiedPublicFilenameFooterLiteral}=await import('../src/native-filename-footer.mjs');
+ // Exact previously reviewed 68 records remain byte-identical as JSON. The
+ // only addition re-proves the four original native filename/footer occurrences.
+ assert.equal(catalog.length,72);
+ assert.equal(sha(JSON.stringify(catalog.slice(0,68))),'5eb09e7f7165180356b9bfc20dbf5b15e48f7a6803912ad227352b141240ffdc');
+ const added=catalog.slice(68);
+ assert.equal(sha(JSON.stringify(added)),'ea8694b59999a65f6ce8cf3acf90017db09357c634b0628f2723ccd43a26b80f');
+ assert.deepEqual(added.map(r=>[r.document,r.edition,r.page,r.index,r.sourceSHA]),[1,2,3,4].map(page=>['foamtec-35','fc1db5e63dbbd88707c247779d1a218aec441c8764069e7e9646553e3f3d0e1f',page,2,'fffc564a14a858c484280019ed4cc41e33659d509db47f563f432d7a24236b7f']));
+ const root=process.env.PRIVATE_FIXTURE_ROOT||fileURLToPath(new URL('../',import.meta.url));let accepted=0,addedAccepted=0;
  for(const document of new Set(catalog.map(r=>r.document))){
   const bytes=await readFile(path.join(root,'fixtures',document+'.pdf')),edition=sha(bytes),task=getDocument({data:new Uint8Array(bytes),isEvalSupported:false,disableFontFace:true,useSystemFonts:false,verbosity:VerbosityLevel.ERRORS});
   try{const pdf=await task.promise;
@@ -252,6 +272,15 @@ test('actual reviewed native filename/footer source witnesses admit only 68 exac
     const native=raw.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height;return {text:i.str,x,y,w,h,pixelBox:viewportPixelBox(viewport,x,y,w,h),upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};});
     const s=(await extractNativePdfPageText({pg:page,raw,view:page.getViewport({scale:1}),p:footer.page,OPS})).section;
     const source=s.units.map(u=>u.text),target=source.slice(),a=args();a.document=document;a.page=footer.page;a.edition=edition;a.body={source,target};a.sourceNative=native;a.sourceNativeSHA=sha(JSON.stringify(native));a.sourceGeometrySHA=sha(JSON.stringify([page.view,page.rotate]));
+    if(added.includes(footer)){
+     const u=s.units[footer.index],context={documentDigest:edition,sourcePage:footer.page,sourceOrdinal:footer.index,nativePageLines:source,nativePageUnits:s.units,nativePageRotation:s.view.rotation,nativePageView:s.view};
+     assert.ok(verifiedPublicFilenameFooterLiteral(u.text,context));
+     const matches=native.filter(item=>item.upright&&item.text===u.orig);assert.equal(matches.length,1);
+     assert.equal(a.sourceNativeSHA,footer.sourceNativeSHA);assert.equal(a.sourceGeometrySHA,footer.sourceGeometrySHA);
+     assert.equal(verifiedPublicFilenameFooterLiteral(u.text,{...context,sourceOrdinal:footer.index+1}),false);
+     assert.equal(verifiedPublicFilenameFooterLiteral(u.text,{...context,nativePageRotation:90}),false);
+     addedAccepted++;
+    }
     a.observation=await observePrivatePage({page:a.page,sourceSha:edition,body:a.body,native});
     const row=a.observation.rows.find(r=>r.kind==='body'&&r.ordinal===footer.index+1);
     assert.equal(row.sourceSha,footer.sourceSHA);assert.equal(row.targetSha,footer.sourceSHA);assert.equal(sha(JSON.stringify(row.nativeWitness)),footer.sourceAnchorSHA);
@@ -268,5 +297,66 @@ test('actual reviewed native filename/footer source witnesses admit only 68 exac
    }
   }finally{await task.destroy();}
  }
- assert.equal(accepted,68);
+ assert.equal(accepted,72);assert.equal(addedAccepted,4);
+});
+
+import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContexts} from './current-product-qa-graphics.mjs';
+test('actual projected page binds positive crop source to existing exact visual row without changing quality/placement or exposing text',()=>{
+ const a=args(),ops={transform:1,paintImageXObject:2};
+ const plan=planSourceGraphics({fnArray:[1,2],argsArray:[[30,0,0,20,10,20],['synthetic',30,20]]},ops,{width:100,height:100,convertToViewportPoint:(x,y)=>[x,100-y]},0);
+ const frame={width:100,height:100,pixels:Buffer.alloc(30000)},line={text:a.body.source[0],box:[2,3,12,8],confidence:96};
+ const [l,t]=plan.regions[0].pixelBox;
+ a.observation.rows[0].visualWitness={box:[l+2,t+3,l+12,t+8],confidence:96};
+ const context={edition:a.edition,page:a.page,sourceNativeSHA:a.sourceNativeSHA,sourceGeometrySHA:a.sourceGeometrySHA,outputSHA:a.outputSHA};
+ const regions=observeGraphicRegions(plan,frame,frame,()=>[line],()=>({rows:[{sourceSha:sha(line.text),targetSha:sha(line.text),sourceBox:line.box,targetBox:line.box}]}),context);
+ a.graphicObservation={...plan,regions,sourceGroupContexts:observeGraphicGroupContexts(plan,frame)};
+ const r=projectCurrentPageQA(a),c=r.sourceGraphicObservation.regions[0].cropLineEvidence.source[0];
+ assert.equal(c.row.ordinal,1);assert.equal(c.row.targetSHA,r.rows[0].targetSHA);assert.equal(c.row.visualAnchorSHA,r.rows[0].visualAnchorSHA);assert.equal(c.row.protectedLiteral,null);
+ assert.equal(r.rows[0].category,'qualityFlag');assert.equal(r.rows[0].placement,'placementUnknown');assert.equal(r.visualAcceptance,'unknown');assert.ok(!JSON.stringify(r).includes(line.text));
+});
+
+test('body failure diagnostics bind actual live body ordinal, source/target hashes and independent native owner geometry without authority',async()=>{
+ const {projectLocalBodyFailureRows,validateLocalBodyFailureRows}=await import('./current-product-qa-dom-witness.mjs');
+ const edition='a'.repeat(64),geometrySHA='b'.repeat(64),sourceSHA=sha(body.source[0]),targetSHA=sha(body.target[0]);
+ const section={p:1,units:[{text:body.source[0],orig:body.source[0]}]},sourcePages=[{sourceSection:section}],pages=[{page:1,edition,sourceNativeSHA:'c'.repeat(64),sourceGeometrySHA:'d'.repeat(64),rows:[{kind:'body',ordinal:1,sourceSHA,targetSHA}]}];
+ const owner={rows:[{ordinal:0,role:'native-extraction-source-items-only',sourceSHA,geometrySHA}]},request={edition,sourcePages,body:{1:body},pages,ownershipForPage:s=>s===section?owner:null};
+ const row={page:1,ordinal:1,sourceSHA,targetSHA,geometrySHA,firstModelStage:'protected-primary',firstModelIssue:'protected-anchor-unmatched',terminalIssue:'number-unit-binding'};
+ const observed={schema:'local-native-body-failure-v1',edition,rows:[row]};
+ const detailed={...row,firstModelRoute:'caption-body',firstModelSubtype:'marker-duplicate',terminalSubtype:null};
+ const newObserved={...observed,rows:[detailed]},detailEvidence=projectLocalBodyFailureRows({...request,observed:newObserved});
+ assert.equal(detailEvidence.rows[0].firstModelRoute,'caption-body');assert.equal(detailEvidence.rows[0].firstModelSubtype,'marker-duplicate');assert.equal(detailEvidence.rows[0].terminalSubtype,null);assert.equal(validateLocalBodyFailureRows(detailEvidence,{sourceSha:edition,pagesObserved:pages}),true);
+ for(const patch of [{firstModelRoute:'raw private reply'},{firstModelSubtype:'raw reply'},{firstModelIssue:'draft-empty'},{terminalSubtype:'marker-missing'},{firstModelStage:null,firstModelIssue:null},{raw:'raw'}])assert.equal(projectLocalBodyFailureRows({...request,observed:{...observed,rows:[{...detailed,...patch}]}}),null);
+ const unknownRoute={...detailed,firstModelRoute:null};assert.equal(projectLocalBodyFailureRows({...request,observed:{...observed,rows:[unknownRoute]}}),null);
+ const missingField={...detailed};delete missingField.terminalSubtype;assert.equal(projectLocalBodyFailureRows({...request,observed:{...observed,rows:[missingField]}}),null);
+ const direct={...detailed,firstModelRoute:'direct',terminalIssue:'protected-anchor-unmatched',terminalSubtype:'marker-malformed'};assert.ok(projectLocalBodyFailureRows({...request,observed:{...observed,rows:[direct]}}));
+ const evidence=projectLocalBodyFailureRows({...request,observed});assert.equal(evidence.rows.length,1);assert.equal(evidence.sourceOnly,true);assert.equal(evidence.semanticAcceptance,'unknown');assert.equal(evidence.paintAuthority,false);assert.equal(validateLocalBodyFailureRows(evidence,{sourceSha:edition,pagesObserved:pages}),true);
+ for(const patch of [{page:2},{ordinal:2},{sourceSHA:'f'.repeat(64)},{targetSHA:'f'.repeat(64)},{geometrySHA:'f'.repeat(64)}])assert.equal(projectLocalBodyFailureRows({...request,observed:{...observed,rows:[{...row,...patch}]}}),null);
+ for(const patch of [{terminalIssue:'private text'},{firstModelStage:'unrecognized'},{firstModelIssue:null},{raw:'must not pass'}])assert.equal(projectLocalBodyFailureRows({...request,observed:{...observed,rows:[{...row,...patch}]}}),null);
+ assert.equal(projectLocalBodyFailureRows({...request,observed:{...observed,edition:'f'.repeat(64)}}),null);
+ assert.equal(projectLocalBodyFailureRows({...request,observed:{...observed,rows:[row,row]}}),null);
+ assert.equal(projectLocalBodyFailureRows({...request,observed,body:{1:{...body,target:['different']}}}),null);
+ assert.equal(projectLocalBodyFailureRows({...request,observed,ownershipForPage:()=>null}),null);
+ assert.equal(validateLocalBodyFailureRows({...evidence,rows:[{...evidence.rows[0],targetSHA:'f'.repeat(64)}]},{sourceSha:edition,pagesObserved:pages}),false);
+});
+
+// Playwright serializes this exact closure into a fresh browser realm. Run
+// the same closure text with a minimal DOM, before the independent Node
+// projection, so a browser-side allowlist omission cannot pass our tests.
+test('serialized browser body-failure witness transports only all three typed detail fields or exact legacy row',async()=>{
+ const {runInNewContext}=await import('node:vm'),{domWitness,projectLocalBodyFailureRows,validateLocalBodyFailureRows}=await import('./current-product-qa-dom-witness.mjs');
+ const edition='a'.repeat(64),geometrySHA='b'.repeat(64),sourceSHA=sha(body.source[0]),targetSHA=sha(body.target[0]);
+ const base={page:1,ordinal:1,sourceSHA,targetSHA,geometrySHA,firstModelStage:'protected-primary',firstModelIssue:'protected-anchor-unmatched',terminalIssue:'protected-anchor-unmatched'};
+ const detailed={...base,firstModelRoute:'caption-body',firstModelSubtype:'marker-malformed',terminalSubtype:null};
+ const input=rows=>({schema:'local-native-body-failure-v1',edition,rows});
+ const run=(v,alter='')=>JSON.parse(JSON.stringify(runInNewContext(`globalThis.document={querySelectorAll:()=>[],getElementById:()=>null,querySelector:()=>null};const observed=JSON.parse(wire);${alter};globalThis.__readLocalBodyFailureRows=()=>observed;(${domWitness.toString()})();`,{wire:JSON.stringify(v)}))).localBodyFailures;
+ assert.deepEqual(run(input([base])),input([base]));assert.deepEqual(run(input([detailed])),input([detailed]));
+ const mixed={...detailed,ordinal:2,firstModelRoute:'direct',terminalSubtype:'marker-missing'};assert.deepEqual(run(input([base,mixed])),input([base,mixed]));
+ const noFirst={...detailed,firstModelStage:null,firstModelIssue:null,firstModelRoute:null,firstModelSubtype:null,terminalSubtype:'marker-foreign'};assert.deepEqual(run(input([noFirst])),input([noFirst]));
+ for(const patch of [{firstModelRoute:'raw text'},{firstModelSubtype:'foreign text'},{terminalSubtype:'raw model reply'},{firstModelIssue:'draft-empty'},{terminalIssue:'draft-empty',terminalSubtype:'marker-missing'},{firstModelStage:null,firstModelIssue:null},{firstModelRoute:null},{raw:'must not pass'}])assert.equal(run(input([{...detailed,...patch}])),null);
+ for(const k of ['firstModelRoute','firstModelSubtype','terminalSubtype']){const missing={...detailed};delete missing[k];assert.equal(run(input([missing])),null);}
+ assert.equal(run(input([detailed,detailed])),null);assert.equal(run(input([detailed]),`Object.defineProperty(observed.rows[0],'firstModelRoute',{enumerable:true,get(){throw Error('foreign getter')}})`),null);
+ const section={p:1,units:[{text:body.source[0],orig:body.source[0]}]},sourcePages=[{sourceSection:section}],pages=[{page:1,edition,sourceNativeSHA:'c'.repeat(64),sourceGeometrySHA:'d'.repeat(64),rows:[{kind:'body',ordinal:1,sourceSHA,targetSHA}]}];
+ const owner={rows:[{ordinal:0,role:'native-extraction-source-items-only',sourceSHA,geometrySHA}]};
+ const projected=projectLocalBodyFailureRows({edition,sourcePages,body:{1:body},pages,ownershipForPage:s=>s===section?owner:null,observed:run(input([detailed]))});
+ assert.ok(projected);assert.equal(projected.rows[0].firstModelRoute,'caption-body');assert.equal(projected.rows[0].firstModelSubtype,'marker-malformed');assert.equal(projected.semanticAcceptance,'unknown');assert.equal(projected.paintAuthority,false);assert.equal(projected.automaticPromotion,false);assert.equal(validateLocalBodyFailureRows(projected,{sourceSha:edition,pagesObserved:pages}),true);
 });
