@@ -6,6 +6,16 @@ on:
       - 'ci/current-product-qa-*'
       - 'ci/typed-defect-ledger*'
   workflow_dispatch:
+    inputs:
+      preview_only:
+        description: Observe actual current Preview only (no Save or release acceptance)
+        type: boolean
+        default: false
+      preview_mode:
+        description: Actual ordinary, SOP, or both separate visible routes
+        type: choice
+        options: [ordinary, sop, both]
+        default: ordinary
 permissions:
   contents: read
 env:
@@ -44,7 +54,7 @@ jobs:
           npm ci --ignore-scripts
           cp ../ci/private-fixture-output-observation.mjs ../ci/private-fixture-output-observation.test.mjs ../ci/private-fixture-pdf-viewport.test.mjs test/
           cp ../ci/current-product-qa-*.mjs test/
-          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-completion-reproof.test.mjs test/current-product-qa-completion-real-context.test.mjs test/current-product-qa-completion-work.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-reading-owner.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
+          node --test test/private-fixture-output-observation.test.mjs test/private-fixture-pdf-viewport.test.mjs test/current-product-qa-project.test.mjs test/current-product-qa-shards.test.mjs test/current-product-qa-aggregate.test.mjs test/current-product-qa-package.test.mjs test/current-product-qa-graphics.test.mjs test/current-product-qa-identity.test.mjs test/current-product-qa-save-action.test.mjs test/current-product-qa-association.test.mjs test/current-product-qa-association-context.test.mjs test/current-product-qa-completion-reproof.test.mjs test/current-product-qa-completion-real-context.test.mjs test/current-product-qa-completion-work.test.mjs test/current-product-qa-native-reading-groups.test.mjs test/current-product-qa-native-reading-owner.test.mjs test/current-product-qa-preview.test.mjs test/current-product-qa-native-paragraph.test.mjs test/current-product-qa-native-logical.test.mjs
       - name: Existing exact public bundle builder and independent distribution verify
         id: package
         working-directory: harness
@@ -75,7 +85,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    name: Actual chooser, body, Save and independent reopen shard ${{ matrix.shard }}
+    name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -121,28 +131,67 @@ jobs:
           tesseract --list-langs | grep -Fx eng
           test -n "$(fc-list ':lang=zh-tw' family)"
       - name: Controlled actual one-use Save pointer completion regression
-        if: matrix.shard == 0
+        if: matrix.shard == 0 && inputs.preview_only != true
         working-directory: harness
         run: node test/current-product-qa-save-action-browser.mjs
       - name: Actual fixed originals and independent output observation
+        if: inputs.preview_only != true
         id: proof
         working-directory: harness
         run: node test/current-product-qa-run.mjs
       - uses: actions/upload-artifact@v4
-        if: always() && steps.proof.outputs.receipt_ready == 'true'
+        if: always() && inputs.preview_only != true && steps.proof.outputs.receipt_ready == 'true'
         with:
           name: current-product-qa-${{ matrix.shard }}
           path: ${{ steps.proof.outputs.receipt_path }}
           retention-days: 1
           if-no-files-found: error
+      - name: Actual fixed originals Preview only (independent observation)
+        id: preview
+        if: inputs.preview_only == true
+        working-directory: harness
+        env:
+          PREVIEW_MODE: ${{ inputs.preview_mode }}
+        run: |
+          set -euo pipefail
+          result=0
+          case "$PREVIEW_MODE" in ordinary|sop) modes="$PREVIEW_MODE";; both) modes="ordinary sop";; *) exit 2;; esac
+          # One exact source checkout and one authenticated package per shard.
+          # Separate actual isolated app route per mode; no second producer.
+          for mode in $modes; do
+            output="$RUNNER_TEMP/preview-$mode-$PUBLIC_BATCH_SHARD.outputs"
+            GITHUB_OUTPUT="$output" PUBLIC_BATCH_PREVIEW_ONLY=1 PUBLIC_BATCH_PREVIEW_MODE="$mode" node test/current-product-qa-run.mjs || result=1
+            expected="$RUNNER_TEMP/preview-$mode-51-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$PUBLIC_BATCH_SHARD"
+            if test -f "$output" && grep -Fx 'preview_receipt_ready=true' "$output" && grep -Fx "preview_receipt_path=$expected" "$output" && test -f "$expected/preview-receipt.json" && test -f "$expected/preview-receipt.sha256"; then
+              printf '%s_ready=true\n%s_path=%s\n' "$mode" "$mode" "$expected" >> "$GITHUB_OUTPUT"
+            else result=1; fi
+          done
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.preview_only == true && steps.preview.outputs.ordinary_ready == 'true'
+        with:
+          name: current-product-preview-ordinary-${{ matrix.shard }}
+          path: ${{ steps.preview.outputs.ordinary_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.preview_only == true && steps.preview.outputs.sop_ready == 'true'
+        with:
+          name: current-product-preview-sop-${{ matrix.shard }}
+          path: ${{ steps.preview.outputs.sop_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Preview-only first failure
+        if: failure() && inputs.preview_only == true
+        run: echo 'Expected current exact fixture edition and independently observed visible Preview page pair; actual first typed held stage above. Preview is not PDF Save or full semantic acceptance.' >> "$GITHUB_STEP_SUMMARY"
       - name: Actual output first failure
-        if: failure()
+        if: failure() && inputs.preview_only != true
         run: |
           echo 'Expected each shard fixed edition, complete displayed body pair, ordinary Save and independent native reopen. Actual: first named setup/identity step or typed document stage below/above; unknown or missing output is not accepted. No source, target snippets or output PDF artifact.' >> "$GITHUB_STEP_SUMMARY"
   aggregate:
     name: Strict all51 source/target/output QA completeness
     needs: [package,output]
-    if: always() && needs.package.result == 'success'
+    if: always() && inputs.preview_only != true && needs.package.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
@@ -178,4 +227,37 @@ jobs:
           OUTPUT_RESULT: ${{ needs.output.result }}
         run: |
           printf 'Expected all twelve current exact fixture shards and strict 51-document/384-page aggregate. Actual shard job conclusion = %s. Independent semantic and complete visual acceptance are separate; typed defect ledger derivation is mandatory on a complete aggregate, and reports only evidence-backed stages.\n' "$OUTPUT_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          test "$OUTPUT_RESULT" = success
+
+  preview-observation:
+    name: Independent fixed51 Preview-only observation census (not release acceptance)
+    needs: [package,output]
+    if: always() && inputs.preview_only == true && needs.package.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PUBLIC_BATCH_PACKAGE_SHA: ${{ needs.package.outputs.package_sha }}
+      PREVIEW_MODE: ${{ inputs.preview_mode }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Bind exact same fixture checkout
+        run: node ci/current-product-qa-identity.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: current-product-preview-*
+          path: qa-preview-shards
+      - name: Verify all exact Preview observation receipts without granting Save or semantic acceptance
+        id: proof
+        run: node ci/current-product-qa-preview-aggregate.mjs
+      - name: Closed matrix conclusion
+        if: always()
+        env:
+          OUTPUT_RESULT: ${{ needs.output.result }}
+        run: |
+          printf 'Expected 12 exact shard observations per requested mode. Actual matrix result: %s. No Save or whole-document semantic acceptance granted.\n' "$OUTPUT_RESULT" >> "$GITHUB_STEP_SUMMARY"
           test "$OUTPUT_RESULT" = success
