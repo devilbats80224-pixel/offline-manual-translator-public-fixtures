@@ -125,3 +125,13 @@ test('measured source support trace preserves only closed geometry digest and bo
  for(const unsafe of ['asp-raw-text','asp-'+'A'.repeat(64),'asp-delta-1440001-0-0-0','asp-delta-01-0-0-0','asp-delta-0-0-0-0-0','adaptive-preview-source-paint-measured-unbounded'])assert.equal(projectPreviewAdaptiveTrace([unsafe]),null);
  assert.ok(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.length<=512);
 });
+
+test('progressive preview stage is passive and never promotes incomplete or stale page',async()=>{
+ const {projectProgressivePreviewStage}=await import('./current-product-qa-preview.mjs');
+ const stage={page:1,committedPage:1,ready:true,imagesReady:true,updating:false,trace:['damaged-preview-omission-original-transcript','untrusted raw source']};
+ const actual=projectProgressivePreviewStage(stage,7);
+ assert.equal(actual.eligible,true);assert.equal(actual.observationalOnly,true);assert.deepEqual(actual.adaptiveTrace.stages,['damaged-preview-omission-original-transcript']);
+ for(const change of [{imagesReady:false},{ready:false},{updating:true},{committedPage:2},{committedPage:null}])assert.equal(projectProgressivePreviewStage({...stage,...change},7).eligible,false);
+ assert.equal(projectProgressivePreviewStage({...stage,page:8},7),null);
+ assert.equal(projectProgressivePreviewStage({...stage,trace:[{}]},7),null);
+});

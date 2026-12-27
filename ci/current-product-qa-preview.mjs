@@ -320,3 +320,27 @@ export function projectTelReviewedTarget(d){
  const v=d.previewMainRelations,valid=validatePreviewMainRelations(v,d),matches=valid&&v?.groups?.filter(g=>g.role==='reviewed-damaged-logical-reading'&&g.sourceSHA===telCaption.sourceSHA&&g.targetSHA===telCaption.targetSHA&&g.members.length===1&&g.members[0].page===telCaption.page&&g.members[0].ordinal===telCaption.ordinal&&g.members[0].originalSourceSHA===telCaption.originalSourceSHA&&g.members[0].logicalSourceSHA===telCaption.sourceSHA&&hex(g.members[0].logicalProofSHA));
  return {...held,captionCurrent:!!frameCurrent&&matches?.length===1,pagesCurrent:d.observationsComplete===true&&d.outward===0&&[...pages.values()].every(previewIndependentVisualObserved)};
 }
+
+// Passive status only: the DOM stage may be pending, stale or not displayed.
+// No event, render, selection or pixel reading occurs here. The sole current
+// frame observation still requires captureCurrentPreviewFrame's private proof.
+export function readProgressivePreviewStage(){
+ try{
+  const pane=document.getElementById('pdf-compare'),stage=document.getElementById('pdf-compare-stage'),select=document.getElementById('pdf-compare-page');
+  if(!pane||!stage||!select||pane.hidden||!pane.isConnected||!stage.isConnected)return null;
+  const page=Number(select.value),committedPage=Number(stage.dataset.page);
+  if(!Number.isSafeInteger(page)||page<1||page>384)return null;
+  const ready=stage.dataset.ready==='true',imagesReady=stage.dataset.imagesReady==='true',updating=stage.dataset.updating==='true';
+  let trace=[];try{const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw==='string'&&raw.length<=8192){const v=JSON.parse(raw);if(Array.isArray(v)&&v.length<=48&&v.every(x=>typeof x==='string'))trace=v;}}catch{}
+  return {page,committedPage:Number.isSafeInteger(committedPage)&&committedPage>0?committedPage:null,ready,imagesReady,updating,trace};
+ }catch{return null;}
+}
+export function projectProgressivePreviewStage(value,pages){
+ if(!value||!Number.isSafeInteger(pages)||pages<1||!Number.isSafeInteger(value.page)||value.page<1||value.page>pages||
+    value.committedPage!==null&&(!Number.isSafeInteger(value.committedPage)||value.committedPage<1||value.committedPage>pages)||
+    !['ready','imagesReady','updating'].every(k=>typeof value[k]==='boolean')||!Array.isArray(value.trace)||value.trace.length>48||value.trace.some(x=>typeof x!=='string'))return null;
+ // Never send arbitrary app text to artifact/log. Unknown stage names are omitted.
+ const trace=projectPreviewAdaptiveTrace(value.trace.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x)));
+ return {page:value.page,committedPage:value.committedPage,ready:value.ready,imagesReady:value.imagesReady,updating:value.updating,
+  eligible:value.ready&&value.imagesReady&&!value.updating&&value.committedPage===value.page,...(trace?{adaptiveTrace:trace}:{}),observationalOnly:true};
+}
