@@ -37,10 +37,10 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && '3154d2247e9c33045f6fad09f82d4e324f09856b' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '3154d2247e9c33045f6fad09f82d4e324f09856b' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '9b67ff4b60798b2839a218312d46e7b8c1b87e50' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '9b67ff4b60798b2839a218312d46e7b8c1b87e50' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '1ef374e998ca05f200db8aae3a7ed175c4c74955' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && '81c9ff67ed71b759c6a42576e8501954b02e66fb' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
