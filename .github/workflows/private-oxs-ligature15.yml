@@ -11,6 +11,11 @@ on:
       - 'ci/owner-reviewed-oxs-ligature15-anchor.json'
       - 'ci/oxs-native-ligature15-reviewed.patch'
   workflow_dispatch:
+    inputs:
+      current_main_source_only:
+        description: Exact current 16 TEL native main owners, source proof only
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -21,6 +26,7 @@ env:
   HARNESS_TREE: b0220e43b18697a41cf7e7ef9c2394e5d4036522
 jobs:
   exact-source-review:
+    if: inputs.current_main_source_only != true
     name: Actual oxs-ligature15 exact source and existing V3 semantic route proof (no model)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -84,3 +90,53 @@ jobs:
       - name: Source/transport status (no source snippets)
         if: always()
         run: echo 'OXS ligature15 exact original source positions only; actual baseline red callback stubs, candidate source context guard +120 negatives, existing V3 semantic fresh/saved/SOP routes. No model, device import, visual acceptance, or production deployment; earlier banks not rerun.' >> "$GITHUB_STEP_SUMMARY"
+
+  current-main-native-source:
+    if: github.event_name == 'workflow_dispatch' && inputs.current_main_source_only == true
+    name: Exact current sixteen TEL main source owners (no app build or render)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /manifest.json
+            /fixtures/tel-oxs-appnote.pdf
+            /ci/tel-current-main-native-source-71ac7438.patch
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact owner private source and pinned public diagnostic source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$PRIVATE_REPO" = true
+          test "$PRIVATE_REPO_ID" = 1509056338
+          test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          test "$(sha256sum ci/tel-current-main-native-source-71ac7438.patch|cut -d' ' -f1)" = b484f265cebd3f37a9d77817c8bf59e3dbd3d3b9103da1afca4faa583aaa718f
+          test "$(find fixtures -maxdepth 1 -type f -name '*.pdf'|wc -l)" -eq 1
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
+          git init harness
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 601788b745275cf92abf48d7024fe723ea2862e3
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = 601788b745275cf92abf48d7024fe723ea2862e3
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = 4dc9dd0b07107a0c9c69927221d5088da16a1710
+          git -C harness apply --check "../ci/tel-current-main-native-source-71ac7438.patch"
+          git -C harness apply --index "../ci/tel-current-main-native-source-71ac7438.patch"
+          test "$(git -C harness write-tree)" = 200355408f29c259a04165b4c190365e95e24cd7
+      - name: Install exact existing locked parser packages only
+        working-directory: harness
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Actual original source, current main role and native omission proof
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'import {writeFileSync} from "node:fs";import {probeCurrentReviewedDamagedMainSource as probe} from "./test/native-reviewed-damaged-current-source-fixture.mjs";const proof=await probe(process.env.PRIVATE_FIXTURE_ROOT);writeFileSync(process.env.RUNNER_TEMP+"/tel-current-main-source-proof.json",JSON.stringify(proof),{flag:"wx"});console.log(JSON.stringify({expected:proof.expected,identityMatched:proof.identityMatched,pages:proof.pages.map(p=>({page:p.page,proofStage:p.proofStage,holds:p.holds})),sourceOnly:true,paintAuthority:false,physicalAcceptance:"held"}));'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tel-current-main-native-source-proof
+          path: ${{ runner.temp }}/tel-current-main-source-proof.json
+          retention-days: 1
+          if-no-files-found: error
