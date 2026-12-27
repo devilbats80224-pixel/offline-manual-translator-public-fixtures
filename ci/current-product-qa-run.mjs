@@ -52,7 +52,7 @@ import {scopedLexicalConflict} from '../src/scoped-lexical-resolution.mjs';
 import {catalogConflict} from '../src/document-consumables.mjs';
 import {acceptsApprovedEtchText} from '../src/etch-equipment-terms.mjs';
 import {acceptsApprovedBrandText} from '../src/approved-consumable-brands.mjs';
-import {reproveReviewedMainMarker} from './current-product-qa-main-reviewed-roles.mjs';
+import {reproveReviewedMainMarker,reconstructedMainProofRequired} from './current-product-qa-main-reviewed-roles.mjs';
 import {reproveSplitMainGroups} from './current-product-qa-split-main.mjs';
 import {captureSplitClipNativePage,bindSplitClipNativePage,prepareSplitClipNativeInputs,readSplitClipNativeInput} from '../src/native-split-clip-runtime.mjs';
 const need=x=>{if(!x)throw Error('served output guard');};
@@ -284,10 +284,15 @@ try{
      }
      need(reproveSplitMainGroups({markers:split,body,doc,sourcePages:splitProofPages,terms:resolved.terms,profile,current,blocked}));
      for(const p of projectedPages.filter(p=>body[p].projection.groups.length)){
-      const token=await preparePublicReconstructedBodyReading({source:new Uint8Array(inputBytes),edition:row.sha256,pageCount:doc.sections.length,raw:sourcePages[p-1].sourceRaw,section:doc.sections[p-1],sections:doc.sections});
-      need(token);tokens.set(p,token);
-      const assoc=prepareReviewedCompleteNativeAssociations(doc,p-1,{profile,scope,terms:resolved.terms,current,blocked});
-      const groups=reviewedNativeCompleteGroupsForPage(doc,p-1,assoc),selected=[],section=doc.sections[p-1],
+      const registryRequired=reconstructedMainProofRequired(body[p].projection.groups,p);
+      need(registryRequired!==null);let groups=[];
+      if(registryRequired){
+       const token=await preparePublicReconstructedBodyReading({source:new Uint8Array(inputBytes),edition:row.sha256,pageCount:doc.sections.length,raw:sourcePages[p-1].sourceRaw,section:doc.sections[p-1],sections:doc.sections});
+       need(token);tokens.set(p,token);
+       const assoc=prepareReviewedCompleteNativeAssociations(doc,p-1,{profile,scope,terms:resolved.terms,current,blocked});
+       groups=reviewedNativeCompleteGroupsForPage(doc,p-1,assoc);
+      }
+      const selected=[],section=doc.sections[p-1],
        nativePageLines=section.units.map(u=>u.text),nativeDocumentLines=doc.sections.slice(0,2).flatMap(s=>s.units.map(u=>u.text)),adjacent=n=>doc.sections[p-1+n]?{page:p+n,lines:doc.sections[p-1+n].units.map(u=>u.text)}:null,
        context={documentScope:automaticRenderingScope(scope),automaticMemoryScope:scope,documentDigest:doc.fileDigest,sourcePage:p,nativePageLines,nativeDocumentLines,nativeAdjacentPageLines:{prev:adjacent(-1),next:adjacent(1)},nativeDocumentRef:doc,nativeSectionRef:section,nativePageUnits:section.units,nativePageRotation:section.view?.rotation,nativePageView:section.view,maintenanceContext:maintenanceContext(nativePageLines),documentMaintenanceContext:maintenanceContext(nativeDocumentLines),chamberScope:detectDocumentChamber(doc.sections,profile)?.scope??null,cassetteFeedContext:cassetteFeedProcedureContext(doc.sections,doc.publicManual)};
       const readers={reviewedNativeSingletonGroupsForPage,reviewedPinnedParagraphCandidatesForPage,reviewedNativeCompleteGroupTarget,nativeSemanticGroupCurrent,translateNativeContinuedParagraph,commitContinuedParagraphReading,currentApprovedCommittedParagraphReading,acceptsApprovedEtchText,acceptsApprovedBrandText};

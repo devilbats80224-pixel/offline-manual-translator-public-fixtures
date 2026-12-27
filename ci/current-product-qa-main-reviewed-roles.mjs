@@ -15,6 +15,22 @@ function markerSnapshot(marker,page){
   return JSON.stringify(marker);
  }catch{return null;}
 }
+// Prior pinned paragraphs independently remint native source ownership. A
+// reconstructed registry token is neither their prerequisite nor authority.
+// Every other complete/single marker still requires its genuine registry.
+export function reconstructedMainProofRequired(markers,page){
+ try{
+  if(!Array.isArray(markers)||!markers.length)return null;
+  let required=false;
+  for(const marker of markers){
+   if(markerSnapshot(marker,page)===null)return null;
+   if(Object.hasOwn(marker,'priorReviewedParagraphRole')){
+    if(marker.priorReviewedParagraphRole!=='reviewed-native-paragraph-v1'||marker.members.length<2||marker.members.length>4)return null;
+   }else required=true;
+  }
+  return required;
+ }catch{return null;}
+}
 const canonicalMarker=stamp=>{const m=JSON.parse(stamp);m.members=Object.freeze(m.members.map(x=>Object.freeze(x)));return Object.freeze(m);};
 export async function reproveReviewedMainMarker({doc,page,marker,completeGroups,profile,scope,terms,current,blocked,context,readers}={}){
  try{
