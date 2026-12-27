@@ -37,10 +37,10 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || inputs.preview_target == 'tel-current-main-reviewed' && 'tel-current-main-reviewed' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && 'a00e84eca2d76a8b7f57967a06cc7fcef42e30d6' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'a00e84eca2d76a8b7f57967a06cc7fcef42e30d6' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && 'a784a23bd31fd7e99fd77350cc8eea23c1a3bb8b' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'a784a23bd31fd7e99fd77350cc8eea23c1a3bb8b' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '5ef3018d41063feaa719a8db45325e9fad7c6220' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && '99251c787b2b2815c2412a181e7361f1c8b6c46f' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -298,7 +298,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
       - name: Exact current TEL owner source-only followup (no render or Save)
-        if: always() && inputs.preview_only == true && inputs.preview_target == 'tel-current-main-reviewed' && steps.preview.outputs.ordinary_ready == 'true'
+        if: always() && inputs.preview_only == true && (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'cornell-tel-reviewed' && matrix.shard == 5)) && steps.preview.outputs.ordinary_ready == 'true'
         id: tel_source
         working-directory: harness
         run: |
@@ -306,7 +306,7 @@ jobs:
           node --input-type=module -e 'import{writeFileSync}from"node:fs";import{probeCurrentReviewedDamagedMainSource as probe}from"./test/native-reviewed-damaged-current-source-fixture.mjs";const proof=await probe(process.env.PRIVATE_FIXTURE_ROOT);writeFileSync(process.env.RUNNER_TEMP+"/tel-current-source-proof.json",JSON.stringify(proof),{flag:"wx"});console.log(JSON.stringify({expected:proof.expected,identityMatched:proof.identityMatched,pages:proof.pages.map(p=>({page:p.page,proofStage:p.proofStage,holds:p.holds})),sourceOnly:true,paintAuthority:false,physicalAcceptance:"held"}));'
           printf 'ready=true\n' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
-        if: always() && inputs.preview_only == true && inputs.preview_target == 'tel-current-main-reviewed' && steps.tel_source.outputs.ready == 'true'
+        if: always() && inputs.preview_only == true && (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'cornell-tel-reviewed' && matrix.shard == 5)) && steps.tel_source.outputs.ready == 'true'
         with:
           name: current-product-tel-source-only-proof
           path: ${{ runner.temp }}/tel-current-source-proof.json
