@@ -1,4 +1,4 @@
-import {NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase,projectDamagedGroupFrame,validateDamagedPreviewPlacement,PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY,PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY,PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY,PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
+import {NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase,projectProgressivePreviewStage,projectDamagedGroupFrame,validateDamagedPreviewPlacement,PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY,PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY,PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY,PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -186,7 +186,7 @@ test('current body-only actual frame is independently sampled but never satisfie
  try{const received=await captureCurrentPreviewFrame({edition,page:1,bodyOnly:true});assert.ok(received);const result=decodePreviewPair(received);assert.equal(result.receipt.schema,'actual-current-body-preview-canvas-v1');assert.equal(result.receipt.imagesReady,false);assert.equal(result.receipt.saveVerified,false);assert.equal(await captureCurrentPreviewFrame({edition,page:1}),null);proof.imagesReady=true;assert.equal(await captureCurrentPreviewFrame({edition,page:1,bodyOnly:true}),null);proof.imagesReady=false;stage.dataset.nativeBodyOnly='false';assert.equal(await captureCurrentPreviewFrame({edition,page:1,bodyOnly:true}),null);}finally{globalThis.document=old;}
 });
 
-test('new exact glyph layer trace vocabulary is separately bounded and never arbitrary raw',()=>{assert.equal(PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY.length,19);assert.ok(validatePreviewAdaptiveTrace(projectPreviewAdaptiveTrace(PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY)));assert.equal(projectPreviewAdaptiveTrace(['damaged-preview-direct-canvas-layer-private']),null);});
+test('new exact glyph layer trace vocabulary is separately bounded and never arbitrary raw',()=>{assert.equal(PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY.length,34);assert.ok(validatePreviewAdaptiveTrace(projectPreviewAdaptiveTrace(PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY)));assert.equal(projectPreviewAdaptiveTrace(['damaged-preview-direct-canvas-layer-private']),null);});
 test('closed host phase capture and retained body during distinct figure update are observational only',()=>{
  const event={page:2,ticket:3,phase:'ui-direct-export-start',at:1000};
  assert.deepEqual(projectNativeUiPreviewPhase(event,7),event);
