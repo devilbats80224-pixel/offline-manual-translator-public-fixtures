@@ -169,7 +169,7 @@ test('remaining70 replay closes actual three shards, exact ten source editions, 
 
 test('remaining retry never samples an automatically mounted nonrequested first page',()=>{
  const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');
- assert.match(runner,/const passiveRequested=!remainingRetry\|\|fixedRemainingPreviewPages\(manifest,shard,row\).includes\(progressiveStage\?\.page\)/u);
+ assert.match(runner,/const passiveRequested=decodeDiagnostic\?progressiveStage\?\.page===1:!remainingRetry\|\|fixedRemainingPreviewPages\(manifest,shard,row\).includes\(progressiveStage\?\.page\)/u);
  for(const suffix of ['provisionalEligible','bodyOnlyEligible','eligible'])assert.ok(new RegExp('if\\(passiveRequested&&(?:!ready&&)?progressiveStage\\?\\.'+suffix).test(runner));
 });
 
@@ -177,4 +177,11 @@ test('Fo15 one page decoder diagnostic uses only original failed shard4 same pac
  const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),diag='foamtec-15-page1-decode-diagnostic';assert.deepEqual(fixedPreviewRows(m,4,diag).map(r=>r.id),['foamtec-15']);for(let shard=0;shard<SHARDS;shard++)if(shard!==4)assert.throws(()=>fixedPreviewRows(m,shard,diag));
  const block=workflow.slice(workflow.indexOf('  fo15-decode-replay:'),workflow.indexOf('  remaining70-replay:'));assert.match(block,/PUBLIC_BATCH_SHARD: '4'/u);assert.match(block,/fixtures\/foamtec-15.pdf/u);assert.match(block,/PREVIEW_MODE" = ordinary/u);assert.match(block,/node test\/current-product-qa-preview-replay.mjs/u);assert.doesNotMatch(block,/npm run build|fetch-model|TEL_DIRECT_SAVE/u);
  for(const k of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(k),workflow.indexOf(k)+700),/preview_target != 'foamtec-15-page1-decode-diagnostic'/u);
+});
+
+test('both one-page diagnostics reject passive sampling of any other mounted page',()=>{
+ const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8'),line=runner.match(/const passiveRequested=(.*);/u)[1];
+ const allowed=new Function('decodeDiagnostic','remainingRetry','fixedRemainingPreviewPages','manifest','shard','row','progressiveStage','return '+line);
+ for(const p of [undefined,2,3,4])assert.equal(allowed(true,false,()=>{throw Error('wrong scope');},null,4,null,p===undefined?null:{page:p}),false);
+ assert.equal(allowed(true,false,()=>{throw Error('wrong scope');},null,4,null,{page:1}),true);
 });

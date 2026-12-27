@@ -202,7 +202,7 @@ try{
      const inference=await page.evaluate(()=>globalThis.__publisherInferenceWitness?.()??[]);
      const sample={elapsedMs:Date.now()-began,textPages:shown.textPages,textEmitted:shown.textEmitted,imagePages:shown.imagePages,imageScanned:shown.imageScanned,imageTranslated:shown.imageTranslated,imageProducer:shown.imageProducer,inference,saveReady:previewOnly?false:ready,previewReadingReady:previewOnly?ready:undefined,error:shown.error};
      const progressiveStage=previewOnly?projectProgressivePreviewStage(await page.evaluate(readProgressivePreviewStage),row.pages):null;
-     const passiveRequested=!remainingRetry||fixedRemainingPreviewPages(manifest,shard,row).includes(progressiveStage?.page);
+     const passiveRequested=decodeDiagnostic?progressiveStage?.page===1:!remainingRetry||fixedRemainingPreviewPages(manifest,shard,row).includes(progressiveStage?.page);
      const ocrObservation=readOcrPipelineObservation({pages:row.pages,raw:await page.evaluate(readOcrPipelineObservation,{pages:row.pages})});
      if(ocrObservation?.timing)ocrPipelineTiming=ocrObservation.timing;
      // Independently record one current provisional frame by hashes only.
