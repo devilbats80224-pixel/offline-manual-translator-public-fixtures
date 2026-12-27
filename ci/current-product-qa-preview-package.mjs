@@ -18,6 +18,17 @@ export function previewSourceIdentity(env,source=pin){
  need(commit(env.FIXTURE_CHECKOUT_SHA)&&env.GITHUB_SHA===env.FIXTURE_CHECKOUT_SHA&&/^\d+$/u.test(env.GITHUB_RUN_ID??'')&&/^\d+$/u.test(env.GITHUB_RUN_ATTEMPT??''),'manual Preview run identity');
  return {schema:'manual-preview-package-v1',publicCommit:source.commit,publicParent:source.parent,publicTree:source.tree,lockSHA:source.lockSHA,assetManifestSHA:source.assetManifestSHA,fetchModelSHA:source.fetchModelSHA,fetchOcrSHA:source.fetchOcrSHA,verifyDistSHA:source.verifyDistSHA,fixtureCheckoutSHA:env.FIXTURE_CHECKOUT_SHA,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,officialProducer:false,saveVerified:false,releaseAcceptance:false};
 }
+// Raw parent headers remain authoritative at a depth=1 checkout boundary;
+ // pretty-log %P deliberately hides shallow parents.
+export function rawPreviewCommitParents(raw){
+ if(typeof raw!=='string')return null;const end=raw.indexOf('\n\n');if(end<0)return null;
+ const parents=raw.slice(0,end).split('\n').filter(x=>x.startsWith('parent ')).map(x=>x.slice(7));
+ return parents.every(commit)?parents:null;
+}
+export function verifyPreviewSourceCheckout({head,tree,raw,expected}={}){
+ const parents=rawPreviewCommitParents(raw);
+ return head===expected?.publicCommit&&tree===expected?.publicTree&&Array.isArray(parents)&&parents.length===1&&parents[0]===expected?.publicParent;
+}
 const exact=(o,k)=>o&&Object.getPrototypeOf(o)===Object.prototype&&Object.keys(o).sort().join('|')===k.slice().sort().join('|');
 const producerFields=['manifestSHA','manifestBytes','htmlSHA','htmlBytes','ciFixtureSHA'];
 function pinsFor(meta){
@@ -53,7 +64,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   // The same source checkout is verified once more immediately before
   // producing or verifying the exact package in its assembled harness.
   const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
-  need(git('rev-parse','HEAD')===expected.publicCommit&&git('rev-parse','HEAD^{tree}')===expected.publicTree&&git('show','-s','--format=%P','HEAD')===expected.publicParent,'manual Preview assembled source checkout');
+  need(verifyPreviewSourceCheckout({head:git('rev-parse','HEAD'),tree:git('rev-parse','HEAD^{tree}'),raw:git('cat-file','-p','HEAD'),expected}),'manual Preview assembled source checkout');
   for(const [f,h] of [['package-lock.json',expected.lockSHA],['assets.sha256.json',expected.assetManifestSHA],['scripts/fetch-model.sh',expected.fetchModelSHA],['scripts/fetch-ocr.sh',expected.fetchOcrSHA],['scripts/verify-dist.mjs',expected.verifyDistSHA]])need(await hashFile(f)===h,'manual Preview locked build input');
   if(mode==='produce'){const m=await producePreviewManifest('dist');await writeFile('manual-preview-producer.json',JSON.stringify(m),{flag:'wx'});console.log('manual Preview candidate manifest and 3 members verified; no release acceptance');}
   else{const result=await previewPackageCustody({mode,root,cwd:process.cwd(),expected,packageShaEnv:process.env.PUBLIC_BATCH_PACKAGE_SHA});if(mode==='seal')console.log(result);}
