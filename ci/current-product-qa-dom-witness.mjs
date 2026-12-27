@@ -27,13 +27,16 @@ export function domWitness(mode='reading'){
    const s=card.querySelector('[data-side="source"]')?.textContent,translation=card.querySelector('[data-side="translation"]'),t=translation?.textContent;
    let projection=null;
    const names=['nativeBodyResults','nativeBodyProjectedResults','nativeBodyGroups'],wire=names.map(k=>translation?.dataset?.[k]);
-   if(wire.some(v=>v!==undefined)){
+   const crossWire=translation?.dataset?.nativeCrossPageGroups;
+   if(wire.some(v=>v!==undefined)||crossWire!==undefined){
     // The projected text is the visible main reading, not per-owner output.
     // Preserve the original raw target array and validate every display slot.
     if(key!=='body'||wire.some(v=>typeof v!=='string'||v.length>1_000_000)||typeof s!=='string'||s.length>1_000_000||typeof t!=='string'||t.length>1_000_000)throw Error('invalid native body projection');
     const [raw,projected,groups]=wire.map(JSON.parse),source=s.split('\n');
+    const cross=crossWire===undefined?[]:typeof crossWire==='string'&&crossWire.length<=10000?JSON.parse(crossWire):null;
+    if(!Array.isArray(cross)||cross.length>1||crossWire!==undefined&&cross.length!==1)throw Error('invalid cross-page projection');
     const denseStrings=v=>Array.isArray(v)&&v.length===source.length&&v.length<=20000&&v.every(x=>typeof x==='string'&&x.length<=20000);
-    if(!denseStrings(raw)||!denseStrings(projected)||!Array.isArray(groups)||!groups.length||groups.length>2000||projected.join('\n')!==t)throw Error('invalid native body projection');
+    if(!denseStrings(raw)||!denseStrings(projected)||!Array.isArray(groups)||!groups.length&&!cross.length||groups.length>2000||projected.join('\n')!==t)throw Error('invalid native body projection');
     const seen=new Set(),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
     let last=0;
     for(const g of groups){
@@ -45,8 +48,15 @@ export function domWitness(mode='reading'){
       seen.add(m.ordinal);last=m.ordinal;
      }
     }
+    for(const g of cross){
+     if(!g||Object.keys(g).length!==4||!hex(g.sourceSHA)||!hex(g.targetSHA)||!['first','continuation'].includes(g.side)||!Array.isArray(g.members)||g.members.length!==2||g.members.some(m=>!m||Object.keys(m).length!==2||!Number.isSafeInteger(m.page)||m.page<1||m.page>120||!Number.isSafeInteger(m.ordinal)||m.ordinal<1)||g.members[1].page!==g.members[0].page+1||g.members[1].ordinal!==1)throw Error('invalid cross-page marker');
+     const first=g.side==='first',m=g.members[first?0:1],n=m.ordinal-1;
+     if(m.page!==p||first&&m.ordinal!==source.length||seen.has(m.ordinal)||!source[n]?.trim()||raw[n]!==source[n]||(first?(!projected[n]?.trim()||!/\p{Script=Han}/u.test(projected[n])||projected[n]===raw[n]):projected[n]!==''))throw Error('invalid cross-page owner');
+     if(card.querySelectorAll(':scope > aside[data-reviewed-cross-page-reading]').length)throw Error('duplicate cross-page reading');
+     seen.add(m.ordinal);
+    }
     if(raw.some((v,i)=>!seen.has(i+1)&&projected[i]!==v))throw Error('foreign projected row');
-    projection={results:projected,groups};
+    projection={results:projected,groups,...(cross.length?{cross}:{})};
     result.body[p]={source,target:raw,projection};
    }else if(typeof s==='string'&&typeof t==='string'&&s.length<=1_000_000&&t.length<=1_000_000)result[key][p]={source:s.split('\n'),target:t.split('\n')};
    if(key==='body'){
@@ -95,7 +105,7 @@ export function domWitness(mode='reading'){
      if(remainder.length?(asides.length!==1||asideVisible.source!==remainder.map(x=>x.source).join('\n')||asideVisible.target!==remainder.map(x=>x.target).join('\n')):asides.length!==0)throw Error('ambiguous supplemental group');
      // Compose the same visible group observation without duplicating target
      // text in the UI. The raw target array stays unchanged for placement.
-     visible={source:screened.map(x=>x.source).join('\n'),target:screened.map(x=>x.target).join('\n')};
+     visible=screened.length?{source:screened.map(x=>x.source).join('\n'),target:screened.map(x=>x.target).join('\n')}:null;
     }
     result.nativeParagraphs[p]={groups,visible};
    }
@@ -105,6 +115,10 @@ export function domWitness(mode='reading'){
   const e=document.getElementById('progress');e?.dispatchEvent(new Event('paperflow-native-paragraph-observe'));
   result.liveNativeParagraphs=JSON.parse(e?.dataset.nativeParagraphObservation??'null');
  }catch{result.liveNativeParagraphs=null;}
+ try{
+  const e=document.getElementById('progress');e?.dispatchEvent(new Event('paperflow-native-cross-main-observe'));
+  result.liveNativeCrossMain=JSON.parse(e?.dataset.nativeCrossMainObservation??'null');
+ }catch{result.liveNativeCrossMain=null;}
  const bounded=v=>Number.isSafeInteger(Number(v))&&Number(v)>=0&&Number(v)<=100000?Number(v):null;
  const progress=document.getElementById('progress'),queue=document.querySelector('#queue .doc-tab[aria-pressed=true]')?.dataset;
  result.memoryHits=bounded(progress?.dataset.memoryHits);result.procedureHits=bounded(progress?.dataset.procedureHits);
@@ -147,7 +161,7 @@ export function validateNativeBodyProjectionWitness(witness){
   for(const [key,pair] of Object.entries(witness?.body??{})){
    if(!Object.hasOwn(pair,'projection'))continue;
    const page=Number(key),{source,target,projection}=pair,groups=projection?.groups,rows=projection?.results,local=witness.nativeParagraphs?.[page]?.groups,live=witness.liveNativeParagraphs;
-   if(!Number.isSafeInteger(page)||page<1||page>120||!Array.isArray(source)||!Array.isArray(target)||!Array.isArray(rows)||source.length!==target.length||source.length!==rows.length||[...source,...target,...rows].some(x=>typeof x!=='string')||!Array.isArray(groups)||!groups.length||!Array.isArray(local)||!Array.isArray(live))return false;
+   if(!Number.isSafeInteger(page)||page<1||page>120||!Array.isArray(source)||!Array.isArray(target)||!Array.isArray(rows)||source.length!==target.length||source.length!==rows.length||[...source,...target,...rows].some(x=>typeof x!=='string')||!Array.isArray(groups)||!groups.length&&!projection.cross?.length||!Array.isArray(local)||!Array.isArray(live))return false;
    const seen=new Set();let last=0;
    for(const g of groups){
     if(!g||Object.keys(g).length!==3||!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||g.members.length<2||g.members.length>4)return false;
@@ -159,10 +173,40 @@ export function validateNativeBodyProjectionWitness(witness){
     const sourceText=g.members.map(m=>source[m.ordinal-1]).join(' '),targetText=rows[g.members[0].ordinal-1],matches=local.filter(x=>eq(x?.members,g.members)),now=live.filter(x=>eq(x?.members,g.members));
     if(sha(sourceText)!==g.sourceSHA||sha(targetText)!==g.targetSHA||matches.length!==1||now.length!==1||!eq(matches[0],now[0])||matches[0].status!=='whole-reading-screened'||matches[0].source!==sourceText||matches[0].target!==targetText||Object.hasOwn(matches[0],'failure'))return false;
    }
+   if(Object.hasOwn(projection,'cross')){
+    if(!Array.isArray(projection.cross)||projection.cross.length!==1)return false;
+    const g=projection.cross[0];if(!g||Object.keys(g).length!==4||!hex(g.sourceSHA)||!hex(g.targetSHA)||!['first','continuation'].includes(g.side)||!Array.isArray(g.members)||g.members.length!==2||g.members.some(m=>!m||Object.keys(m).length!==2||!Number.isSafeInteger(m.page)||m.page<1||m.page>120||!Number.isSafeInteger(m.ordinal)||m.ordinal<1)||g.members[1].page!==g.members[0].page+1||g.members[1].ordinal!==1)return false;
+    const first=g.side==='first',m=g.members[first?0:1],n=m.ordinal-1;
+    if(m.page!==page||first&&m.ordinal!==source.length||seen.has(m.ordinal)||!source[n]?.trim()||target[n]!==source[n]||(first?(!rows[n]?.trim()||!/\p{Script=Han}/u.test(rows[n])||rows[n]===target[n]):rows[n]!==''))return false;
+    seen.add(m.ordinal);
+   }
    if(target.some((v,i)=>!seen.has(i+1)&&rows[i]!==v))return false;
   }
-  return true;
+  return collectNativeCrossMainWitness(witness)!==null;
  }catch{return false;}
+}
+
+// Both page markers and a live private source projection observation must
+// agree. This is display evidence only; raw native target rows are untouched.
+export function collectNativeCrossMainWitness(witness){
+ try{
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),sha=x=>createHash('sha256').update(x).digest('hex'),pairs=[],all=[];
+  for(const [page,pair] of Object.entries(witness?.body??{}))for(const g of pair.projection?.cross??[]){
+   if(!g||Object.keys(g).length!==4||!['first','continuation'].includes(g.side)||g.members?.length!==2)return null;
+   all.push({page:Number(page),marker:g});
+   if(g.side!=='first')continue;
+   const [l,r]=g.members,left=witness.body[l.page],right=witness.body[r.page];
+   const mate=right?.projection?.cross?.[0],canonical={members:g.members,sourceSHA:g.sourceSHA,targetSHA:g.targetSHA};
+   if(Number(page)!==l.page||r.page!==l.page+1||l.ordinal!==left?.source?.length||r.ordinal!==1||!mate||!eq(mate,{...canonical,side:'continuation'})||left.target[l.ordinal-1]!==left.source[l.ordinal-1]||right.target[0]!==right.source[0]||right.projection.results[0]!=='')return null;
+   const source=left.source[l.ordinal-1]+' '+right.source[0],target=left.projection.results[l.ordinal-1];
+   if(sha(source)!==g.sourceSHA||sha(target)!==g.targetSHA||pairs.some(x=>eq(x.members,g.members)))return null;
+   pairs.push(canonical);
+  }
+  const live=witness.liveNativeCrossMain;
+  if(!pairs.length)return all.length||Array.isArray(live)&&live.length?null:[];
+  if(all.length!==pairs.length*2||!Array.isArray(live)||live.length!==pairs.length||pairs.some(p=>live.filter(q=>eq(q,p)).length!==1))return null;
+  return pairs;
+ }catch{return null;}
 }
 
 // Node-side independent source reproof. Browser observation is never a

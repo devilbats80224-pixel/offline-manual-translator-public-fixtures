@@ -44,9 +44,9 @@ import {recoverNativeDamagedLigatureSource} from '../src/native-damaged-ligature
 import {splitClipNativeSource} from '../src/native-split-clip-source.mjs';
 import {repeatedNativeGlyphLogicalSource} from '../src/native-repeated-glyph-logical-source.mjs';
 import {screenClosedSourceOnlyDraft} from '../src/source-semantic-group.mjs';
-import {domWitness,projectLocalBodyFailureRows,validateNativeBodyProjectionWitness} from './current-product-qa-dom-witness.mjs';
-import {preparePublicReconstructedBodyReading,readPublicReconstructedBodyReading} from '../src/public-reconstructed-body-reading.mjs';
-import {prepareReviewedCompleteNativeAssociations,reviewedNativeCompleteGroupsForPage,reviewedNativeCompleteGroupTarget,nativeSemanticGroupCurrent} from '../src/source-semantic-group.mjs';
+import {domWitness,projectLocalBodyFailureRows,validateNativeBodyProjectionWitness,collectNativeCrossMainWitness} from './current-product-qa-dom-witness.mjs';
+import {preparePublicReconstructedBodyReading,readPublicReconstructedBodyReading,prepareReviewedCrossPageSourcePage,readReviewedCrossPageSourceGroup,readReviewedCrossPageCurrent} from '../src/public-reconstructed-body-reading.mjs';
+import {prepareReviewedCompleteNativeAssociations,reviewedNativeCompleteGroupsForPage,reviewedNativeCompleteGroupTarget,nativeSemanticGroupCurrent,compatibleReviewedParagraphTerms} from '../src/source-semantic-group.mjs';
 import {detectAutomaticMemoryScopeForDocument} from '../src/automatic-translation-memory.mjs';
 import {scopedLexicalConflict} from '../src/scoped-lexical-resolution.mjs';
 import {catalogConflict} from '../src/document-consumables.mjs';
@@ -246,7 +246,8 @@ try{
    try{
     const doc={fileDigest:row.sha256,sections:sourcePages.map(p=>p.sourceSection),renderComparison(){throw Error('observer cannot paint');},scannedPages:[]};
     doc.nativeSourceItemAt=bindNativeItemOwnershipDocument(doc.sections,doc.fileDigest);
-    const projectedPages=Object.keys(body).filter(p=>body[p].projection).map(Number),approved=new Map(),tokens=new Map();
+    const projectedPages=Object.keys(body).filter(p=>body[p].projection).map(Number),approved=new Map(),tokens=new Map(),cross=collectNativeCrossMainWitness(observation);
+    need(cross!==null&&JSON.stringify(cross)===JSON.stringify(collectNativeCrossMainWitness(savedParagraphDom)));
     if(projectedPages.length){
      need(inputBytes&&sha(inputBytes)===row.sha256&&associationTerms?.preset==='auto'&&associationTerms.terms===defaultTerms('auto')&&associationTerms.publicAuto===false&&associationTerms.memoryEnabled===true&&doc.sections.every(s=>s.units.length));
      const profile=detectDocumentProfile(doc.sections),scope=detectAutomaticMemoryScopeForDocument(doc,profile),defaults=parseGlossary(defaultTerms(profile)),catalogue=applyCatalogFacts(deriveConsumableTerms(doc.sections),doc.sections,[]);
@@ -254,7 +255,7 @@ try{
      const resolved=resolveScopedLexicalTerms({defaults,current:defaults,catalogue,reviewed:reviewedCorpusTerms(doc.sections,row.sha256),reviewedAuthoritative:!!verifiedPublicSource(row.sha256)});
      const stamp=JSON.stringify([...resolved.terms]),current=()=>JSON.stringify([...resolved.terms])===stamp,blocked=source=>!!(catalogConflict(source,catalogue)??scopedLexicalConflict(source,resolved));
      doc.publicReconstructedBodyReadingAt=p=>readPublicReconstructedBodyReading(tokens.get(p));
-     for(const p of projectedPages){
+     for(const p of projectedPages.filter(p=>body[p].projection.groups.length)){
       const token=await preparePublicReconstructedBodyReading({source:new Uint8Array(inputBytes),edition:row.sha256,pageCount:doc.sections.length,raw:sourcePages[p-1].sourceRaw,section:doc.sections[p-1],sections:doc.sections});
       need(token);tokens.set(p,token);
       const assoc=prepareReviewedCompleteNativeAssociations(doc,p-1,{profile,scope,terms:resolved.terms,current,blocked});
@@ -264,6 +265,11 @@ try{
        need(match.length===1);selected.push(match[0]);
       }
       approved.set(p,selected);
+     }
+     for(const marker of cross){
+      const sides=await Promise.all(marker.members.map(m=>prepareReviewedCrossPageSourcePage({source:new Uint8Array(inputBytes),edition:row.sha256,pageCount:doc.sections.length,raw:sourcePages[m.page-1].sourceRaw,section:doc.sections[m.page-1],sections:doc.sections})));
+      need(sides.every(Boolean));const proof=readReviewedCrossPageSourceGroup(sides[0],sides[1],doc);
+      need(proof&&readReviewedCrossPageCurrent(proof,doc)===proof&&proof.profile===profile&&proof.scope===scope&&compatibleReviewedParagraphTerms(resolved.terms,profile,proof.source)&&!blocked(proof.source)&&![...(resolved.terms.userKeys??[])].some(k=>typeof k!=='string'||!k.length||proof.source.toLowerCase().includes(k.toLowerCase()))&&proof.members.every(m=>!blocked(doc.sections[m.page-1].units[m.index].text))&&JSON.stringify(proof.members.map(m=>({page:m.page,ordinal:m.index+1})))===JSON.stringify(marker.members)&&sha(proof.source)===marker.sourceSHA&&sha(proof.target)===marker.targetSHA&&current());
      }
     }
     nativeParagraphs=projectNativeParagraphs({edition:row.sha256,sourcePages,body,observed:observation?.nativeParagraphs,saved:savedParagraphDom?.nativeParagraphs,live:observation?.liveNativeParagraphs,savedLive:savedParagraphDom?.liveNativeParagraphs,doc,groupsForPage:nativeSemanticGroupsForPage,approvedGroupsForPage:(_doc,i)=>approved.get(i+1)??[],screen:screenNativeSemanticGroup,maintenance:maintenanceContext(doc.sections.flatMap(s=>s.units.map(u=>u.text)))});

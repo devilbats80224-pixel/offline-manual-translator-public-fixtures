@@ -109,3 +109,23 @@ test('reviewed main whole group requires independent exact source and does not r
  args.body[1].target=['中文',''];const physical=projectNativeParagraphs(args);assert.equal(physical.rows[0].physicalMemberState,'not-all-original-or-unknown');
  args.body[1].source[0]='foreign';assert.equal(projectNativeParagraphs(args).rows[0].status,'whole-reading-unbound');
 });
+
+test('cross-page main projection requires paired live markers without granting physical row translation',async()=>{
+ const {domWitness,validateNativeBodyProjectionWitness,collectNativeCrossMainWitness}=await import('./current-product-qa-dom-witness.mjs');
+ const members=[{page:1,ordinal:2},{page:2,ordinal:1}],source=['A','B'],next=['C','D'],target='完整跨頁譯文',g={members,sourceSHA:H('B C'),targetSHA:H(target)};
+ const mk=(p,raw,rows,side)=>{const tr={textContent:rows.join('\n'),dataset:{nativeBodyResults:JSON.stringify(raw),nativeBodyProjectedResults:JSON.stringify(rows),nativeBodyGroups:'[]',nativeCrossPageGroups:JSON.stringify([{...g,side}])}};
+  const card={querySelector:k=>k==='h3'?{textContent:'PDF 第 '+p+' 頁'}:k.includes('source')?{textContent:raw.join('\n')}:tr,querySelectorAll:()=>[]};return {tr,card};};
+ const l=mk(1,source,['A',target],'first'),r=mk(2,next,['','D'],'continuation'),progress={dataset:{nativeParagraphObservation:'[]',nativeCrossMainObservation:JSON.stringify([g])},dispatchEvent(){}};
+ const previous=globalThis.document;
+ try{globalThis.document={querySelectorAll:k=>k==='#results > section'?[l.card,r.card]:[],querySelector:()=>null,getElementById:k=>k==='progress'?progress:null};
+  const actual=domWitness();assert.deepEqual(actual.body[1].target,source);assert.deepEqual(actual.body[2].target,next);assert.equal(actual.nativeParagraphs[1].visible,null);assert.equal(validateNativeBodyProjectionWitness(actual),true);assert.deepEqual(collectNativeCrossMainWitness(actual),[g]);
+  for(const mutate of [
+   w=>delete w.body[2],w=>delete w.body[2].projection.cross,w=>w.body[1].projection.cross[0].side='continuation',
+   w=>w.body[1].projection.cross[0].targetSHA=H('foreign'),w=>w.body[2].projection.cross[0].sourceSHA=H('foreign'),
+   w=>w.body[2].projection.results[0]='偽造譯文',w=>w.body[1].target[1]='獨立譯文',
+   w=>w.liveNativeCrossMain=[],w=>w.liveNativeCrossMain=[{...g,targetSHA:H('foreign')}],w=>w.liveNativeCrossMain=[g,g]
+  ]){const forged=structuredClone(actual);mutate(forged);assert.equal(validateNativeBodyProjectionWitness(forged),false);}
+  progress.dataset.nativeCrossMainObservation='[]';assert.equal(validateNativeBodyProjectionWitness(domWitness()),false);
+  progress.dataset.nativeCrossMainObservation=JSON.stringify([g]);delete r.tr.dataset.nativeCrossPageGroups;assert.throws(()=>domWitness());
+ }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});
