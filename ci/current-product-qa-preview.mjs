@@ -188,11 +188,11 @@ export function previewFrameRefusal(capture,decodeReason){
 // association/visual observation. Only hashes and closed owner evidence leave this helper.
 // Optional passive evidence cannot replace the primary readiness outcome.
 export async function observeBodyOnlyPreviewBestEffort({observe,deadline}={}){
- const remaining=Math.min(1500,deadline-Date.now());
+ const now=Date.now(),cutoff=Math.min(deadline,now+1500),remaining=cutoff-now;
  if(!Number.isFinite(remaining)||remaining<=0||typeof observe!=='function')return null;
- const cutoff=Date.now()+remaining;let timer;
+ let timer;
  try{
-  const value=await Promise.race([Promise.resolve().then(observe),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),remaining);})]);
+  const value=await Promise.race([Promise.resolve().then(()=>Date.now()<cutoff?observe():null),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),remaining);})]);
   return Date.now()<cutoff?value:null;
  }catch{return null;}finally{clearTimeout(timer);}
 }

@@ -229,3 +229,14 @@ test('new passive body observer failure or deadline never replaces primary readi
  resolveLate({frame:{schema:'untrusted-late'}});assert.equal(result.body,null);
  const observed={frame:{schema:'actual-current-body-preview-canvas-v1'}};assert.deepEqual(await run(async()=>observed,Date.now()+1000),{body:observed,primary});
 });
+
+test('passive observer does not invoke a queued start beyond the original absolute deadline',async()=>{
+ const {observeBodyOnlyPreviewBestEffort}=await import('./current-product-qa-preview.mjs');
+ const real=Date.now;let calls=0,clockReads=0;
+ try{
+  Date.now=()=>++clockReads===1?100:105;
+  assert.equal(await observeBodyOnlyPreviewBestEffort({deadline:104,observe:()=>{calls++;return 'late';}}),null);assert.equal(calls,0);
+  clockReads=0;Date.now=()=>++clockReads<3?100:105;
+  assert.equal(await observeBodyOnlyPreviewBestEffort({deadline:104,observe:()=>{calls++;return 'late';}}),null);assert.equal(calls,1);
+ }finally{Date.now=real;}
+});
