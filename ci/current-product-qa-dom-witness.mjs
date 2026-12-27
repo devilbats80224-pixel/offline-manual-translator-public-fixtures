@@ -42,8 +42,11 @@ export function domWitness(mode='reading'){
     const seen=new Set(),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x);
     let last=0;
     for(const g of groups){
-     if(!g||Object.keys(g).length!==(Object.hasOwn(g,'closedFragmentRole')?4:3)||!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||g.members.length<2||
-        (Object.hasOwn(g,'closedFragmentRole')?!(g.closedFragmentRole==='duration-label-v1'&&g.members.length===3&&g.sourceSHA==='db98199da8c2c3117e3ae156af27980001427025a3bfc19294775dede7a03ce6'&&g.targetSHA==='f98107532e7d1d6465d3537cf1b918e2d2f8ae8968637bd760af178b55549cd9'&&p===1&&g.members[0]?.ordinal===18||g.closedFragmentRole==='raised-degree-procedure-v1'&&g.members.length===5&&g.sourceSHA==='22623f38ad925d8f019cd76221c054e1f577ed335683721c3be3b1c3bb5a814b'&&g.targetSHA==='8cfb5ce7b339e04d83531b854769a2551215631c45c28cc13b23a489c079f592'&&p===1&&g.members[0]?.ordinal===10):g.members.length>4))throw Error('invalid projected group');
+     const typed=['closedFragmentRole','singleMemberMainRole','priorReviewedParagraphRole'].filter(k=>g&&Object.hasOwn(g,k));
+     if(!g||typed.length>1||Object.keys(g).length!==3+typed.length||!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||
+        (typed[0]==='singleMemberMainRole'?!(g.members.length===1&&['closed-paragraph-v1','closed-standalone-v1','numbered-complete-v1','numbered-colon-v1','numbered-batch-field-v1','reviewed-native-singleton-v1'].includes(g.singleMemberMainRole)):
+         typed[0]==='priorReviewedParagraphRole'?!(g.priorReviewedParagraphRole==='reviewed-native-paragraph-v1'&&g.members.length>=2&&g.members.length<=4):
+         typed[0]==='closedFragmentRole'?!(g.closedFragmentRole==='duration-label-v1'&&g.members.length===3&&g.sourceSHA==='db98199da8c2c3117e3ae156af27980001427025a3bfc19294775dede7a03ce6'&&g.targetSHA==='f98107532e7d1d6465d3537cf1b918e2d2f8ae8968637bd760af178b55549cd9'&&p===1&&g.members[0]?.ordinal===18||g.closedFragmentRole==='raised-degree-procedure-v1'&&g.members.length===5&&g.sourceSHA==='22623f38ad925d8f019cd76221c054e1f577ed335683721c3be3b1c3bb5a814b'&&g.targetSHA==='8cfb5ce7b339e04d83531b854769a2551215631c45c28cc13b23a489c079f592'&&p===1&&g.members[0]?.ordinal===10):g.members.length<2||g.members.length>4))throw Error('invalid projected group');
      for(const [i,m] of g.members.entries()){
       if(!m||Object.keys(m).length!==2||m.page!==p||!Number.isSafeInteger(m.ordinal)||m.ordinal<1||m.ordinal>source.length||seen.has(m.ordinal)||m.ordinal<=last||i&&m.ordinal!==g.members[i-1].ordinal+1)throw Error('invalid projected owner');
       const n=m.ordinal-1;
@@ -106,14 +109,37 @@ export function domWitness(mode='reading'){
     const asides=card.querySelectorAll(':scope > aside[data-native-continued-paragraph-reading]');
     const asideVisible=asides.length===1?{source:asides[0].querySelector('[data-native-group-source]')?.textContent,target:asides[0].querySelector('[data-native-group-translation]')?.textContent}:null;
     let visible=asideVisible;
-    if(projection){
+    const singletonAsides=card.querySelectorAll(':scope > aside[data-reviewed-native-singleton-reading]');
+    const singletonVisible=singletonAsides.length===1?{source:singletonAsides[0].querySelector('[data-native-group-source]')?.textContent,target:singletonAsides[0].querySelector('[data-native-group-translation]')?.textContent}:null;
+    if(projection||singletonAsides.length){
      const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),screened=groups.filter(g=>g?.status==='whole-reading-screened');
-     for(const g of projection.groups){
+     for(const g of projection?.groups??[]){
       const match=screened.filter(x=>eq(x.members,g.members));
       if(match.length!==1||match[0].source!==g.members.map(m=>result.body[p].source[m.ordinal-1]).join(' ')||match[0].target!==projection.results[g.members[0].ordinal-1])throw Error('unbound projected group');
      }
-     const remainder=screened.filter(x=>!projection.groups.some(g=>eq(g.members,x.members)));
-     if(remainder.length?(asides.length!==1||asideVisible.source!==remainder.map(x=>x.source).join('\n')||asideVisible.target!==remainder.map(x=>x.target).join('\n')):asides.length!==0)throw Error('ambiguous supplemental group');
+     const remainder=screened.filter(x=>!(projection?.groups??[]).some(g=>eq(g.members,x.members)));
+     if(singletonAsides.length>1)throw Error('ambiguous singleton side reading');
+     let singleSide=[];
+     if(singletonVisible){
+      const candidates=remainder.filter(x=>x.members.length===1),matches=[];
+      // The side view is exact ordered source/target, never a projected copy.
+      // Match a unique contiguous run of the surviving singleton observations.
+      if(candidates.length>2000)throw Error('too many singleton side candidates');
+      if(typeof singletonVisible.source!=='string'||typeof singletonVisible.target!=='string'||singletonVisible.source.length>1_000_000||singletonVisible.target.length>1_000_000)throw Error('invalid singleton side reading');
+      for(let first=0;first<candidates.length;first++){
+       let so=0,to=0;
+       for(let j=first;j<candidates.length;j++){
+        if(j>first&&(singletonVisible.source[so++]!=='\n'||singletonVisible.target[to++]!=='\n'))break;
+        const x=candidates[j];if(typeof x.source!=='string'||typeof x.target!=='string'||!x.source||!x.target||!singletonVisible.source.startsWith(x.source,so)||!singletonVisible.target.startsWith(x.target,to))break;
+        so+=x.source.length;to+=x.target.length;
+        if(so===singletonVisible.source.length&&to===singletonVisible.target.length){matches.push(candidates.slice(first,j+1));break;}
+       }
+       if(matches.length>1)throw Error('ambiguous singleton side reading');
+      }
+      if(matches.length!==1)throw Error('duplicate or unbound singleton side reading');singleSide=matches[0];
+     }
+     const continuedRemainder=remainder.filter(x=>!singleSide.includes(x));
+     if(continuedRemainder.length?(asides.length!==1||asideVisible.source!==continuedRemainder.map(x=>x.source).join('\n')||asideVisible.target!==continuedRemainder.map(x=>x.target).join('\n')):asides.length!==0)throw Error('ambiguous supplemental group');
      // Compose the same visible group observation without duplicating target
      // text in the UI. The raw target array stays unchanged for placement.
      visible=screened.length?{source:screened.map(x=>x.source).join('\n'),target:screened.map(x=>x.target).join('\n')}:null;
@@ -179,8 +205,11 @@ export function validateNativeBodyProjectionWitness(witness){
    if(!Number.isSafeInteger(page)||page<1||page>120||!Array.isArray(source)||!Array.isArray(target)||!Array.isArray(rows)||source.length!==target.length||source.length!==rows.length||[...source,...target,...rows].some(x=>typeof x!=='string')||!Array.isArray(groups)||!groups.length&&!projection.cross?.length&&!projection.split?.length||!Array.isArray(local)||!Array.isArray(live))return false;
    const seen=new Set();let last=0;
    for(const g of groups){
-    if(!g||Object.keys(g).length!==(Object.hasOwn(g,'closedFragmentRole')?4:3)||!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||g.members.length<2||
-        (Object.hasOwn(g,'closedFragmentRole')?!(g.closedFragmentRole==='duration-label-v1'&&g.members.length===3&&g.sourceSHA==='db98199da8c2c3117e3ae156af27980001427025a3bfc19294775dede7a03ce6'&&g.targetSHA==='f98107532e7d1d6465d3537cf1b918e2d2f8ae8968637bd760af178b55549cd9'&&page===1&&g.members[0]?.ordinal===18||g.closedFragmentRole==='raised-degree-procedure-v1'&&g.members.length===5&&g.sourceSHA==='22623f38ad925d8f019cd76221c054e1f577ed335683721c3be3b1c3bb5a814b'&&g.targetSHA==='8cfb5ce7b339e04d83531b854769a2551215631c45c28cc13b23a489c079f592'&&page===1&&g.members[0]?.ordinal===10):g.members.length>4))return false;
+    const typed=['closedFragmentRole','singleMemberMainRole','priorReviewedParagraphRole'].filter(k=>g&&Object.hasOwn(g,k));
+     if(!g||typed.length>1||Object.keys(g).length!==3+typed.length||!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||
+        (typed[0]==='singleMemberMainRole'?!(g.members.length===1&&['closed-paragraph-v1','closed-standalone-v1','numbered-complete-v1','numbered-colon-v1','numbered-batch-field-v1','reviewed-native-singleton-v1'].includes(g.singleMemberMainRole)):
+         typed[0]==='priorReviewedParagraphRole'?!(g.priorReviewedParagraphRole==='reviewed-native-paragraph-v1'&&g.members.length>=2&&g.members.length<=4):
+         typed[0]==='closedFragmentRole'?!(g.closedFragmentRole==='duration-label-v1'&&g.members.length===3&&g.sourceSHA==='db98199da8c2c3117e3ae156af27980001427025a3bfc19294775dede7a03ce6'&&g.targetSHA==='f98107532e7d1d6465d3537cf1b918e2d2f8ae8968637bd760af178b55549cd9'&&page===1&&g.members[0]?.ordinal===18||g.closedFragmentRole==='raised-degree-procedure-v1'&&g.members.length===5&&g.sourceSHA==='22623f38ad925d8f019cd76221c054e1f577ed335683721c3be3b1c3bb5a814b'&&g.targetSHA==='8cfb5ce7b339e04d83531b854769a2551215631c45c28cc13b23a489c079f592'&&page===1&&g.members[0]?.ordinal===10):g.members.length<2||g.members.length>4))return false;
     for(const [i,m] of g.members.entries()){
      if(!m||Object.keys(m).length!==2||m.page!==page||!Number.isSafeInteger(m.ordinal)||m.ordinal<=last||m.ordinal>source.length||seen.has(m.ordinal)||i&&m.ordinal!==g.members[i-1].ordinal+1)return false;
      const n=m.ordinal-1;if(!source[n].trim()||target[n]!==source[n]||(!i?(!rows[n].trim()||!/\p{Script=Han}/u.test(rows[n])||rows[n]===target[n]):rows[n]!==''))return false;

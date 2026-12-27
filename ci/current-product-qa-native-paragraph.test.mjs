@@ -174,3 +174,26 @@ test('exact raised-degree source-only group never substitutes missing physical m
  }
  const drift=structuredClone(d);drift.pagesObserved[0].rows[2].targetSHA=H('foreign');assert.equal(validateNativeParagraphProjection(v,drift),false);
 });
+
+test('typed singleton and independently reviewed prior paragraph main markers cannot grant generic owner coverage',async()=>{
+ const {domWitness,validateNativeBodyProjectionWitness}=await import('./current-product-qa-dom-witness.mjs');
+ const source=['A','B'],raw=source.slice(),target='完整譯文',members=[{page:1,ordinal:1}],reading={members,status:'whole-reading-screened',source:'A',target},marker={members,sourceSHA:H('A'),targetSHA:H(target),singleMemberMainRole:'reviewed-native-singleton-v1'};
+ const tr={textContent:[target,'B'].join('\n'),dataset:{nativeBodyResults:JSON.stringify(raw),nativeBodyProjectedResults:JSON.stringify([target,'B']),nativeBodyGroups:JSON.stringify([marker])}},
+  obs={dataset:{members:JSON.stringify(members),nativeParagraphObservation:reading.status},querySelector:k=>({textContent:k.includes('source')?reading.source:reading.target})},
+  side={querySelector:k=>({textContent:k.includes('source')?reading.source:reading.target})},progress={dataset:{nativeParagraphObservation:JSON.stringify([reading])},dispatchEvent(){}};
+ let duplicate=false;const card={querySelector:k=>k==='h3'?{textContent:'PDF 第 1 頁'}:k.includes('source')?{textContent:source.join('\n')}:tr,querySelectorAll:k=>k.includes('native-paragraph-observation')?[obs]:k.includes('reviewed-native-singleton-reading')&&duplicate?[side]:[]};
+ const prev=globalThis.document;try{globalThis.document={querySelectorAll:k=>k==='#results > section'?[card]:[],querySelector:()=>null,getElementById:k=>k==='progress'?progress:null};
+  const witness=domWitness();assert.equal(validateNativeBodyProjectionWitness(witness),true);assert.deepEqual(witness.body[1].target,raw);
+  for(const mutate of [g=>delete g.singleMemberMainRole,g=>g.singleMemberMainRole='unknown',g=>g.priorReviewedParagraphRole='reviewed-native-paragraph-v1',g=>g.members.push({page:1,ordinal:2})]){const bad=structuredClone(marker);mutate(bad);tr.dataset.nativeBodyGroups=JSON.stringify([bad]);assert.throws(()=>domWitness());}
+  tr.dataset.nativeBodyGroups=JSON.stringify([marker]);duplicate=true;assert.throws(()=>domWitness(),/duplicate or unbound singleton side reading/u);duplicate=false;
+ }finally{if(prev===undefined)delete globalThis.document;else globalThis.document=prev;}
+ const {args,d}=fixture(),group={role:'native-reviewed-singleton',members:[{page:1,ordinal:0}],source:'A'},r={...reading,target:'中文'};
+ args.groupsForPage=()=>[];args.approvedGroupsForPage=()=>[group];args.observed={1:{groups:[r],visible:{source:'A',target:'中文'}}};args.saved=structuredClone(args.observed);args.live=[r];args.savedLive=structuredClone(args.live);
+ assert.throws(()=>projectNativeParagraphs(args));args.singleRoleForGroup=()=>marker.singleMemberMainRole;
+ const view=projectNativeParagraphs(args);assert.equal(view.rows[0].singleMemberMainRole,marker.singleMemberMainRole);assert.equal(view.rows[0].status,'whole-reading-screened');assert.equal(view.rows[0].semanticAcceptance,'unknown');assert.equal(view.rows[0].physicalMemberState,'all-original');assert.equal(validateNativeParagraphProjection(view,d),true);
+ const forged=structuredClone(view);delete forged.rows[0].singleMemberMainRole;forged.indexSHA=hash(forged.rows);assert.equal(validateNativeParagraphProjection(forged,d),false);
+ args.singleRoleForGroup=()=> 'closed-paragraph-v1';assert.throws(()=>projectNativeParagraphs(args));
+ const p=fixture(),prior={role:'native-continued-paragraph',members:[{page:1,ordinal:0},{page:1,ordinal:1}],source:'A B'};
+ p.args.approvedGroupsForPage=()=>[prior];assert.throws(()=>projectNativeParagraphs(p.args));p.args.priorRoleForGroup=()=> 'reviewed-native-paragraph-v1';
+ const oldPin=projectNativeParagraphs(p.args);assert.equal(oldPin.rows[0].priorReviewedParagraphRole,'reviewed-native-paragraph-v1');assert.equal(oldPin.rows[0].semanticAcceptance,'unknown');assert.equal(validateNativeParagraphProjection(oldPin,p.d),true);
+});

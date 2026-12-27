@@ -34,7 +34,7 @@ import {applyCorroboratedPublicTerms} from '../src/public-excerpt-research.mjs';
 import {maintenanceContext,translationIssues} from '../src/translation-quality.mjs';
 import {detectDocumentChamber} from '../src/chamber-context.mjs';
 import {cassetteFeedProcedureContext} from '../src/procedure-zh.mjs';
-import {identifyReviewedPdf,normalizeSourcePage} from '../src/public-reviewed-identification.mjs';
+import {identifyReviewedPdf,normalizeSourcePage,canIdentifyReviewedPdf} from '../src/public-reviewed-identification.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
 import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
 import {projectNativeParagraphs} from './current-product-qa-native-paragraph.mjs';
@@ -46,10 +46,13 @@ import {repeatedNativeGlyphLogicalSource} from '../src/native-repeated-glyph-log
 import {screenClosedSourceOnlyDraft} from '../src/source-semantic-group.mjs';
 import {domWitness,projectLocalBodyFailureRows,validateNativeBodyProjectionWitness,collectNativeCrossMainWitness,collectNativeSplitMainWitness} from './current-product-qa-dom-witness.mjs';
 import {preparePublicReconstructedBodyReading,readPublicReconstructedBodyReading,prepareReviewedCrossPageSourcePage,readReviewedCrossPageSourceGroup,readReviewedCrossPageCurrent} from '../src/public-reconstructed-body-reading.mjs';
-import {prepareReviewedCompleteNativeAssociations,reviewedNativeCompleteGroupsForPage,reviewedNativeCompleteGroupTarget,nativeSemanticGroupCurrent,compatibleReviewedParagraphTerms} from '../src/source-semantic-group.mjs';
-import {detectAutomaticMemoryScopeForDocument} from '../src/automatic-translation-memory.mjs';
+import {prepareReviewedCompleteNativeAssociations,reviewedNativeCompleteGroupsForPage,reviewedNativeCompleteGroupTarget,nativeSemanticGroupCurrent,compatibleReviewedParagraphTerms,reviewedNativeSingletonGroupsForPage,reviewedPinnedParagraphCandidatesForPage,translateNativeContinuedParagraph,commitContinuedParagraphReading,currentApprovedCommittedParagraphReading} from '../src/source-semantic-group.mjs';
+import {detectAutomaticMemoryScopeForDocument,automaticRenderingScope} from '../src/automatic-translation-memory.mjs';
 import {scopedLexicalConflict} from '../src/scoped-lexical-resolution.mjs';
 import {catalogConflict} from '../src/document-consumables.mjs';
+import {acceptsApprovedEtchText} from '../src/etch-equipment-terms.mjs';
+import {acceptsApprovedBrandText} from '../src/approved-consumable-brands.mjs';
+import {reproveReviewedMainMarker} from './current-product-qa-main-reviewed-roles.mjs';
 import {reproveSplitMainGroups} from './current-product-qa-split-main.mjs';
 import {captureSplitClipNativePage,bindSplitClipNativePage,prepareSplitClipNativeInputs,readSplitClipNativeInput} from '../src/native-split-clip-runtime.mjs';
 const need=x=>{if(!x)throw Error('served output guard');};
@@ -251,10 +254,11 @@ try{
    try{
     const doc={fileDigest:row.sha256,sections:sourcePages.map(p=>p.sourceSection),renderComparison(){throw Error('observer cannot paint');},scannedPages:[]};
     doc.nativeSourceItemAt=bindNativeItemOwnershipDocument(doc.sections,doc.fileDigest);
-    const projectedPages=Object.keys(body).filter(p=>body[p].projection).map(Number),approved=new Map(),tokens=new Map(),cross=collectNativeCrossMainWitness(observation),split=collectNativeSplitMainWitness(observation);
+    const projectedPages=Object.keys(body).filter(p=>body[p].projection).map(Number),approved=new Map(),typedRoles=new WeakMap(),approvedProofs=[],tokens=new Map(),cross=collectNativeCrossMainWitness(observation),split=collectNativeSplitMainWitness(observation);
     need(cross!==null&&JSON.stringify(cross)===JSON.stringify(collectNativeCrossMainWitness(savedParagraphDom))&&split!==null&&JSON.stringify(split)===JSON.stringify(collectNativeSplitMainWitness(savedParagraphDom)));
     if(projectedPages.length){
      need(inputBytes&&sha(inputBytes)===row.sha256&&associationTerms?.preset==='auto'&&associationTerms.terms===defaultTerms('auto')&&associationTerms.publicAuto===false&&associationTerms.memoryEnabled===true&&doc.sections.every(s=>s.units.length));
+     if(canIdentifyReviewedPdf(doc.sections.length))doc.publicManual=await identifyReviewedPdf(sourcePages.map(q=>{const [view,rotate]=JSON.parse(q.geometry);return normalizeSourcePage({view,rotate,items:q.sourceRaw.items});}));
      const profile=detectDocumentProfile(doc.sections),scope=detectAutomaticMemoryScopeForDocument(doc,profile),defaults=parseGlossary(defaultTerms(profile)),catalogue=applyCatalogFacts(deriveConsumableTerms(doc.sections),doc.sections,[]);
      for(const [k,v] of applyCorroboratedPublicTerms(row.sha256,doc.sections,[],[]))if(!catalogue.has(k)&&!catalogue.conflicts.has(k))catalogue.set(k,v);
      const resolved=resolveScopedLexicalTerms({defaults,current:defaults,catalogue,reviewed:reviewedCorpusTerms(doc.sections,row.sha256),reviewedAuthoritative:!!verifiedPublicSource(row.sha256)});
@@ -283,10 +287,13 @@ try{
       const token=await preparePublicReconstructedBodyReading({source:new Uint8Array(inputBytes),edition:row.sha256,pageCount:doc.sections.length,raw:sourcePages[p-1].sourceRaw,section:doc.sections[p-1],sections:doc.sections});
       need(token);tokens.set(p,token);
       const assoc=prepareReviewedCompleteNativeAssociations(doc,p-1,{profile,scope,terms:resolved.terms,current,blocked});
-      const groups=reviewedNativeCompleteGroupsForPage(doc,p-1,assoc),selected=[];
+      const groups=reviewedNativeCompleteGroupsForPage(doc,p-1,assoc),selected=[],section=doc.sections[p-1],
+       nativePageLines=section.units.map(u=>u.text),nativeDocumentLines=doc.sections.slice(0,2).flatMap(s=>s.units.map(u=>u.text)),adjacent=n=>doc.sections[p-1+n]?{page:p+n,lines:doc.sections[p-1+n].units.map(u=>u.text)}:null,
+       context={documentScope:automaticRenderingScope(scope),automaticMemoryScope:scope,documentDigest:doc.fileDigest,sourcePage:p,nativePageLines,nativeDocumentLines,nativeAdjacentPageLines:{prev:adjacent(-1),next:adjacent(1)},nativeDocumentRef:doc,nativeSectionRef:section,nativePageUnits:section.units,nativePageRotation:section.view?.rotation,nativePageView:section.view,maintenanceContext:maintenanceContext(nativePageLines),documentMaintenanceContext:maintenanceContext(nativeDocumentLines),chamberScope:detectDocumentChamber(doc.sections,profile)?.scope??null,cassetteFeedContext:cassetteFeedProcedureContext(doc.sections,doc.publicManual)};
+      const readers={reviewedNativeSingletonGroupsForPage,reviewedPinnedParagraphCandidatesForPage,reviewedNativeCompleteGroupTarget,nativeSemanticGroupCurrent,translateNativeContinuedParagraph,commitContinuedParagraphReading,currentApprovedCommittedParagraphReading,acceptsApprovedEtchText,acceptsApprovedBrandText};
       for(const marker of body[p].projection.groups){
-       const match=groups.filter(g=>nativeSemanticGroupCurrent(g,doc)&&JSON.stringify(g.members.map(m=>({page:m.page,ordinal:m.ordinal+1})))===JSON.stringify(marker.members)&&sha(g.source)===marker.sourceSHA&&sha(reviewedNativeCompleteGroupTarget(g,doc)?.text??'')===marker.targetSHA&&(reviewedNativeCompleteGroupTarget(g,doc)?.closedFragmentRole??null)===(marker.closedFragmentRole??null));
-       need(match.length===1);selected.push(match[0]);
+       const exact=await reproveReviewedMainMarker({doc,page:p,marker,completeGroups:groups,profile,scope,terms:resolved.terms,current,blocked,context,readers});
+       need(exact?.current());selected.push(exact.group);typedRoles.set(exact.group,exact.marker);approvedProofs.push(exact);
       }
       approved.set(p,selected);
      }
@@ -296,8 +303,9 @@ try{
       need(proof&&readReviewedCrossPageCurrent(proof,doc)===proof&&proof.profile===profile&&proof.scope===scope&&compatibleReviewedParagraphTerms(resolved.terms,profile,proof.source)&&!blocked(proof.source)&&![...(resolved.terms.userKeys??[])].some(k=>typeof k!=='string'||!k.length||proof.source.toLowerCase().includes(k.toLowerCase()))&&proof.members.every(m=>!blocked(doc.sections[m.page-1].units[m.index].text))&&JSON.stringify(proof.members.map(m=>({page:m.page,ordinal:m.index+1})))===JSON.stringify(marker.members)&&sha(proof.source)===marker.sourceSHA&&sha(proof.target)===marker.targetSHA&&current());
      }
     }
-    nativeParagraphs=projectNativeParagraphs({edition:row.sha256,sourcePages,body,observed:observation?.nativeParagraphs,saved:savedParagraphDom?.nativeParagraphs,live:observation?.liveNativeParagraphs,savedLive:savedParagraphDom?.liveNativeParagraphs,doc,groupsForPage:nativeSemanticGroupsForPage,approvedGroupsForPage:(_doc,i)=>approved.get(i+1)??[],closedRoleForGroup:g=>reviewedNativeCompleteGroupTarget(g,doc)?.closedFragmentRole??null,screen:screenNativeSemanticGroup,maintenance:maintenanceContext(doc.sections.flatMap(s=>s.units.map(u=>u.text)))});
-    if(projectedPages.length)need(projectedPages.every(p=>body[p].projection.groups.every(g=>nativeParagraphs.rows.some(r=>r.page===p&&r.sourceSHA===g.sourceSHA&&r.targetSHA===g.targetSHA&&r.status==='whole-reading-screened'&&(r.closedFragmentRole??null)===(g.closedFragmentRole??null)&&(r.physicalMemberState==='all-original'||g.closedFragmentRole==='raised-degree-procedure-v1'&&r.physicalMemberState==='not-all-original-or-unknown'&&g.members.every(m=>body[p].target[m.ordinal-1]===body[p].source[m.ordinal-1]))&&JSON.stringify(r.members.map(({page,ordinal})=>({page,ordinal})))===JSON.stringify(g.members)))));
+    need(approvedProofs.every(p=>p.current()));
+    nativeParagraphs=projectNativeParagraphs({edition:row.sha256,sourcePages,body,observed:observation?.nativeParagraphs,saved:savedParagraphDom?.nativeParagraphs,live:observation?.liveNativeParagraphs,savedLive:savedParagraphDom?.liveNativeParagraphs,doc,groupsForPage:nativeSemanticGroupsForPage,approvedGroupsForPage:(_doc,i)=>approved.get(i+1)??[],closedRoleForGroup:g=>typedRoles.get(g)?.closedFragmentRole??null,singleRoleForGroup:g=>typedRoles.get(g)?.singleMemberMainRole??null,priorRoleForGroup:g=>typedRoles.get(g)?.priorReviewedParagraphRole??null,screen:screenNativeSemanticGroup,maintenance:maintenanceContext(doc.sections.flatMap(s=>s.units.map(u=>u.text)))});
+    if(projectedPages.length)need(projectedPages.every(p=>body[p].projection.groups.every(g=>nativeParagraphs.rows.some(r=>r.page===p&&r.sourceSHA===g.sourceSHA&&r.targetSHA===g.targetSHA&&r.status==='whole-reading-screened'&&(r.closedFragmentRole??null)===(g.closedFragmentRole??null)&&(r.singleMemberMainRole??null)===(g.singleMemberMainRole??null)&&(r.priorReviewedParagraphRole??null)===(g.priorReviewedParagraphRole??null)&&(r.physicalMemberState==='all-original'||g.closedFragmentRole==='raised-degree-procedure-v1'&&r.physicalMemberState==='not-all-original-or-unknown'&&g.members.every(m=>body[p].target[m.ordinal-1]===body[p].source[m.ordinal-1]))&&JSON.stringify(r.members.map(({page,ordinal})=>({page,ordinal})))===JSON.stringify(g.members)))));
    }catch{if(Object.values(body).some(p=>p?.projection)){successful=false;failureReason='stage-refused';}} // Unknown observation never changes physical or semantic acceptance.
   }
   let nativeLogical=null;

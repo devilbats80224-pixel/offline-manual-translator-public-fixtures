@@ -21,9 +21,11 @@ const closedPins=Object.freeze({
 function exactClosed(role,edition,page,members,sourceSHA,targetSHA=null){
  const p=closedPins[role];return !!p&&edition===p.edition&&page===1&&sourceSHA===p.sourceSHA&&(targetSHA===null||targetSHA===p.targetSHA)&&Array.isArray(members)&&members.length===p.count&&members.every((m,i)=>m.page===page&&m.ordinal===p.first+i);
 }
+const singleRoles=new Set(['closed-paragraph-v1','closed-standalone-v1','numbered-complete-v1','numbered-colon-v1','numbered-batch-field-v1','reviewed-native-singleton-v1']);
+const priorRole='reviewed-native-paragraph-v1';
 const statuses=['whole-reading-screened','whole-reading-held','whole-reading-stale','whole-reading-absent','whole-reading-unbound'];
-export function projectNativeParagraphs({edition,sourcePages,body,observed,saved,live,savedLive,doc,groupsForPage,approvedGroupsForPage=()=>[],closedRoleForGroup=()=>null,screen,maintenance=false}){
- const rows=[],closedRoles=new WeakMap();
+export function projectNativeParagraphs({edition,sourcePages,body,observed,saved,live,savedLive,doc,groupsForPage,approvedGroupsForPage=()=>[],closedRoleForGroup=()=>null,singleRoleForGroup=()=>null,priorRoleForGroup=()=>null,screen,maintenance=false}){
+ const rows=[],closedRoles=new WeakMap(),singles=new WeakMap(),priors=new WeakMap();
  const current=Array.isArray(live)&&eq(live,savedLive)&&eq(observed,saved);
  for(let i=0;i<sourcePages.length;i++){
   const p=sourcePages[i],page=i+1,pair=body[page];
@@ -32,9 +34,12 @@ export function projectNativeParagraphs({edition,sourcePages,body,observed,saved
   // strict subset in the visible semantic projection. Never suppress a
   // sibling, shared member or unproved source group.
   for(const g of approvedGroupsForPage(doc,i)){
-   const role=closedRoleForGroup(g);
-   if(g?.role!=='native-reviewed-complete-reading'||!Array.isArray(g.members)||g.members.length<2||(!role?g.members.length>4:!exactClosed(role,edition,page,g.members.map(m=>({page:m.page,ordinal:m.ordinal+1})),sha(g.source))))throw Error('foreign approved group');
-   if(role)closedRoles.set(g,role);
+   const role=closedRoleForGroup(g),single=singleRoleForGroup(g),prior=priorRoleForGroup(g);
+   if(!Array.isArray(g?.members)||[role,single,prior].filter(Boolean).length>1||
+      (single?(!singleRoles.has(single)||g.members.length!==1||g.role!==(single==='reviewed-native-singleton-v1'?'native-reviewed-singleton':'native-reviewed-complete-reading')):
+       prior?(prior!==priorRole||g.role!=='native-continued-paragraph'||g.members.length<2||g.members.length>4):
+       g.role!=='native-reviewed-complete-reading'||g.members.length<2||(!role?g.members.length>4:!exactClosed(role,edition,page,g.members.map(m=>({page:m.page,ordinal:m.ordinal+1})),sha(g.source)))))throw Error('foreign approved group');
+   if(role)closedRoles.set(g,role);if(single)singles.set(g,single);if(prior)priors.set(g,prior);
    const overlap=sourceGroups.filter(x=>x.members.some(m=>g.members.some(n=>n.page===m.page&&n.ordinal===m.ordinal)));
    if(overlap.some(x=>x.role!=='native-continued-paragraph'||x.members.length>g.members.length||!x.members.every(m=>g.members.some(n=>n.page===m.page&&n.ordinal===m.ordinal))))throw Error('competing native group');
    sourceGroups=sourceGroups.filter(x=>!overlap.includes(x));sourceGroups.push(g);
@@ -72,7 +77,7 @@ export function projectNativeParagraphs({edition,sourcePages,body,observed,saved
     }
    }
    const memberRows=members.map((m,k)=>({page:m.page,ordinal:m.ordinal,sourceSHA:memberSources[k]?.sourceSHA??(raised?closedPins['raised-degree-procedure-v1'].memberSHAs[k]:null),proof:memberSources[k]??null}));
-   rows.push({page,members:memberRows,sourceSHA:sha(g.source),targetSHA,status,...(failure?{failure}:{}),...(closedRoles.has(g)?{closedFragmentRole:closedRoles.get(g)}:{}),physicalMemberState:physicalBound&&members.every(m=>pair.target?.[m.ordinal-1]===pair.source[m.ordinal-1])?'all-original':'not-all-original-or-unknown',semanticAcceptance:'unknown',placementAcceptance:'unknown',automaticPromotion:false});
+   rows.push({page,members:memberRows,sourceSHA:sha(g.source),targetSHA,status,...(failure?{failure}:{}),...(closedRoles.has(g)?{closedFragmentRole:closedRoles.get(g)}:{}),...(singles.has(g)?{singleMemberMainRole:singles.get(g)}:{}),...(priors.has(g)?{priorReviewedParagraphRole:priors.get(g)}:{}),physicalMemberState:physicalBound&&members.every(m=>pair.target?.[m.ordinal-1]===pair.source[m.ordinal-1])?'all-original':'not-all-original-or-unknown',semanticAcceptance:'unknown',placementAcceptance:'unknown',automaticPromotion:false});
   }
  }
  return {schema:'native-paragraph-observation-v1',edition,rows,indexSHA:hash(rows)};
@@ -81,9 +86,12 @@ export function validateNativeParagraphProjection(v,d){
  try{
  if(v?.schema!=='native-paragraph-observation-v1'||v.edition!==d.sourceSha||!Array.isArray(v.rows)||v.rows.length>2000||v.indexSHA!==hash(v.rows)||Object.keys(v).length!==4)return false;
  const seen=new Set();
- return v.rows.every(r=>Object.keys(r).length===(Object.hasOwn(r,'failure')?10:9)+(Object.hasOwn(r,'closedFragmentRole')?1:0)&&(!Object.hasOwn(r,'failure')||r.status==='whole-reading-held'&&validFailure(r.failure))&&Number.isSafeInteger(r.page)&&r.page>=1&&r.page<=d.pages&&hex(r.sourceSHA)&&statuses.includes(r.status)&&
+ return v.rows.every(r=>Object.keys(r).length===(Object.hasOwn(r,'failure')?10:9)+['closedFragmentRole','singleMemberMainRole','priorReviewedParagraphRole'].filter(k=>Object.hasOwn(r,k)).length&&(!Object.hasOwn(r,'failure')||r.status==='whole-reading-held'&&validFailure(r.failure))&&Number.isSafeInteger(r.page)&&r.page>=1&&r.page<=d.pages&&hex(r.sourceSHA)&&statuses.includes(r.status)&&
   (r.status==='whole-reading-screened'?hex(r.targetSHA):r.targetSHA===null)&&['all-original','not-all-original-or-unknown'].includes(r.physicalMemberState)&&r.semanticAcceptance==='unknown'&&r.placementAcceptance==='unknown'&&r.automaticPromotion===false&&
-  Array.isArray(r.members)&&r.members.length>=2&&(Object.hasOwn(r,'closedFragmentRole')?exactClosed(r.closedFragmentRole,d.sourceSha,r.page,r.members,r.sourceSHA,r.targetSHA):r.members.length<=4)&&r.members.every((m,i)=>{
+  Array.isArray(r.members)&&['closedFragmentRole','singleMemberMainRole','priorReviewedParagraphRole'].filter(k=>Object.hasOwn(r,k)).length<=1&&
+  (Object.hasOwn(r,'singleMemberMainRole')?singleRoles.has(r.singleMemberMainRole)&&r.members.length===1&&r.members[0]?.sourceSHA===r.sourceSHA:
+   Object.hasOwn(r,'priorReviewedParagraphRole')?r.priorReviewedParagraphRole===priorRole&&r.members.length>=2&&r.members.length<=4:
+   r.members.length>=2&&(Object.hasOwn(r,'closedFragmentRole')?exactClosed(r.closedFragmentRole,d.sourceSha,r.page,r.members,r.sourceSHA,r.targetSHA):r.members.length<=4))&&r.members.every((m,i)=>{
    if(Object.keys(m).length!==4||m.page!==r.page||!Number.isSafeInteger(m.ordinal)||m.ordinal<1||i&&m.ordinal!==r.members[i-1].ordinal+1||seen.has(m.page+':'+m.ordinal))return false;
    seen.add(m.page+':'+m.ordinal);const p=d.pagesObserved[m.page-1],row=p?.rows?.find(x=>x.kind==='body'&&x.ordinal===m.ordinal);
    if(r.status==='whole-reading-unbound')return (m.sourceSHA===null||hex(m.sourceSHA))&&(m.proof===null||validNativeReadingGroup(m.proof,p,{ordinal:m.ordinal,sourceSHA:m.sourceSHA}));
