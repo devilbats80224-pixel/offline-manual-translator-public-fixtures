@@ -1,4 +1,4 @@
-import {projectDamagedGroupFrame,validateDamagedPreviewPlacement} from './current-product-qa-preview.mjs';
+import {projectDamagedGroupFrame,validateDamagedPreviewPlacement,PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -76,7 +76,7 @@ test('Cornell exact whole group physical witness is distinct from current pixel 
 
 test('current-generation trace is finite evidence only, never arbitrary raw diagnostic',()=>{
  const stages=['cover-selected','adaptive-cover-group-records-current','adaptive-cover-group-selected','adaptive-cover-group-approved-role-held','adaptive-group-hook-enter','adaptive-group-source-union-held','adaptive-group-source-binding-held','adaptive-group-source-held','ordinary-primary-source-protected-overlap-held'];
- assert.ok(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.length<=512);
+ assert.equal(PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.length,13);assert.ok(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.filter(x=>!PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.includes(x)).length<=512);
  assert.ok(stages.every(s=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(s)));
  const p=projectPreviewAdaptiveTrace(stages);assert.ok(validatePreviewAdaptiveTrace(p));
  assert.equal(projectPreviewAdaptiveTrace([...stages,'raw-unknown-text']),null);
@@ -123,7 +123,7 @@ test('damaged owner preview requires current exact main target and independent c
 test('measured source support trace preserves only closed geometry digest and bounded pixel counts',()=>{
  const hash='asp-'+'a'.repeat(64),counts='asp-delta-42-0-0-1',reason='adaptive-preview-source-paint-measured-current',p=projectPreviewAdaptiveTrace([hash,counts,reason]);assert.ok(p);assert.equal(validatePreviewAdaptiveTrace(p),true);
  for(const unsafe of ['asp-raw-text','asp-'+'A'.repeat(64),'asp-delta-1440001-0-0-0','asp-delta-01-0-0-0','asp-delta-0-0-0-0-0','adaptive-preview-source-paint-measured-unbounded'])assert.equal(projectPreviewAdaptiveTrace([unsafe]),null);
- assert.ok(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.length<=512);
+ assert.equal(PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.length,13);assert.ok(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.filter(x=>!PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY.includes(x)).length<=512);
 });
 
 test('progressive preview stage is passive and never promotes incomplete or stale page',async()=>{
@@ -162,9 +162,20 @@ test('passive OCR timing returns only bounded current page numeric observations,
  const numbers=['scanPasses','renderMs','cropRenderMs','recognizeCalls','recognizeCompleted','recognizeMs','ownerCheckMs','consumeMs','readingMs','commitMs','previewAttempts','previewMs'];
  const row=Object.assign({page:1},Object.fromEntries(times.map(k=>[k,null])),Object.fromEntries(numbers.map(k=>[k,0])),{scanAt:2,sourceReadyAt:20,recognizeCalls:2,recognizeCompleted:1,recognizeMs:7});
  const raw={timing:{schema:'ocr-pipeline-timing-v1',rows:[row]},lanes:1,work:{wholeImage:1,suspectCrop:0,imageCrop:1,other:0,completed:1},phases:[['crop-render',1,1,2,400,20],null]};
- const result=readOcrPipelineObservation({pages:7,raw});assert.equal(result.timing.rows[0].recognizeMs,7);assert.equal(result.phases[0][0],'crop-render');assert.equal(result.work.completed,1);assert.equal(result.lanes,1);
+ const result=readOcrPipelineObservation({pages:7,raw});assert.equal(result.timing.rows[0].recognizeMs,7);assert.equal(result.phases[0][0],'crop-render');assert.equal(result.work.completed,1);assert.equal(result.lanes,1);assert.equal(result.cropReuseHits,null);assert.equal(readOcrPipelineObservation({pages:7,raw:{...raw,cropReuseHits:4}}).cropReuseHits,4);assert.equal(readOcrPipelineObservation({pages:7,raw:{...raw,cropReuseHits:'source'}}).cropReuseHits,null);
  for(const bad of [{...row,raw:'SECRET'}, {...row,page:8},{...row,recognizeDoneAt:'SECRET'},{...row,recognizeCompleted:3},{...row,previewMs:-1}]){
   assert.equal(readOcrPipelineObservation({pages:7,raw:{...raw,timing:{...raw.timing,rows:[bad]}}}).timing,null);
  }
  const unsafe=readOcrPipelineObservation({pages:7,raw:{...raw,phases:[['secret raw text',1,1,2,400,20],null],work:{...raw.work,source:'secret'}}});assert.equal(unsafe.work,null);assert.deepEqual(unsafe.phases,[null,null]);
+});
+
+test('pending selected page trace remains separate from previous page committed frame; unknown detail omitted',async()=>{
+ const {projectSelectedPreviewAttempt}=await import('./current-product-qa-preview.mjs');
+ const value={page:3,tracePage:3,committedPage:2,ready:true,imagesReady:true,updating:true,nativeProofDeferred:false,trace:['damaged-preview-visible','damaged-preview-visible-damaged-punctuation-held','untrusted-source-text']};
+ const result=projectSelectedPreviewAttempt({page:3,pages:7,elapsedMs:120001,completed:false,value});
+ assert.equal(result.completed,false);assert.equal(result.status,'observed');assert.equal(result.stage.committedPage,2);assert.equal(result.stage.eligible,false);assert.equal(result.saveVerified,false);assert.deepEqual(result.stage.adaptiveTrace.stages,['damaged-preview-visible','damaged-preview-visible-damaged-punctuation-held']);
+ assert.equal(projectSelectedPreviewAttempt({page:3,pages:7,elapsedMs:120001,completed:true,value}),null);
+ const oldTrace=projectSelectedPreviewAttempt({page:3,pages:7,elapsedMs:120001,completed:false,value:{...value,tracePage:2}});assert.equal(oldTrace.traceCurrent,false);assert.deepEqual(oldTrace.stage.adaptiveTrace.stages,[]);
+ const stale=projectSelectedPreviewAttempt({page:3,pages:7,elapsedMs:120001,completed:false,value:{...value,page:2}});assert.equal(stale.status,'unavailable');assert.equal(stale.stage,null);
+ const ready=projectSelectedPreviewAttempt({page:3,pages:7,elapsedMs:500,completed:true,value:{...value,committedPage:3,updating:false}});assert.equal(ready.stage.eligible,true);assert.equal(ready.observationalOnly,true);
 });

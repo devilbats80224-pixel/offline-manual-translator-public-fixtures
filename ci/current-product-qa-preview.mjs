@@ -276,6 +276,8 @@ for(const t of ["adaptive-cover-cache-current","adaptive-cover-document-held","a
 for(const t of 'damaged-preview-subset-selected damaged-preview-cover-selected damaged-preview-cover-held damaged-preview-host-current damaged-preview-ordinary-current damaged-preview-ordinary-held damaged-preview-prior-incomplete-retained damaged-preview-selected-already-placed damaged-preview-retained-owner-protected damaged-preview-source-style damaged-preview-target-fit damaged-preview-visible damaged-preview-graph-visible damaged-preview-authored-witness damaged-preview-carrier-current damaged-preview-carrier-held damaged-preview-composed-current damaged-preview-compose-held damaged-preview-region-witness-current damaged-preview-region-witness-held'.split(' '))traceStages.add(t);
 for(const t of 'source-held raw-held raw-current probe-held probe-current readback-held'.split(' '))traceStages.add('ordinary-primary-adaptive-owned-underline-'+t);
 for(const t of ["carrier-input-held","carrier-omission-current-held","host-binding-held","host-carrier-held","host-current-held","host-exception-held","host-input-held","host-intent-held","host-omission-held","host-owner-retained","host-source-held","intent-current","intent-exception","intent-group","intent-input","intent-owner-page","intent-page","intent-raw-owner","omission-clean-candidate","omission-clean-transcript","omission-content","omission-current","omission-exception","omission-final-seal","omission-foreign-show","omission-hidden-probe","omission-hidden-raw-identity","omission-hidden-transcript","omission-input","omission-input-proof","omission-line-scope","omission-line-text-offset","omission-line-unique-show","omission-line-source-show-conflict","omission-operator-owner","omission-original-transcript","omission-overlapping-ranges","omission-owner-binding","omission-raw-identity","omission-slots","source-annotations","source-current","source-document","source-exception","source-final-current","source-geometry-correspondence","source-geometry-current","source-geometry-protected-conflict","source-geometry-unavailable","source-input","source-operator-owner","source-operators","source-owner","source-owner-page","source-page","source-page-identity","source-raw-items","source-reconstruction","source-seal"])traceStages.add('damaged-preview-'+t);
+export const PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY=Object.freeze(['visible-authored-row-held', 'visible-carrier-held', 'visible-source-font-probe', 'visible-damaged-current-held', 'visible-damaged-punctuation-held', 'visible-damaged-segment-held', 'visible-damaged-row-held', 'visible-fit-floor', 'visible-damaged-bold-proof-held', 'visible-ink-boundary', 'visible-ink-density', 'visible-damaged-append-held', 'visible-damaged-painter-exception'].map(t=>'damaged-preview-'+t));
+for(const t of PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY)traceStages.add(t);
 for(const t of ['current','protected-delta-held','ambiguous-delta-held','empty-delta-held','protected-geometry-held','geometry-held'])traceStages.add('adaptive-preview-source-paint-measured-'+t);
 function measuredSupportCode(s){
  if(/^asp-[a-f0-9]{64}$/u.test(s))return true;
@@ -365,7 +367,7 @@ export function readProgressivePreviewStage(){
   if(!Number.isSafeInteger(page)||page<1||page>384)return null;
   const ready=stage.dataset.ready==='true',imagesReady=stage.dataset.imagesReady==='true',updating=stage.dataset.updating==='true';
   let trace=[];try{const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw==='string'&&raw.length<=8192){const v=JSON.parse(raw);if(Array.isArray(v)&&v.length<=48&&v.every(x=>typeof x==='string'))trace=v;}}catch{}
-  return {page,committedPage:Number.isSafeInteger(committedPage)&&committedPage>0?committedPage:null,ready,imagesReady,updating,nativeProofDeferred:stage.dataset.nativeProofDeferred==='true',trace};
+  return {page,committedPage:Number.isSafeInteger(committedPage)&&committedPage>0?committedPage:null,ready,imagesReady,updating,nativeProofDeferred:stage.dataset.nativeProofDeferred==='true',tracePage:Number(stage.dataset.adaptivePreviewTracePage)||null,trace};
  }catch{return null;}
 }
 export function projectProgressivePreviewStage(value,pages){
@@ -376,6 +378,17 @@ export function projectProgressivePreviewStage(value,pages){
  const trace=projectPreviewAdaptiveTrace(value.trace.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x))),nativeProofDeferred=value.nativeProofDeferred===true,current=value.ready&&!value.updating&&value.committedPage===value.page;
  return {page:value.page,committedPage:value.committedPage,ready:value.ready,imagesReady:value.imagesReady,updating:value.updating,nativeProofDeferred,
   eligible:current&&value.imagesReady&&!nativeProofDeferred,provisionalEligible:current&&!value.imagesReady&&nativeProofDeferred,...(trace?{adaptiveTrace:trace}:{}),observationalOnly:true};
+}
+
+// The selected page may not have committed before a bounded observation
+// deadline. Record this pending generation separately, never turn its
+// existing previous-page Canvas or trace into a current physical witness.
+export function projectSelectedPreviewAttempt({page,pages,elapsedMs,completed,value}={}){
+ if(!Number.isSafeInteger(page)||!Number.isSafeInteger(pages)||page<1||page>pages||pages>384||!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>300000||typeof completed!=='boolean')return null;
+ const traceCurrent=value?.page===page&&value?.tracePage===page;
+ const stage=projectProgressivePreviewStage(value&&traceCurrent?value:value&&{...value,trace:[]},pages),current=stage?.page===page?stage:null;
+ if(completed&&(!current||!current.eligible))return null;
+ return {page,elapsedMs,completed,status:current?'observed':'unavailable',stage:current,traceCurrent:!!current&&traceCurrent,observationalOnly:true,saveVerified:false};
 }
 
 // Observational browser hashes only: no pixel transport, OCR, placement
@@ -418,9 +431,9 @@ export function readOcrPipelineObservation({pages,raw}={}){
   const safeJson=(value,max)=>typeof value==='string'&&value.length<=max?JSON.parse(value):null;
   if(raw===undefined){
    const d=document.getElementById('progress')?.dataset;if(!d)return null;
-   raw={timing:safeJson(d.ocrPipelineTiming,256000),lanes:['1','2'].includes(d.ocrLanes)?Number(d.ocrLanes):null,work:safeJson(d.ocrWork,300),phases:[safeJson(d.ocrPhase0,300),safeJson(d.ocrPhase1,300)]};
+   raw={timing:safeJson(d.ocrPipelineTiming,256000),lanes:['1','2'].includes(d.ocrLanes)?Number(d.ocrLanes):null,work:safeJson(d.ocrWork,300),phases:[safeJson(d.ocrPhase0,300),safeJson(d.ocrPhase1,300)],cropReuseHits:/^(?:0|[1-9][0-9]{0,5})$/u.test(d.ocrCropReuse??'')?Number(d.ocrCropReuse):null};
   }
-  if(!exact(raw,['timing','lanes','work','phases']))return null;
+  if(!exact(raw,['timing','lanes','work','phases'])&&!exact(raw,['timing','lanes','work','phases','cropReuseHits']))return null;
   const counters=['wholeImage','suspectCrop','imageCrop','other','completed'],phaseNames=new Set(['source-open','page-open','render','whole-image','crop-render','suspect-crop','image-crop','wordmark','ready','band-cleanup']);
   const times=['scanAt','scanLastAt','sourceReadyAt','sourceReadyLastAt','recognizeAt','recognizeLastAt','recognizeDoneAt','consumeAt','consumeLastAt','consumeDoneAt','commitAt','previewAt','previewLastAt','previewDoneAt'];
   const numbers=['scanPasses','renderMs','cropRenderMs','recognizeCalls','recognizeCompleted','recognizeMs','ownerCheckMs','consumeMs','readingMs','commitMs','previewAttempts','previewMs'];
@@ -432,6 +445,7 @@ export function readOcrPipelineObservation({pages,raw}={}){
   const work=exact(raw.work,counters)&&counters.every(k=>int(raw.work[k],1000000))?Object.fromEntries(counters.map(k=>[k,raw.work[k]])):null;
   const phases=Array.isArray(raw.phases)&&raw.phases.length===2?raw.phases.map(p=>Array.isArray(p)&&p.length===6&&phaseNames.has(p[0])&&int(p[1],pages)&&p[1]>0&&p.slice(2).every(x=>int(x))?p.slice():null):[null,null];
   const lanes=[1,2].includes(raw.lanes)?raw.lanes:null;
-  return timing||work||lanes||phases.some(Boolean)?{timing,lanes,work,phases}:null;
+  const cropReuseHits=int(raw.cropReuseHits,1000000)?raw.cropReuseHits:null;
+  return timing||work||lanes||phases.some(Boolean)||cropReuseHits!==null?{timing,lanes,work,phases,cropReuseHits}:null;
  }catch{return null;}
 }
