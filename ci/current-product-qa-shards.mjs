@@ -30,7 +30,7 @@ export function fixedPreviewRows(manifest,shard,target='fixed51'){
  need(Number.isInteger(shard)&&shard>=0&&shard<SHARDS,'preview shard');
  const rows=fixedShards(manifest)[shard].rows;
  if(target==='fixed51')return rows;
- const expected=target===REVIEWED_NATIVE_TWO_PREVIEW_TARGET?(shard===2?{id:'tel-lithius-pm',sha256:'1e08aa896827a0c5a06e2613b4bb6e219e44bd714dcf86987429a4cc84d64122',shard:2,pages:17}:shard===5?{id:'kla-arizona-p15',sha256:'762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3',shard:5,pages:8}:null):target===CORNELL_TEL_PREVIEW_TARGET?(shard===4?exactPreviewTargets[CORNELL_PREVIEW_TARGET]:shard===5?exactPreviewTargets[TEL_PREVIEW_TARGET]:null):Object.hasOwn(exactPreviewTargets,target)?exactPreviewTargets[target]:null;
+ const expected=(target===REVIEWED_NATIVE_TWO_PREVIEW_TARGET||target==='reviewed-native-lithius-only')?(shard===2?{id:'tel-lithius-pm',sha256:'1e08aa896827a0c5a06e2613b4bb6e219e44bd714dcf86987429a4cc84d64122',shard:2,pages:17}:target===REVIEWED_NATIVE_TWO_PREVIEW_TARGET&&shard===5?{id:'kla-arizona-p15',sha256:'762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3',shard:5,pages:8}:null):target===CORNELL_TEL_PREVIEW_TARGET?(shard===4?exactPreviewTargets[CORNELL_PREVIEW_TARGET]:shard===5?exactPreviewTargets[TEL_PREVIEW_TARGET]:null):Object.hasOwn(exactPreviewTargets,target)?exactPreviewTargets[target]:null;
  need(!!expected&&expected.shard===shard,'preview target partition');
  const selected=rows.filter(r=>r.id===expected.id&&r.sha256===expected.sha256&&(expected.pages===undefined||r.pages===expected.pages));
  need(selected.length===1,'preview target exact edition');return selected;

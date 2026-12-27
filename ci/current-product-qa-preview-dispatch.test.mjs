@@ -160,3 +160,11 @@ test('two-edition actual selected native preview permits only exact existing ori
  assert.match(workflow,/Actual fixed originals Preview only \(independent observation\)[\s\S]*?inputs\.preview_target != 'reviewed-native-two-editions'/u);
  assert.match(workflow,/Actual selected native owners in two exact original editions[\s\S]*?inputs\.preview_only == true && inputs\.preview_target == 'reviewed-native-two-editions' && \(matrix\.shard == 2 \|\| matrix\.shard == 5\)[\s\S]*?current-product-qa-reviewed-native-targets\.mjs/u);
 });
+
+test('TEL Lithius-only selector cannot select KLA or fixed corpus or Save',()=>{
+ const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),t='reviewed-native-lithius-only';
+ assert.deepEqual(fixedPreviewRows(m,2,t).map(x=>[x.id,x.pages]),[['tel-lithius-pm',17]]);
+ for(let i=0;i<SHARDS;i++)if(i!==2)assert.throws(()=>fixedPreviewRows(m,i,t));
+ assert.match(workflow,/Actual exact TEL Lithius selected whole native owners only\s+if: inputs.preview_only == true && inputs.preview_target == 'reviewed-native-lithius-only' && matrix.shard == 2/u);
+ assert.match(workflow,/Actual fixed originals Preview only \(independent observation\)[\s\S]*?inputs.preview_target != 'reviewed-native-lithius-only'/u);
+});

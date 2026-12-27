@@ -11,7 +11,7 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
   let groupSignature,adaptive=null,adaptiveGroups=null,damagedGroups=null,traceFirst=null,traceStable=true;
   const readTrace=()=>{
-   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512+13+15+4+19+15+7||stage.dataset.adaptivePreviewTrace===undefined)return null;
+   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512+13+15+4+19+15+7+7||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
    try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
     const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());
@@ -316,6 +316,8 @@ function measuredSupportCode(s){
 }
 export const PREVIEW_NATIVE_RASTER_LABEL_TRACE_VOCABULARY=Object.freeze(['adaptive-raster-label-role-held', 'adaptive-raster-label-omission-held', 'adaptive-raster-label-carrier-held', 'native-raster-label-graphic-graph-current', 'native-raster-label-original-owner-current', 'native-raster-label-source-current', 'native-raster-label-source-show-current']);
 for(const t of PREVIEW_NATIVE_RASTER_LABEL_TRACE_VOCABULARY)traceStages.add(t);
+export const PREVIEW_PRIMARY_NATIVE_REPROOF_TRACE=Object.freeze(['ordinary-primary-heading-retained-measured-required', 'adaptive-cover-primary-marker-current', 'adaptive-cover-primary-native-state-held', 'adaptive-cover-primary-selected', 'adaptive-cover-primary-body-result-held', 'adaptive-cover-primary-current-target-held', 'adaptive-cover-primary-marker-held']);
+for(const t of PREVIEW_PRIMARY_NATIVE_REPROOF_TRACE)traceStages.add(t);
 export const PREVIEW_ADAPTIVE_TRACE_VOCABULARY=Object.freeze([...traceStages,...graphCodes.keys()]);
 export function projectPreviewAdaptiveTrace(stages){
  if(!Array.isArray(stages)||stages.length>48||stages.some(x=>typeof x!=='string'||!traceStages.has(x)&&!graphCodes.has(x)&&graphCounts(x)===null&&!measuredSupportCode(x)))return null;
