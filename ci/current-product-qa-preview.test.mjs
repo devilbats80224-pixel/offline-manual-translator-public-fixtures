@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {captureCurrentPreviewFrame,decodePreviewPair,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,previewFrameRefusal,validatePreviewRefusal,previewIndependentVisualObserved,projectAdaptiveGroupFrame,projectCornellReviewedTarget,projectPreviewAdaptiveTrace,validatePreviewAdaptiveTrace,PREVIEW_ADAPTIVE_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,previewFrameRefusal,validatePreviewRefusal,previewIndependentVisualObserved,projectAdaptiveGroupFrame,projectCornellReviewedTarget,projectPreviewAdaptiveTrace,validatePreviewAdaptiveTrace,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,projectPreviewMainRelations,validatePreviewMainRelations} from './current-product-qa-preview.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 test('actual Preview-only receipt independently checks current opaque frame hashes, does not imply Save or Chinese identity',()=>{
  const a=Buffer.from([255,255,255,255,255,255,255,255]),b=Buffer.from([0,0,0,255,255,255,255,255]);
@@ -81,4 +81,17 @@ test('current-generation trace is finite evidence only, never arbitrary raw diag
  assert.equal(projectPreviewAdaptiveTrace(Array(49).fill('cover-selected')),null);
  assert.equal(projectPreviewAdaptiveTrace(['ordinary-primary-resource-graph-count-1025-ms-1']),null);
  assert.equal(validatePreviewAdaptiveTrace({...p,traceSHA:sha('foreign')}),false);
+});
+
+test('independently enriched damaged main source survives Preview DTO with no physical or store credit',()=>{
+ const edition=sha('edition'),source='synthetic damaged �',logical='synthetic recovered',target='核對譯文',p={items:[['item']],geometry:'geometry',logicalCandidateCount:1,logicalSourceProofs:[{ordinal:1,kind:'damaged-ligature',source:logical,originalSource:source,rawIndices:[0],operators:[2]}]};
+ const marker={members:[{page:1,ordinal:1,originalSourceSHA:sha(source),logicalSourceSHA:sha(logical)}],sourceSHA:sha(logical),targetSHA:sha(target),role:'reviewed-damaged-logical-reading'};
+ const body={1:{source:[source],target:[source]}},v=projectPreviewMainRelations({edition,split:[marker],cross:[],sourcePages:[p],body});
+ assert.ok(v);const m=v.groups[0].members[0],raw={kind:'body',ordinal:1,sourceSHA:sha(source),targetSHA:sha(source)};
+ const d={sourceSha:edition,pages:1,previewPages:[{page:1,sourceNativeSHA:m.sourceNativeSHA,sourceGeometrySHA:m.sourceGeometrySHA,rows:[raw]}],nativeLogical:{rows:[{page:1,ordinal:1,originalSourceSHA:sha(source),sourceSHA:sha(logical),sourceProofSHA:m.logicalProofSHA,automaticPromotion:false,placementAcceptance:'unknown'}]}};
+ assert.equal(validatePreviewMainRelations(v,d),true);assert.equal(v.groups[0].physicalAcceptance,'unknown');assert.equal(v.groups[0].automaticPromotion,false);
+ assert.equal(projectPreviewMainRelations({edition,split:[marker],cross:[],sourcePages:[{...p,logicalSourceProofs:[]}],body}),null);
+ assert.equal(validatePreviewMainRelations(v,{...d,nativeLogical:{rows:[]}}),false);
+ assert.equal(validatePreviewMainRelations(v,{...d,previewPages:[{...d.previewPages[0],rows:[{...raw,targetSHA:sha(target)}]}]}),false);
+ assert.equal(validatePreviewMainRelations({...v,indexSHA:sha('wrong')},d),false);
 });

@@ -3,7 +3,7 @@
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fixedShards} from './current-product-qa-shards.mjs';
-import {validatePreviewNativeSourceEvidence,validatePreviewRefusal,previewIndependentVisualObserved,validatePreviewAdaptiveTrace} from './current-product-qa-preview.mjs';
+import {validatePreviewNativeSourceEvidence,validatePreviewRefusal,previewIndependentVisualObserved,validatePreviewAdaptiveTrace,validatePreviewMainRelations} from './current-product-qa-preview.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),pass=(v,msg)=>{if(!v)throw Error(msg);};
 const hex=x=>typeof x==='string'&&/^[0-9a-f]{64}$/u.test(x),commit=x=>typeof x==='string'&&/^[0-9a-f]{40}$/u.test(x);
 const mode=process.env.PREVIEW_MODE,modes=mode==='both'?['ordinary','sop']:[mode],packageSha=process.env.PUBLIC_BATCH_PACKAGE_SHA,run=process.env.GITHUB_RUN_ID,attempt=process.env.GITHUB_RUN_ATTEMPT;
@@ -22,6 +22,7 @@ for(const mode of modes){
    for(const source of expected.rows){
     const matches=r.receipts.filter(d=>d.id===source.id);pass(matches.length===1,'preview document identity');const d=matches[0];
     pass(d.schema==='actual-current-document-preview-v1'&&d.mode===mode&&d.sourceSha===source.sha256&&d.packageSha===packageSha&&d.pages===source.pages&&d.saveVerified===false&&d.wholeDocumentSemanticAcceptance===false&&Array.isArray(d.previewPages)&&d.previewPages.length<=source.pages,'preview document receipt');
+    pass(validatePreviewMainRelations(d.previewMainRelations,d),'preview current main relation source identity');
     const seen=new Set(),v={pages:0,observations:0,association:0,frameHeld:0,residuals:0,unknown:0,nativeItems:0,nativeBound:0,nativeUnbound:0,readingAdditional:0,readingPages:0,sourceHeld:0,visualObserved:0,visualHeld:0,complete:d.observationsComplete===true&&d.outward===0};
     for(const p of d.previewPages){
      pass(Number.isSafeInteger(p.page)&&p.page>=1&&p.page<=source.pages&&!seen.has(p.page)&&p.edition===source.sha256&&hex(p.sourceNativeSHA)&&hex(p.sourceGeometrySHA)&&p.saveVerified===false&&p.semanticAcceptance==='unknown','preview page identity');seen.add(p.page);v.pages++;v.unknown++;

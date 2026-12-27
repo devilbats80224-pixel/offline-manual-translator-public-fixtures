@@ -205,3 +205,52 @@ export function validatePreviewAdaptiveTrace(value){
  const p=projectPreviewAdaptiveTrace(value?.stages);
  return !!p&&Object.keys(value).length===3&&value.schema===p.schema&&value.traceSHA===p.traceSHA;
 }
+
+// Transport the already independently re-proved main reading relations;
+// they are not side-card translations, physical owners, or automatic store.
+export function projectPreviewMainRelations({edition,split,cross,sourcePages,body}={}){
+ try{
+  if(!hex(edition)||!Array.isArray(split)||!Array.isArray(cross)||!Array.isArray(sourcePages)||split.length+cross.length>2000)return null;
+  const seen=new Set(),groups=[];
+  for(const [role,markers] of [['reviewed-damaged-logical-reading',split],['reviewed-cross-page-reading',cross]])for(const g of markers){
+   if(!hex(g.sourceSHA)||!hex(g.targetSHA)||!Array.isArray(g.members)||g.members.length<1||g.members.length>4||role==='reviewed-cross-page-reading'&&g.members.length!==2)return null;
+   const members=[];
+   for(const m of g.members){
+    const {page,ordinal}=m,p=sourcePages[page-1],pair=body[page];if(!Number.isSafeInteger(page)||page<1||page>sourcePages.length||!Number.isSafeInteger(ordinal)||ordinal<1||seen.has(page+':'+ordinal)||!p||typeof pair?.source?.[ordinal-1]!=='string'||pair.target[ordinal-1]!==pair.source[ordinal-1])return null;
+    seen.add(page+':'+ordinal);
+    const originalSourceSHA=sha(pair.source[ordinal-1]),sourceNativeSHA=sha(JSON.stringify(p.items)),sourceGeometrySHA=sha(p.geometry);
+    let logicalSourceSHA=originalSourceSHA,logicalProofSHA=null;
+    if(role==='reviewed-damaged-logical-reading'){
+     if(m.originalSourceSHA!==originalSourceSHA||!hex(m.logicalSourceSHA))return null;
+     logicalSourceSHA=m.logicalSourceSHA;
+     if(logicalSourceSHA!==originalSourceSHA){
+      const matches=p.logicalSourceProofs?.filter(q=>q.ordinal===ordinal&&q.kind==='damaged-ligature'&&sha(q.source)===logicalSourceSHA&&sha(q.originalSource)===originalSourceSHA);
+      if(matches?.length!==1)return null;const q=matches[0];
+      const raw={page,ordinal,kind:q.kind,manufacturerSource:q.manufacturerSource===true,sourceNativeSHA,sourceGeometrySHA,originalSourceSHA,sourceSHA:logicalSourceSHA,rawIndices:q.rawIndices,operators:q.operators};logicalProofSHA=sha(JSON.stringify([edition,raw]));
+     }
+    }
+    members.push({page,ordinal,sourceNativeSHA,sourceGeometrySHA,originalSourceSHA,logicalSourceSHA,logicalProofSHA});
+   }
+   if(role==='reviewed-damaged-logical-reading'&&!members.some(m=>m.logicalProofSHA!==null))return null;
+   groups.push({role,sourceSHA:g.sourceSHA,targetSHA:g.targetSHA,members,mainReadingCurrent:true,physicalAcceptance:'unknown',automaticPromotion:false});
+  }
+  return {schema:'preview-current-main-relations-v1',edition,groups,indexSHA:sha(JSON.stringify(groups)),saveVerified:false,wholeDocumentSemanticAcceptance:false};
+ }catch{return null;}
+}
+export function validatePreviewMainRelations(v,d){
+ if(v===null)return true;
+ if(!exactKeys(v,['schema','edition','groups','indexSHA','saveVerified','wholeDocumentSemanticAcceptance'])||v.schema!=='preview-current-main-relations-v1'||v.edition!==d.sourceSha||v.saveVerified!==false||v.wholeDocumentSemanticAcceptance!==false||!Array.isArray(v.groups)||v.groups.length>2000||v.indexSHA!==sha(JSON.stringify(v.groups)))return false;
+ const seen=new Set();
+ for(const g of v.groups){
+  if(!exactKeys(g,['role','sourceSHA','targetSHA','members','mainReadingCurrent','physicalAcceptance','automaticPromotion'])||!['reviewed-damaged-logical-reading','reviewed-cross-page-reading'].includes(g.role)||!hex(g.sourceSHA)||!hex(g.targetSHA)||g.mainReadingCurrent!==true||g.physicalAcceptance!=='unknown'||g.automaticPromotion!==false||!Array.isArray(g.members)||g.members.length<1||g.members.length>4||g.role==='reviewed-cross-page-reading'&&g.members.length!==2)return false;
+  for(const m of g.members){
+   if(!exactKeys(m,['page','ordinal','sourceNativeSHA','sourceGeometrySHA','originalSourceSHA','logicalSourceSHA','logicalProofSHA'])||!Number.isSafeInteger(m.page)||m.page<1||m.page>d.pages||!Number.isSafeInteger(m.ordinal)||m.ordinal<1||seen.has(m.page+':'+m.ordinal)||![m.sourceNativeSHA,m.sourceGeometrySHA,m.originalSourceSHA,m.logicalSourceSHA].every(hex))return false;
+   seen.add(m.page+':'+m.ordinal);const p=d.previewPages.find(p=>p.page===m.page),raw=p?.rows.filter(r=>r.kind==='body'&&r.ordinal===m.ordinal);
+   if(p?.sourceNativeSHA!==m.sourceNativeSHA||p?.sourceGeometrySHA!==m.sourceGeometrySHA||raw?.length!==1||raw[0].sourceSHA!==m.originalSourceSHA||raw[0].targetSHA!==m.originalSourceSHA)return false;
+   if(m.originalSourceSHA===m.logicalSourceSHA){if(m.logicalProofSHA!==null)return false;}
+   else if(g.role!=='reviewed-damaged-logical-reading'||!hex(m.logicalProofSHA)||!d.nativeLogical?.rows?.some(q=>q.page===m.page&&q.ordinal===m.ordinal&&q.originalSourceSHA===m.originalSourceSHA&&q.sourceSHA===m.logicalSourceSHA&&q.sourceProofSHA===m.logicalProofSHA&&q.automaticPromotion===false&&q.placementAcceptance==='unknown'))return false;
+  }
+  if(g.role==='reviewed-damaged-logical-reading'&&!g.members.some(m=>m.logicalProofSHA!==null))return false;
+ }
+ return true;
+}
