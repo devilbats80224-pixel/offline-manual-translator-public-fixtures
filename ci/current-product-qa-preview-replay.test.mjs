@@ -18,7 +18,14 @@ test('exact successful prior producer artifact rejects wrong ID, digest, source,
 });
 test('manual replay pins previous package custody without pretending current build or source',()=>{
  const e={PUBLIC_BATCH_PREVIEW_ONLY:'1',PUBLIC_BATCH_PREVIEW_TARGET:'foamtec-10-p5',PUBLIC_BATCH_SHARD:'1',PUBLIC_BATCH_PACKAGE_SHA:prior.packageSHA,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REPOSITORY:prior.repository,FIXTURE_PRIVATE:'false',FIXTURE_REPO_ID:String(prior.repositoryId),FIXTURE_OWNER_ID:'260052141',PUBLIC_COMMIT:pin.commit,PUBLIC_BRANCH_HEAD:pin.commit,PUBLIC_BASE_COMMIT:pin.parent,PUBLIC_TREE:pin.tree,FIXTURE_CHECKOUT_SHA:'a'.repeat(40),GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'99',GITHUB_RUN_ATTEMPT:'1'};
- const current=bindReplayExpected(e);assert.equal(current.run,String(prior.run));assert.equal(current.fixtureCheckoutSHA,prior.fixtureCheckoutSHA);assert.equal(current.officialProducer,false);
+ if(pin.commit===prior.publicCommit&&pin.tree===prior.publicTree){
+  const current=bindReplayExpected(e);assert.equal(current.run,String(prior.run));assert.equal(current.fixtureCheckoutSHA,prior.fixtureCheckoutSHA);assert.equal(current.officialProducer,false);
+ }else{
+  // After a new product repin the old artifact must not satisfy either
+  // current or prior source env. New targeted build remains separate.
+  assert.throws(()=>bindReplayExpected(e));
+  assert.throws(()=>bindReplayExpected({...e,PUBLIC_COMMIT:prior.publicCommit,PUBLIC_BRANCH_HEAD:prior.publicCommit,PUBLIC_TREE:prior.publicTree}));
+ }
  assert.throws(()=>bindReplayExpected({...e,PUBLIC_BATCH_PACKAGE_SHA:'a'.repeat(64)}));
  assert.throws(()=>bindReplayExpected({...e,PUBLIC_COMMIT:'a'.repeat(40)}));
 });
