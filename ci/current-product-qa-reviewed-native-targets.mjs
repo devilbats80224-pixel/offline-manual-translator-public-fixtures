@@ -25,7 +25,7 @@ export function projectSelectedNativeOwners({target,selected,dom,pair,bodyOnly=f
   const p=dom?.body?.[selected.page],frame=pair?.receipt;
   if(!p||!frame||frame.privateGenerationCurrent!==true||!target.rotated&&frame.route!=='direct'||(bodyOnly?frame.schema!=='actual-current-body-preview-canvas-v1'||frame.nativeBodyOnly!==true||frame.imagesReady!==false||frame.edition!==target.edition||frame.page!==selected.page:frame.schema!=='actual-current-preview-canvas-v1'))return null;
   if(target.rotated){
-   const proof=frame.route==='direct'?readRotatedNativeFrame(frame.rotated,{edition:target.edition,page:selected.page}):null;
+   const proof=!bodyOnly&&frame.route==='direct'?readRotatedNativeFrame(frame.rotated,{edition:target.edition,page:selected.page}):null;
    const owners=selected.owners.map(({ordinal,sourceSHA,targetSHA})=>{const source=p.source?.[ordinal],reading=p.projection?.results?.[ordinal]??p.target?.[ordinal],body=typeof source==='string'&&typeof reading==='string'&&H(source)===sourceSHA&&H(reading)===targetSHA;
     const row=proof?.rows.find(r=>r.ordinal===ordinal&&r.sourceSha===sourceSHA&&r.targetSha===targetSHA&&r.changedPixels>0),physical=!!row&&body;
     return {ordinal,sourceSHA,targetSHA,body,physical,changedPixels:physical?row.changedPixels:0};});
