@@ -1,3 +1,4 @@
+import {projectDamagedGroupFrame,validateDamagedPreviewPlacement} from './current-product-qa-preview.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -106,4 +107,15 @@ test('new TEL exact corrected source + current main caption requires actual inde
  assert.equal(projectTelReviewedTarget({...d,previewMainRelations:null}).captionCurrent,false);
  assert.equal(projectTelReviewedTarget({...d,nativeLogical:{rows:[]}}).captionCurrent,false);
  groups[0].targetSHA=sha('wrong');d.previewMainRelations.indexSHA=sha(JSON.stringify(groups));assert.equal(projectTelReviewedTarget(d).captionCurrent,false);
+});
+
+test('damaged owner preview requires current exact main target and independent changed rectangle bytes',async()=>{
+ const H=x=>createHash('sha256').update(x).digest('hex'),edition='e'.repeat(64),sourceSHA='a'.repeat(64),targetSHA='b'.repeat(64),source=Buffer.alloc(9,255),target=Buffer.from(source);target[0]=10;target[6]=20;
+ const rect=[2,0,3,1],g={ordinal:4,sourceSHA,targetSHA,rects:[rect],beforeRegionSha:H(JSON.stringify([[rect,H(source.subarray(6,9))]])),afterRegionSha:H(JSON.stringify([[rect,H(target.subarray(6,9))]])),changedPixels:1,previewOnly:true,saveVerified:false},v={schema:'reviewed-damaged-preview-placement-v1',edition,page:1,groups:[g]},args={w:3,h:1,source,target};
+ assert.deepEqual(projectDamagedGroupFrame(v,args),v);
+ assert.equal(projectDamagedGroupFrame({...v,groups:[{...g,changedPixels:2}]},args),null);
+ assert.equal(projectDamagedGroupFrame({...v,groups:[{...g,afterRegionSha:'0'.repeat(64)}]},args),null);
+ assert.equal(projectDamagedGroupFrame({...v,groups:[g,{...g,ordinal:5}]},args),null);
+ const p={page:1,frame:{width:3,height:1}},d={sourceSha:edition,previewMainRelations:{groups:[{role:'reviewed-damaged-logical-reading',targetSHA,members:[{page:1,ordinal:5,originalSourceSHA:sourceSHA}]}]}};
+ assert.equal(validateDamagedPreviewPlacement(v,d,p),true);assert.equal(validateDamagedPreviewPlacement({...v,groups:[{...g,targetSHA:'c'.repeat(64)}]},d,p),false);
 });

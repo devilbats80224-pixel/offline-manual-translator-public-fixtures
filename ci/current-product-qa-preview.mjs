@@ -9,7 +9,7 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const stage=document.getElementById('pdf-compare-stage'),before=document.getElementById('pdf-compare-before'),after=document.getElementById('pdf-compare-after');
   if(!stage||!before||!after||before===after)return held('frame-identity-held');
   const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
-  let groupSignature,adaptiveGroups=null,traceFirst=null,traceStable=true;
+  let groupSignature,adaptiveGroups=null,damagedGroups=null,traceFirst=null,traceStable=true;
   const readTrace=()=>{
    if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
@@ -32,11 +32,22 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
    if(new Set(groups.flatMap(g=>g.members)).size!==groups.reduce((n,g)=>n+g.members.length,0))throw Error('group overlap held');
    return {schema:r.schema,edition,page,groups};
   };
+  const projectDamaged=r=>{
+   if(r===undefined)return null;
+   const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),keys=(o,ks)=>o&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k)),seen=new Set(),rects=[];
+   if(!keys(r,['schema','edition','page','groups'])||r.schema!=='reviewed-damaged-preview-placement-v1'||r.edition!==edition||r.page!==page||!Array.isArray(r.groups)||r.groups.length<1||r.groups.length>4)throw Error('damaged group held');
+   const groups=r.groups.map(g=>{
+    if(!keys(g,['ordinal','sourceSHA','targetSHA','rects','beforeRegionSha','afterRegionSha','changedPixels','previewOnly','saveVerified'])||!Number.isSafeInteger(g.ordinal)||g.ordinal<0||seen.has(g.ordinal)||![g.sourceSHA,g.targetSHA,g.beforeRegionSha,g.afterRegionSha].every(hex)||g.beforeRegionSha===g.afterRegionSha||!Number.isSafeInteger(g.changedPixels)||g.changedPixels<1||g.changedPixels>w*h||g.previewOnly!==true||g.saveVerified!==false||!Array.isArray(g.rects)||!g.rects.length||g.rects.length>24)throw Error('damaged owner held');
+    seen.add(g.ordinal);for(const q of g.rects){if(!Array.isArray(q)||q.length!==4||!q.every(Number.isSafeInteger)||q[0]<0||q[1]<0||q[2]>w||q[3]>h||q[0]>=q[2]||q[1]>=q[3]||rects.some(b=>Math.min(q[2],b[2])>Math.max(q[0],b[0])&&Math.min(q[3],b[3])>Math.max(q[1],b[1])))throw Error('damaged rect held');rects.push(q);}
+    return {...g,rects:g.rects.map(q=>q.slice())};
+   });
+   return {schema:r.schema,edition,page,groups};
+  };
   const witness=()=>{
    stage.dispatchEvent(new Event('paperflow-preview-frame-observe'));
    const r=JSON.parse(stage.dataset.previewFrameObservation??'null');
-   const observed=projectGroups(r?.adaptiveGroups),signature=JSON.stringify(observed);
-   if(groupSignature===undefined){groupSignature=signature;adaptiveGroups=observed;}else if(groupSignature!==signature)return false;
+   const observed=projectGroups(r?.adaptiveGroups),damaged=projectDamaged(r?.damagedGroups),signature=JSON.stringify([observed,damaged]);
+   if(groupSignature===undefined){groupSignature=signature;adaptiveGroups=observed;damagedGroups=damaged;}else if(groupSignature!==signature)return false;
    return r?.schema==='current-preview-frame-v1' &&r.edition===edition&&r.page===page&&r.width===w&&r.height===h&&r.current===true&&
     before===document.getElementById('pdf-compare-before')&&after===document.getElementById('pdf-compare-after')&&before.isConnected&&after.isConnected&&before.width===w&&before.height===h&&after.width===w&&after.height===h;
   };
@@ -46,7 +57,7 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const ah=await digest(a),bh=await digest(b);
   if(!witness()||stage.dataset.renderPath!==route||await digest(read(before))!==ah||await digest(read(after))!==bh||!witness())return held('frame-terminal-held');
   const encode=x=>{let raw='';for(let i=0;i<x.length;i+=8192)raw+=String.fromCharCode(...x.subarray(i,i+8192));return btoa(raw);};
-  traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(adaptiveGroups?{adaptiveGroups}: {}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
+  traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(adaptiveGroups?{adaptiveGroups}: {}),...(damagedGroups?{damagedGroups}:{}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
  }catch{return held('frame-capture-held');}
 }
 // Independent Node byte/opacity/geometry checks. Never persist raw
@@ -65,9 +76,41 @@ export function decodePreviewPair(value){
   const source=decode(value.original,originalSHA),target=decode(value.target,targetSHA);if(!source||!target)return null;
   const adaptiveTrace=projectPreviewAdaptiveTrace(value.adaptiveTrace);
   const adaptiveGroups=value.adaptiveGroups===undefined?null:projectAdaptiveGroupFrame(value.adaptiveGroups,{w,h});if(value.adaptiveGroups!==undefined&&!adaptiveGroups)return null;
+  const damagedGroups=value.damagedGroups===undefined?null:projectDamagedGroupFrame(value.damagedGroups,{w,h,source:source.pixels,target:target.pixels});if(value.damagedGroups!==undefined&&!damagedGroups)return null;
   let changedPixels=0;for(let i=0;i<source.pixels.length;i+=3)if(!source.pixels.subarray(i,i+3).equals(target.pixels.subarray(i,i+3)))changedPixels++;
-  return {source,target,receipt:{schema:'actual-current-preview-canvas-v1',route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptiveGroups?{adaptiveGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
+  return {source,target,receipt:{schema:'actual-current-preview-canvas-v1',route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
  }catch{return null;}
+}
+// Independent actual frame RGB samples. The owner receipt must identify
+// exact disjoint rectangles and target; ordinary pixels outside them never
+// become damage-group placement credit.
+export function projectDamagedGroupFrame(value,{w,h,source,target}={}){
+ try{
+  const keys=(o,ks)=>o&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k)),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),seen=new Set(),rects=[];
+  if(!keys(value,['schema','edition','page','groups'])||value.schema!=='reviewed-damaged-preview-placement-v1'||!hex(value.edition)||!Number.isSafeInteger(value.page)||value.page<1||!Array.isArray(value.groups)||!value.groups.length||value.groups.length>4)return null;
+  const out=[];
+  for(const g of value.groups){
+   if(!keys(g,['ordinal','sourceSHA','targetSHA','rects','beforeRegionSha','afterRegionSha','changedPixels','previewOnly','saveVerified'])||!Number.isSafeInteger(g.ordinal)||g.ordinal<0||seen.has(g.ordinal)||![g.sourceSHA,g.targetSHA,g.beforeRegionSha,g.afterRegionSha].every(hex)||g.beforeRegionSha===g.afterRegionSha||!Number.isSafeInteger(g.changedPixels)||g.changedPixels<1||g.changedPixels>w*h||g.previewOnly!==true||g.saveVerified!==false||!Array.isArray(g.rects)||!g.rects.length||g.rects.length>24)return null;
+   seen.add(g.ordinal);let changed=0;const before=[],after=[];
+   for(const q of g.rects){
+    if(!Array.isArray(q)||q.length!==4||!q.every(Number.isSafeInteger)||q[0]<0||q[1]<0||q[2]>w||q[3]>h||q[0]>=q[2]||q[1]>=q[3]||rects.some(r=>Math.min(q[2],r[2])>Math.max(q[0],r[0])&&Math.min(q[3],r[3])>Math.max(q[1],r[1])))return null;
+    rects.push(q);
+    if(source&&target){const a=Buffer.alloc((q[2]-q[0])*(q[3]-q[1])*3),b=Buffer.alloc(a.length);let k=0;
+     for(let y=q[1];y<q[3];y++)for(let x=q[0];x<q[2];x++){const i=(y*w+x)*3;if(source[i]!==target[i]||source[i+1]!==target[i+1]||source[i+2]!==target[i+2])changed++;for(let j=0;j<3;j++){a[k]=source[i+j];b[k++]=target[i+j];}}
+     before.push([q,sha(a)]);after.push([q,sha(b)]);
+    }
+   }
+   if(source&&target&&(changed!==g.changedPixels||sha(JSON.stringify(before))!==g.beforeRegionSha||sha(JSON.stringify(after))!==g.afterRegionSha))return null;
+   out.push({...g,rects:g.rects.map(q=>q.slice())});
+  }
+  return {schema:value.schema,edition:value.edition,page:value.page,groups:out};
+ }catch{return null;}
+}
+export function validateDamagedPreviewPlacement(value,d,p){
+ if(value===undefined)return true;
+ const exact=projectDamagedGroupFrame(value,{w:p.frame.width,h:p.frame.height});
+ if(!exact||exact.edition!==d.sourceSha||exact.page!==p.page||!d.previewMainRelations?.groups)return false;
+ return exact.groups.every(g=>d.previewMainRelations.groups.filter(r=>r.role==='reviewed-damaged-logical-reading'&&r.members.length===1&&r.members[0].page===p.page&&r.members[0].ordinal===g.ordinal+1&&r.members[0].originalSourceSHA===g.sourceSHA&&r.targetSHA===g.targetSHA).length===1);
 }
 export const previewPpm=frame=>Buffer.concat([Buffer.from('P6\n'+frame.width+' '+frame.height+'\n255\n'),frame.pixels]);
 
@@ -197,6 +240,7 @@ function graphCounts(s){
 for(const t of ["direct-owner-composition-boundary", "adaptive-group-hook-enter", "adaptive-group-source-held", "adaptive-group-carrier-held"])traceStages.add(t);
 
 for(const t of ["adaptive-cover-cache-current","adaptive-cover-document-held","adaptive-cover-exception-held","adaptive-cover-group-approved-role-held","adaptive-cover-group-commit-held","adaptive-cover-group-competing-owner-held","adaptive-cover-group-current-held","adaptive-cover-group-records-absent","adaptive-cover-group-records-current","adaptive-cover-group-reviewed-role-held","adaptive-cover-group-selected","adaptive-cover-lexical-held","adaptive-cover-no-owner-held","adaptive-cover-owner-count-held","adaptive-cover-surface-held","adaptive-cover-terminal-current-held","adaptive-group-source-binding-held","adaptive-group-source-current","adaptive-group-source-member-held","adaptive-group-source-multiline-held","adaptive-group-source-native-owner-held","adaptive-group-source-owner-held","adaptive-group-source-union-held"])traceStages.add(t);
+for(const t of 'damaged-preview-subset-selected damaged-preview-cover-selected damaged-preview-cover-held damaged-preview-host-current damaged-preview-ordinary-current damaged-preview-ordinary-held damaged-preview-prior-incomplete-retained damaged-preview-selected-already-placed damaged-preview-retained-owner-protected damaged-preview-source-style damaged-preview-target-fit damaged-preview-visible damaged-preview-graph-visible damaged-preview-authored-witness damaged-preview-carrier-current damaged-preview-carrier-held damaged-preview-composed-current damaged-preview-compose-held damaged-preview-region-witness-current damaged-preview-region-witness-held'.split(' '))traceStages.add(t);
 export const PREVIEW_ADAPTIVE_TRACE_VOCABULARY=Object.freeze([...traceStages,...graphCodes.keys()]);
 export function projectPreviewAdaptiveTrace(stages){
  if(!Array.isArray(stages)||stages.length>48||stages.some(x=>typeof x!=='string'||!traceStages.has(x)&&!graphCodes.has(x)&&graphCounts(x)===null))return null;
