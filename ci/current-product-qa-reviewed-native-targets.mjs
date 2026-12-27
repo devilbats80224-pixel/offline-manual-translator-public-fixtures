@@ -5,7 +5,7 @@ import {readFile,writeFile,lstat,realpath} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {captureCurrentPreviewFrame,decodePreviewPair,projectAdaptiveOwnerFrame,previewFrameRefusal,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,readProgressivePreviewStage,projectProgressivePreviewStage} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,projectAdaptiveOwnerFrame,readRotatedNativeFrame,ROTATED_DIRECT_TRACE,previewFrameRefusal,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,readProgressivePreviewStage,projectProgressivePreviewStage} from './current-product-qa-preview.mjs';
 import {domWitness} from './current-product-qa-dom-witness.mjs';
 import {fixedPreviewRows} from './current-product-qa-shards.mjs';
 const H=x=>createHash('sha256').update(x).digest('hex');
@@ -15,6 +15,7 @@ export const selectedNativeTargets=Object.freeze({
  2:Object.freeze({id:'tel-lithius-pm',edition:'1e08aa896827a0c5a06e2613b4bb6e219e44bd714dcf86987429a4cc84d64122',pages:17,selected:pages([
  [2,[owner(3,'bf149f31ec6999a227d4d9adc2da3fbd87bebe82e9f96afca7a5d7d95f997c3b','a3580854ce1410afb8f8afdd74b2467ab390434e44caa84f3fefc2101e467ee9')]],
  [3,[owner(3,'a2b9c05328618bc53cf85d326b7f2bb249bb63c293a603c67d0b4c94a648f592','84a687e703eeca2123ce6b0ee2f76e4b23f41e84d0fbccde910b694624644c0a')]]])}),
+ 6:Object.freeze({id:'foamtec-04',edition:'d321224692b53902043c190366a761ac219177a4acf0c178db9c4462c36efc9c',pages:11,rotated:true,selected:pages([[3,[owner(3,'a24e10fde71a121ae709d6d866e36dfce91ce464e196f718721d848cbd56d24d','cdfd0b34e4918648910bd74bb862cf6076871cdf7fb6c6571a8a5bda78e9b942')]]])}),
  5:Object.freeze({id:'kla-arizona-p15',edition:'762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3',pages:8,selected:pages([
  [6,[owner(4,'d2a6f40d71362d37e2a5e24ca9eaa374bebcb546f554f6e1bb355afd32e10992','f379c00cd7443a2e33b950b167d480a837a5ed9bd4d89aab30cfdea4be212cb3','short-label','f379c00cd7443a2e33b950b167d480a837a5ed9bd4d89aab30cfdea4be212cb3'),owner(5,'6d031af10da7a25e554bb21247f28f0e6cef77f1471175199e7fcc571964dc3d','a5b0013d97f9c1f3a56d7ffea0f73c546eb8b3223563e145cde408c135351f09','navigation-control-label','a5b0013d97f9c1f3a56d7ffea0f73c546eb8b3223563e145cde408c135351f09'),owner(10,'6f0c59cbcd4fafe958d5c52fe199d19f2ce9ffcb36d0a8c6878767361bbec0dc','ca4fb4cd711d13813097c730225678ce00434510fc4481dc309df0317927a410','wafer-workpiece-noun','46bfeddd02d4ef249aa6fc166b63995ffcfe3d7f65d7c55b2bad09bb50e6dc55')]]])})
 });
@@ -22,7 +23,14 @@ export function projectSelectedNativeOwners({target,selected,dom,pair,bodyOnly=f
  try{
   if(!Object.values(selectedNativeTargets).includes(target)||!target.selected.includes(selected))return null;
   const p=dom?.body?.[selected.page],frame=pair?.receipt;
-  if(!p||!frame||frame.privateGenerationCurrent!==true||frame.route!=='direct'||(bodyOnly?frame.schema!=='actual-current-body-preview-canvas-v1'||frame.nativeBodyOnly!==true||frame.imagesReady!==false||frame.edition!==target.edition||frame.page!==selected.page:frame.schema!=='actual-current-preview-canvas-v1'))return null;
+  if(!p||!frame||frame.privateGenerationCurrent!==true||!target.rotated&&frame.route!=='direct'||(bodyOnly?frame.schema!=='actual-current-body-preview-canvas-v1'||frame.nativeBodyOnly!==true||frame.imagesReady!==false||frame.edition!==target.edition||frame.page!==selected.page:frame.schema!=='actual-current-preview-canvas-v1'))return null;
+  if(target.rotated){
+   const proof=frame.route==='direct'?readRotatedNativeFrame(frame.rotated,{edition:target.edition,page:selected.page}):null;
+   const owners=selected.owners.map(({ordinal,sourceSHA,targetSHA})=>{const source=p.source?.[ordinal],reading=p.projection?.results?.[ordinal]??p.target?.[ordinal],body=typeof source==='string'&&typeof reading==='string'&&H(source)===sourceSHA&&H(reading)===targetSHA;
+    const row=proof?.rows.find(r=>r.ordinal===ordinal&&r.sourceSha===sourceSHA&&r.targetSha===targetSHA&&r.changedPixels>0),physical=!!row&&body;
+    return {ordinal,sourceSHA,targetSHA,body,physical,changedPixels:physical?row.changedPixels:0};});
+   return {page:selected.page,edition:target.edition,route:frame.route,bodyOnly,owners,changedPixels:frame.changedPixels,exteriorPreserved:proof?.exteriorPreserved===true,adaptiveTrace:(frame.adaptiveTrace??[]).filter(s=>ROTATED_DIRECT_TRACE.includes(s)),physicalAcceptance:owners.every(r=>r.body&&r.physical)?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
+  }
   const a=frame.adaptive,exact=projectAdaptiveOwnerFrame(a,{w:frame.width,h:frame.height,edition:target.edition,page:selected.page}),rows=exact&&exact.rows.reduce((n,r)=>n+r.changedPixels,0)<=frame.changedPixels?exact.rows:[],owners=selected.owners.map(expected=>{
    const {ordinal,sourceSHA,targetSHA,typedLabelRole,displayTargetSha}=expected,source=p.source?.[ordinal],reading=p.projection?.results?.[ordinal]??p.target?.[ordinal];
    const body=typeof source==='string'&&typeof reading==='string'&&H(source)===sourceSHA&&H(reading)===targetSHA;
@@ -37,7 +45,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const root=process.env.PRIVATE_FIXTURE_ROOT,output=process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH,packageSHA=process.env.PUBLIC_BATCH_PACKAGE_SHA,shard=Number(process.env.PUBLIC_BATCH_SHARD),target=selectedNativeTargets[shard],need=(v,s)=>{if(!v)throw Error(s);};
  let server,browser,ctx,page,stage='identity',outward=0,errors=0,start=Date.now();const pageResults=[];
  try{
-  need(target&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&(process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-two-editions'||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&shard===2)&&path.isAbsolute(root??'')&&path.isAbsolute(output??'')&&/^[a-f0-9]{64}$/u.test(packageSHA??''),'closed inputs');
+  need(target&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&(process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-two-editions'||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&shard===2||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-foamtec-04-rotation'&&shard===6)&&path.isAbsolute(root??'')&&path.isAbsolute(output??'')&&/^[a-f0-9]{64}$/u.test(packageSHA??''),'closed inputs');
   const manifest=await readFile(path.join(root,'manifest.json')),rows=fixedPreviewRows(JSON.parse(manifest),shard,process.env.PUBLIC_BATCH_PREVIEW_TARGET),sourcePath=path.join(await realpath(path.join(root,'fixtures')),target.id+'.pdf'),st=await lstat(sourcePath);
   need(H(manifest)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5'&&rows.length===1&&rows[0].id===target.id&&rows[0].sha256===target.edition&&st.isFile()&&!st.isSymbolicLink()&&await realpath(sourcePath)===sourcePath&&st.size===rows[0].bytes,'exact fixture source');
   const source=await readFile(sourcePath),html=await readFile('dist/維修手冊_離線翻譯.html');need(H(source)===target.edition&&H(html)===packageSHA,'exact bytes');
@@ -62,14 +70,14 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     }
     if(result?.physicalAcceptance==='verified-selected-owners')stage='selected-page-proved';
    }catch(e){refusal=refusal??(e?.name==='TimeoutError'?'bounded-stage-timeout':'selected-stage-held');}
-   let last=null,timer;try{last=projectProgressivePreviewStage(await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]),target.pages);}catch{}finally{clearTimeout(timer);}
+   let last=null,timer;try{if(target.rotated)last=await page.evaluate(({page,vocabulary})=>{const d=document.getElementById('pdf-compare-stage')?.dataset;if(d?.page!==String(page))return null;try{const trace=JSON.parse(d.adaptivePreviewTrace??'[]');return Array.isArray(trace)?trace.filter(s=>vocabulary.includes(s)).slice(0,48):null;}catch{return null;}},{page:n,vocabulary:ROTATED_DIRECT_TRACE});else last=projectProgressivePreviewStage(await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]),target.pages);}catch{}finally{clearTimeout(timer);}
    pageResults.push({page:n,stage,refusal,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,firstBodyOnly:first?.bodyOnly?first:null,result,last});
   }
  }catch(e){pageResults.push({stage,refusal:e?.name==='TimeoutError'?'bounded-stage-timeout':'setup-held'});}
  finally{
   let modelRequests=null;try{if(page){const v=await page.evaluate(()=>globalThis.__publisherInferenceWitness?.()??[]);modelRequests=Array.isArray(v)?v.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0):null;}}catch{}
   await ctx?.close();await browser?.close();if(server)await new Promise(r=>server.close(r));const complete=!!target&&pageResults.length===target.selected.length&&pageResults.every(p=>p.result?.physicalAcceptance==='verified-selected-owners')&&outward===0&&errors===0;
-  const report={schema:'actual-current-two-edition-selected-native-preview-v1',edition:target?.edition??null,id:target?.id??null,packageSHA,selectedPages:target?.selected.map(p=>p.page)??[],pageResults,outward,errors,modelRequests,elapsedMs:Date.now()-start,physicalAcceptance:complete?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
+  const report={schema:target?.rotated?'actual-current-rotated-selected-native-preview-v1':'actual-current-two-edition-selected-native-preview-v1',edition:target?.edition??null,id:target?.id??null,packageSHA,selectedPages:target?.selected.map(p=>p.page)??[],pageResults,outward,errors,modelRequests,elapsedMs:Date.now()-start,physicalAcceptance:complete?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
   if(output){await writeFile(output,JSON.stringify(report),{flag:'wx'});console.log(JSON.stringify(report));}if(!complete)process.exitCode=1;
  }
 }

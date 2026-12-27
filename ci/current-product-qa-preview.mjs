@@ -9,9 +9,9 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const stage=document.getElementById('pdf-compare-stage'),before=document.getElementById('pdf-compare-before'),after=document.getElementById('pdf-compare-after');
   if(!stage||!before||!after||before===after)return held('frame-identity-held');
   const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
-  let groupSignature,adaptive=null,adaptiveGroups=null,damagedGroups=null,traceFirst=null,traceStable=true;
+  let groupSignature,adaptive=null,adaptiveGroups=null,damagedGroups=null,rotated=null,traceFirst=null,traceStable=true;
   const readTrace=()=>{
-   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512+13+15+4+19+15+7+7||stage.dataset.adaptivePreviewTrace===undefined)return null;
+   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512+13+15+4+19+15+7+7+14||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
    try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
     const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());
@@ -54,11 +54,19 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
    });
    return {schema:r.schema,edition,page,groups};
   };
+  const projectRotated=r=>{
+   if(r===undefined)return null;
+   const keys=(o,ks)=>o&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k)),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),seen=new Set();
+   if(!keys(r,['schema','edition','page','width','height','rotation','rows','previewVerified','saveVerified'])||r.schema!=='rotated-native-direct-preview-v1'||r.edition!==edition||r.page!==page||r.width!==w||r.height!==h||r.rotation!==90||r.previewVerified!==true||r.saveVerified!==false||!Array.isArray(r.rows)||!r.rows.length||r.rows.length>24)throw Error('rotated held');
+   const rows=r.rows.map(q=>{const b=q?.rect;
+    if(!keys(q,['ordinal','sourceSha','targetSha','rect','changedPixels'])||!Number.isSafeInteger(q.ordinal)||q.ordinal<0||seen.has(q.ordinal)||!hex(q.sourceSha)||!hex(q.targetSha)||q.sourceSha===q.targetSha||!Array.isArray(b)||b.length!==4||!b.every(Number.isSafeInteger)||b[0]<0||b[1]<0||b[0]>=b[2]||b[1]>=b[3]||b[2]>w||b[3]>h||!Number.isSafeInteger(q.changedPixels)||q.changedPixels<1||q.changedPixels>(b[2]-b[0])*(b[3]-b[1]))throw Error('rotated held');
+    seen.add(q.ordinal);return {...q,rect:b.slice()};});return {...r,rows};
+  };
   const witness=()=>{
    stage.dispatchEvent(new Event('paperflow-preview-frame-observe'));
    const r=JSON.parse((bodyOnly===true?stage.dataset.bodyPreviewFrameObservation:stage.dataset.previewFrameObservation)??'null');
-   const ordinary=projectOwners(r?.adaptive),observed=projectGroups(r?.adaptiveGroups),damaged=projectDamaged(r?.damagedGroups),signature=JSON.stringify([ordinary,observed,damaged]);
-   if(groupSignature===undefined){groupSignature=signature;adaptive=ordinary;adaptiveGroups=observed;damagedGroups=damaged;}else if(groupSignature!==signature)return false;
+   const ordinary=projectOwners(r?.adaptive),observed=projectGroups(r?.adaptiveGroups),damaged=projectDamaged(r?.damagedGroups),oriented=projectRotated(r?.rotated),signature=JSON.stringify([ordinary,observed,damaged,oriented]);
+   if(groupSignature===undefined){groupSignature=signature;adaptive=ordinary;adaptiveGroups=observed;damagedGroups=damaged;rotated=oriented;}else if(groupSignature!==signature)return false;
    return (bodyOnly===true?r?.schema==='current-body-preview-frame-v1'&&r.nativeBodyOnly===true&&r.imagesReady===false&&stage.dataset.nativeBodyOnly==='true'&&stage.dataset.imagesReady==='false':r?.schema==='current-preview-frame-v1') &&r.edition===edition&&r.page===page&&r.width===w&&r.height===h&&r.current===true&&
     before===document.getElementById('pdf-compare-before')&&after===document.getElementById('pdf-compare-after')&&before.isConnected&&after.isConnected&&before.width===w&&before.height===h&&after.width===w&&after.height===h;
   };
@@ -68,9 +76,28 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const ah=await digest(a),bh=await digest(b);
   if(!witness()||stage.dataset.renderPath!==route||await digest(read(before))!==ah||await digest(read(after))!==bh||!witness())return held('frame-terminal-held');
   const encode=x=>{let raw='';for(let i=0;i<x.length;i+=8192)raw+=String.fromCharCode(...x.subarray(i,i+8192));return btoa(raw);};
-  traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(bodyOnly===true?{bodyOnly:true,edition,page}:{}),...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}: {}),...(damagedGroups?{damagedGroups}:{}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
+  traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(bodyOnly===true?{bodyOnly:true,edition,page}:{}),...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}: {}),...(damagedGroups?{damagedGroups}:{}),...(rotated?{rotated}:{}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
  }catch{return held('frame-capture-held');}
 }
+const rotatedReceipts=new WeakSet();
+export function projectRotatedNativeFrame(value,{w,h,source,target}={}){
+ try{
+  const keys=(o,ks)=>o&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k)),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),seen=new Set();
+  if(!keys(value,['schema','edition','page','width','height','rotation','rows','previewVerified','saveVerified'])||value.schema!=='rotated-native-direct-preview-v1'||!hex(value.edition)||!Number.isSafeInteger(value.page)||value.page<1||value.width!==w||value.height!==h||value.rotation!==90||value.previewVerified!==true||value.saveVerified!==false||!Array.isArray(value.rows)||!value.rows.length||value.rows.length>24||!Buffer.isBuffer(source)||!Buffer.isBuffer(target)||source.length!==w*h*3||target.length!==source.length)return null;
+  const rows=value.rows;
+  for(const [i,q] of rows.entries()){const b=q?.rect;
+   if(!keys(q,['ordinal','sourceSha','targetSha','rect','changedPixels'])||!Number.isSafeInteger(q.ordinal)||q.ordinal<0||seen.has(q.ordinal)||!hex(q.sourceSha)||!hex(q.targetSha)||q.sourceSha===q.targetSha||!Array.isArray(b)||b.length!==4||!b.every(Number.isSafeInteger)||b[0]<0||b[1]<0||b[0]>=b[2]||b[1]>=b[3]||b[2]>w||b[3]>h||!Number.isSafeInteger(q.changedPixels)||q.changedPixels<1||q.changedPixels>(b[2]-b[0])*(b[3]-b[1]))return null;
+   seen.add(q.ordinal);if(rows.slice(0,i).some(r=>r.rect[0]<b[2]&&r.rect[2]>b[0]&&r.rect[1]<b[3]&&r.rect[3]>b[1]))return null;
+  }
+  const counts=rows.map(()=>0);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*3;if(source[i]===target[i]&&source[i+1]===target[i+1]&&source[i+2]===target[i+2])continue;
+   const owner=rows.findIndex(q=>x>=q.rect[0]&&x<q.rect[2]&&y>=q.rect[1]&&y<q.rect[3]);if(owner<0)return null;counts[owner]++;}
+  if(rows.some((q,i)=>q.changedPixels!==counts[i]))return null;
+  const receipt=Object.freeze({schema:value.schema,edition:value.edition,page:value.page,rotation:90,rows:Object.freeze(rows.map(q=>Object.freeze({ordinal:q.ordinal,sourceSha:q.sourceSha,targetSha:q.targetSha,changedPixels:q.changedPixels}))),exteriorPreserved:true,previewVerified:true,saveVerified:false});
+  rotatedReceipts.add(receipt);return receipt;
+ }catch{return null;}
+}
+export function readRotatedNativeFrame(receipt,{edition,page}={}){return rotatedReceipts.has(receipt)&&receipt.edition===edition&&receipt.page===page?receipt:null;}
 // Independent Node byte/opacity/geometry checks. Never persist raw
 // frame data. Opaque actual canvas RGB is passed to existing visual OCR.
 export function decodePreviewPair(value,onRefusal){
@@ -92,9 +119,10 @@ export function decodePreviewPair(value,onRefusal){
   const adaptive=value.adaptive===undefined?null:projectAdaptiveOwnerFrame(value.adaptive,{w,h});if(value.adaptive!==undefined&&!adaptive)return hold('frame-decode-adaptive-held');
   const adaptiveGroups=value.adaptiveGroups===undefined?null:projectAdaptiveGroupFrame(value.adaptiveGroups,{w,h});if(value.adaptiveGroups!==undefined&&!adaptiveGroups)return hold('frame-decode-adaptivegroups-held');
   const damagedGroups=value.damagedGroups===undefined?null:projectDamagedGroupFrame(value.damagedGroups,{w,h,source:source.pixels,target:target.pixels});if(value.damagedGroups!==undefined&&!damagedGroups)return hold('frame-decode-damagedgroups-held');
+  const rotated=value.rotated===undefined?null:projectRotatedNativeFrame(value.rotated,{w,h,source:source.pixels,target:target.pixels});if(value.rotated!==undefined&&(!rotated||adaptive||adaptiveGroups||damagedGroups))return hold('frame-decode-rotated-held');
   let changedPixels=0;for(let i=0;i<source.pixels.length;i+=3)if(!source.pixels.subarray(i,i+3).equals(target.pixels.subarray(i,i+3)))changedPixels++;
   if(adaptive&&(adaptive.rows.reduce((n,r)=>n+r.changedPixels,0)>changedPixels||adaptive.rows.some(r=>adaptiveGroups?.groups.some(g=>g.members.includes(r.ordinal))||damagedGroups?.groups.some(g=>g.ordinal===r.ordinal))))return hold('frame-decode-owner-overlap-held');
-  return {source,target,receipt:{schema:value.bodyOnly===true?'actual-current-body-preview-canvas-v1':'actual-current-preview-canvas-v1',...(value.bodyOnly===true?{nativeBodyOnly:true,imagesReady:false,edition:value.edition,page:value.page}:{}),route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
+  return {source,target,receipt:{schema:value.bodyOnly===true?'actual-current-body-preview-canvas-v1':'actual-current-preview-canvas-v1',...(value.bodyOnly===true?{nativeBodyOnly:true,imagesReady:false,edition:value.edition,page:value.page}:{}),route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(rotated?{rotated}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
  }catch{return hold('frame-decode-exception-held');}
 }
 // Independent actual frame RGB samples. The owner receipt must identify
@@ -318,6 +346,8 @@ export const PREVIEW_NATIVE_RASTER_LABEL_TRACE_VOCABULARY=Object.freeze(['adapti
 for(const t of PREVIEW_NATIVE_RASTER_LABEL_TRACE_VOCABULARY)traceStages.add(t);
 export const PREVIEW_PRIMARY_NATIVE_REPROOF_TRACE=Object.freeze(['ordinary-primary-heading-retained-measured-required', 'adaptive-cover-primary-marker-current', 'adaptive-cover-primary-native-state-held', 'adaptive-cover-primary-selected', 'adaptive-cover-primary-body-result-held', 'adaptive-cover-primary-current-target-held', 'adaptive-cover-primary-marker-held']);
 for(const t of PREVIEW_PRIMARY_NATIVE_REPROOF_TRACE)traceStages.add(t);
+export const ROTATED_DIRECT_TRACE=Object.freeze(['rotated-direct-enter','rotated-direct-admission-held','rotated-direct-source-owner-held','rotated-direct-original-owner-held','rotated-direct-graphic-inventory-held','rotated-direct-display-frame-held','rotated-direct-source-font-held','rotated-direct-source-render-held','rotated-direct-source-omission-held','rotated-direct-target-fit-held','rotated-direct-whole-delta-held','rotated-direct-host-frame-held','rotated-direct-current-frame','rotated-direct-legacy-fallback']);
+for(const stage of ROTATED_DIRECT_TRACE)traceStages.add(stage);
 export const PREVIEW_ADAPTIVE_TRACE_VOCABULARY=Object.freeze([...traceStages,...graphCodes.keys()]);
 export function projectPreviewAdaptiveTrace(stages){
  if(!Array.isArray(stages)||stages.length>48||stages.some(x=>typeof x!=='string'||!traceStages.has(x)&&!graphCodes.has(x)&&graphCounts(x)===null&&!measuredSupportCode(x)))return null;

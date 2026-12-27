@@ -22,6 +22,7 @@ export function fixedShards(manifest){
 export const REVIEWED_NATIVE_TWO_PREVIEW_TARGET='reviewed-native-two-editions';
 export const CORNELL_PREVIEW_TARGET='cornell-stepper-reviewed',CORNELL_TEL_PREVIEW_TARGET='cornell-tel-reviewed',TEL_PREVIEW_TARGET='tel-current-main-reviewed';
 const exactPreviewTargets=Object.freeze({
+ 'reviewed-native-foamtec-04-rotation':Object.freeze({id:'foamtec-04',sha256:'d321224692b53902043c190366a761ac219177a4acf0c178db9c4462c36efc9c',shard:6,pages:11}),
  'foamtec-10-p5':Object.freeze({id:'foamtec-10',sha256:'e0d1ddd1ce70631d6b9eec37859238098472c962a8028444de849a10c5d07acf',shard:1}),
  [CORNELL_PREVIEW_TARGET]:Object.freeze({id:'asml-cornell-stepper-training',sha256:'00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042',shard:4,pages:14}),
  [TEL_PREVIEW_TARGET]:Object.freeze({id:'tel-oxs-appnote',sha256:'74e5101041acbe79c79ffbb571f20b04756fec4f42e5b6223520d47c49321e03',shard:5,pages:7})
