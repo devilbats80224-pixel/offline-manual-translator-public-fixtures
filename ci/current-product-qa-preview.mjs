@@ -11,7 +11,7 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
   let groupSignature,adaptive=null,adaptiveGroups=null,damagedGroups=null,rotated=null,traceFirst=null,traceStable=true;
   const readTrace=()=>{
-   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512+13+15+4+19+15+7+7+14||stage.dataset.adaptivePreviewTrace===undefined)return null;
+   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512+13+15+4+19+15+7+7+18||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
    try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
     const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());
@@ -346,7 +346,7 @@ export const PREVIEW_NATIVE_RASTER_LABEL_TRACE_VOCABULARY=Object.freeze(['adapti
 for(const t of PREVIEW_NATIVE_RASTER_LABEL_TRACE_VOCABULARY)traceStages.add(t);
 export const PREVIEW_PRIMARY_NATIVE_REPROOF_TRACE=Object.freeze(['ordinary-primary-heading-retained-measured-required', 'adaptive-cover-primary-marker-current', 'adaptive-cover-primary-native-state-held', 'adaptive-cover-primary-selected', 'adaptive-cover-primary-body-result-held', 'adaptive-cover-primary-current-target-held', 'adaptive-cover-primary-marker-held']);
 for(const t of PREVIEW_PRIMARY_NATIVE_REPROOF_TRACE)traceStages.add(t);
-export const ROTATED_DIRECT_TRACE=Object.freeze(['rotated-direct-enter','rotated-direct-admission-held','rotated-direct-source-owner-held','rotated-direct-original-owner-held','rotated-direct-graphic-inventory-held','rotated-direct-display-frame-held','rotated-direct-source-font-held','rotated-direct-source-render-held','rotated-direct-source-omission-held','rotated-direct-target-fit-held','rotated-direct-whole-delta-held','rotated-direct-host-frame-held','rotated-direct-current-frame','rotated-direct-legacy-fallback']);
+export const ROTATED_DIRECT_TRACE=Object.freeze(['rotated-direct-enter','rotated-direct-reviewed-route-held','rotated-direct-other-native-owner-held','rotated-direct-artwork-owner-held','rotated-direct-host-unavailable','rotated-direct-admission-held','rotated-direct-source-owner-held','rotated-direct-original-owner-held','rotated-direct-graphic-inventory-held','rotated-direct-display-frame-held','rotated-direct-source-font-held','rotated-direct-source-render-held','rotated-direct-source-omission-held','rotated-direct-target-fit-held','rotated-direct-whole-delta-held','rotated-direct-host-frame-held','rotated-direct-current-frame','rotated-direct-legacy-fallback']);
 for(const stage of ROTATED_DIRECT_TRACE)traceStages.add(stage);
 export const PREVIEW_ADAPTIVE_TRACE_VOCABULARY=Object.freeze([...traceStages,...graphCodes.keys()]);
 export function projectPreviewAdaptiveTrace(stages){

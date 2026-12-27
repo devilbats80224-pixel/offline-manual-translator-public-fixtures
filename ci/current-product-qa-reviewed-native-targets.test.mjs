@@ -23,7 +23,7 @@ test('Fo04 native rotated current observation independently checks exact selecte
  const target=selectedNativeTargets[6],selected=target.selected[0],row=selected.owners[0],w=4,h=4,a=Buffer.alloc(w*h*4,255),b=Buffer.from(a);
  b.fill(0,(w+1)*4,(w+1)*4+3);
  const observation={schema:'rotated-native-direct-preview-v1',edition:target.edition,page:3,width:w,height:h,rotation:90,rows:[{ordinal:3,sourceSha:row.sourceSHA,targetSha:row.targetSHA,rect:[1,1,3,3],changedPixels:1}],previewVerified:true,saveVerified:false};
- const raw={w,h,route:'direct',originalSHA:H(a),targetSHA:H(b),original:a.toString('base64'),target:b.toString('base64'),rotated:observation};
+ const raw={w,h,route:'direct',originalSHA:H(a),targetSHA:H(b),original:a.toString('base64'),target:b.toString('base64'),rotated:observation,adaptiveTrace:['rotated-direct-enter','rotated-direct-current-frame']};
  const pair=decodePreviewPair(raw);assert.ok(pair);assert.equal(readRotatedNativeFrame(pair.receipt.rotated,{edition:target.edition,page:3}).exteriorPreserved,true);
  assert.equal(readRotatedNativeFrame({...pair.receipt.rotated},{edition:target.edition,page:3}),null);
  const foreign=Buffer.from(b);foreign.fill(0,0,3);assert.equal(decodePreviewPair({...raw,targetSHA:H(foreign),target:foreign.toString('base64')}),null);
@@ -32,6 +32,6 @@ test('Fo04 native rotated current observation independently checks exact selecte
  const dom={body:{3:{source:['','','','synthetic source'],target:['','','','示意譯文']}}};
  const report=projectSelectedNativeOwners({target,selected,dom,pair});
  assert.equal(report.physicalAcceptance,'held');assert.equal(report.owners[0].physical,false);
- assert.equal(report.exteriorPreserved,true);
+ assert.equal(report.exteriorPreserved,true);assert.deepEqual(report.adaptiveTrace,['rotated-direct-enter','rotated-direct-current-frame']);
  assert.equal(/"rect":|"geometrySha":|"anchorSha":|RegionSha":|FrameSHA":|"originalSHA":|"width":|"height":|synthetic source|示意譯文/u.test(JSON.stringify(report)),false);
 });
