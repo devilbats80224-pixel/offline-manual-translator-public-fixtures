@@ -25,10 +25,27 @@ const traceStages=new Set((
  'adaptive-preview-isolated-source adaptive-preview-isolated-target adaptive-preview-optical-graph adaptive-preview-optical-graph-current adaptive-preview-physical adaptive-preview-prior-frame-drift adaptive-preview-reopen adaptive-preview-resource-current adaptive-preview-rollback adaptive-preview-source-clip adaptive-preview-source-clip-current adaptive-preview-source-paint-support-current adaptive-preview-source-paint-support-held adaptive-read-clean adaptive-read-original adaptive-source-filter-exterior-retained adaptive-source-readback adaptive-target-fit adaptive-target-fit-current adaptive-target-fit-held adaptive-target-line-contract-held adaptive-target-visible '+
  'adaptive-filtered-source-bound adaptive-filtered-source-crop-baseline adaptive-filtered-source-crop-current adaptive-filtered-source-current adaptive-filtered-source-open adaptive-filtered-source-render adaptive-source-paint-operator-rebind adaptive-source-paint-recorded-bounds adaptive-target-filter-current adaptive-target-filter-full-baseline adaptive-target-filter-full-baseline-current adaptive-target-filter-image-bound adaptive-target-filter-open adaptive-target-filter-raw-exterior-held adaptive-target-filter-render adaptive-target-image-copies-current adaptive-target-image-current adaptive-target-image-operator-current adaptive-target-image-render adaptive-target-image-source-current'
 ).split(' '));
+// The product's graph refusal observer emits only finite phase/reason enums,
+ // followed by bounded decimal compared-object and elapsed counts. Preserve
+ // these exact codes without opening the closed trace to arbitrary strings.
+const graphPrefix='ordinary-primary-resource-graph-';
+const graphPhases=['input','source-digest','derivative-load','document-load','inventory','content-closure','manifest','original-objects','fresh-objects','trailer','final-manifest'];
+const graphReasons=['input','original-witness','source-current','source-digest','deadline','inventory','content-closure','chunk-count','chunk-membership','original-object-changed','stream-marker-coverage','chunk-coverage','candidate-coverage','trailer','preservation-bound','missing-ref','stream-bound','stream-content-changed','stream-marker','unknown-object-type','direct-cycle','graph-exception'];
+const graphCodes=new Map(graphPhases.flatMap(phase=>graphReasons.map(reason=>[graphPrefix+phase+'-'+reason,{phase,reason}])));
+function graphCounts(s){
+ const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);
+ if(!m)return null;const compared=Number(m[1]),elapsedMs=Number(m[2]);
+ return compared<=1024&&elapsedMs<=300000?{compared,elapsedMs}:null;
+}
+function graphRefusal(trace){
+ for(let i=0;i<trace.length;i++){const code=graphCodes.get(trace[i]);if(!code)continue;
+  return {...code,...(graphCounts(trace[i+1]??'')??{compared:null,elapsedMs:null})};
+ }return null;
+}
 const closedRoute=r=>['direct','pdf','reviewed-atlas','local-region-original'].includes(r)?r:null;
 function closedTrace(rows,end){
  let last=[];for(let i=0;i<=end;i++){const r=rows[i],raw=r.stage==='preview-live-route'?r.trace:r.stage==='actual-adaptive-preview-held'||r.stage==='actual-adaptive-preview-accepted'?r.dataset?.adaptivePreviewTrace:null;if(typeof raw!=='string'||raw.length>8192)continue;
-  try{const parsed=JSON.parse(raw);if(Array.isArray(parsed)&&parsed.length<=48&&parsed.every(x=>typeof x==='string'))last=parsed.filter(x=>traceStages.has(x));}catch{}
+  try{const parsed=JSON.parse(raw);if(Array.isArray(parsed)&&parsed.length<=48&&parsed.every(x=>typeof x==='string'))last=parsed.filter(x=>traceStages.has(x)||graphCodes.has(x)||graphCounts(x)!==null);}catch{}
  }return last;
 }
 
@@ -51,7 +68,7 @@ export function projectTargetOutcome({stdout,status,packageSHA}={}){
  const trace=closedTrace(rows,terminalIndex>=0?terminalIndex:rows.length-1);
  const observedCrash=beforeTerminal.some(r=>r.stage==='browser-page-crash'),observedDisconnect=beforeTerminal.some(r=>r.stage==='browser-disconnected');
  return {...base,stage:last?.stage??'target-harness-held',detail:details.has(last?.detail)?last.detail:'unproved',outward:Number.isSafeInteger(last?.outward)&&last.outward>=0?last.outward:null,errors:Array.isArray(last?.errors)?Math.min(last.errors.length,100):null,
-  terminalObserved:!!last,knownTarget:typeof last?.knownTarget==='boolean'?last.knownTarget:null,renderPath:closedRoute(last?.dataset?.renderPath),lastKnownTrace:trace,lastKnownStage:trace.at(-1)??null,
+  terminalObserved:!!last,knownTarget:typeof last?.knownTarget==='boolean'?last.knownTarget:null,renderPath:closedRoute(last?.dataset?.renderPath),lastKnownTrace:trace,lastKnownStage:trace.at(-1)??null,firstGraphRefusal:graphRefusal(trace),
   browserEventBeforeTerminal:observedCrash?'page-crash':observedDisconnect?'disconnect':null,browserEventAfterTerminal:afterTerminal.some(r=>browserStages.has(r.stage))};
 
 }

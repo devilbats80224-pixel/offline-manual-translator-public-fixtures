@@ -19,3 +19,14 @@ test('first explicit held terminal wins over normal browser teardown; retain onl
  const actualHeld=projectTargetOutcome({stdout:[{stage:'actual-adaptive-preview-held',knownTarget:true,dataset:{renderPath:'direct',adaptivePreviewTrace:JSON.stringify(['cover-selected','adaptive-owner-compose-held'])},outward:0,errors:[]},{stage:'held-target-preview-readback',detail:'assertion-held'},{stage:'browser-disconnected'}].map(x=>JSON.stringify(x)).join('\n'),status:1,packageSHA});
  assert.equal(actualHeld.stage,'actual-adaptive-preview-held');assert.equal(actualHeld.knownTarget,true);assert.equal(actualHeld.lastKnownStage,'adaptive-owner-compose-held');
 });
+
+test('preserve exact graph first refusal and bounded counts without leaking unknown trace values',()=>{
+ const packageSHA='a'.repeat(64),prefix='ordinary-primary-resource-graph-';
+ const route=['cover-selected',prefix+'chunked',prefix+'original-objects-deadline',prefix+'count-1022-ms-5231',prefix+'held','adaptive-hook-source-held','direct-other-committed'];
+ const outcome=trace=>projectTargetOutcome({stdout:[{stage:'actual-adaptive-preview-held',knownTarget:true,dataset:{renderPath:'direct',adaptivePreviewTrace:JSON.stringify(trace)},outward:0,errors:[]},{stage:'browser-disconnected'}].map(x=>JSON.stringify(x)).join('\n'),status:1,packageSHA});
+ const r=outcome(route);assert.equal(r.accepted,false);assert.deepEqual(r.lastKnownTrace,route);assert.deepEqual(r.firstGraphRefusal,{phase:'original-objects',reason:'deadline',compared:1022,elapsedMs:5231});
+ const other=outcome([prefix+'derivative-load-graph-exception',prefix+'count-0-ms-52',prefix+'held']);assert.deepEqual(other.firstGraphRefusal,{phase:'derivative-load',reason:'graph-exception',compared:0,elapsedMs:52});
+ const bad=[prefix+'source-digest-private-marker',prefix+'private-marker-deadline',prefix+'count-1025-ms-3',prefix+'count-0-ms-300001',prefix+'count-01-ms-3',prefix+'count-1-ms-3-private'];
+ assert.deepEqual(outcome(bad).lastKnownTrace,[]);assert.equal(outcome(bad).firstGraphRefusal,null);
+ const missing=outcome([prefix+'inventory-inventory',prefix+'held']);assert.deepEqual(missing.firstGraphRefusal,{phase:'inventory',reason:'inventory',compared:null,elapsedMs:null});
+});
