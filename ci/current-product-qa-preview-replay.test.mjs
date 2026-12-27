@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prior,validateReplayMetadata,bindReplayExpected,streamExactArchive} from './current-product-qa-preview-replay.mjs';
+import {prior,priorTel,validateReplayMetadata,bindReplayExpected,streamExactArchive} from './current-product-qa-preview-replay.mjs';
 import pin from './current-product-qa-preview-product-pin.json' with {type:'json'};
 import {createHash} from 'node:crypto';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
@@ -37,4 +37,11 @@ test('streaming archive digest/size exact, wrong bytes and oversized refused',as
  await assert.rejects(streamExactArchive(new Blob([bytes]).stream(),path.join(dir,'wrong'),{...expected,zipSHA:'a'.repeat(64)}));
  await assert.rejects(streamExactArchive(new Blob([bytes]).stream(),path.join(dir,'over'),{...expected,zipBytes:1}));
  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('TEL normal replay exact existing shard5 producer and earlier Save-held target, no Fo10 or wrong metadata reuse',()=>{
+ const p=priorTel,now=Date.parse(p.expiresAt)-1,a={...artifact,id:p.artifactId,name:p.name,size_in_bytes:p.zipBytes,digest:'sha256:'+p.zipSHA,expires_at:p.expiresAt,workflow_run:{id:p.run,repository_id:p.repositoryId,head_repository_id:p.repositoryId,head_sha:p.fixtureCheckoutSHA}},j={...job,id:p.producerJob,run_id:p.run,head_sha:p.fixtureCheckoutSHA},r={...run,id:p.run,head_sha:p.fixtureCheckoutSHA},target={...targetJob,id:p.targetJob,run_id:p.run,head_sha:p.fixtureCheckoutSHA,name:'Actual Preview only shard 5',steps:[{name:'Actual exact TEL page2 direct Canvas selected owners (isolated Save only if explicitly selected)',status:'completed',conclusion:'failure'}]};
+ const args={artifact:a,job:j,run:r,targetJob:target,now};assert.equal(validateReplayMetadata(args,p),true);assert.equal(validateReplayMetadata(args),false);assert.equal(validateReplayMetadata({...args,artifact:{...a,digest:'sha256:'+'a'.repeat(64)}},p),false);assert.equal(validateReplayMetadata({...args,targetJob:{...target,name:'Actual Preview only shard 1'}},p),false);assert.equal(validateReplayMetadata({...args,now:Date.parse(p.expiresAt)},p),false);
+ const env={PUBLIC_BATCH_PREVIEW_ONLY:'1',PUBLIC_BATCH_PREVIEW_TARGET:'tel-current-main-reviewed',PUBLIC_BATCH_SHARD:'5',PUBLIC_BATCH_PACKAGE_SHA:p.packageSHA,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REPOSITORY:p.repository,FIXTURE_PRIVATE:'false',FIXTURE_REPO_ID:String(p.repositoryId),FIXTURE_OWNER_ID:'260052141',PUBLIC_COMMIT:pin.commit,PUBLIC_BRANCH_HEAD:pin.commit,PUBLIC_BASE_COMMIT:pin.parent,PUBLIC_TREE:pin.tree,FIXTURE_CHECKOUT_SHA:'a'.repeat(40),GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'99',GITHUB_RUN_ATTEMPT:'1'};
+ if(pin.commit===p.publicCommit&&pin.tree===p.publicTree){assert.equal(bindReplayExpected(env,p).run,String(p.run));assert.throws(()=>bindReplayExpected({...env,PUBLIC_BATCH_SHARD:'1'},p));}else assert.throws(()=>bindReplayExpected(env,p));
 });

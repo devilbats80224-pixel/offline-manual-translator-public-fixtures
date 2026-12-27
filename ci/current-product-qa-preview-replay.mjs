@@ -11,19 +11,21 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {previewSourceIdentity,previewPackageCustody} from './current-product-qa-preview-package.mjs';
 export const prior=Object.freeze({repository:'devilbats80224-pixel/offline-manual-translator-public-fixtures',repositoryId:1509056338,run:52100640951,attempt:1,producerJob:161100534839,targetJob:161100710943,strict75sReadyElapsedMs:77561,fixtureCheckoutSHA:'8979fa70db255a37628659c48f260c72d538e403',artifactId:17972451867,name:'current-product-preview-package',zipBytes:93902071,zipSHA:'507540e0e4c6f324f9f887b0168a269f21b7404faeba951ab625658adffc618f',expiresAt:'2026-12-28T11:19:41Z',packageSHA:'c7f835c07b41c2cbb595bce8db4a1adadd4641b795bca32cb82150074055e783',publicCommit:'44856b5100d728d63c756050328564ff4e2dd2d2',publicTree:'82a55a8abe7dd29fc241ba9a3a565663c255295c'});
+export const priorTel=Object.freeze({repository:prior.repository,repositoryId:prior.repositoryId,run:52164823461,attempt:1,producerJob:161305932664,targetJob:161306171029,fixtureCheckoutSHA:'15002e445ac6351581e1e4045155cbe31b3f4a5c',artifactId:17998237134,name:'current-product-preview-package',zipBytes:93990928,zipSHA:'2bcda19b39d2c35a271a6d893f6bbbd0baeea9c7176a63776741ff0c750ac498',expiresAt:'2026-12-28T20:11:03Z',packageSHA:'4e5cdbf01cf16b0cb4d5bf8ac9650071b25cfeec92e96be778b5c431671c33f7',publicCommit:'93a79b357b98dc0eca5a6aa543090f214a796153',publicTree:'d0da5171cdf373c90bfe826f14b2d35fa4373492'});
 const need=(x,s)=>{if(!x)throw Error(s);};
-export function validateReplayMetadata({artifact,job,run,targetJob,now=Date.now()}={}){
+export function validateReplayMetadata({artifact,job,run,targetJob,now=Date.now()}={},spec=prior){
  try{
-  const r=artifact?.workflow_run;
-  return Number.isFinite(now)&&now<Date.parse(prior.expiresAt)&&artifact?.id===prior.artifactId&&artifact.name===prior.name&&artifact.size_in_bytes===prior.zipBytes&&artifact.digest==='sha256:'+prior.zipSHA&&artifact.expired===false&&artifact.expires_at===prior.expiresAt&&r?.id===prior.run&&r.repository_id===prior.repositoryId&&r.head_repository_id===prior.repositoryId&&r.head_sha===prior.fixtureCheckoutSHA&&
-   run?.id===prior.run&&run.run_attempt===prior.attempt&&run.event==='workflow_dispatch'&&run.status==='completed'&&run.conclusion==='failure'&&run.head_sha===prior.fixtureCheckoutSHA&&run.repository?.id===prior.repositoryId&&run.head_repository?.id===prior.repositoryId&&job?.id===prior.producerJob&&job.run_id===prior.run&&job.head_sha===prior.fixtureCheckoutSHA&&job.status==='completed'&&job.conclusion==='success'&&job.name==='One exact current candidate build and QA regressions'&&Array.isArray(job.steps)&&
-   ['Existing native observer plus current hash-only QA regressions','Existing exact public bundle builder and independent distribution verify','Run actions/upload-artifact@v4'].every(n=>job.steps.some(s=>s.name===n&&s.status==='completed'&&s.conclusion==='success'))&&targetJob?.id===prior.targetJob&&targetJob.run_id===prior.run&&targetJob.head_sha===prior.fixtureCheckoutSHA&&targetJob.status==='completed'&&targetJob.conclusion==='failure'&&targetJob.name==='Actual Preview only shard 1'&&targetJob.steps?.some(s=>s.name==='Exact Fo10 page 5 actual adaptive mobile Preview (no Save)'&&s.status==='completed'&&s.conclusion==='failure');
+  if(spec!==prior&&spec!==priorTel)return false;const r=artifact?.workflow_run;
+  return Number.isFinite(now)&&now<Date.parse(spec.expiresAt)&&artifact?.id===spec.artifactId&&artifact.name===spec.name&&artifact.size_in_bytes===spec.zipBytes&&artifact.digest==='sha256:'+spec.zipSHA&&artifact.expired===false&&artifact.expires_at===spec.expiresAt&&r?.id===spec.run&&r.repository_id===spec.repositoryId&&r.head_repository_id===spec.repositoryId&&r.head_sha===spec.fixtureCheckoutSHA&&
+   run?.id===spec.run&&run.run_attempt===spec.attempt&&run.event==='workflow_dispatch'&&run.status==='completed'&&run.conclusion==='failure'&&run.head_sha===spec.fixtureCheckoutSHA&&run.repository?.id===spec.repositoryId&&run.head_repository?.id===spec.repositoryId&&job?.id===spec.producerJob&&job.run_id===spec.run&&job.head_sha===spec.fixtureCheckoutSHA&&job.status==='completed'&&job.conclusion==='success'&&job.name==='One exact current candidate build and QA regressions'&&Array.isArray(job.steps)&&
+   ['Existing native observer plus current hash-only QA regressions','Existing exact public bundle builder and independent distribution verify','Run actions/upload-artifact@v4'].every(n=>job.steps.some(s=>s.name===n&&s.status==='completed'&&s.conclusion==='success'))&&targetJob?.id===spec.targetJob&&targetJob.run_id===spec.run&&targetJob.head_sha===spec.fixtureCheckoutSHA&&targetJob.status==='completed'&&targetJob.conclusion==='failure'&&targetJob.name===(spec===priorTel?'Actual Preview only shard 5':'Actual Preview only shard 1')&&targetJob.steps?.some(s=>s.name===(spec===priorTel?'Actual exact TEL page2 direct Canvas selected owners (isolated Save only if explicitly selected)':'Exact Fo10 page 5 actual adaptive mobile Preview (no Save)')&&s.status==='completed'&&s.conclusion==='failure');
  }catch{return false;}
 }
-export function bindReplayExpected(env){
+export function bindReplayExpected(env,spec=prior){
+ need(spec===prior||spec===priorTel,'exact replay spec');
  const current=previewSourceIdentity(env);
- need(env.PUBLIC_BATCH_PREVIEW_TARGET==='foamtec-10-p5'&&env.PUBLIC_BATCH_SHARD==='1'&&env.PUBLIC_BATCH_PACKAGE_SHA===prior.packageSHA&&current.publicCommit===prior.publicCommit&&current.publicTree===prior.publicTree,'replay current source/package identity');
- return {...current,run:String(prior.run),attempt:String(prior.attempt),fixtureCheckoutSHA:prior.fixtureCheckoutSHA};
+ need(env.PUBLIC_BATCH_PREVIEW_TARGET===(spec===priorTel?'tel-current-main-reviewed':'foamtec-10-p5')&&env.PUBLIC_BATCH_SHARD===(spec===priorTel?'5':'1')&&env.PUBLIC_BATCH_PACKAGE_SHA===spec.packageSHA&&current.publicCommit===spec.publicCommit&&current.publicTree===spec.publicTree,'replay current source/package identity');
+ return {...current,run:String(spec.run),attempt:String(spec.attempt),fixtureCheckoutSHA:spec.fixtureCheckoutSHA};
 }
 export async function streamExactArchive(body,output,expected=prior){
  let bytes=0;const h=createHash('sha256');const gate=new Transform({transform(chunk,enc,callback){bytes+=chunk.length;if(bytes>expected.zipBytes)return callback(Error('replay archive size'));h.update(chunk);callback(null,chunk);}});
@@ -46,22 +48,22 @@ with zipfile.ZipFile(src) as z:
   with z.open(i) as f,open(os.path.join(dst,i.filename),'xb') as g: shutil.copyfileobj(f,g,1024*1024)
 `;
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- let stage='identity',zip=null;
+ let stage='identity',zip=null;const spec=process.env.PUBLIC_BATCH_TEL_NORMAL_REPLAY==='1'?priorTel:prior;
  try{
-  const expected=bindReplayExpected(process.env),token=process.env.PREVIEW_REPLAY_TOKEN,root=process.env.RUNNER_TEMP;need(typeof token==='string'&&token.length>0&&path.isAbsolute(root),'same repository replay token/temp');
-  const api='https://api.github.com/repos/'+prior.repository+'/actions/',headers={authorization:'Bearer '+token,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28'};
+  const expected=bindReplayExpected(process.env,spec),token=process.env.PREVIEW_REPLAY_TOKEN,root=process.env.RUNNER_TEMP;need(typeof token==='string'&&token.length>0&&path.isAbsolute(root),'same repository replay token/temp');
+  const api='https://api.github.com/repos/'+spec.repository+'/actions/',headers={authorization:'Bearer '+token,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28'};
   const get=async p=>{const res=await fetch(api+p,{headers,redirect:'error',signal:AbortSignal.timeout(30000)});need(res.ok,'replay API metadata');return res.json();};
-  stage='prior-producer';const [artifact,job,producerRun,targetJob]=await Promise.all([get('artifacts/'+prior.artifactId),get('jobs/'+prior.producerJob),get('runs/'+prior.run+'/attempts/'+prior.attempt),get('jobs/'+prior.targetJob)]);need(validateReplayMetadata({artifact,job,run:producerRun,targetJob}),'replay prior producer/artifact identity or expiry');
-  stage='archive-redirect';const res=await fetch(api+'artifacts/'+prior.artifactId+'/zip',{headers,redirect:'manual',signal:AbortSignal.timeout(30000)});need(res.status===302,'replay archive redirect');const location=exactPublicBlobRedirect(res.headers.get('location'));need(location,'exact official artifact storage redirect');
-  stage='archive-bytes';zip=path.join(root,'verified-preview-replay-'+prior.artifactId+'.zip');
+  stage='prior-producer';const [artifact,job,producerRun,targetJob]=await Promise.all([get('artifacts/'+spec.artifactId),get('jobs/'+spec.producerJob),get('runs/'+spec.run+'/attempts/'+spec.attempt),get('jobs/'+spec.targetJob)]);need(validateReplayMetadata({artifact,job,run:producerRun,targetJob},spec),'replay prior producer/artifact identity or expiry');
+  stage='archive-redirect';const res=await fetch(api+'artifacts/'+spec.artifactId+'/zip',{headers,redirect:'manual',signal:AbortSignal.timeout(30000)});need(res.status===302,'replay archive redirect');const location=exactPublicBlobRedirect(res.headers.get('location'));need(location,'exact official artifact storage redirect');
+  stage='archive-bytes';zip=path.join(root,'verified-preview-replay-'+spec.artifactId+'.zip');
   const archive=await fetch(location,{redirect:'error',signal:AbortSignal.timeout(180000)});need(archive.ok&&archive.body,'replay archive download');
-  await streamExactArchive(archive.body,zip);
+  await streamExactArchive(archive.body,zip,spec);
   stage='archive-members';const dist=path.resolve('dist');await mkdir(dist,{mode:0o700});
   const unpack=spawnSync('python3',['-c',python,zip,dist],{stdio:['ignore','pipe','pipe'],timeout:30000,maxBuffer:65536});need(unpack.status===0,'replay ZIP exact members');
-  stage='package-readback';const packageSHA=await previewPackageCustody({mode:'verify',root:dist,cwd:process.cwd(),expected,packageShaEnv:prior.packageSHA});
+  stage='package-readback';const packageSHA=await previewPackageCustody({mode:'verify',root:dist,cwd:process.cwd(),expected,packageShaEnv:spec.packageSHA});
   const receipt=JSON.parse(await readFile(path.join(dist,'preview-candidate.json'),'utf8'));
   const meta=await lstat(path.join(dist,'preview-candidate.json'));need(meta.isFile()&&receipt.manifest?.manifestSHA&&receipt.packageSha===packageSHA,'replay manifest receipt');
-  const observation={stage:'verified-exact-prior-preview-package-reused',run:prior.run,artifactId:prior.artifactId,zipBytes:prior.zipBytes,zipSHA:prior.zipSHA,packageSHA,manifestSHA:receipt.manifest.manifestSHA,publicCommit:prior.publicCommit,publicTree:prior.publicTree,priorTargetJob:prior.targetJob,priorStrict75sHeld:true,priorReadyElapsedMs:prior.strict75sReadyElapsedMs,buildRepeated:false,saveVerified:false};
+  const observation={stage:'verified-exact-prior-preview-package-reused',run:spec.run,artifactId:spec.artifactId,zipBytes:spec.zipBytes,zipSHA:spec.zipSHA,packageSHA,manifestSHA:receipt.manifest.manifestSHA,publicCommit:spec.publicCommit,publicTree:spec.publicTree,priorTargetJob:spec.targetJob,...(spec===prior?{priorStrict75sHeld:true,priorReadyElapsedMs:spec.strict75sReadyElapsedMs}:{priorSelectedSaveHeld:true}),buildRepeated:false,saveVerified:false};
   await writeFile(path.join(root,'preview-replay-package-receipt.json'),JSON.stringify(observation),{flag:'wx',mode:0o600});console.log(JSON.stringify(observation));
  }catch{console.error(JSON.stringify({stage:'preview-replay-held',firstStage:stage,buildRepeated:false,saveVerified:false}));process.exitCode=1;}
  finally{if(zip)await rm(zip,{force:true}).catch(()=>{});}
