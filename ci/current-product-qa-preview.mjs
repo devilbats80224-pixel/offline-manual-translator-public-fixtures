@@ -490,3 +490,9 @@ export function readOcrPipelineObservation({pages,raw}={}){
   return timing||work||lanes||phases.some(Boolean)||cropReuseHits!==null?{timing,lanes,work,phases,cropReuseHits}:null;
  }catch{return null;}
 }
+
+export function projectSelectedFigureTiming({raw,pages,page}={}){
+ if(!Number.isSafeInteger(page)||page<1||page>pages)return null;
+ const ob=raw&&readOcrPipelineObservation({pages,raw}),r=ob?.timing?.rows.find(x=>x.page===page);
+ return r?{page,scanPasses:r.scanPasses,sourceReadyAt:r.sourceReadyAt,consumeAt:r.consumeAt,consumeDoneAt:r.consumeDoneAt,readingMs:r.readingMs,commitAt:r.commitAt,commitMs:r.commitMs,recognizeCalls:r.recognizeCalls,previewAttempts:r.previewAttempts,observationalOnly:true}:null;
+}

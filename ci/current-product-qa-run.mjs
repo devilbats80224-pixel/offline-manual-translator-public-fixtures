@@ -41,7 +41,7 @@ import {cassetteFeedProcedureContext} from '../src/procedure-zh.mjs';
 import {identifyReviewedPdf,normalizeSourcePage,canIdentifyReviewedPdf} from '../src/public-reviewed-identification.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
 import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
-import {captureCurrentPreviewFrame,decodePreviewPair,previewFrameRefusal,projectBodyOnlyPreview,observeBodyOnlyPreviewBestEffort,previewIndependentVisualObserved,projectCornellReviewedTarget,projectTelReviewedTarget,projectPreviewMainRelations,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,projectPreviewNativeSourceEvidence,readProgressivePreviewStage,projectProgressivePreviewStage,projectSelectedPreviewAttempt,captureCurrentProvisionalPreview,projectProvisionalPreview,readOcrPipelineObservation} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,previewFrameRefusal,projectBodyOnlyPreview,observeBodyOnlyPreviewBestEffort,previewIndependentVisualObserved,projectCornellReviewedTarget,projectTelReviewedTarget,projectPreviewMainRelations,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,projectPreviewNativeSourceEvidence,readProgressivePreviewStage,projectProgressivePreviewStage,projectSelectedPreviewAttempt,captureCurrentProvisionalPreview,projectProvisionalPreview,readOcrPipelineObservation,projectSelectedFigureTiming} from './current-product-qa-preview.mjs';
 import {projectNativeParagraphs} from './current-product-qa-native-paragraph.mjs';
 import {nativeSemanticGroupsForPage,screenNativeSemanticGroup} from '../src/source-semantic-group.mjs';
 import {projectNativeLogical} from './current-product-qa-native-logical.mjs';
@@ -270,8 +270,8 @@ try{
      if(state?.page===1)readinessLastStage={page:1,selectedCurrent:state.committedPage===1&&state.ready===true,ready:state.ready,imagesReady:state.imagesReady,updating:state.updating,nativeBodyOnly:state.nativeBodyOnly===true,nativeProofDeferred:state.nativeProofDeferred===true};
      // Reuse existing bounded numeric pipeline timing, project only the
      // requested page and never any graphic text, region or whole source.
-     const raw=await bounded(()=>page.evaluate(readOcrPipelineObservation,{pages:row.pages}),1500,true),ob=raw&&readOcrPipelineObservation({pages:row.pages,raw}),r=ob?.timing?.rows.find(x=>x.page===1);
-     if(r)readinessFigureTiming={page:1,scanPasses:r.scanPasses,sourceReadyAt:r.sourceReadyAt,consumeAt:r.consumeAt,consumeDoneAt:r.consumeDoneAt,readingMs:r.readingMs,commitAt:r.commitAt,commitMs:r.commitMs,recognizeCalls:r.recognizeCalls,previewAttempts:r.previewAttempts,observationalOnly:true};
+     const raw=await bounded(()=>page.evaluate(readOcrPipelineObservation,{pages:row.pages}),1500,true);
+     readinessFigureTiming=projectSelectedFigureTiming({raw,pages:row.pages,page:1});
     }
     observation=await witness(true);readinessTerminalBody=!!observation;
     if(observation){({body,ocr}=observation);savedParagraphDom=observation;}

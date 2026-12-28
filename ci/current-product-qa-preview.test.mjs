@@ -157,12 +157,13 @@ test('ordinary adaptive frame binds exact current owner source and target, no gr
 });
 
 test('passive OCR timing returns only bounded current page numeric observations, no source content or acceptance',async()=>{
- const {readOcrPipelineObservation}=await import('./current-product-qa-preview.mjs');
+ const {readOcrPipelineObservation,projectSelectedFigureTiming}=await import('./current-product-qa-preview.mjs');
  const times=['scanAt','scanLastAt','sourceReadyAt','sourceReadyLastAt','recognizeAt','recognizeLastAt','recognizeDoneAt','consumeAt','consumeLastAt','consumeDoneAt','commitAt','previewAt','previewLastAt','previewDoneAt'];
  const numbers=['scanPasses','renderMs','cropRenderMs','recognizeCalls','recognizeCompleted','recognizeMs','ownerCheckMs','consumeMs','readingMs','commitMs','previewAttempts','previewMs'];
  const row=Object.assign({page:1},Object.fromEntries(times.map(k=>[k,null])),Object.fromEntries(numbers.map(k=>[k,0])),{scanAt:2,sourceReadyAt:20,recognizeCalls:2,recognizeCompleted:1,recognizeMs:7});
  const raw={timing:{schema:'ocr-pipeline-timing-v1',rows:[row]},lanes:1,work:{wholeImage:1,suspectCrop:0,imageCrop:1,other:0,completed:1},phases:[['crop-render',1,1,2,400,20],null]};
- const result=readOcrPipelineObservation({pages:7,raw});assert.equal(result.timing.rows[0].recognizeMs,7);assert.equal(result.phases[0][0],'crop-render');assert.equal(result.work.completed,1);assert.equal(result.lanes,1);assert.equal(result.cropReuseHits,null);assert.equal(readOcrPipelineObservation({pages:7,raw:{...raw,cropReuseHits:4}}).cropReuseHits,4);assert.equal(readOcrPipelineObservation({pages:7,raw:{...raw,cropReuseHits:'source'}}).cropReuseHits,null);
+ const result=readOcrPipelineObservation({pages:7,raw});
+ const one=projectSelectedFigureTiming({raw,pages:7,page:raw.timing.rows[0].page});assert.equal(one.observationalOnly,true);assert.equal(one.recognizeCalls,raw.timing.rows[0].recognizeCalls);assert.equal(one.sourceReadyAt,raw.timing.rows[0].sourceReadyAt);assert.equal(projectSelectedFigureTiming({raw,pages:7,page:7}),null);assert.equal(projectSelectedFigureTiming({raw:{...raw,timing:{...raw.timing,rows:[{...raw.timing.rows[0],source:'private'}]}},pages:7,page:raw.timing.rows[0].page}),null);assert.equal(Object.keys(one).length,11);assert.equal(result.timing.rows[0].recognizeMs,7);assert.equal(result.phases[0][0],'crop-render');assert.equal(result.work.completed,1);assert.equal(result.lanes,1);assert.equal(result.cropReuseHits,null);assert.equal(readOcrPipelineObservation({pages:7,raw:{...raw,cropReuseHits:4}}).cropReuseHits,4);assert.equal(readOcrPipelineObservation({pages:7,raw:{...raw,cropReuseHits:'source'}}).cropReuseHits,null);
  for(const bad of [{...row,raw:'SECRET'}, {...row,page:8},{...row,recognizeDoneAt:'SECRET'},{...row,recognizeCompleted:3},{...row,previewMs:-1}]){
   assert.equal(readOcrPipelineObservation({pages:7,raw:{...raw,timing:{...raw.timing,rows:[bad]}}}).timing,null);
  }
