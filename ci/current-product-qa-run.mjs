@@ -217,7 +217,7 @@ try{
       if(!await page.locator('#pdf-compare').isVisible())await page.locator('#pdf-compare-open').click({timeout:Math.min(15000,remaining())});
       const select=page.locator('#pdf-compare-page');
       await page.waitForFunction(n=>{const e=document.getElementById('pdf-compare-page'),o=[...(e?.options??[])].find(x=>x.value===String(n));return !!o&&!o.disabled&&!e.disabled&&!e.closest('#pdf-compare')?.hidden;},p,{timeout:Math.min(15000,remaining())});
-      const before=await witness();if(!before?.body?.[p]){if(readinessP1)refusal('page-selected-live-body-held');setStage('body-current-held');return;}
+      const before=await witness();if(readinessP1){const raw=await bounded(()=>page.evaluate(readOcrPipelineObservation,{pages:row.pages}),1500);readinessFigureTiming=projectSelectedFigureTiming({raw,pages:row.pages,page:1})??readinessFigureTiming;}if(!before?.body?.[p]){if(readinessP1)refusal('page-selected-live-body-held');setStage('body-current-held');return;}
       // Never revisit a fully observed prior generation; only previously
       // unobserved final image frame, same original+body source identity.
       const previous=readinessWitnesses.get(p);
@@ -271,7 +271,7 @@ try{
      // Reuse existing bounded numeric pipeline timing, project only the
      // requested page and never any graphic text, region or whole source.
      const raw=await bounded(()=>page.evaluate(readOcrPipelineObservation,{pages:row.pages}),1500,true);
-     readinessFigureTiming=projectSelectedFigureTiming({raw,pages:row.pages,page:1});
+     readinessFigureTiming=projectSelectedFigureTiming({raw,pages:row.pages,page:1})??readinessFigureTiming;
     }
     observation=await witness(true);readinessTerminalBody=!!observation;
     if(observation){({body,ocr}=observation);savedParagraphDom=observation;}

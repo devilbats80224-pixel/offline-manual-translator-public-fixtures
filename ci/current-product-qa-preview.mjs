@@ -478,9 +478,11 @@ export function readOcrPipelineObservation({pages,raw}={}){
   const counters=['wholeImage','suspectCrop','imageCrop','other','completed'],phaseNames=new Set(['source-open','page-open','render','whole-image','crop-render','suspect-crop','image-crop','wordmark','ready','band-cleanup']);
   const times=['scanAt','scanLastAt','sourceReadyAt','sourceReadyLastAt','recognizeAt','recognizeLastAt','recognizeDoneAt','consumeAt','consumeLastAt','consumeDoneAt','commitAt','previewAt','previewLastAt','previewDoneAt'];
   const numbers=['scanPasses','renderMs','cropRenderMs','recognizeCalls','recognizeCompleted','recognizeMs','ownerCheckMs','consumeMs','readingMs','commitMs','previewAttempts','previewMs'];
-  const keys=['page',...times,...numbers],rows=raw.timing?.rows;
+  const extended=raw.timing?.schema==='ocr-pipeline-timing-v2',labelCounts=['dedupedLabelCount','dedupedWordCount','dedupedCharacterCount'];
+  if(extended){times.push('sourceOpenAt','workerBootAt','workerBootDoneAt');numbers.push('pageOpenMs','workerBootCalls','workerBootCompleted','workerBootMs');}
+  const keys=['page',...times,...numbers,...(extended?labelCounts:[])],rows=raw.timing?.rows;
   let timing=null;
-  if(exact(raw.timing,['schema','rows'])&&raw.timing.schema==='ocr-pipeline-timing-v1'&&Array.isArray(rows)&&rows.length<=pages&&rows.every((r,i)=>exact(r,keys)&&int(r.page,pages)&&r.page>0&&(!i||rows[i-1].page<r.page)&&times.every(k=>r[k]===null||int(r[k]))&&numbers.every(k=>int(r[k]))&&r.recognizeCompleted<=r.recognizeCalls)){
+  if(exact(raw.timing,['schema','rows'])&&(raw.timing.schema==='ocr-pipeline-timing-v1'||extended)&&Array.isArray(rows)&&rows.length<=pages&&rows.every((r,i)=>exact(r,keys)&&int(r.page,pages)&&r.page>0&&(!i||rows[i-1].page<r.page)&&times.every(k=>r[k]===null||int(r[k]))&&numbers.every(k=>int(r[k]))&&r.recognizeCompleted<=r.recognizeCalls&&(!extended||r.workerBootCompleted<=r.workerBootCalls&&(labelCounts.every(k=>r[k]===null)||labelCounts.every(k=>int(r[k],k==='dedupedLabelCount'?100000:1000000)))))){
    timing={schema:raw.timing.schema,rows:rows.map(r=>Object.fromEntries(keys.map(k=>[k,r[k]])))};
   }
   const work=exact(raw.work,counters)&&counters.every(k=>int(raw.work[k],1000000))?Object.fromEntries(counters.map(k=>[k,raw.work[k]])):null;
@@ -494,5 +496,6 @@ export function readOcrPipelineObservation({pages,raw}={}){
 export function projectSelectedFigureTiming({raw,pages,page}={}){
  if(!Number.isSafeInteger(page)||page<1||page>pages)return null;
  const ob=raw&&readOcrPipelineObservation({pages,raw}),r=ob?.timing?.rows.find(x=>x.page===page);
- return r?{page,scanPasses:r.scanPasses,sourceReadyAt:r.sourceReadyAt,consumeAt:r.consumeAt,consumeDoneAt:r.consumeDoneAt,readingMs:r.readingMs,commitAt:r.commitAt,commitMs:r.commitMs,recognizeCalls:r.recognizeCalls,previewAttempts:r.previewAttempts,observationalOnly:true}:null;
+ return r?{page,scanPasses:r.scanPasses,sourceReadyAt:r.sourceReadyAt,consumeAt:r.consumeAt,consumeDoneAt:r.consumeDoneAt,readingMs:r.readingMs,commitAt:r.commitAt,commitMs:r.commitMs,recognizeCalls:r.recognizeCalls,previewAttempts:r.previewAttempts,observationalOnly:true,
+ ...(ob.timing.schema==='ocr-pipeline-timing-v2'?Object.fromEntries(['sourceOpenAt','scanAt','pageOpenMs','workerBootAt','workerBootDoneAt','workerBootCalls','workerBootCompleted','workerBootMs','renderMs','cropRenderMs','recognizeAt','recognizeDoneAt','recognizeCompleted','recognizeMs','ownerCheckMs','consumeMs','previewAt','previewDoneAt','previewMs','dedupedLabelCount','dedupedWordCount','dedupedCharacterCount'].map(k=>[k,r[k]])):{} )}:null;
 }

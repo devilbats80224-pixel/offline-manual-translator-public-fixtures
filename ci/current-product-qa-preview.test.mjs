@@ -247,3 +247,14 @@ test('typed caught decoder exception exposes only closed phase and class, never 
  let reason;const old=Buffer.alloc;try{Buffer.alloc=()=>{throw new RangeError('private message');};assert.equal(decodePreviewPair(raw,r=>reason=r),null);assert.equal(reason,'frame-decode-exception-original-allocate-range-held');assert.equal(previewFrameRefusal(raw,reason),reason);}finally{Buffer.alloc=old;}
  const bad={...raw,get adaptiveTrace(){throw new TypeError('private');}};assert.equal(decodePreviewPair(bad,r=>reason=r),null);assert.equal(reason,'frame-decode-exception-trace-type-held');assert.ok(validatePreviewRefusal({frame:{schema:'actual-current-preview-held-v1',stage:reason},independentVisualRefusal:null}));assert.ok(decodePreviewPair(raw));
 });
+
+
+test('closed current selected figure timing v2 reports only actual numeric OCR/boot/source counts and preserves legacy v1',async()=>{
+ const {readOcrPipelineObservation,projectSelectedFigureTiming}=await import('./current-product-qa-preview.mjs');
+ const times=['scanAt','scanLastAt','sourceReadyAt','sourceReadyLastAt','recognizeAt','recognizeLastAt','recognizeDoneAt','consumeAt','consumeLastAt','consumeDoneAt','commitAt','previewAt','previewLastAt','previewDoneAt','sourceOpenAt','workerBootAt','workerBootDoneAt'];
+ const numbers=['scanPasses','renderMs','cropRenderMs','recognizeCalls','recognizeCompleted','recognizeMs','ownerCheckMs','consumeMs','readingMs','commitMs','previewAttempts','previewMs','pageOpenMs','workerBootCalls','workerBootCompleted','workerBootMs'];
+ const row={page:1,...Object.fromEntries(times.map(k=>[k,0])),...Object.fromEntries(numbers.map(k=>[k,1])),dedupedLabelCount:3,dedupedWordCount:5,dedupedCharacterCount:12};
+ const raw={timing:{schema:'ocr-pipeline-timing-v2',rows:[row]},lanes:1,work:null,phases:[null,null]};
+ const q=projectSelectedFigureTiming({raw,pages:14,page:1});assert.equal(q.dedupedCharacterCount,12);assert.equal(q.workerBootMs,1);assert.equal(q.recognizeMs,1);assert.equal(q.pageOpenMs,1);assert.equal(q.observationalOnly,true);assert.equal(projectSelectedFigureTiming({raw,pages:14,page:2}),null);
+ for(const invalid of [{...row,dedupedLabelCount:null},{...row,dedupedCharacterCount:1000001},{...row,dedupedWordCount:'raw'},{...row,workerBootCompleted:2},{...row,content:'private'}])assert.equal(readOcrPipelineObservation({pages:14,raw:{...raw,timing:{...raw.timing,rows:[invalid]}}}).timing,null);
+});
