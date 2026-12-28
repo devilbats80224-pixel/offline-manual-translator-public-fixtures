@@ -51,3 +51,10 @@ test('independent native-only source covers all actual original ink and never pr
  const q=observeNativeOnlyVisualSource(token,frame);assert.ok(q?.proof.allSourceInkCovered);assert.equal(q.proof.sourceOCR,false);assert.ok(q.lines.every(x=>x.confidence===null));
  const outside={...frame,pixels:Buffer.from(frame.pixels)};outside.pixels[0]=0;assert.equal(observeNativeOnlyVisualSource(token,outside),null);assert.equal(observeNativeOnlyVisualSource(token,{...frame,width:21}),null);assert.equal(captureNativeOnlyVisualSource({...opts,inventory:{...inv}}),null);
 });
+
+test('native source method cannot grant independent visual without actual target OCR or exact selected original proof',async()=>{
+ const {previewIndependentVisualObserved}=await import('./current-product-qa-preview.mjs');
+ const p={page:1,edition:'00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042',frame:{schema:'actual-current-preview-canvas-v1'},visualStatus:'independent-native-source-and-ocr-target-raster-observed',nativeOnlySourceProof:{schema:'independent-native-source-raster-v1',nativeItems:34,nonspaceChars:2348,decorationCount:8,allSourceInkCovered:true,sourceOCR:false},independentVisualRefusal:null,visibleResiduals:[],independentVisualCounts:{sourceVisualLines:34,targetVisualLines:10,literalVisual:10,unmatchedVisual:22,sameTextChangedPixels:2}};
+ assert.equal(previewIndependentVisualObserved(p),true);
+ for(const bad of [{...p,page:2},{...p,edition:'a'.repeat(64)},{...p,independentVisualRefusal:'target-ocr-held'},{...p,nativeOnlySourceProof:{...p.nativeOnlySourceProof,sourceOCR:true}},{...p,nativeOnlySourceProof:{...p.nativeOnlySourceProof,allSourceInkCovered:false}},{...p,independentVisualCounts:{...p.independentVisualCounts,targetVisualLines:null}}])assert.equal(previewIndependentVisualObserved(bad),false);
+});
