@@ -250,3 +250,21 @@ test('exact reconstructed primary native proof closed first-stage vocabulary',as
  const {PREVIEW_PRIMARY_NATIVE_REPROOF_TRACE:v,projectPreviewAdaptiveTrace}=await import('./current-product-qa-preview.mjs');
  assert.equal(v.length,22);assert.ok(projectPreviewAdaptiveTrace(v));assert.equal(v.filter(t=>t.startsWith('ordinary-primary-authored-font-')).length,8);assert.equal(projectPreviewAdaptiveTrace(['ordinary-primary-authored-font-untrusted-held']),null);assert.ok(['scope','identity','quality','relation','terms','grammar','exception'].every(k=>v.includes('adaptive-primary-target-'+k+'-held')));assert.equal(projectPreviewAdaptiveTrace(['adaptive-cover-primary-untrusted-held']),null);
 });
+
+
+test('actual current frame observer accepts exact full closed stage vocabulary, rejects stale trace page and over-cap',async()=>{
+ const edition='a'.repeat(64),data=Uint8ClampedArray.of(255,255,255,255),canvas=()=>({width:1,height:1,isConnected:true,getContext:()=>({getImageData:()=>({data:data.slice()})})}),a=canvas(),b=canvas();
+ const proof={schema:'current-preview-frame-v1',edition,page:2,width:1,height:1,current:true},trusted='ordinary-primary-authored-font-resource-face-held';
+ const stage={dataset:{renderPath:'direct',adaptivePreviewTracePage:'2',adaptivePreviewTrace:JSON.stringify([trusted,'untrusted arbitrary text'])},dispatchEvent(){this.dataset.previewFrameObservation=JSON.stringify(proof);}};
+ const old=globalThis.document;globalThis.document={getElementById:id=>({'pdf-compare-stage':stage,'pdf-compare-before':a,'pdf-compare-after':b}[id])};
+ try{
+  const groups=[PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY,PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY,PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY,PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY,PREVIEW_DAMAGE_MERGE_TRACE_VOCABULARY,PREVIEW_NATIVE_RASTER_LABEL_TRACE_VOCABULARY,PREVIEW_PRIMARY_NATIVE_REPROOF_TRACE];
+  assert.deepEqual(groups.map(v=>v.length),[13,15,4,34,16,7,22]);
+  const args={edition,page:2,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY};
+  const frame=await captureCurrentPreviewFrame(args);assert.deepEqual(frame.adaptiveTrace,[trusted]);assert.ok(decodePreviewPair(frame)?.receipt.privateGenerationCurrent);
+  stage.dataset.adaptivePreviewTracePage='3';assert.equal((await captureCurrentPreviewFrame(args)).adaptiveTrace,undefined);
+  stage.dataset.adaptivePreviewTracePage='2';
+  const oversized=Array.from({length:624},()=>trusted);assert.equal((await captureCurrentPreviewFrame({...args,traceVocabulary:oversized})).adaptiveTrace,undefined);
+  proof.current=false;assert.equal(await captureCurrentPreviewFrame(args),null);
+ }finally{globalThis.document=old;}
+});
