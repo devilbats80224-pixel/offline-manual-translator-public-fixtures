@@ -82,7 +82,8 @@ jobs:
           test ! -d fixtures
           node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
           bash ci/current-product-qa-bootstrap.sh
-      - name: Exact public term source privacy, local current and real browser
+      - name: Exact public term source and locked dependency setup
+        id: reference_setup
         working-directory: harness
         run: |
           set -euo pipefail
@@ -93,7 +94,13 @@ jobs:
           git checkout --detach FETCH_HEAD
           test "$(sha256sum package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           npm ci --ignore-scripts --no-audit --no-fund
-          node --test test/public-technical-reference.test.mjs
+      - name: Exact source privacy, current and semantic regressions
+        working-directory: harness
+        run: node --test test/public-technical-reference.test.mjs
+      - name: Actual browser network and locally applied public term
+        if: ${{ !cancelled() && steps.reference_setup.outcome == 'success' }}
+        working-directory: harness
+        run: |
           npx playwright install --with-deps chromium
           node test/public-technical-reference-browser.mjs
       - name: First exact source-free regression failure
