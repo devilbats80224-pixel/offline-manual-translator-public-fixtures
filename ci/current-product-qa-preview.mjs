@@ -29,7 +29,16 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
     const placementReasons=new Set(["low-confidence-observation","retained-reference","non-label-reading","untranslated-target","caution","no-trusted-label","confidence-below-placement","no-target-han","missing-source-anchor","source-label-length","target-label-length","candidate-budget","trusted-candidate","special-reading"]),previewReasons=new Set(["not-attempted","draft-role-held","draft-budget-held","draft-current-held","draft-semantic-held","draft-geometry-held","draft-candidate"]);
     const counts=(m,keys)=>m&&typeof m==="object"&&!Array.isArray(m)&&Object.keys(m).every(k=>keys.has(k)&&Number.isSafeInteger(m[k])&&m[k]>=0&&m[k]<=100000)&&Object.values(m).reduce((sum,n)=>sum+n,0)===a.imageObserved;
     if(!counts(a.imagePlacementCounts,allowed)||!counts(a.imageCounts,states)||!counts(a.imagePlacementReasonCounts,placementReasons)||!counts(a.imagePreviewReasonCounts,previewReasons))return null;
-    return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:a.imagePlacementCounts,imageCounts:a.imageCounts,imagePlacementReasonCounts:a.imagePlacementReasonCounts,imagePreviewReasonCounts:a.imagePreviewReasonCounts};
+    const rows=a.imageReasonRows;
+    if(rows!==null){
+     if(!Array.isArray(rows)||rows.length!==a.imageObserved||rows.length>64||rows.some((r,i)=>!r||Object.keys(r).length!==6||r.ordinal!==i+1||typeof r.ownerBound!=="boolean"||!states.has(r.state)||!allowed.has(r.placement)||!placementReasons.has(r.placementReason)||!previewReasons.has(r.previewReason))||rows.filter(r=>r.ownerBound).length!==a.imageOwnerBound)return null;
+     for(const [field,map] of [["state",a.imageCounts],["placement",a.imagePlacementCounts],["placementReason",a.imagePlacementReasonCounts],["previewReason",a.imagePreviewReasonCounts]]){
+      const actual={};for(const row of rows)actual[row[field]]=(actual[row[field]]??0)+1;
+      if(Object.keys(actual).length!==Object.keys(map).length||Object.entries(actual).some(([k,n])=>map[k]!==n))return null;
+     }
+    }
+
+    return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:a.imagePlacementCounts,imageCounts:a.imageCounts,imagePlacementReasonCounts:a.imagePlacementReasonCounts,imagePreviewReasonCounts:a.imagePreviewReasonCounts,imageReasonRows:rows};
    }catch{return null;}
   };
   const projectOwners=r=>{
@@ -340,12 +349,21 @@ export const PREVIEW_ADAPTIVE_TRACE_VOCABULARY=Object.freeze([...traceStages,...
 export function projectCurrentGraphicCoverage(a){
  try{
  const numeric=["imageObserved","imageOwnerBound","imageSourceUnknown","imageUncertain","imageUntranslated","imageUnplaced","graphicSourceUnknown"];
- if(!a||Object.keys(a).length!==numeric.length+4||!numeric.every(k=>Number.isSafeInteger(a[k])&&a[k]>=0&&a[k]<=100000)||a.imageOwnerBound>a.imageObserved)return null;
+ if(!a||Object.keys(a).length!==numeric.length+5||!numeric.every(k=>Number.isSafeInteger(a[k])&&a[k]>=0&&a[k]<=100000)||a.imageOwnerBound>a.imageObserved)return null;
  const allowed=new Set(["reading-only","retained-reference","unverified","anchor-blocked","budget-deferred","candidate","preview-draft-candidate","existing-wordmark-reading","printed-literal-preserved","unplaced","unknown"]),states=new Set(["source-unknown","missing-target","unresolved-target","quality-screen","exact-printed-literal","unchanged-needs-role-review","target-needs-role-review","reading-screen-clear"]);
     const placementReasons=new Set(["low-confidence-observation","retained-reference","non-label-reading","untranslated-target","caution","no-trusted-label","confidence-below-placement","no-target-han","missing-source-anchor","source-label-length","target-label-length","candidate-budget","trusted-candidate","special-reading"]),previewReasons=new Set(["not-attempted","draft-role-held","draft-budget-held","draft-current-held","draft-semantic-held","draft-geometry-held","draft-candidate"]);
  const counts=(m,keys)=>m&&typeof m==="object"&&!Array.isArray(m)&&Object.keys(m).every(k=>keys.has(k)&&Number.isSafeInteger(m[k])&&m[k]>=0&&m[k]<=100000)&&Object.values(m).reduce((sum,n)=>sum+n,0)===a.imageObserved;
  if(!counts(a.imagePlacementCounts,allowed)||!counts(a.imageCounts,states)||!counts(a.imagePlacementReasonCounts,placementReasons)||!counts(a.imagePreviewReasonCounts,previewReasons))return null;
- return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:{...a.imagePlacementCounts},imageCounts:{...a.imageCounts},imagePlacementReasonCounts:{...a.imagePlacementReasonCounts},imagePreviewReasonCounts:{...a.imagePreviewReasonCounts}};
+    const rows=a.imageReasonRows;
+    if(rows!==null){
+     if(!Array.isArray(rows)||rows.length!==a.imageObserved||rows.length>64||rows.some((r,i)=>!r||Object.keys(r).length!==6||r.ordinal!==i+1||typeof r.ownerBound!=="boolean"||!states.has(r.state)||!allowed.has(r.placement)||!placementReasons.has(r.placementReason)||!previewReasons.has(r.previewReason))||rows.filter(r=>r.ownerBound).length!==a.imageOwnerBound)return null;
+     for(const [field,map] of [["state",a.imageCounts],["placement",a.imagePlacementCounts],["placementReason",a.imagePlacementReasonCounts],["previewReason",a.imagePreviewReasonCounts]]){
+      const actual={};for(const row of rows)actual[row[field]]=(actual[row[field]]??0)+1;
+      if(Object.keys(actual).length!==Object.keys(map).length||Object.entries(actual).some(([k,n])=>map[k]!==n))return null;
+     }
+    }
+
+ return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:{...a.imagePlacementCounts},imageCounts:{...a.imageCounts},imagePlacementReasonCounts:{...a.imagePlacementReasonCounts},imagePreviewReasonCounts:{...a.imagePreviewReasonCounts},imageReasonRows:rows===null?null:rows.map(r=>({...r}))};
  }catch{return null;}
 }
 export function projectPreviewAdaptiveTrace(stages){
