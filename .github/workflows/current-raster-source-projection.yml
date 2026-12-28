@@ -1,0 +1,65 @@
+name: Actual retained synthetic crop source projection and visible replacement
+on:
+  push:
+    branches: [test/current-raster-source-projection-20261229]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/current-raster-projected-source-preview.mjs
+            /.github/workflows/current-raster-source-projection.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact changed module and locked browser, no product build
+        run: |
+          set -euo pipefail
+          test ! -d fixtures
+          git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 281982f5556da08eabba68b26f9c847b97c71c43
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = 281982f5556da08eabba68b26f9c847b97c71c43
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = 6faf2adf467d4b98f02f930c75abb013e3444df0
+          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 7d853b59669fc90d7b1e35f288f52f2ce7c14642'
+          cp ci/current-raster-projected-source-preview.mjs harness/test/
+          cd harness
+          test "$(sha256sum package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq; sudo apt-get install -y fonts-noto-cjk; fi
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52338638719
+          artifact-ids: 18067369452
+          path: ${{ runner.temp }}/exact-retained-synthetic-crop
+          merge-multiple: true
+      - name: Actual unchanged retained source crop, direct changed painter and foreign negatives
+        id: crop
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          node test/current-raster-projected-source-preview.mjs "$RUNNER_TEMP/exact-retained-synthetic-crop/current-synthetic-raster-component.json" "$RUNNER_TEMP/actual-synthetic-before-after"
+      - name: Exact new product regression
+        if: ${{ !cancelled() && steps.crop.outcome == 'success' }}
+        working-directory: harness
+        run: node --test --test-name-pattern 'independent source viewports reconcile only actual same glyph support' test/ocr-in-place-backdrop.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.crop.outcome == 'success' }}
+        with:
+          name: actual-synthetic-raster-before-after
+          path: ${{ runner.temp }}/actual-synthetic-before-after
+          retention-days: 1
+          if-no-files-found: error
+      - name: First exact changed crop failure
+        if: failure()
+        run: echo 'Expected actual retained source glyph removal and actual Chinese target ink, genuine external strong ink refused, protected original unchanged. No original upload, OCR/model call, product build or Save.' >> "$GITHUB_STEP_SUMMARY"
