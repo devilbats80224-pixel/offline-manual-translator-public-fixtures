@@ -319,18 +319,18 @@ test('unfamiliar exact ordinary four-page observation builds one reusable source
  assert.ok(packageAt>=0&&sourceAt>packageAt);assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/ordinarySaveDownload|id-token: write/u);
 });
 
-test('actual WSU latest integrated Mozilla reuses exact retained assets, seals same source, never Save',()=>{
+test('actual WSU reuses exact current integrated package, seals same source, never Save',()=>{
  const job=workflow.slice(workflow.indexOf('  novel-wsu-cee200-current:'),workflow.indexOf('  novel-three-roll-current:'));
  assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'novel-wsu-cee200-current'/u);
- assert.match(job,/run-id: 52337044759[\s\S]*?artifact-ids: 18067711628/u);
- assert.match(job,/7f701a89e0bdc6437d7c8d2cb611617e29e464637147e96e981870753cbce2ef/u);
+ assert.match(job,/run-id: 52340580975[\s\S]*?artifact-ids: 18069476812/u);
+ assert.match(job,/8adb1e02eb87dddc7fe4e7885fb304e0d7fe1f09afc23edffd1def18107ab953/u);
  assert.match(job,/4b69aafa7bae92949ae6ab48f7a0a6f2969a030a/u);assert.match(job,/2f0afd2cf6ce461e65a3beac6694e60651e934a5/u);
- assert.match(job,/PUBLIC_TREE=/u);assert.match(job,/test\/verified-contextual-memory\.test\.mjs/u);
- const order=['Verify exact existing Mozilla product artifact','Exact latest integrated ordinary candidate source','Recover exact retained model and OCR bytes','Build one latest integrated Mozilla product','name: current-product-integrated-mozilla-candidate-package','Actual Taiwan verified technical label mounted preview','One exact previously observed official WSU source','Actual two-page general dynamic translation'];
+ assert.match(job,/git rev-parse 'FETCH_HEAD\^\{tree\}'/u);assert.match(job,/9783c5673040466cd5e8f255ed7ccf51ba6462af549622839433441fdcc6977c/u);
+ const order=['Verify exact existing Mozilla product artifact','Exact existing ordinary candidate source identity','Activate only this candidate package','One exact previously observed official WSU source','Actual two-page general dynamic translation','Actual Taiwan verified technical label mounted preview'];
  assert.ok(order.every((x,i)=>job.includes(x)&&(!i||job.indexOf(x)>job.indexOf(order[i-1]))));
- assert.match(job,/MOZILLA_RETAINED_ASSETS_ONLY: '1'/u);assert.match(job,/node scripts\/recover-mozilla-candidate-assets\.mjs/u);assert.match(job,/node build\.mjs --mozilla-candidate/u);
+ assert.match(job,/MOZILLA_RETAINED_ASSETS_ONLY: '1'/u);assert.doesNotMatch(job,/node scripts\/recover-mozilla-candidate-assets\.mjs|node build\.mjs --mozilla-candidate/u);
  assert.match(job,/33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a/u);
- assert.match(job,/node test\/taiwan-verified-technical-label-browser\.mjs/u);assert.match(job,/NOVEL_WSU_ONLINE: '1'/u);
+ assert.match(job,/node test\/current-product-qa-taiwan-label\.mjs/u);assert.match(job,/NOVEL_WSU_ONLINE: '1'/u);
  assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact[\s\S]*?wsu-retained-mozilla-package/u);
 });
 
