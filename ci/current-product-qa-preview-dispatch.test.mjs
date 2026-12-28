@@ -195,3 +195,10 @@ test('selected KLA independent source optical dispatch skips all product preview
  assert.doesNotMatch(assay,/npm run build|fetch-model|tesseract|actions: write|id-token: write|test\/current-product-qa-run/u);
  assert.match(assay,/harness\/kla-source-optical-reason.json/u);
 });
+
+test('source optical harness permits only exact local paths, reports closed admission failure without source values',()=>{
+ const code=readFileSync(new URL('./current-product-qa-kla-source-optical.mjs',import.meta.url),'utf8'),start=code.indexOf('function sourceOpticalRequestKind'),end=code.indexOf('let sourceReads=',start);assert.ok(start>=0&&end>start);
+ const {sourceOpticalRequestKind:kind,sourceOpticalAdmission:admit}=new Function(code.slice(start,end)+';return {sourceOpticalRequestKind,sourceOpticalAdmission};')();
+ const origin='http://127.0.0.1:1234';assert.equal(kind(origin+'/favicon.ico',origin),'allowed');assert.equal(kind(origin+'/source',origin),'allowed');assert.equal(kind(origin+'/extra',origin),'local-unexpected');assert.equal(kind('https://example.invalid/source',origin),'outside');
+ const receipt={schema:'selected-native-source-optical-reason-v1',foreignRender:false};assert.equal(admit({receipt,sourceReads:1,outward:0,localUnexpected:0}),null);assert.equal(admit({receipt,sourceReads:2,outward:0,localUnexpected:0}),'source-read-count-held');assert.equal(admit({receipt,sourceReads:1,outward:1,localUnexpected:0}),'external-request-blocked');assert.equal(admit({receipt,sourceReads:1,outward:0,localUnexpected:1}),'unexpected-local-request-blocked');assert.equal(admit({receipt:{...receipt,foreignRender:true},sourceReads:1,outward:0,localUnexpected:0}),'foreign-render-held');
+});
