@@ -23,8 +23,8 @@ export async function observeExactMixedHost({doc,section,row,source,before,after
   if(!a||!b||a===b||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||!Number.isFinite(scale)||!Array.isArray(transform)||transform.length!==6||!transform.every(Number.isFinite))return;
   const read=c=>copyReviewedFixedBytes(c.getImageData(0,0,w,h).data,true),original=read(a),base=read(b),attrs=c=>{const q=c.getContextAttributes?.();return [q?.alpha,q?.colorSpace];},aa=attrs(a),ba=attrs(b),members=priorPlacements.slice();
   const fixed=()=>before.width===w&&after.width===w&&before.height===h&&after.height===h&&viewport.scale===scale&&same(viewport.transform,transform)&&before.getContext('2d')===a&&after.getContext('2d')===b&&same(attrs(a),aa)&&same(attrs(b),ba)&&priorPlacements.length===members.length&&members.every((p,i)=>priorPlacements[i]===p)&&equalReviewedFixedBytes(read(a),original)&&equalReviewedFixedBytes(read(b),base);
-  fixedHost=fixed;let valid=true;const live=()=>{try{return valid=valid&&!signal?.aborted&&!globalThis.__klaHostAssayOcrAttempt&&!globalThis.__klaHostAssayRenderHeld&&current()===true&&priorCurrent()===true&&current()===true;}catch{return valid=false;}};
-  seal=()=>{try{return valid=valid&&fixed()&&live()&&fixed();}catch{return valid=false;}};
+  fixedHost=fixed;let valid=true;const live=()=>{try{return valid=valid&&!signal?.aborted&&!globalThis.__klaHostAssayOcrAttempt&&!globalThis.__klaHostAssayRenderHeld&&current()===true;}catch{return valid=false;}};
+  seal=()=>{try{return valid=valid&&fixed()&&live()&&priorCurrent()===true&&live()&&fixed();}catch{return valid=false;}};
   phase='mixed-prior-held';if(!seal())return;result.mixedCurrent=true;result.priorCurrent=true;
   result.beforeSrgb=aa[1]==='srgb';result.afterSrgb=ba[1]==='srgb';result.beforeAlphaEnabled=aa[0]===true;result.beforeAlphaDisabled=aa[0]===false;result.afterAlphaEnabled=ba[0]===true;result.afterAlphaDisabled=ba[0]===false;
   result.originalOpaque=opaque(original);result.afterOpaque=opaque(base);
