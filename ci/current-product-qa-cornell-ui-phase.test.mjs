@@ -49,3 +49,9 @@ test('actual selected figure event projection accepts bounded current numeric ro
  const value={schema:'ocr-pipeline-timing-v2',rows:[r]};assert.equal(projectCornellFigureTimingEvent(value).dedupedCharacterCount,9);
  for(const bad of [{...value,rows:[{...r,page:2}]},{...value,rows:[r,r]},{...value,rows:[{...r,raw:'private'}]},{...value,rows:[{...r,workerBootMs:'raw'}]}])assert.equal(projectCornellFigureTimingEvent(bad),null);
 });
+
+test('selected completed ordered figure event schedules one passive wait, noncommit/foreign/expiry never credit',async()=>{
+ const {createCornellFigureCommitWaiter}=await import('./current-product-qa-cornell-ui-phase.mjs'),w=createCornellFigureCommitWaiter();
+ const pending=w.wait(100);w.push({page:1,commitAt:null});w.push({page:2,commitAt:1});const valid={page:1,commitAt:12};w.push(valid);assert.equal(await pending,valid);assert.equal(await w.wait(20),valid);
+ const late=createCornellFigureCommitWaiter(),expired=late.wait(5);assert.equal(await expired,null);late.push(valid);assert.equal(await expired,null);assert.equal(await late.wait(0),null);
+});

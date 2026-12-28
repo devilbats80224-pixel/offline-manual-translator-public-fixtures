@@ -272,6 +272,24 @@ try{
      // requested page and never any graphic text, region or whole source.
      readinessFigureTiming=readinessReadUiPhases?.figureTiming?.()??readinessFigureTiming;
     }
+    // The exact first full frame is already visible and independently read.
+    // A genuine no-raster ledger's actual ordered commit event is earlier
+    // than the later document audit. Reprove that unchanged current frame
+    // once at the commit boundary, without another selection/render.
+    if(readinessP1&&process.env.PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL==='1'&&completed.has(1)&&Date.now()<deadline){
+     const p=1,oldFrame=previewFrames.get(p),w=readinessWitnesses.get(p),entry=readinessAttempts.get(p);
+     if(oldFrame?.independentVisualRefusal===null&&w?.body?.[p]&&w.ocr?.[p]==null){
+      const timing=await readinessReadUiPhases?.waitForFigureCommit(remaining());
+      if(timing&&Date.now()<deadline){
+       let reason='no-raster-ledger-identity-held';
+       const recheck=await reobserveBeforeReadinessDeadline({deadline,readBefore:async()=>{const before=await witness(false,true);if(!observedNoRasterLedgerOnly(w,before,p,timing)){if(before&&!sameReadinessBody(w,before,p))reason='no-raster-body-drift-held';return null;}reason='no-raster-frame-current-held';return before;},
+        readFrame:async()=>{const sampled=await boundedFrame(()=>Date.now()<deadline?page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}):null,30000);const pair=decodePreviewPair(sampled.value);if(!pair)return null;reason='no-raster-frame-pixels-held';return exactSameCurrentPreviewPixels(oldFrame.receipt,pair.receipt)?pair:null;},
+        readAfter:async()=>{reason='no-raster-body-drift-held';return witness(false,true);}});
+       if(recheck&&Date.now()<deadline&&sameReadinessPage(recheck.before,recheck.after,p)&&Date.now()<deadline){entry.sameFrameReobserved=true;entry.terminalSameFrameStage='same-current-frame-reobserved';readinessWitnesses.set(p,readinessPageSnapshot(recheck.after,p));}
+       else entry.terminalSameFrameStage=reason;
+      }else entry.terminalSameFrameStage='no-raster-commit-event-held';
+     }
+    }
     // The newly material selected-page run may finish the already running
     // body ledger after its independent selected frame. Never request another
     // page or redraw. The existing absolute readiness budget is unchanged.
@@ -281,18 +299,7 @@ try{
     observation=await witness(true);readinessTerminalBody=!!observation;
     if(observation){({body,ocr}=observation);savedParagraphDom=observation;}
     for(const [p,w] of readinessWitnesses)if(previewFrames.has(p)||readinessP1){
-     if(observation&&!(readinessP1&&!previewFrames.has(p)?sameReadinessBody(w,observation,p):sameReadinessPage(w,observation,p))){
-      const entry=readinessAttempts.get(p),drift=readinessPageDrift(w,observation,p),oldFrame=previewFrames.get(p);
-      let same=false;
-      // Only this exact already-selected material p1, already independently
-      // visual-observed, may re-read its actual pixels after a pure no-raster
-      // ledger change. No renderer, selection, new OCR or other page.
-      if(readinessP1&&process.env.PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL==='1'&&oldFrame?.independentVisualRefusal===null&&Date.now()<deadline&&observedNoRasterLedgerOnly(w,observation,p,readinessReadUiPhases?.figureTiming?.())){
-       const recheck=await reobserveBeforeReadinessDeadline({deadline,readBefore:()=>witness(false,true),readFrame:async()=>{const sampled=await boundedFrame(()=>Date.now()<deadline?page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}):null,30000);return decodePreviewPair(sampled.value);},readAfter:()=>witness(false,true)});
-       if(recheck&&Date.now()<deadline&&sameReadinessPage(observation,recheck.before,p)&&sameReadinessPage(recheck.before,recheck.after,p)&&exactSameCurrentPreviewPixels(oldFrame.receipt,recheck.frame.receipt)&&Date.now()<deadline){same=true;entry.sameFrameReobserved=true;readinessWitnesses.set(p,readinessPageSnapshot(recheck.after,p));}
-      }
-      if(!same){previewFrames.delete(p);entry.stage=drift??'same-paint-reobserve-held';}
-     }
+     if(observation&&!(readinessP1&&!previewFrames.has(p)?sameReadinessBody(w,observation,p):sameReadinessPage(w,observation,p))){previewFrames.delete(p);readinessAttempts.get(p).stage=readinessPageDrift(w,observation,p)??'body-projection-changed';}
      else if(!observation){body[p]=w.body[p];if(w.ocr?.[p])ocr[p]=w.ocr[p];}
     }
     // Terminal association is a separate authority, never a precondition

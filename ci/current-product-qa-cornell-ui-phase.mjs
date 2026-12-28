@@ -46,11 +46,18 @@ export function projectCornellFigureTimingEvent(value){
  if(value?.schema!=='ocr-pipeline-timing-v2'||!Array.isArray(value.rows)||value.rows.length!==1||value.rows[0]?.page!==1)return null;
  return projectSelectedFigureTiming({raw:{timing:value,lanes:null,work:null,phases:[null,null]},pages:14,page:1});
 }
+// Same existing selected-page timing event; commitAt denotes the completed
+// ordered append. One bounded passive subscriber, no browser polling.
+export function createCornellFigureCommitWaiter(){
+ let committed=null;const pending=new Set();
+ return Object.freeze({push(q){if(q?.page!==1||!Number.isSafeInteger(q.commitAt)||q.commitAt<0)return;committed=q;for(const w of pending){pending.delete(w);clearTimeout(w.timer);w.resolve(committed);}},
+ wait(ms){if(!Number.isSafeInteger(ms)||ms<1||ms>600000)return Promise.resolve(null);if(committed)return Promise.resolve(committed);return new Promise(resolve=>{const w={resolve,timer:null};w.timer=setTimeout(()=>{pending.delete(w);resolve(null);},ms);pending.add(w);});}});
+}
 export async function installCornellUiPhaseObserver(page,edition){
- const receipt=createCornellUiPhaseReceipt(),paint=createCornellPaintWaiter(receipt),start=Date.now();let figureTiming=null;
+ const receipt=createCornellUiPhaseReceipt(),paint=createCornellPaintWaiter(receipt),figureCommit=createCornellFigureCommitWaiter(),start=Date.now();let figureTiming=null;
   page.on('console',message=>{try{
    const prefix='PAPERFLOW_NATIVE_UI_PHASE:',batchPrefix='PAPERFLOW_NATIVE_UI_OMISSION_PHASES:',text=message.text();if(message.type()!=='debug')return;
-   if(text.startsWith('PAPERFLOW_NATIVE_FIGURE_TIMING:')&&text.length<=3500){const q=projectCornellFigureTimingEvent(JSON.parse(text.slice('PAPERFLOW_NATIVE_FIGURE_TIMING:'.length)));if(q)figureTiming=q;return;}
+   if(text.startsWith('PAPERFLOW_NATIVE_FIGURE_TIMING:')&&text.length<=3500){const q=projectCornellFigureTimingEvent(JSON.parse(text.slice('PAPERFLOW_NATIVE_FIGURE_TIMING:'.length)));if(q){figureTiming=q;figureCommit.push(q);}return;}
    const events=text.startsWith(batchPrefix)&&text.length<=2048?projectNativeUiOmissionPhaseBatch(JSON.parse(text.slice(batchPrefix.length)),14):text.startsWith(prefix)&&text.length<=256?[projectNativeUiPreviewPhase(JSON.parse(text.slice(prefix.length)),14)]:null;
    if(!events)return;for(const event of events)if(event)receipt.push(event,Date.now()-start);paint.notify();
   }catch{/* no unrelated console payload */}});
@@ -70,5 +77,5 @@ export async function installCornellUiPhaseObserver(page,edition){
    // Only selected page closed numeric DTO leaves this callback.
    console.debug('PAPERFLOW_NATIVE_FIGURE_TIMING:'+JSON.stringify({schema:d.timing.schema,rows:[Object.fromEntries(keys.map(k=>[k,r[k]]))]}));
   }catch{}},true);},{phases:NATIVE_UI_PREVIEW_PHASES,edition});
- const read=()=>receipt.read();read.waitForFirstPaint=paint.wait;read.figureTiming=()=>figureTiming;return read;
+ const read=()=>receipt.read();read.waitForFirstPaint=paint.wait;read.figureTiming=()=>figureTiming;read.waitForFigureCommit=figureCommit.wait;return read;
 }
