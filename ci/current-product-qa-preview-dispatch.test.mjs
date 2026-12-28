@@ -39,7 +39,7 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  const start=workflow.indexOf('  preview-replay:');assert.ok(start>0);const replay=workflow.slice(start,workflow.indexOf('  tel-normal-replay:'));
  assert.match(replay,/if: inputs.preview_target == 'foamtec-10-p5-proof-observe'/u);
  assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
- assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,10);
+ assert.equal((replay.match(/actions: read/gu)??[]).length,1);const novel=workflow.indexOf('  novel-three-roll-current:');assert.ok(novel>0);assert.equal((workflow.slice(0,novel).match(/actions: read/gu)??[]).length,10);assert.equal((workflow.slice(novel).match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,11);
  assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
  assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
  assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);assert.match(replay,/PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'/u);
@@ -276,3 +276,13 @@ test('Fo11 full one-page target only exact shard8, existing immutable original, 
  assert.match(job,/test ! -d fixtures/u);assert.match(job,/decideIndependentDynamicPage/u);assert.match(job,/055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39/u);
  assert.doesNotMatch(job,/PUBLIC_BATCH_PREVIEW_ONLY.?=.?0|ordinarySaveDownload|current-product-qa-save-action-browser/u);
 });
+
+ test('held-out scope reuses exact prior artifact and never merges with fixed51',()=>{
+ const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');
+ const job=workflow.slice(workflow.indexOf('  novel-three-roll-current:'));
+ assert.match(job,/if: inputs.preview_target == 'novel-three-roll-current'/u);assert.match(job,/run-id: 52237341244/u);assert.match(job,/artifact-ids: 18026407135/u);
+ assert.match(job,/205640/u);assert.match(job,/1fa2461475b7ccfb717927efbf18e569fd69b7421f57b7339f24a192d568775b/u);
+ assert.doesNotMatch(job,/npm run build|fetch-model\.sh|ordinarySaveDownload|contents: write/u);
+ assert.match(runner,/!manifest.rows.some\(x=>x.sha256===novelRow.sha256\|\|x.id===novelRow.id\)/u);assert.match(runner,/const selected=novelCurrent\?\[novelRow\]/u);
+ assert.match(runner,/if\(novelCurrent\)process.exitCode=1/u);
+ });

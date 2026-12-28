@@ -72,12 +72,14 @@ const manifestBytes=await readFile(path.join(fixtureRoot,'manifest.json')),manif
 need(sha(manifestBytes)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5'&&manifest.manifestSHA==='c541d06f9f639a0164397b11d2cb610c4b4939c925ad427cfaa6b44715c65168');
 const groups=fixedShards(manifest),byId=new Map(manifest.rows.map(x=>[x.id,x]));need(Number.isInteger(shard)&&shard>=0&&shard<SHARDS);
 const previewTarget=process.env.PUBLIC_BATCH_PREVIEW_TARGET??'fixed51';
-const fo11Complete=previewTarget==='fo11-complete-current';
+const fo11Complete=previewTarget==='fo11-complete-current',novelCurrent=previewTarget==='novel-three-roll-current';
+const novelRow=Object.freeze({id:'novel-three-roll',sha256:'1fa2461475b7ccfb717927efbf18e569fd69b7421f57b7339f24a192d568775b',bytes:205640,pages:4});
+if(novelCurrent){need(shard===8&&process.env.NOVEL_THREE_ROLL_CURRENT==='1'&&!manifest.rows.some(x=>x.sha256===novelRow.sha256||x.id===novelRow.id));byId.set(novelRow.id,novelRow);}
 const targetedPair=previewTarget===CORNELL_TEL_PREVIEW_TARGET,targetedCornell=previewTarget===CORNELL_PREVIEW_TARGET||targetedPair&&shard===4,targetedTel=(targetedPair||previewTarget===TEL_PREVIEW_TARGET)&&shard===5,targeted=targetedCornell||targetedTel;
 const decodeDiagnostic=previewTarget===MIT_DECODE_DIAGNOSTIC||previewTarget===FO15_DECODE_DIAGNOSTIC,remainingRetry=previewTarget===FIXED_REMAINING_TARGET,decodeHeldRetry=previewTarget===DECODE_HELD_TARGET,decodeDoc=process.env.PUBLIC_BATCH_DECODE_DOC,readinessFive=previewTarget===CORNELL_HELD_FIVE_TARGET,readinessP1=previewTarget===CORNELL_CURRENT_P1_TARGET,readinessRetry=previewTarget===READINESS_HELD_TARGET||readinessFive||readinessP1;
-need(!(targeted||fo11Complete||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry)||process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_MODE==='ordinary');
-need(previewTarget==='fixed51'||targeted||fo11Complete||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry);
-const selected=(targeted||fo11Complete||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry)?fixedPreviewRows(manifest,shard,previewTarget,decodeDoc):groups[shard].rows;
+need(!(targeted||fo11Complete||novelCurrent||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry)||process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_MODE==='ordinary');
+need(previewTarget==='fixed51'||targeted||fo11Complete||novelCurrent||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry);
+const selected=novelCurrent?[novelRow]:(targeted||fo11Complete||novelCurrent||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry)?fixedPreviewRows(manifest,shard,previewTarget,decodeDoc):groups[shard].rows;
 if(fo11Complete)need(shard===8&&selected.length===1&&selected[0].id==='foamtec-11'&&selected[0].pages===1&&selected[0].sha256==='055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39');
 const root=await realpath(path.join(fixtureRoot,'fixtures'));
 async function readFixture(row){
@@ -108,10 +110,11 @@ async function inspect(input,{sourceGraph=false,edition=null,onlyPages=null}={})
    const page=await pdf.getPage(p);
    try{
     const t=await page.getTextContent(),viewport=page.getViewport({scale:2});need(t.items.length<=20000);
-    let graphicPlan=null,operatorList=null,nativeOnlyVisualSource=null;
+    let graphicPlan=null,novelGraphicPlan=null,novelGraphicSize=null,operatorList=null,nativeOnlyVisualSource=null;
     if(sourceGraph)try{
      const list=await page.getOperatorList();operatorList=list;const annotations=await page.getAnnotations({intent:'display'});
      graphicPlan=planSourceGraphics(list,OPS,viewport,annotations.length);
+     if(novelCurrent){const base=page.getViewport({scale:1}),actual=page.getViewport({scale:Math.min(1.8,1200/Math.max(base.width,base.height))});novelGraphicPlan=planSourceGraphics(list,OPS,actual,annotations.length);novelGraphicSize=[actual.width,actual.height];}
      // Exact selected original only, independently parsed native Unicode
      // and decoration classifier. Other originals retain source OCR.
      if(readinessP1&&p===1&&edition==='00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042'){
@@ -150,7 +153,7 @@ async function inspect(input,{sourceGraph=false,edition=null,onlyPages=null}={})
      // independent font read was incomplete. Do not retain a new PDF copy.
      if(operatorList&&potential.some(({ordinal,unit})=>unit.orig.includes('�')&&!logicalSourceProofs.some(q=>q.ordinal===ordinal)))splitCandidate=captureSplitClipNativePage({section,items:t.items,list:operatorList,OPS});
     }catch{}
-    pages.push({graphicPlan,nativeOnlyVisualSource,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection,logicalSourceProofs,logicalCandidateCount,...(sourceGraph?{sourceRaw:t,splitCandidate}:{})});
+    pages.push({graphicPlan,novelGraphicPlan,novelGraphicSize,nativeOnlyVisualSource,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection,logicalSourceProofs,logicalCandidateCount,...(sourceGraph?{sourceRaw:t,splitCandidate}:{})});
    }finally{page.cleanup();}
   }
   return pages;
@@ -189,7 +192,7 @@ try{
     console.log(JSON.stringify({id:row.id,stage:'association-storage-timing',phase,...metrics}));
     return snapshot;
    };
-   if(previewOnly&&previewMode==='ordinary'&&!fo11Complete)await page.waitForFunction(n=>{try{const d=JSON.parse(document.getElementById('progress')?.dataset.contextualMemory??'null');return d?.base?.eligible===n&&d.base.durableReadback===true;}catch{return false;}},seedRows.length,{timeout:45000});
+   if(previewOnly&&previewMode==='ordinary'&&!fo11Complete&&!novelCurrent)await page.waitForFunction(n=>{try{const d=JSON.parse(document.getElementById('progress')?.dataset.contextualMemory??'null');return d?.base?.eligible===n&&d.base.durableReadback===true;}catch{return false;}},seedRows.length,{timeout:45000});
    associationBefore=await readStoreSnapshot(null,'before-upload');
    stage='ordinary-upload';
    if(previewMode==='sop'){
@@ -432,8 +435,8 @@ try{
       visual=visibleResiduals({sourceFrame:pair.source,targetFrame:pair.target,sourceLines:visualSourceLines,targetLines});
       // Graphic source plan is made at the source's independent scale=2.
       // Never use a differently sized actual Canvas as that crop geometry.
-      independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1];if(q.graphicPlan&&Math.abs(pair.source.width-q.rasterSize[0])<=1&&Math.abs(pair.source.height-q.rasterSize[1])<=1)
-       graphicObservation={...q.graphicPlan,regions:observeGraphicRegions(q.graphicPlan,pair.source,pair.target,visualOcr,visibleResiduals)};
+      independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1],plan=novelCurrent?q.novelGraphicPlan:q.graphicPlan,size=novelCurrent?q.novelGraphicSize:q.rasterSize;if(plan&&size&&Math.abs(pair.source.width-size[0])<=1&&Math.abs(pair.source.height-size[1])<=1)
+       graphicObservation={...plan,regions:observeGraphicRegions(plan,pair.source,pair.target,visualOcr,visibleResiduals)};
      independentVisualRefusal=null;
      }catch{/* retain first closed stage only, never raw exception */}
      previewFrames.set(p,{receipt:pair.receipt,visual,visualSourceLines,graphicObservation,independentVisualRefusal});
@@ -621,10 +624,11 @@ try{
 }finally{await browser?.close();if(server.listening)await new Promise(r=>server.close(r));}
 if(previewOnly){
  const targetEvidence=receipts.length===1?(targetedCornell?projectCornellReviewedTarget(receipts[0]):targetedTel?projectTelReviewedTarget(receipts[0]):null):null;
- const content=JSON.stringify({schema:fo11Complete?'fo11-general-dynamic-observation-v1':readinessP1?'cornell-current-page1-preview-observation-v1':readinessFive?'cornell-readiness-held-five-preview-observation-v1':readinessRetry?'fixed51-readiness-held25-preview-observation-v1':decodeHeldRetry?'fixed51-decode-held17-preview-observation-v1':remainingRetry?'fixed51-remaining70-preview-observation-v1':previewTarget===FO15_DECODE_DIAGNOSTIC?'foamtec-15-page1-decode-diagnostic-v1':decodeDiagnostic?'mit-lam-page1-decode-diagnostic-v1':targetedCornell?'cornell-reviewed-preview-observation-v1':targetedTel?'tel-reviewed-preview-observation-v1':'fixed51-preview-observation-v1',...(targeted?{targetEvidence}:{}),mode:previewMode,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),publicCommit:process.env.PUBLIC_COMMIT,fixtureCheckoutSHA:process.env.FIXTURE_CHECKOUT_SHA,receipts,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+ const content=JSON.stringify({schema:novelCurrent?'novel-three-roll-general-dynamic-observation-v1':fo11Complete?'fo11-general-dynamic-observation-v1':readinessP1?'cornell-current-page1-preview-observation-v1':readinessFive?'cornell-readiness-held-five-preview-observation-v1':readinessRetry?'fixed51-readiness-held25-preview-observation-v1':decodeHeldRetry?'fixed51-decode-held17-preview-observation-v1':remainingRetry?'fixed51-remaining70-preview-observation-v1':previewTarget===FO15_DECODE_DIAGNOSTIC?'foamtec-15-page1-decode-diagnostic-v1':decodeDiagnostic?'mit-lam-page1-decode-diagnostic-v1':targetedCornell?'cornell-reviewed-preview-observation-v1':targetedTel?'tel-reviewed-preview-observation-v1':'fixed51-preview-observation-v1',...(targeted?{targetEvidence}:{}),mode:previewMode,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),publicCommit:process.env.PUBLIC_COMMIT,fixtureCheckoutSHA:process.env.FIXTURE_CHECKOUT_SHA,receipts,saveVerified:false,wholeDocumentSemanticAcceptance:false});
  const output=path.join(directory,'preview-receipt.json');await writeFile(output,content,{flag:'wx',mode:0o600});const actual=await readFile(output);need(sha(actual)===sha(content));await writeFile(path.join(directory,'preview-receipt.sha256'),sha(actual)+'\n',{flag:'wx',mode:0o600});
  await appendFile(process.env.GITHUB_OUTPUT,`preview_receipt_ready=true\npreview_receipt_path=${directory}\n`);
  if(targeted)console.log(JSON.stringify({schema:targetedCornell?'cornell-reviewed-preview-target-v1':'tel-reviewed-preview-target-v1',targetEvidence,saveVerified:false,wholeDocumentSemanticAcceptance:false}));
+ if(novelCurrent)process.exitCode=1; // No independent bilingual/graphic approval from a compact observation alone.
  if(fo11Complete&&receipts.some(r=>r.fo11IndependentCompleteAcceptance?.status!=='accepted-dynamic-page'))process.exitCode=1;
  if(receipts.some(r=>!((remainingRetry||decodeHeldRetry||readinessRetry)?r.requestedObservationsComplete:r.observationsComplete)||(readinessRetry?r.associationTerminalCurrent!==true:r.association===null))||targetedCornell&&(targetEvidence?.semanticGroupsCurrent!==true||targetEvidence?.physicalGroupCurrent!==true||targetEvidence?.pagesCurrent!==true)||targetedTel&&(targetEvidence?.captionCurrent!==true||targetEvidence?.pagesCurrent!==true))process.exitCode=1;
 }else{
