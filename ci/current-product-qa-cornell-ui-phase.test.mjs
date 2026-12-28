@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase,projectNativeUiOmissionPhaseBatch,createCornellUiPhaseReceipt,createCornellMountedFrameMailbox} from './current-product-qa-cornell-ui-phase.mjs';
+import {NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase,projectNativeUiOmissionPhaseBatch,createCornellUiPhaseReceipt,createCornellMountedFrameMailbox,installCornellMountedFrameCapture} from './current-product-qa-cornell-ui-phase.mjs';
 test('same exact existing Body finite UI phase schema, no arbitrary console text',()=>{
  const v={page:1,ticket:1,phase:'ui-first-paint',at:3};assert.equal(NATIVE_UI_PREVIEW_PHASES.length,new Set(NATIVE_UI_PREVIEW_PHASES).size);assert.deepEqual(projectNativeUiPreviewPhase(v,14),v);assert.equal(projectNativeUiPreviewPhase({...v,phase:'private source'},14),null);assert.equal(projectNativeUiPreviewPhase({...v,other:'private'},14),null);
  assert.deepEqual(projectNativeUiOmissionPhaseBatch({page:1,ticket:1,phases:[{phase:'ui-layout-damage-omission-input-current',at:1}]},14),[{page:1,ticket:1,phase:'ui-layout-damage-omission-input-current',at:1}]);
@@ -22,4 +22,10 @@ test('mounted receipt can arrive before observer wait; body and full remain sepa
  const box=createCornellMountedFrameMailbox(),body={type:'frame',page:1,ticket:1,kind:'body',capture:null,before:null,after:null},full={...body,ticket:2,kind:'full'};
  box.submit(body);box.submit({type:'paint',page:1,ticket:1});assert.equal(await box.take('first',10),body);
  box.submit({type:'paint',page:1,ticket:2});box.submit(full);assert.equal(await box.take('full',10),full);box.close();
+});
+
+test('pre-navigation local mounted observer script is valid, exact frame binding rejects foreign payload',async()=>{
+ let script,bind;const frame={},page={mainFrame:()=>frame,exposeBinding:async(_name,fn)=>{bind=fn;},addInitScript:async({content})=>{script=content;}};
+ const box=await installCornellMountedFrameCapture(page,{edition:'a'.repeat(64)});assert.doesNotThrow(()=>new Function(script));
+ assert.equal(bind({page,frame},{type:'paint',page:1,ticket:1,nonce:'forged'}),false);assert.equal(await box.take('first',3),null);box.close();
 });

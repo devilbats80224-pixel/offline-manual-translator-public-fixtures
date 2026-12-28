@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {captureCurrentPreviewFrame,PREVIEW_ADAPTIVE_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
 import {domWitness} from './current-product-qa-dom-witness.mjs';
 // Existing actual Body normal UI finite phase telemetry, scoped to Cornell
@@ -51,7 +52,6 @@ export async function installCornellUiPhaseObserver(page){
   }catch{}},true);},NATIVE_UI_PREVIEW_PHASES);
  return ()=>receipt.read();
 }
-"
 
 // Local-only mailbox: independent current proof is captured at the genuine
 // mounted event, and may be consumed only after the same ticket's verified
@@ -81,26 +81,26 @@ export function createCornellMountedFrameMailbox(){
 }
 export async function installCornellMountedFrameCapture(page,{edition}={}){
  if(typeof edition!=='string'||!/^[a-f0-9]{64}$/u.test(edition))throw Error('exact edition');
- const mailbox=createCornellMountedFrameMailbox(),binding='__paperflowCornellP1MountedFrame';
- await page.exposeBinding(binding,({page:actual,frame},value)=>actual===page&&frame===page.mainFrame()?mailbox.submit(value):false);
+ const mailbox=createCornellMountedFrameMailbox(),binding='__paperflowCornellP1MountedFrame',nonce=randomUUID();
+ await page.exposeBinding(binding,({page:actual,frame},value)=>{if(actual!==page||frame!==page.mainFrame()||value?.nonce!==nonce)return false;const {nonce:_private,...payload}=value;return mailbox.submit(payload);});
  // Actual existing capture and DOM witness are directly serialized into
  // the pre-navigation listener, not reconstructed or substituted. The
  // raw frame stays in the same hosted browser/Node process only.
  const script=`(()=>{
-  const capture=${captureCurrentPreviewFrame.toString()},readBody=${domWitness.toString()},edition=${JSON.stringify(edition)},vocabulary=${JSON.stringify(PREVIEW_ADAPTIVE_TRACE_VOCABULARY)},send=globalThis.${binding},started=new Set();
+  const capture=${captureCurrentPreviewFrame.toString()},readBody=${domWitness.toString()},edition=${JSON.stringify(edition)},vocabulary=${JSON.stringify(PREVIEW_ADAPTIVE_TRACE_VOCABULARY)},send=value=>globalThis[${JSON.stringify(binding)}]({...value,nonce:${JSON.stringify(nonce)}}),started=new Set();
   document.addEventListener('paperflow-preview-ui-phase',event=>{try{
    const d=event.detail,stage=document.getElementById('pdf-compare-stage');
    if(event.target!==stage||!d||Object.keys(d).sort().join('|')!=='at|page|phase|ticket'||d.page!==1||!Number.isSafeInteger(d.ticket)||d.ticket<1||d.ticket>1000000||!Number.isSafeInteger(d.at)||d.at<0)return;
    if(d.phase==='ui-first-paint'){void send({type:'paint',page:1,ticket:d.ticket});return;}
    if(d.phase!=='ui-frame-mounted'||stage.dataset.page!=='1'||stage.dataset.ready!=='true'||document.getElementById('pdf-compare-page')?.value!=='1')return;
    const bodyOnly=stage.dataset.nativeBodyOnly==='true'&&stage.dataset.imagesReady==='false',full=stage.dataset.nativeBodyOnly!=='true'&&stage.dataset.imagesReady==='true'&&stage.dataset.updating!=='true';
-   if(!bodyOnly&&!full)return;const kind=bodyOnly?'body':'full';if(started.has(kind))return;started.add(kind);
+   if(!bodyOnly&&!full)return;const kind=bodyOnly?'body':'full',ticket=d.ticket;if(started.has(kind))return;started.add(kind);
    // Start after the mounted event's current JS task, before its scheduled
    // passive audit. Existing capture itself independently rechecks actual
    // current generation before and after real raw frame digest/readback.
    void Promise.resolve().then(async()=>{
     let before=null,after=null,result=null;try{before=readBody();result=await capture({edition,page:1,bodyOnly,diagnostic:true,traceVocabulary:vocabulary});after=readBody();}catch{}
-    await send({type:'frame',page:1,ticket:d.ticket,kind,capture:result,before,after});
+    await send({type:'frame',page:1,ticket,kind,capture:result,before,after});
    }).catch(()=>{});
   }catch{}},true);
  })();`;
