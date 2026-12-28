@@ -2,7 +2,7 @@ name: Exact retained source-free model-vector OCR direct UI differential once
 on:
   push:
     branches:
-      - qa/current-packed-ordinary-reference-differential-20261229
+      - qa/current-packed-ordinary-reference-auto-20261229
     paths:
       - '.github/workflows/current-packed-ordinary-reference-differential-once.yml'
 permissions:
@@ -13,7 +13,7 @@ env:
   PUBLIC_TREE: 9aee9ecbd34864f409ffd9974dbe59adcb1ab493
 jobs:
   synthetic:
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-packed-ordinary-reference-differential-20261229' && github.run_attempt == 1 && github.event.before == '3dc3159e5b9f103b8d4efa8de47182ceae374e8a'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-packed-ordinary-reference-auto-20261229' && github.run_attempt == 1 && github.event.before == 'f98e58039c6fddcf7b2642c5b963db8e721a5194'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
