@@ -38,10 +38,10 @@ env:
   PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL: ${{ inputs.preview_target == 'cornell-current-page1-material' && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'cornell-current-page1-only' || inputs.preview_target == 'cornell-current-page1-material') && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-original-resource-ir-code' && 'reviewed-original-resource-ir-code' || inputs.preview_target == 'fo11-complete-current' && 'fo11-complete-current' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && 'cf40392c14ba2880d012fb4e942feb72a5a0ee5f' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'cf40392c14ba2880d012fb4e942feb72a5a0ee5f' || '4861796492389828846ab64b53cd3d65139ac92a' }}
-  PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && 'c5eacd401488f5e726eb9bd8d76bb155d477e204' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && 'd0ab5b1a7545b0b9273d493c37bc529e4222ae57' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && 'c6a5e41f70cc47ee11b4a7995aec9d47f5372717' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'c6a5e41f70cc47ee11b4a7995aec9d47f5372717' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && 'cf40392c14ba2880d012fb4e942feb72a5a0ee5f' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && 'c54b3c8b1b8a78ddce8afc324e6c4afa18713e31' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -1308,10 +1308,28 @@ jobs:
       - name: Actual tiny synthetic PDF-lib/PDF.js original resource reuse and independent derivative regression
         working-directory: harness
         run: node --test test/native-adaptive-authored-font.test.mjs
+      - name: Actual same borrowed recorder regression on exact prior implementation (expected RED)
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git cf40392c14ba2880d012fb4e942feb72a5a0ee5f
+          test "$(git rev-parse FETCH_HEAD)" = cf40392c14ba2880d012fb4e942feb72a5a0ee5f
+          paths=(src/native-recovered-display-binding.mjs src/pdf-native-display-replacement.mjs)
+          restore() { git restore --source=HEAD --worktree -- "${paths[@]}"; }
+          trap restore EXIT
+          for file in "${paths[@]}"; do git show FETCH_HEAD:"$file" > "$file"; done
+          if node --test test/adaptive-preview-source-session.test.mjs > "$RUNNER_TEMP/old-native-recorder.tap" 2>&1; then
+            echo 'Expected previously recorded recovered source held; old implementation unexpectedly passed' >&2; exit 1
+          fi
+          grep -Fq 'same borrowed page with prior verified recorder must remain usable' "$RUNNER_TEMP/old-native-recorder.tap"
+          echo 'Actual prior native recorder selection RED at expected same-page recovery assertion'
+          restore; trap - EXIT
+          git diff --quiet
       - name: Exact shared selected source parser and prior reviewed context synthetic custody
         working-directory: harness
         run: |
-          node --input-type=module -e 'import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync("src/reviewed-public-contextual-seed.json","utf8"));if(p.schema!=="reviewed-public-contextual-seed-v1"||!Array.isArray(p.rows)||p.rows.length!==0)throw Error("Code-only candidate must not contain private reviewed target data");'
+          test "$(sha256sum src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = 6dc797da80b43104c37ee426999e345dbe14745fb7d35c68a977aa3cbf646a56
+          node --input-type=module -e 'import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync("src/reviewed-public-contextual-seed.json","utf8"));if(p.schema!=="reviewed-public-contextual-seed-v1"||!Array.isArray(p.rows)||p.rows.length!==107)throw Error("Code-only candidate must preserve the exact previously public approved target-only data");'
           node --test test/adaptive-preview-source-session.test.mjs test/pdf-preview-session.test.mjs test/native-ordinary-primary-adaptive-source.test.mjs test/pdf-adaptive-disjoint-source-cohort.test.mjs test/private-contextual-reviewed-batch.test.mjs test/reviewed-pair-index.test.mjs test/reviewed-pair-app-bridge.test.mjs test/local-model-request-observation.test.mjs test/upload-coverage.test.mjs
       - name: Controlled source regression first failure
         if: failure()
