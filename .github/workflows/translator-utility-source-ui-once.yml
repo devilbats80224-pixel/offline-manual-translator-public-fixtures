@@ -1,0 +1,51 @@
+name: Exact translator utility desktop and mobile source controls
+on:
+  push:
+    branches:
+      - qa/translator-utility-source-ui-20261229
+    paths:
+      - '.github/workflows/translator-utility-source-ui-once.yml'
+permissions:
+  contents: read
+env:
+  PUBLIC_COMMIT: 76c64f262e6d1838895eda09cd76f5b268978ea3
+  PUBLIC_TREE: 52d35a4b7fddbdc4b895bab1b00fbe594b22b67f
+  PUBLIC_PARENT: 041c999d70273d518b4e6df308466f3fcffe32e7
+  PUBLIC_LOCK: ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+jobs:
+  utility:
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/translator-utility-source-ui-20261229' && github.run_attempt == 1 && github.event.before == '0ecfe1d70606a3b3c01acb6cbb7edf915f9afef5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/translator-utility-source-ui-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Verify exact public code and locked dependency
+        run: |
+          set -euxo pipefail
+          test ! -d fixtures
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_PARENT"
+          git -C harness sparse-checkout init --no-cone
+          git -C harness sparse-checkout set /src/ /test/simple-utility-browser.mjs /package.json /package-lock.json
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = "$PUBLIC_LOCK"
+          test ! -d harness/fixtures
+      - name: Existing locked browser test dependencies
+        working-directory: harness
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium webkit
+      - name: Actual desktop and mobile controls, no manuals or model
+        working-directory: harness
+        run: node test/simple-utility-browser.mjs
