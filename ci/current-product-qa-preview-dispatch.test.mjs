@@ -231,7 +231,7 @@ test('fresh material Cornell p1 actual ordinary only and one shard, prior no-bui
  const w=readFileSync(new URL('../.github/workflows/current-product-qa.yml',import.meta.url),'utf8');
  assert.match(w,/\(inputs.preview_target == 'cornell-current-page1-only' \|\| inputs.preview_target == 'cornell-current-page1-material'\) && 'cornell-current-page1-only'/u);
  const guards=w.split('\n').filter(x=>x.includes("&& (inputs.preview_target != 'cornell-current-page1-material'"));
- assert.match(w,/cornell-stepper-reviewed\|cornell-tel-reviewed\|tel-current-main-reviewed\|cornell-current-page1-material\|/u);assert.equal(guards.length,2);for(const l of guards)assert.match(l,/github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true/u);
+ assert.match(w,/cornell-current-page1-material\) test "\$\{\{ inputs.preview_observe_terminal \}\}" = false/u);assert.equal(guards.length,2);for(const l of guards)assert.match(l,/github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true/u);
  const m=w.match(/preview_target == 'cornell-current-page1-material' && '(\[[^']+\])'/u);assert.ok(m);assert.deepEqual(JSON.parse(m[1]).map(x=>x.shard),[0,1,2,3,5,6,7,8,9,10,11]);
  assert.match(w,/cornell-current-page1-replay:\n[^\n]*\n    if: inputs.preview_target == 'cornell-current-page1-only'/u);
 });

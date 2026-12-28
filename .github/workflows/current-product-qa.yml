@@ -93,7 +93,8 @@ jobs:
           test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$PREVIEW_MODE" = ordinary
           case "$EXACT_TARGET" in
             foamtec-10-p5) ;;
-            cornell-stepper-reviewed|cornell-tel-reviewed|tel-current-main-reviewed|cornell-current-page1-material|tel-current-page2-direct|tel-current-page2-direct-save|tel-current-reviewed-six-pages-with-selected-save|tel-current-reviewed-held-five-with-selected-save|tel-current-reviewed-page5-and-normal-ui|tel-current-normal-ui-fresh) test "${{ inputs.preview_observe_terminal }}" = false ;;
+            cornell-current-page1-material) test "${{ inputs.preview_observe_terminal }}" = false ;;
+            cornell-stepper-reviewed|cornell-tel-reviewed|tel-current-main-reviewed|tel-current-page2-direct|tel-current-page2-direct-save|tel-current-reviewed-six-pages-with-selected-save|tel-current-reviewed-held-five-with-selected-save|tel-current-reviewed-page5-and-normal-ui|tel-current-normal-ui-fresh) test "${{ inputs.preview_observe_terminal }}" = false ;;
             *) exit 2 ;;
           esac
       - name: Require exact owner-public fixture and pinned public product source
