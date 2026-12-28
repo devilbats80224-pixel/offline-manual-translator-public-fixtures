@@ -322,11 +322,11 @@ test('unfamiliar exact ordinary four-page observation builds one reusable source
 test('actual WSU latest integrated Mozilla reuses exact retained assets, seals same source, never Save',()=>{
  const job=workflow.slice(workflow.indexOf('  novel-wsu-cee200-current:'),workflow.indexOf('  novel-three-roll-current:'));
  assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'novel-wsu-cee200-current'/u);
- assert.match(job,/run-id: 52321175647[\s\S]*?artifact-ids: 18060378873/u);
- assert.match(job,/413fd7eca577f44aa4b7e510fa28c1e02ae8497c82d6174afcf2a51e119c9185/u);
- assert.match(job,/e23554c2f80f16202150cfba584c1931a687dae7/u);assert.match(job,/dd5723a0f261ea28c7e69e4b2d3e9c0a975ef666/u);
+ assert.match(job,/run-id: 52337044759[\s\S]*?artifact-ids: 18067711628/u);
+ assert.match(job,/7f701a89e0bdc6437d7c8d2cb611617e29e464637147e96e981870753cbce2ef/u);
+ assert.match(job,/4b69aafa7bae92949ae6ab48f7a0a6f2969a030a/u);assert.match(job,/2f0afd2cf6ce461e65a3beac6694e60651e934a5/u);
  assert.match(job,/PUBLIC_TREE=/u);assert.match(job,/test\/verified-contextual-memory\.test\.mjs/u);
- const order=['Verify exact existing Mozilla product artifact','Exact latest integrated ordinary candidate source','Recover exact retained model and OCR bytes','Build one latest integrated Mozilla product','name: current-product-integrated-mozilla-candidate-package','One exact previously observed official WSU source','Actual two-page general dynamic translation'];
+ const order=['Verify exact existing Mozilla product artifact','Exact latest integrated ordinary candidate source','Recover exact retained model and OCR bytes','Build one latest integrated Mozilla product','name: current-product-integrated-mozilla-candidate-package','Actual Taiwan verified technical label mounted preview','One exact previously observed official WSU source','Actual two-page general dynamic translation'];
  assert.ok(order.every((x,i)=>job.includes(x)&&(!i||job.indexOf(x)>job.indexOf(order[i-1]))));
  assert.match(job,/MOZILLA_RETAINED_ASSETS_ONLY: '1'/u);assert.match(job,/node scripts\/recover-mozilla-candidate-assets\.mjs/u);assert.match(job,/node build\.mjs --mozilla-candidate/u);
  assert.match(job,/33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a/u);

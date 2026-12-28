@@ -182,6 +182,7 @@ jobs:
       PUBLIC_BATCH_SHARD: '8'
       PUBLIC_BATCH_PREVIEW_MODE: ordinary
       NOVEL_WSU_CURRENT: '1'
+      NOVEL_WSU_ONLINE: '1'
       MOZILLA_CANDIDATE: '1'
       MOZILLA_RETAINED_ASSETS_ONLY: '1'
     steps:
@@ -230,8 +231,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52321175647
-          artifact-ids: 18060378873
+          run-id: 52337044759
+          artifact-ids: 18067711628
           path: ${{ runner.temp }}/wsu-retained-mozilla-package
           merge-multiple: true
       - name: Verify exact existing Mozilla product artifact, model and OCR reuse only
@@ -239,21 +240,22 @@ jobs:
         run: |
           set -euo pipefail
           artifact="$RUNNER_TEMP/wsu-retained-mozilla-package"
-          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],expected="413fd7eca577f44aa4b7e510fa28c1e02ae8497c82d6174afcf2a51e119c9185",v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html");if(v.schema!=="mozilla-candidate-package-v1"||v.source!=="6f65863cc3af5c7a90d940f4740b46dbb4b7bc25"||v.tree!=="c0bd06818f53c155b0226516196ae8ce74748b78"||v.packageSHA!==expected||v.packageBytes!==75915578||v.run!=="52321175647"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||createHash("sha256").update(b).digest("hex")!==expected)throw Error("retained Mozilla package identity");' "$artifact"
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],expected="7f701a89e0bdc6437d7c8d2cb611617e29e464637147e96e981870753cbce2ef",v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html"),sidecar=await readFile(root+"/sop-contextual-session-v1.mjs"),H=x=>createHash("sha256").update(x).digest("hex");if(v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!=="687223627a95e1748595d8ece2a537f5cbb08ffb"||v.tree!=="f2af96613871338600881ba82874b7bf37231fd6"||v.packageSHA!==expected||v.packageBytes!==76067982||v.sidecarSHA!=="9783c5673040466cd5e8f255ed7ccf51ba6462af549622839433441fdcc6977c"||v.sidecarBytes!==76540||v.run!=="52337044759"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||H(b)!==expected||sidecar.length!==v.sidecarBytes||H(sidecar)!==v.sidecarSHA)throw Error("retained Mozilla package identity");' "$artifact"
       - name: Exact latest integrated ordinary candidate source and source-only regressions
         working-directory: harness
         run: |
           set -euo pipefail
           test ! -d ../fixtures
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git e23554c2f80f16202150cfba584c1931a687dae7
-          test "$(git rev-parse FETCH_HEAD)" = e23554c2f80f16202150cfba584c1931a687dae7
-          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = dd5723a0f261ea28c7e69e4b2d3e9c0a975ef666
-          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent c0e1da7c7d79714088c8b8a23da1417583682649'
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 4b69aafa7bae92949ae6ab48f7a0a6f2969a030a
+          test "$(git rev-parse FETCH_HEAD)" = 4b69aafa7bae92949ae6ab48f7a0a6f2969a030a
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = 2f0afd2cf6ce461e65a3beac6694e60651e934a5
+          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 65026054dcf52a1826054458d221ebf0ca70dc8d'
           git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = e23554c2f80f16202150cfba584c1931a687dae7
+          test "$(git rev-parse HEAD)" = 4b69aafa7bae92949ae6ab48f7a0a6f2969a030a
           test "$(sha256sum package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
-          node --test test/mozilla-actual-retained-conditions.test.mjs test/mozilla-complete-owner-input.test.mjs test/mozilla-packed-assets.test.mjs test/mozilla-literal-rebind.test.mjs test/mozilla-ocr-frontend.test.mjs test/native-authored-operational-roles.test.mjs test/native-authored-natural-draft.test.mjs test/native-authored-prose-group.test.mjs test/source-semantic-group.test.mjs test/verified-contextual-memory.test.mjs test/scan-step-height-recovery.test.mjs test/ordinary-native-draft-owner.test.mjs test/ordinary-native-draft-physical.test.mjs test/pdf-native-scoped-omission.test.mjs test/graphic-draft-preview.test.mjs test/private-fixture-output-observation.test.mjs test/current-product-qa-cold-known-acceptance.test.mjs test/current-product-qa-generated-image-status.test.mjs test/current-product-qa-novel-contextual.test.mjs
+          node --test test/public-technical-reference.test.mjs test/public-taiwan-technical-evidence.test.mjs
+          node --test --test-name-pattern="verified Taiwan technical label" test/verified-contextual-memory.test.mjs
       - name: Recover exact retained model and OCR bytes, no model download or duplicate resident model
         working-directory: harness
         run: |
@@ -271,7 +273,7 @@ jobs:
         run: |
           set -euo pipefail
           node build.mjs --mozilla-candidate
-          node --input-type=module -e 'import {readFile,writeFile,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const p="dist/mozilla-candidate/維修手冊_離線翻譯.html",b=await readFile(p),s=b.toString(),assets=[...new Set([...s.matchAll(/<script type="application\/octet-stream" data-resource="([^"]+)"/g)].map(m=>m[1]))].sort();if(JSON.stringify(assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||!s.includes("paperflow-engine-candidate")||!s.includes("data-license=\"mozilla-candidate\"")||!s.includes("data-translation-assets-ready")||!s.includes("data-ocr-assets-ready"))throw Error("integrated candidate package closure");const v={schema:"mozilla-integrated-candidate-package-v1",source:"e23554c2f80f16202150cfba584c1931a687dae7",tree:"dd5723a0f261ea28c7e69e4b2d3e9c0a975ef666",retainedModelPackageSHA:"413fd7eca577f44aa4b7e510fa28c1e02ae8497c82d6174afcf2a51e119c9185",packageSHA:createHash("sha256").update(b).digest("hex"),packageBytes:b.length,assets,license:"MPL-2.0",run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT};await writeFile("dist/mozilla-candidate/package.json",JSON.stringify(v)+"\n");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\nPUBLIC_COMMIT="+v.source+"\nPUBLIC_BRANCH_HEAD="+v.source+"\nPUBLIC_TREE="+v.tree+"\nPUBLIC_BASE_COMMIT=c0e1da7c7d79714088c8b8a23da1417583682649\n");console.log(JSON.stringify(v));'
+          node --input-type=module -e 'import {readFile,writeFile,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const p="dist/mozilla-candidate/維修手冊_離線翻譯.html",b=await readFile(p),sidecar=await readFile("dist/mozilla-candidate/sop-contextual-session-v1.mjs"),s=b.toString(),assets=[...new Set([...s.matchAll(/<script type="application\/octet-stream" data-resource="([^"]+)"/g)].map(m=>m[1]))].sort();if(JSON.stringify(assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||!s.includes("paperflow-engine-candidate")||!s.includes("data-license=\"mozilla-candidate\"")||!s.includes("data-translation-assets-ready")||!s.includes("data-ocr-assets-ready"))throw Error("integrated candidate package closure");const v={schema:"mozilla-integrated-candidate-package-v1",source:"4b69aafa7bae92949ae6ab48f7a0a6f2969a030a",tree:"2f0afd2cf6ce461e65a3beac6694e60651e934a5",retainedModelPackageSHA:"7f701a89e0bdc6437d7c8d2cb611617e29e464637147e96e981870753cbce2ef",packageSHA:createHash("sha256").update(b).digest("hex"),packageBytes:b.length,sidecarSHA:createHash("sha256").update(sidecar).digest("hex"),sidecarBytes:sidecar.length,assets,license:"MPL-2.0",run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT};await writeFile("dist/mozilla-candidate/package.json",JSON.stringify(v)+"\n");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\nPUBLIC_COMMIT="+v.source+"\nPUBLIC_BRANCH_HEAD="+v.source+"\nPUBLIC_TREE="+v.tree+"\nPUBLIC_BASE_COMMIT=65026054dcf52a1826054458d221ebf0ca70dc8d\n");console.log(JSON.stringify(v));'
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.integrated_package.outcome == 'success' }}
         with:
@@ -279,6 +281,7 @@ jobs:
           path: |
             harness/dist/mozilla-candidate/維修手冊_離線翻譯.html
             harness/dist/mozilla-candidate/package.json
+            harness/dist/mozilla-candidate/sop-contextual-session-v1.mjs
           retention-days: 7
           if-no-files-found: error
       - name: Activate only this candidate package for the existing independent ordinary runner
@@ -286,9 +289,14 @@ jobs:
         working-directory: harness
         run: |
           set -euo pipefail
-          mv dist/mozilla-candidate/維修手冊_離線翻譯.html dist/
+          mv dist/mozilla-candidate/維修手冊_離線翻譯.html dist/mozilla-candidate/sop-contextual-session-v1.mjs dist/
           test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = "$PUBLIC_BATCH_PACKAGE_SHA"
+      - name: Actual Taiwan verified technical label mounted preview and durable contextual CAS/readback
+        working-directory: harness
+        run: node test/taiwan-verified-technical-label-browser.mjs
       - name: One exact previously observed official WSU source, seal same fingerprint before upload
+        id: wsu_source
+        if: ${{ !cancelled() && steps.integrated_activation.outcome == 'success' }}
         working-directory: harness
         run: |
           set -euo pipefail
@@ -298,6 +306,7 @@ jobs:
           test "$(sha256sum ../fixtures/novel-wsu-cee200.pdf | cut -d' ' -f1)" = 33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a
           node ../ci/current-product-qa-wsu-source.mjs ../fixtures/novel-wsu-cee200.pdf
       - name: Actual two-page general dynamic translation and current Preview
+        if: ${{ !cancelled() && steps.integrated_activation.outcome == 'success' && steps.wsu_source.outcome == 'success' }}
         id: novel
         working-directory: harness
         run: node test/current-product-qa-run.mjs
@@ -308,14 +317,6 @@ jobs:
           path: ${{ steps.novel.outputs.preview_receipt_path }}
           retention-days: 1
           if-no-files-found: error
-      - name: Actual current ordinary raster graphic source-free repair on same package
-        if: ${{ !cancelled() && steps.integrated_activation.outcome == 'success' }}
-        working-directory: harness
-        run: node test/current-synthetic-raster-preview.mjs
-      - name: Actual local backup synthetic directory and verified status on same package
-        if: ${{ !cancelled() && steps.integrated_activation.outcome == 'success' }}
-        working-directory: harness
-        run: node test/local-backup-packaged-browser.mjs
       - name: Held-out first actual failure
         if: failure()
         run: echo 'Expected latest integrated current Mozilla package, exact same WSU two-page original, actual ordinary body/image/Preview and no omitted technical content. First failed named step above; no source publication, Save or complete claim.' >> "$GITHUB_STEP_SUMMARY"

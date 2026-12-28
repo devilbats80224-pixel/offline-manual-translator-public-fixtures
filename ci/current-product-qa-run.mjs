@@ -75,6 +75,7 @@ need(sha(manifestBytes)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de
 const groups=fixedShards(manifest),byId=new Map(manifest.rows.map(x=>[x.id,x]));need(Number.isInteger(shard)&&shard>=0&&shard<SHARDS);
 const previewTarget=process.env.PUBLIC_BATCH_PREVIEW_TARGET??'fixed51';
 const fo11Complete=previewTarget==='fo11-complete-current',novelWsu=previewTarget==='novel-wsu-cee200-current',novelCurrent=previewTarget==='novel-three-roll-current'||novelWsu;
+const novelWsuOnline=novelWsu&&process.env.NOVEL_WSU_ONLINE==='1';
 const novelRow=Object.freeze(novelWsu?{id:'novel-wsu-cee200',sha256:process.env.NOVEL_WSU_SOURCE_SHA,bytes:Number(process.env.NOVEL_WSU_SOURCE_BYTES),pages:2}:{id:'novel-three-roll',sha256:'1fa2461475b7ccfb717927efbf18e569fd69b7421f57b7339f24a192d568775b',bytes:205640,pages:4});
 if(novelCurrent){need(shard===8&&(novelWsu?process.env.NOVEL_WSU_CURRENT==='1'&&!process.env.NOVEL_THREE_ROLL_CURRENT&&hex(novelRow.sha256)&&Number.isSafeInteger(novelRow.bytes)&&novelRow.bytes>0&&novelRow.bytes<=8*1024*1024:process.env.NOVEL_THREE_ROLL_CURRENT==='1'&&!process.env.NOVEL_WSU_CURRENT)&&!manifest.rows.some(x=>x.sha256===novelRow.sha256||x.id===novelRow.id));byId.set(novelRow.id,novelRow);}
 const targetedPair=previewTarget===CORNELL_TEL_PREVIEW_TARGET,targetedCornell=previewTarget===CORNELL_PREVIEW_TARGET||targetedPair&&shard===4,targetedTel=(targetedPair||previewTarget===TEL_PREVIEW_TARGET)&&shard===5,targeted=targetedCornell||targetedTel;
@@ -176,19 +177,33 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const baseUrl='http://127.0.0.1:'+server.address().port,url=baseUrl+parentPath;
  browser=await chromium.launch();
  for(const row of selected){
-  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null,novelControls=null,novelStarted=null,novelModelPhases=[];
+  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null,novelControls=null,novelStarted=null,novelModelPhases=[],novelPublicLookups={term:0,shortSentence:0},firstAppError=null;
   const readinessPages=readinessRetry?fixedReadinessPreviewPages(manifest,shard,row,previewTarget):null;
   let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map(),readinessTerminalBody=false,readinessReadUiPhases=null,readinessLastStage=null,readinessFigureTiming=null,readinessErrors=0;
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true,edition:row.sha256,onlyPages:(readinessFive||readinessP1)?readinessPages:null});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
-   await context.route(/^https?:/u,r=>{const req=r.request();return req.method()==='GET'&&(req.url()===url||previewMode==='sop'&&req.url()===baseUrl+bridgePath)&&req.isNavigationRequest()?r.continue():(outward++,r.abort());});
+   const approvedQueries=new Set();
+   await context.route(/^https?:/u,r=>{const req=r.request();
+    if(req.method()==='GET'&&(req.url()===url||previewMode==='sop'&&req.url()===baseUrl+bridgePath)&&req.isNavigationRequest())return r.continue();
+    if(novelWsuOnline&&row.sha256==='33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a'&&row.bytes===214944&&req.method()==='GET'&&!req.isNavigationRequest()){
+     const q=new URL(req.url());
+     if(q.origin==='https://en.wikipedia.org'&&q.pathname==='/w/api.php'&&q.searchParams.get('action')==='query'&&q.searchParams.get('origin')==='*'&&/^[a-z]+(?:[ -][a-z]+){0,4}$/u.test(q.searchParams.get('titles')??'')){
+      const key='term:'+q.searchParams.get('titles');if(!approvedQueries.has(key)){approvedQueries.add(key);novelPublicLookups.term++;return r.continue();}
+     }
+     if(q.origin==='https://api.mymemory.translated.net'&&q.pathname==='/get'&&q.searchParams.get('langpair')==='en|zh-TW'){
+      const text=q.searchParams.get('q'),exact=typeof text==='string'&&text.length>=12&&new TextEncoder().encode(text).byteLength<=320&&text.endsWith('.')&&sourcePages.some(p=>p.sourceSection?.units.some(u=>u.orig===text&&u.text===text));
+      const key='sentence:'+text;if(exact&&!approvedQueries.has(key)){approvedQueries.add(key);novelPublicLookups.shortSentence++;return r.continue();}
+     }
+    }
+    outward++;return r.abort();});
    await context.routeWebSocket('**/*',async socket=>{outward++;await socket.close();});
    await context.addInitScript(installPublisherInferenceWitness);
    if(readinessP1||novelWsu)await context.addInitScript(()=>{Object.defineProperty(globalThis,"__observeLocalModelRequests",{value:true,configurable:false});});
    const parentPage=await context.newPage();if(readinessP1){parentPage.on('pageerror',()=>readinessErrors++);readinessReadUiPhases=await installCornellUiPhaseObserver(parentPage,row.sha256);}if(fo11Complete)fo11Clock=await installIndependentColdSelectionClock(parentPage,{edition:row.sha256,bytes:row.bytes,pageNumber:1});const response=await parentPage.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&parentPage.url()===url);let page=parentPage;
    if(previewMode==='sop'){await parentPage.waitForFunction(()=>window.ready===true,null,{timeout:120000});page=parentPage.frames().find(f=>f.url()===baseUrl+bridgePath);need(page);}
-   await page.locator('#public-auto').evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
+   await page.locator('#public-auto').evaluate((e,on)=>{e.checked=on;e.dispatchEvent(new Event('change'));},novelWsuOnline);
+   if(novelWsuOnline)await page.locator('#public-sentence-enable').evaluate(e=>{e.checked=true;e.dispatchEvent(new Event('change'));});
    // Passive closed counters at existing user-visible milestones only; no
    // source text, request strings, model re-inference, or extra rendering.
    const noteNovelModel=async(phase,pageNumber=null)=>{
@@ -405,7 +420,11 @@ try{
       if(novelCurrent)novelContextTerminal=await page.locator('#progress').evaluate(e=>{try{return JSON.parse(e.dataset.contextualMemory??'null');}catch{return null;}});
       break;
      }
-     if(shown.error)throw Error('actual application reported error');
+     if(novelWsu)await noteNovelModel(ready?'body-image-terminal-observed':'reading-progress',progressiveStage?.page??null);
+     if(shown.error){
+      if(novelWsu)firstAppError=await page.evaluate(async()=>{const raw=document.getElementById('status')?.textContent??'',rules=[['Mozilla candidate returned no target','mozilla-empty-target-fatal'],['原始段落來源或用語已變更','authored-owner-current'],['備援譯文來源或詞庫已變動','fallback-current'],['譯文關聯來源或詞庫已變動','association-current'],['完整段落成員已變更','complete-owner-member-current'],['圖片辨識未完成','image-stage'],['本機翻譯無法啟用','engine-init'],['memory access out of bounds','engine-memory'],['unreachable','engine-unreachable'],['not defined','reference-error'],['Cannot read properties','type-error']];const reason=rules.find(([x])=>raw.includes(x))?.[1]??'unknown-error',statusSHA=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,'0')).join('');return {reason,statusSHA};});
+      throw Error('actual application reported error');
+     }
     }
    }catch(error){readingFailure=error;throw error;}finally{try{observation=await page.evaluate(domWitness);need(validateNativeBodyProjectionWitness(observation));({body,ocr}=observation);}catch(error){if(!readingFailure)throw error;}}
    if(previewOnly){
@@ -636,7 +655,7 @@ try{
     receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:!readinessFive&&!readinessP1&&requestedObservationsComplete,associationTerminalCurrent:association!==null,finalDomObserved:readinessTerminalBody,finalBodyPages:readinessTerminalBody?Object.keys(body).length:null,...(readinessP1?{uiPhases:readinessReadUiPhases?.()??[],lastCurrentStage:readinessLastStage,selectedFigureTiming:readinessReadUiPhases?.figureTiming?.()??readinessFigureTiming,localModelRequestCounts:typedModelRequestObservation(observation?.localModelRequests),localModelPhaseCounts:readinessReadUiPhases?.modelPhases?.()??[],pageErrors:readinessErrors}:{}),outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
     console.log(JSON.stringify({id:row.id,stage,pagesObserved:compact.filter(p=>p.fullyObserved).length,earlyBodyObserved:compact.filter(p=>p.earlyBodyCurrent).length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));continue;
    }
-   receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),...(fo11Complete?{fo11IndependentCompleteAcceptance:fo11Acceptance}:{}),...(novelCurrent?{novelContextual:projectNovelContextualEvidence({terminal:novelContextTerminal,current:novelContextAfter,before:associationBefore,after:associationAfter,pages:previewPages}),ordinaryControls:novelControls,novelReviewPack:observation?.reviewedPack??'unknown',...(novelWsu?{localModelPhaseCounts:novelModelPhases,localModelRequestCounts:novelModelPhases.at(-1)?.counts??typedModelRequestObservation(observation?.localModelRequests)}:{})}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+   receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),...(fo11Complete?{fo11IndependentCompleteAcceptance:fo11Acceptance}:{}),...(novelCurrent?{novelContextual:projectNovelContextualEvidence({terminal:novelContextTerminal,current:novelContextAfter,before:associationBefore,after:associationAfter,pages:previewPages}),ordinaryControls:novelControls,novelReviewPack:observation?.reviewedPack??'unknown',...(novelWsu?{authorizedPublicLookups:novelPublicLookups,firstAppError,bodyFailureEvidence,localModelPhaseCounts:novelModelPhases,localModelRequestCounts:novelModelPhases.at(-1)?.counts??typedModelRequestObservation(observation?.localModelRequests)}:{})}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
    if(fo11Complete)console.log(JSON.stringify({id:row.id,...fo11Acceptance,saveVerified:false}));
    console.log(JSON.stringify({id:row.id,stage,failureReason,observationsComplete,pagesObserved:previewPages.length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));
    continue;
