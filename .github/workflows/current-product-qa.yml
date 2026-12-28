@@ -1283,6 +1283,7 @@ jobs:
             /ci/current-product-qa-preview-repin.test.mjs
             /ci/current-product-qa-shards.mjs
             /ci/current-product-qa-run.mjs
+            /ci/current-product-qa-preview.mjs
             /scripts/repin-manual-preview-product.mjs
       - uses: actions/setup-node@v5
         with:
