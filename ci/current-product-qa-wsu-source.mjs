@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 const need=(v,r)=>{if(!v)throw Error(r);},digest=x=>createHash('sha256').update(x).digest('hex');
 async function all(dir){const out=[];for(const e of await readdir(dir,{withFileTypes:true})){const p=join(dir,e.name);if(e.isDirectory())out.push(...await all(p));else if(e.isFile())out.push(p);}return out;}
 try{
- need(process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_TARGET==='novel-wsu-cee200-current'&&process.env.NOVEL_WSU_CURRENT==='1','exact-source-selector-held');
+ need((process.env.GITHUB_EVENT_NAME==='workflow_dispatch'||process.env.GITHUB_EVENT_NAME==='push'&&process.env.GITHUB_REF==='refs/heads/qa/mozilla-public-wsu-taiwan-retained-20261229'&&process.env.GITHUB_REPOSITORY==='devilbats80224-pixel/offline-manual-translator-public-fixtures'&&process.env.WSU_RETAINED_PUSH_ONLY==='1')&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_TARGET==='novel-wsu-cee200-current'&&process.env.NOVEL_WSU_CURRENT==='1','exact-source-selector-held');
  const p=resolve(process.argv[2]),st=await lstat(p);need(st.isFile()&&!st.isSymbolicLink()&&st.size>0&&st.size<=8*1024*1024,'bounded-source-held');
  const b=await readFile(p);need(b.length===st.size&&b.subarray(0,5).toString()==='%PDF-','exact-pdf-held');const sha=digest(b);need(b.length===214944&&sha==='33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a','exact-prior-wsu-source-held');
  const pdfinfo=spawnSync('pdfinfo',[p],{encoding:'utf8',timeout:10000,maxBuffer:65536}),text=spawnSync('pdftotext',['-f','1','-l','1',p,'-'],{encoding:'utf8',timeout:10000,maxBuffer:262144});
