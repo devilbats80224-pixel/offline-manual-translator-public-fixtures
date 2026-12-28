@@ -8,6 +8,8 @@ import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
 import {fixedShards,fixedPreviewRows,CORNELL_PREVIEW_TARGET,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET,MIT_DECODE_DIAGNOSTIC,FO15_DECODE_DIAGNOSTIC,FIXED_REMAINING_TARGET,fixedRemainingPreviewPages,DECODE_HELD_TARGET,fixedDecodeHeldPreviewPages,READINESS_HELD_TARGET,CORNELL_HELD_FIVE_TARGET,CORNELL_CURRENT_P1_TARGET,fixedReadinessPreviewPages,SHARDS} from './current-product-qa-shards.mjs';
 import {installCornellUiPhaseObserver} from './current-product-qa-cornell-ui-phase.mjs';
+import {sourceGraphicInventory,isNativeDecorationOnlyInventory} from '../src/source-graphic-inventory.mjs';
+import {captureNativeOnlyVisualSource,observeNativeOnlyVisualSource} from './current-product-qa-native-only-visual.mjs';
 import {sameReadinessBody,sameReadinessPage,readinessPageSnapshot,readinessPassPages,projectReadinessPage,readinessPageDrift,observedNoRasterLedgerOnly,exactSameCurrentPreviewPixels,reobserveBeforeReadinessDeadline,retireReadinessFrame} from './current-product-qa-readiness-pages.mjs';
 import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
@@ -102,10 +104,17 @@ async function inspect(input,{sourceGraph=false,edition=null,onlyPages=null}={})
    const page=await pdf.getPage(p);
    try{
     const t=await page.getTextContent(),viewport=page.getViewport({scale:2});need(t.items.length<=20000);
-    let graphicPlan=null,operatorList=null;
+    let graphicPlan=null,operatorList=null,nativeOnlyVisualSource=null;
     if(sourceGraph)try{
      const list=await page.getOperatorList();operatorList=list;const annotations=await page.getAnnotations({intent:'display'});
      graphicPlan=planSourceGraphics(list,OPS,viewport,annotations.length);
+     // Exact selected original only, independently parsed native Unicode
+     // and decoration classifier. Other originals retain source OCR.
+     if(readinessP1&&p===1&&edition==='00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042'){
+      const inv=sourceGraphicInventory(list,OPS,[],[],annotations.length,{items:t.items,viewBox:page.view,rotation:page.rotate}),base=page.getViewport({scale:1}),pv=page.getViewport({scale:Math.min(1.8,1200/Math.max(base.width,base.height))});
+      nativeOnlyVisualSource=captureNativeOnlyVisualSource({items:t.items,viewport:pv,inventory:inv,isDecorationOnly:isNativeDecorationOnlyInventory,expected:{items:34,chars:2348,decorations:8}});
+     }
+
     }catch{} // Explicit unknown source graphic inventory; no false exemption.
     const geometry=JSON.stringify([page.view,page.rotate]),items=t.items.filter(i=>typeof i.str==='string'&&i.str.trim()).map(i=>{const x=i.transform[4],y=i.transform[5],w=i.width,h=i.height,pixelBox=viewportPixelBox(viewport,x,y,w,h);return {text:i.str,x,y,w,h,pixelBox,upright:Math.abs(i.transform[1])<.02&&Math.abs(i.transform[2])<.02&&i.transform[0]>0&&i.transform[3]>0};});
     let readingGroups=null,sourceSection=null,logicalSourceProofs=null,logicalCandidateCount=null,splitCandidate=null;
@@ -137,7 +146,7 @@ async function inspect(input,{sourceGraph=false,edition=null,onlyPages=null}={})
      // independent font read was incomplete. Do not retain a new PDF copy.
      if(operatorList&&potential.some(({ordinal,unit})=>unit.orig.includes('�')&&!logicalSourceProofs.some(q=>q.ordinal===ordinal)))splitCandidate=captureSplitClipNativePage({section,items:t.items,list:operatorList,OPS});
     }catch{}
-    pages.push({graphicPlan,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection,logicalSourceProofs,logicalCandidateCount,...(sourceGraph?{sourceRaw:t,splitCandidate}:{})});
+    pages.push({graphicPlan,nativeOnlyVisualSource,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection,logicalSourceProofs,logicalCandidateCount,...(sourceGraph?{sourceRaw:t,splitCandidate}:{})});
    }finally{page.cleanup();}
   }
   return pages;
@@ -194,10 +203,12 @@ try{
     const visuals=(p,pair)=>{
      let visual={status:'independent-ocr-or-raster-held',rows:[]},visualSourceLines=[],graphicObservation=null,independentVisualRefusal='source-ocr-held';
      try{
-      visualSourceLines=visualOcr(previewPpm(pair.source),pair.source);
+      const nativeOnly=readinessP1&&p===1?observeNativeOnlyVisualSource(sourcePages[p-1]?.nativeOnlyVisualSource,pair.source):null;
+      if(!nativeOnly)visualSourceLines=visualOcr(previewPpm(pair.source),pair.source);
       independentVisualRefusal='target-ocr-held';const targetLines=visualOcr(previewPpm(pair.target),pair.target);
       independentVisualRefusal='raster-comparison-held';
-      visual=visibleResiduals({sourceFrame:pair.source,targetFrame:pair.target,sourceLines:visualSourceLines,targetLines});
+      visual=visibleResiduals({sourceFrame:pair.source,targetFrame:pair.target,sourceLines:nativeOnly?.lines??visualSourceLines,targetLines});
+      if(nativeOnly)visual={...visual,status:'independent-native-source-and-ocr-target-raster-observed',nativeOnlySourceProof:nativeOnly.proof};
       // Graphic source plan is made at the source's independent scale=2.
       // Never use a differently sized actual Canvas as that crop geometry.
       independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1];if(q.graphicPlan&&Math.abs(pair.source.width-q.rasterSize[0])<=1&&Math.abs(pair.source.height-q.rasterSize[1])<=1)
@@ -565,13 +576,13 @@ try{
     frame:previewFrames.get(p.page)?.receipt??{schema:'actual-current-preview-held-v1',stage:'not-observed',saveVerified:false},
     bodyPaired:p.bodyPaired??false,observedPairIdentityComplete:p.observedPairIdentityComplete??false,counts:p.counts??null,
     rows:(p.rows??[]).map(r=>({kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,sourceAnchorSHA:r.sourceAnchorSHA,visualAnchorSHA:r.visualAnchorSHA,category:r.category,qaFlags:r.qaFlags,placement:'preview-target-identity-unproved'})),
-    visualStatus:p.visualStatus??'not-observed',independentVisualRefusal:previewFrames.get(p.page)?.independentVisualRefusal??null,independentVisualCounts:p.independentVisualCounts??null,visibleResiduals:p.visibleResiduals??[],sourceGraphicObservation:p.sourceGraphicObservation??null,semanticAcceptance:'unknown',saveVerified:false}));
+    visualStatus:p.visualStatus??'not-observed',nativeOnlySourceProof:p.nativeOnlySourceProof??null,independentVisualRefusal:previewFrames.get(p.page)?.independentVisualRefusal??null,independentVisualCounts:p.independentVisualCounts??null,visibleResiduals:p.visibleResiduals??[],sourceGraphicObservation:p.sourceGraphicObservation??null,semanticAcceptance:'unknown',saveVerified:false}));
    const observationsComplete=stage==='preview-observed'&&outward===0&&previewPages.length===row.pages&&previewPages.every(p=>p.frame.schema==='actual-current-preview-canvas-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&previewIndependentVisualObserved(p));
    const requestedPreviewPages=decodeHeldRetry?fixedDecodeHeldPreviewPages(manifest,shard,row,decodeDoc):remainingRetry?fixedRemainingPreviewPages(manifest,shard,row):null;
    const requestedObservationsComplete=(remainingRetry||decodeHeldRetry)&&stage==='preview-observed'&&outward===0&&requestedPreviewPages.every(n=>previewPages.filter(p=>p.page===n&&p.frame.schema==='actual-current-preview-canvas-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&previewIndependentVisualObserved(p)).length===1);
    if(readinessRetry){
     const requestedPreviewPages=[...readinessPages].sort((a,b)=>a-b);
-    const compact=previewPages.map(p=>projectReadinessPage({page:p.page,frame:p.frame,bodyPaired:p.bodyPaired,identityComplete:p.observedPairIdentityComplete,visualObserved:previewIndependentVisualObserved(p),early:readinessEarly.has(p.page),attempt:readinessAttempts.get(p.page),outward,pageErrors:readinessP1?readinessErrors:0}));
+    const compact=previewPages.map(p=>projectReadinessPage({page:p.page,frame:p.frame,bodyPaired:p.bodyPaired,identityComplete:p.observedPairIdentityComplete,visualObserved:previewIndependentVisualObserved(p),nativeSourceVisual:p.visualStatus==='independent-native-source-and-ocr-target-raster-observed',early:readinessEarly.has(p.page),attempt:readinessAttempts.get(p.page),outward,pageErrors:readinessP1?readinessErrors:0}));
     const requestedObservationsComplete=outward===0&&compact.length===requestedPreviewPages.length&&requestedPreviewPages.every(n=>compact.filter(p=>p.page===n&&p.fullyObserved).length===1);
     receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:!readinessFive&&!readinessP1&&requestedObservationsComplete,associationTerminalCurrent:association!==null,finalDomObserved:readinessTerminalBody,finalBodyPages:readinessTerminalBody?Object.keys(body).length:null,...(readinessP1?{uiPhases:readinessReadUiPhases?.()??[],lastCurrentStage:readinessLastStage,selectedFigureTiming:readinessReadUiPhases?.figureTiming?.()??readinessFigureTiming,pageErrors:readinessErrors}:{}),outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
     console.log(JSON.stringify({id:row.id,stage,pagesObserved:compact.filter(p=>p.fullyObserved).length,earlyBodyObserved:compact.filter(p=>p.earlyBodyCurrent).length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));continue;

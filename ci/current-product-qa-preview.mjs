@@ -1,3 +1,4 @@
+import {validCornellNativeOnlyVisualProof} from './current-product-qa-native-only-visual.mjs';
 import {createHash} from 'node:crypto';
 import {validateNativeReadingOwnership} from './current-product-qa-native-reading-owner.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -215,7 +216,7 @@ export function validatePreviewRefusal(p){
 export function previewIndependentVisualObserved(p){
  const c=p?.independentVisualCounts,rows=p?.visibleResiduals;
  const required=['sourceVisualLines','targetVisualLines','unmatchedVisual','literalVisual','sameTextChangedPixels'];
- return p?.frame?.schema==='actual-current-preview-canvas-v1'&&p.visualStatus==='independent-ocr-and-raster-observed'&&p.independentVisualRefusal===null&&
+ return p?.frame?.schema==='actual-current-preview-canvas-v1'&&(p.visualStatus==='independent-ocr-and-raster-observed'||p.visualStatus==='independent-native-source-and-ocr-target-raster-observed'&&p.page===1&&p.edition==='00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042'&&validCornellNativeOnlyVisualProof(p.nativeOnlySourceProof))&&p.independentVisualRefusal===null&&
   Array.isArray(rows)&&rows.length<=1200&&!!c&&required.every(k=>Number.isSafeInteger(c[k])&&c[k]>=0)&&
   c.sourceVisualLines===c.unmatchedVisual+c.literalVisual+c.sameTextChangedPixels+rows.length;
 }

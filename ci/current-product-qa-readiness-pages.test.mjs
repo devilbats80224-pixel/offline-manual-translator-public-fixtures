@@ -44,3 +44,10 @@ test('observed concrete body, figure or actual frame drift irreversibly retires 
   assert.equal(frames.has(1),false);assert.equal(entry.stage,drift);assert.equal(entry.sameFrameReobserved,false);
  }
 });
+
+test('independent native-only source covers all actual original ink and never pretends source OCR',async()=>{
+ const {captureNativeOnlyVisualSource,observeNativeOnlyVisualSource}=await import('./current-product-qa-native-only-visual.mjs'),view={width:20,height:20,convertToViewportPoint:(x,y)=>[x,20-y]},items=[{str:'A',transform:[3,0,0,3,3,12],width:3,height:3},{str:'B',transform:[3,0,0,3,10,5],width:3,height:3}],inv={needsQuickScan:false,nativeDecorationCount:1},opts={items,viewport:view,inventory:inv,isDecorationOnly:x=>x===inv,expected:{items:2,chars:2,decorations:1}};
+ const token=captureNativeOnlyVisualSource(opts);assert.ok(token);const frame={width:20,height:20,pixels:Buffer.alloc(20*20*3,255)};frame.pixels.fill(0,(7*20+4)*3,(7*20+4)*3+3);frame.pixels.fill(0,(14*20+11)*3,(14*20+11)*3+3);
+ const q=observeNativeOnlyVisualSource(token,frame);assert.ok(q?.proof.allSourceInkCovered);assert.equal(q.proof.sourceOCR,false);assert.ok(q.lines.every(x=>x.confidence===null));
+ const outside={...frame,pixels:Buffer.from(frame.pixels)};outside.pixels[0]=0;assert.equal(observeNativeOnlyVisualSource(token,outside),null);assert.equal(observeNativeOnlyVisualSource(token,{...frame,width:21}),null);assert.equal(captureNativeOnlyVisualSource({...opts,inventory:{...inv}}),null);
+});

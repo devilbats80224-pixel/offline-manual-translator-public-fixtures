@@ -1,3 +1,4 @@
+import {validCornellNativeOnlyVisualProof} from './current-product-qa-native-only-visual.mjs';
 // Counts/hash-only projection for the existing native/output observer. Run
 // inside its fixed fixture CI process with retained source/target DOM pairs.
 // Never serialize raw text, snippets, rendered PDFs, or correction contents.
@@ -163,12 +164,13 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
  for(const k of categories)projectedCounts[k]+=delta[k];
  const v=p.visible;need(v&&typeof v.status==='string'&&Array.isArray(v.rows)&&v.rows.length<=1200,'invalid independent visual result');
  const visualRows=v.rows.map(r=>{need(r.kind==='independent-visible-unchanged-english'&&hex(r.sourceSha)&&hex(r.targetSha),'invalid independent residual identity');return {sourceSHA:r.sourceSha,targetSHA:r.targetSha,sourceBoxSHA:sha(JSON.stringify(r.sourceBox)),targetBoxSHA:sha(JSON.stringify(r.targetBox))};});
- const visualStatus=['not-observed','geometry-mismatch','independent-ocr-and-raster-observed','output-geometry-or-output-unavailable','independent-ocr-or-raster-held'].includes(v.status)?v.status:'unknown';
+ const nativeOnlySourceProof=v.status==='independent-native-source-and-ocr-target-raster-observed'&&validCornellNativeOnlyVisualProof(v.nativeOnlySourceProof)?v.nativeOnlySourceProof:null;
+ const visualStatus=nativeOnlySourceProof?v.status:['not-observed','geometry-mismatch','independent-ocr-and-raster-observed','output-geometry-or-output-unavailable','independent-ocr-or-raster-held'].includes(v.status)?v.status:'unknown';
  const graphic=graphicObservation===null?null:projectGraphicObservation(bindGraphicCropRows(graphicObservation,p.rows,rows,visualRows),rows,{edition,page,sourceNativeSHA,sourceGeometrySHA,outputSHA,visibleResiduals:visualRows});
  const visualCounts={};for(const k of ['sourceVisualLines','targetVisualLines','nativeOverlapVisual','visualOnlySourceCandidates','unmatchedVisual','literalVisual','sameTextChangedPixels']){
   const n=v[k];need(n===undefined||int(n),'invalid independent visual count');visualCounts[k]=n??null;
  }
  const readingPage={edition,page,sourceNativeSHA,sourceGeometrySHA,sourceNativeItems:p.sourceNativeItems,sourceNativeUnboundItems:p.sourceNativeUnboundItems,rows};
  if(nativeReadingOwnership!==null)need(validateNativeReadingOwnership(nativeReadingOwnership,readingPage),'reading source-only ownership projection');
- return {schema:'actual-current-page-qa-projection-v1',...(nativeReadingOwnership!==null?{nativeReadingOwnership}:{}),document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,bodySourceNonemptyCount,bodyPaired:p.bodyPaired,ocrPaired:p.ocrPaired,sourceNativeItems:p.sourceNativeItems,sourceNativeBoundItems:p.sourceNativeBoundItems,sourceNativeUnboundItems:p.sourceNativeUnboundItems,omittedRows:p.omittedRows,counts:projectedCounts,rows,visualStatus,sourceGraphicObservation:graphic,independentVisualCounts:visualCounts,visibleResiduals:visualRows,observedPairIdentityComplete:p.bodyPaired&&p.omittedRows===0&&(p.sourceNativeItems===0||bodySourceNonemptyCount>0),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'};
+ return {schema:'actual-current-page-qa-projection-v1',...(nativeReadingOwnership!==null?{nativeReadingOwnership}:{}),document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,bodySourceNonemptyCount,bodyPaired:p.bodyPaired,ocrPaired:p.ocrPaired,sourceNativeItems:p.sourceNativeItems,sourceNativeBoundItems:p.sourceNativeBoundItems,sourceNativeUnboundItems:p.sourceNativeUnboundItems,omittedRows:p.omittedRows,counts:projectedCounts,rows,visualStatus,...(nativeOnlySourceProof?{nativeOnlySourceProof}:{}),sourceGraphicObservation:graphic,independentVisualCounts:visualCounts,visibleResiduals:visualRows,observedPairIdentityComplete:p.bodyPaired&&p.omittedRows===0&&(p.sourceNativeItems===0||bodySourceNonemptyCount>0),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'};
 }
