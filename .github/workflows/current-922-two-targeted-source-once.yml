@@ -1,0 +1,43 @@
+name: Exact current two prior source failures only
+on:
+  push:
+    branches:
+      - qa/current-922-two-targeted-source-20261229
+    paths:
+      - '.github/workflows/current-922-two-targeted-source-once.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-922-two-targeted-source-20261229' && github.event.before == '30c6ed640721811375d8aab43fab824643e2e3a8' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/current-922-two-targeted-source-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact code only and existing real CJK source fixture prerequisite
+        run: |
+          set -euxo pipefail
+          test ! -d fixtures
+          git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 16d5d1c132146f46b08dd6a8ea6e8ec2771868ad
+          test "$(git -C harness rev-parse FETCH_HEAD)" = 16d5d1c132146f46b08dd6a8ea6e8ec2771868ad
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 92200c295db3a99f1135598a72526edeb69be3da'
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          cd harness
+          npm ci --ignore-scripts
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y fonts-noto-cjk
+          fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          node --input-type=module -e 'import assert from "node:assert/strict";import {createCanvas} from "@napi-rs/canvas";import {scopedCjkGlyphCoverage} from "./src/pdf-native-chinese-carrier.mjs";const actual=scopedCjkGlyphCoverage(createCanvas);console.log(JSON.stringify({stage:"actual-scoped-CJK-glyph-coverage",actual}));assert.equal(actual,true);'
+          node --test --test-name-pattern='actual ready Save queues once|actual ordinary embedded native source and complete target enter physical preview' test/current-render-generation.test.mjs test/ordinary-native-draft-physical.test.mjs
