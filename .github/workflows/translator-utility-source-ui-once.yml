@@ -14,7 +14,7 @@ env:
   PUBLIC_LOCK: ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
 jobs:
   utility:
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/translator-utility-source-ui-20261229' && github.run_attempt == 1 && github.event.before == '519d3dc396b7839ffc98334d2a03698541fbc8cf'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/translator-utility-source-ui-20261229' && github.run_attempt == 1 && github.event.before == 'bc79c8118dd41c73520505193686f64ef7032f26'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
