@@ -595,3 +595,35 @@ export async function waitNaturalAssociationTerminal({edition,ms}){
   try{observer=new MutationObserver(check);observer.observe(progress,{attributes:true,attributeFilter:['data-association-batch-terminal']});timer=setTimeout(()=>finish(false),ms);check();}catch{finish(false);}
  });
 }
+
+// The actual mounted full-image base can be observed before optional native
+// proof. The synchronous copied pair is exact at its observation instant;
+// it never becomes a full-generation or physical-placement receipt.
+export async function captureCurrentBaseFrame({edition,page}={}){
+ const held=reason=>({held:reason});
+ try{
+  const stage=document.getElementById('pdf-compare-stage'),before=document.getElementById('pdf-compare-before'),after=document.getElementById('pdf-compare-after'),w=before?.width,h=before?.height;
+  if(!stage||!before||!after||before===after||!Number.isSafeInteger(page)||page<1||!/^[a-f0-9]{64}$/u.test(edition??'')||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('base-identity-held');
+  const route=stage.dataset.renderPath;
+  const same=()=>stage===document.getElementById('pdf-compare-stage')&&stage.isConnected&&before===document.getElementById('pdf-compare-before')&&after===document.getElementById('pdf-compare-after')&&before.isConnected&&after.isConnected&&before.width===w&&before.height===h&&after.width===w&&after.height===h&&stage.dataset.page===String(page)&&stage.dataset.ready==='true'&&stage.dataset.imagesReady==='true'&&stage.dataset.nativeProofDeferred==='true'&&stage.dataset.nativeBodyOnly!=='true'&&stage.dataset.renderPath===route&&!document.getElementById('pdf-compare')?.hidden&&Number(document.getElementById('pdf-compare-page')?.value)===page;
+  const witness=()=>{if(!same())return false;stage.dispatchEvent(new Event('paperflow-preview-frame-observe'));const v=JSON.parse(stage.dataset.basePreviewFrameObservation??'null');return same()&&v&&Object.keys(v).sort().join('|')==='current|edition|height|imagesReady|nativeProofDeferred|page|saveVerified|schema|width'&&v.schema==='current-base-preview-frame-v1'&&v.edition===edition&&v.page===page&&v.width===w&&v.height===h&&v.current===true&&v.imagesReady===true&&v.nativeProofDeferred===true&&v.saveVerified===false;};
+  if(!['direct','pdf','reviewed-atlas','local-region-original'].includes(route)||!witness())return held('base-generation-held');
+  const read=c=>new Uint8Array(c.getContext('2d').getImageData(0,0,w,h).data),eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+  const a=read(before),b=read(after);
+  // No promise/yield between exact mounted witness and the double readback.
+  // Hash the already copied immutable bytes after this atomic boundary.
+  if(a.length!==w*h*4||b.length!==w*h*4||!witness()||!eq(a,read(before))||!eq(b,read(after))||!witness())return held('base-terminal-held');
+  const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',x)),v=>v.toString(16).padStart(2,'0')).join(''),encode=x=>{let raw='';for(let i=0;i<x.length;i+=8192)raw+=String.fromCharCode(...x.subarray(i,i+8192));return btoa(raw);};
+  const [originalSHA,targetSHA]=await Promise.all([digest(a),digest(b)]);
+  return {schema:'atomic-current-base-preview-pair-v1',edition,page,w,h,route,originalSHA,targetSHA,original:encode(a),target:encode(b),nativeProofDeferred:true,atomicSnapshot:true,saveVerified:false};
+ }catch{return held('base-capture-held');}
+}
+export function decodeCurrentBasePreviewPair(value,{edition,page}={}){
+ try{
+  const fields=['schema','edition','page','w','h','route','originalSHA','targetSHA','original','target','nativeProofDeferred','atomicSnapshot','saveVerified'];
+  if(!value||Object.keys(value).sort().join('|')!==fields.sort().join('|')||value.schema!=='atomic-current-base-preview-pair-v1'||value.edition!==edition||value.page!==page||value.nativeProofDeferred!==true||value.atomicSnapshot!==true||value.saveVerified!==false)return null;
+  const decoded=decodePreviewPair(value);if(!decoded)return null;
+  const r=decoded.receipt;
+  return {schema:'actual-current-base-preview-canvas-v1',edition,page,route:r.route,width:r.width,height:r.height,originalSHA:r.originalSHA,targetSHA:r.targetSHA,changedPixels:r.changedPixels,privateGenerationCurrentAtSnapshot:true,nativeProofDeferred:true,independentBaseSnapshot:true,semanticApproved:false,saveVerified:false};
+ }catch{return null;}
+}
