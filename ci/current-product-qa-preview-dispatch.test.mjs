@@ -334,12 +334,11 @@ test('actual WSU latest integrated Mozilla reuses exact retained assets, seals s
  assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact[\s\S]*?wsu-retained-mozilla-package/u);
 });
 
-test('actual Mozilla empty-target old RED and new source regression only, no originals or model build',()=>{
+test('exact affected candidate worker identity custody after previous actual RED and 63/64',()=>{
  const job=workflow.slice(workflow.indexOf('  native-authored-prose-code:'),workflow.indexOf('  novel-wsu-cee200-current:'));
  assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'native-authored-prose-code'/u);
- assert.match(job,/e23554c2f80f16202150cfba584c1931a687dae7/u);assert.match(job,/871793e2a00148d0a7b01eac54a64c6e9f7125f3/u);
- assert.match(job,/dda82caea5e612c25733d45c496ff4049495ba0e/u);assert.match(job,/OLD RED actual empty row aborts/u);
- assert.match(job,/node --test test\/mozilla-empty-target-continuation\.test\.mjs test\/engine-worker\.test\.mjs/u);
+ assert.match(job,/ddb677ce66e40755f64373cf53e5b3c95aafa294/u);assert.match(job,/c9e06bf2e1cce345e26d9b4b66ea048eba6fff2c/u);
+ assert.match(job,/node --test test\/engine-worker\.test\.mjs/u);assert.equal((job.match(/node --test test\//gu)??[]).length,1);
  assert.doesNotMatch(job,/curl --fail|npm run build|node build\.mjs|fetch-model|recover-mozilla|ordinarySaveDownload|id-token: write|current-product-qa-run\.mjs|download-artifact|\/fixtures\//u);
 });
 
