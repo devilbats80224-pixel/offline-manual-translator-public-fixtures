@@ -37,10 +37,10 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ inputs.preview_target == 'reviewed-direct-native-association-code' && 'reviewed-direct-native-association-code' || inputs.preview_target == 'reviewed-native-neighbor-code' && 'reviewed-native-neighbor-code' || inputs.preview_target == 'cornell-current-page1-only' && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && '33df5a80fac59826e0f9162b0ce75de8d2fefbbd' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '33df5a80fac59826e0f9162b0ce75de8d2fefbbd' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && 'c6763b57382032757dca580455deccd1b7509c4b' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'c6763b57382032757dca580455deccd1b7509c4b' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && 'e6e5cfead167ce23033baf30a03847397cf311be' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '5be530f5573afb3c887a534d79a065d764c405de' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && '9470ee61d3fee1ec5617156fbc1a6b43d77aaa66' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -1283,7 +1283,7 @@ jobs:
         run: echo 'Expected exact synthetic source proof and complete reviewed reading, partial local RED versus controlled direct repair GREEN, current override/foreign/drift and physical-denial. Actual first named failing test above; no original source or Preview/Save result.' >> "$GITHUB_STEP_SUMMARY"
 
   reviewed-native-neighbor-code:
-    name: Exact two-color recovered CJK optical synthetic regression (no original manual)
+    name: Exact formal source-extraction closure regressions (no original manual)
     if: inputs.preview_target == 'reviewed-native-neighbor-code'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -1316,15 +1316,12 @@ jobs:
       - name: Existing locked source test dependencies only
         working-directory: harness
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Exact source-only actual OCR and current tight glyph mask regression
+      - name: Exact current source-extraction closure regression
         working-directory: harness
-        run: node --test --test-timeout=45000 test/ocr-coverage.test.mjs test/ocr-in-place-backdrop.test.mjs test/graphic-draft-preview.test.mjs test/upload-coverage.test.mjs
-      - name: Existing locked headless Chromium for actual Canvas source free regression
-        working-directory: harness
-        run: npx playwright install --with-deps chromium
-      - name: Actual same source old fixed edge RED and tight glyph host/exterior GREEN
-        working-directory: harness
-        run: node test/graphic-draft-preview-browser.mjs
+        run: |
+          set -euo pipefail
+          for f in test/deterministic-native-association-fixture.mjs test/format-smoke.mjs test/local-backup-packaged-browser.mjs; do node --check "$f"; done
+          node --test --test-concurrency=1 --test-timeout=45000 test/reviewed-pair-app-bridge.test.mjs test/rit-institution-header.test.mjs test/sop-full-image-scheduling.test.mjs test/source-semantic-group.test.mjs test/native-split-clip-runtime.test.mjs test/shared-no-model-save-status.test.mjs test/verified-association-batch.test.mjs
       - name: Controlled source regression first failure
         if: failure()
-        run: echo 'Expected old actual fixed edge refusal, current actual connected owner glyph mask and target/exterior pixel proof; first exact failed case above if held. Actual first named failing test above; no original manual or Preview/Save result.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected all existing current source-extraction cases and exact browser test syntax; actual first failed case above. No original manual, packaged browser, Preview or Save result.' >> "$GITHUB_STEP_SUMMARY"
