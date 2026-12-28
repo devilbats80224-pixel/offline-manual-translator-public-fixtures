@@ -59,7 +59,6 @@ jobs:
           sparse-checkout: |
             /ci/
             /manifest.json
-            /fixtures/foamtec-11.pdf
       - uses: actions/setup-node@v5
         with:
           node-version: '24.22.3'
@@ -69,12 +68,19 @@ jobs:
           test "$GITHUB_EVENT_NAME" = workflow_dispatch
           test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1
           test "$PUBLIC_BATCH_PREVIEW_TARGET" = fo11-recorded-display-source-only
-          test "$(find fixtures -type f | wc -l)" = 1
-          test "$(git ls-tree HEAD fixtures/foamtec-11.pdf | cut -f1 | awk '{print $3}')" = 435594fa8e6be041f5e371ec9d812fe43766e467
+          test ! -d fixtures
           bash ci/current-product-qa-bootstrap.sh
       - name: Locked renderer dependencies
         working-directory: harness
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Read exactly one existing authorized immutable original from library
+        run: |
+          set -euo pipefail
+          mkdir fixtures
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --output fixtures/foamtec-11.pdf 'https://raw.githubusercontent.com/devilbats80224-pixel/offline-manual-translator-public-fixtures/d5af62049478e8d3cb33dbcf195a0f9455b3d547/fixtures/foamtec-11.pdf'
+          test "$(wc -c < fixtures/foamtec-11.pdf | tr -d ' ')" = 260725
+          test "$(sha256sum fixtures/foamtec-11.pdf | cut -d' ' -f1)" = 055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39
+          test "$(find fixtures -type f | wc -l)" -eq 1
       - name: Genuine p1 native source recorded bounds only, one original renderer
         run: |
           set -euo pipefail
