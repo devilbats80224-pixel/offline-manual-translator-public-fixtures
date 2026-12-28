@@ -11,17 +11,17 @@ on:
         default: ordinary
       preview_target:
         type: choice
-        options: [native-host-current-base-source-free]
-        default: native-host-current-base-source-free
+        options: [scan-step-unknown-current-source-free]
+        default: scan-step-unknown-current-source-free
       preview_observe_terminal:
         type: boolean
         default: false
 permissions:
   contents: read
 jobs:
-  current-native-host-source-free:
-    if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'native-host-current-base-source-free' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
-    name: Actual source-free prior/current adjacent native owner host composition
+  scan-step-unknown-current-source-free:
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'scan-step-unknown-current-source-free' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
+    name: Current exact completed unknown figure preview source control
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -39,16 +39,16 @@ jobs:
           set -euo pipefail
           test ! -d fixtures
           git init harness
-          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 8003fa896fc93b2c9b4629a419db04640feac1e9
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 13fbdfe987b7b9f993d898b27ce753b9b74a0a4b
           git -C harness checkout --detach FETCH_HEAD
-          test "$(git -C harness rev-parse HEAD)" = 8003fa896fc93b2c9b4629a419db04640feac1e9
-          test "$(git -C harness rev-parse 'HEAD^{tree}')" = e196c807fb365198a6fdee166cdd26da3922dc2f
-          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p' | cut -d' ' -f2)" = d3c3d785a05bd8ffe51c8c91f30d3b01d74ab269
+          test "$(git -C harness rev-parse HEAD)" = 13fbdfe987b7b9f993d898b27ce753b9b74a0a4b
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = 9d263a61744d9ead530faab28acdfab80cb0d393
+          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p' | cut -d' ' -f2)" = a3b57460ffa56ff894f71e567fac211283d9b1f6
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
-          test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = dcb99a996e85cd45ae5ba01f0bbdcf53b521fb45ff945d91926783461eeebd6e
+          test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = 6dc797da80b43104c37ee426999e345dbe14745fb7d35c68a977aa3cbf646a56
       - name: Existing locked synthetic reader dependencies
         working-directory: harness
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Exact actual independently rendered prior owner, old pristine RED and current base delta GREEN
+      - name: Exact current actual source routing, unknown hold and stale observer negatives
         working-directory: harness
-        run: node --test test/native-recovered-neighbor-actual.test.mjs test/native-reviewed-damaged-host-collection.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs test/pdf-preview-scope.test.mjs
+        run: node --test test/pdf-preview-scope.test.mjs test/current-render-generation.test.mjs test/upload-coverage.test.mjs
