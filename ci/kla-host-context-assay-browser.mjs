@@ -12,7 +12,7 @@ let busy=false;
 export async function observeExactMixedHost({doc,section,row,source,before,after,viewport,mixed,priorPlacements,priorCurrent,current,open,OPS,createCanvas,signal}={}){
  if(busy||globalThis.__klaMixedHostResult||globalThis.__klaHostAssayOcrAttempt||globalThis.__klaHostAssayRenderHeld)return;
  // Do not consume the selected source lease on provisional/foreign native base.
- if(!mixed||!priorPlacements?.length||typeof priorCurrent!=='function'||typeof current!=='function'||!current()||priorCurrent()!==true||!current()||signal?.aborted)return;
+ if(!mixed||!priorPlacements?.length||typeof priorCurrent!=='function'||typeof current!=='function'||signal?.aborted)return;
  busy=true;let retained=null,phase='mixed-prior-held';
  const result={schema:'selected-native-mixed-host-context-v1',reason:phase,mixedCurrent:false,priorCurrent:false,selectedSourceCurrent:false,retainedOriginalCurrent:false,sameGeometry:false,sourceOpaque:false,originalOpaque:false,afterOpaque:false,samePixels:false,beforeSrgb:false,afterSrgb:false,beforeAlphaEnabled:false,beforeAlphaDisabled:false,afterAlphaEnabled:false,afterAlphaDisabled:false,sourceOnly:true,targetPaint:false,previewMounted:false,saveVerified:false};
  let seal=()=>false;
@@ -25,7 +25,7 @@ export async function observeExactMixedHost({doc,section,row,source,before,after
   const fixed=()=>before.width===w&&after.width===w&&before.height===h&&after.height===h&&viewport.scale===scale&&same(viewport.transform,transform)&&before.getContext('2d')===a&&after.getContext('2d')===b&&same(attrs(a),aa)&&same(attrs(b),ba)&&priorPlacements.length===members.length&&members.every((p,i)=>priorPlacements[i]===p)&&equalReviewedFixedBytes(read(a),original)&&equalReviewedFixedBytes(read(b),base);
   let valid=true;const live=()=>{try{return valid=valid&&!signal?.aborted&&!globalThis.__klaHostAssayOcrAttempt&&!globalThis.__klaHostAssayRenderHeld&&current()===true&&priorCurrent()===true&&current()===true;}catch{return valid=false;}};
   seal=()=>{try{return valid=valid&&fixed()&&live()&&fixed();}catch{return valid=false;}};
-  if(!seal())return;result.mixedCurrent=true;result.priorCurrent=true;
+  phase='mixed-prior-held';if(!seal())return;result.mixedCurrent=true;result.priorCurrent=true;
   result.beforeSrgb=aa[1]==='srgb';result.afterSrgb=ba[1]==='srgb';result.beforeAlphaEnabled=aa[0]===true;result.beforeAlphaDisabled=aa[0]===false;result.afterAlphaEnabled=ba[0]===true;result.afterAlphaDisabled=ba[0]===false;
   result.originalOpaque=opaque(original);result.afterOpaque=opaque(base);
   phase='selected-source-held';
