@@ -243,7 +243,7 @@ test('typed native raster labels retain canonical and actual optical target with
 
 test('typed native raster role omission and carrier first-refusals are closed observational stage names',async()=>{
  const {PREVIEW_NATIVE_RASTER_LABEL_TRACE_VOCABULARY:v,projectPreviewAdaptiveTrace}=await import('./current-product-qa-preview.mjs');
- assert.equal(v.length,42);assert.equal(new Set(v).size,42);assert.ok(projectPreviewAdaptiveTrace(v));assert.equal(projectPreviewAdaptiveTrace(['adaptive-raster-label-foreign-held']),null);assert.equal(projectPreviewAdaptiveTrace(['native-raster-label-authored-font-private-gate']),null);
+ assert.equal(v.length,56);assert.equal(new Set(v).size,56);assert.ok(projectPreviewAdaptiveTrace(v.slice(0,42)));assert.ok(projectPreviewAdaptiveTrace(v.slice(42)));assert.equal(projectPreviewAdaptiveTrace(['native-raster-label-chunked-graph-unknown']),null);assert.equal(projectPreviewAdaptiveTrace(['adaptive-raster-label-foreign-held']),null);assert.equal(projectPreviewAdaptiveTrace(['native-raster-label-authored-font-private-gate']),null);
 });
 
 test('exact reconstructed primary native proof closed first-stage vocabulary',async()=>{
