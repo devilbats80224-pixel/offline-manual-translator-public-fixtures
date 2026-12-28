@@ -30,6 +30,7 @@ test('selected DOM witness reads only selected actual body card and separate liv
  const doc={querySelectorAll:q=>q==='#results > section'?[selected,unrelated]:[],getElementById:id=>id==='progress'?progress:null};
  const CE=class{constructor(type,{detail}){this.type=type;this.detail=detail;}},run=new Function('document','CustomEvent','return ('+domWitness.toString()+')')(doc,CE);
  const got=run({edition,page:1});assert.deepEqual(got.body,{1:{source:['Source'],target:['翻譯']}});assert.equal(validateNativeBodyProjectionWitness(got),true);assert.deepEqual(events,['paperflow-native-selected-main-observe']);
+ progress.dispatchEvent=()=>{};assert.throws(()=>run({edition,page:1}),/selected-native-main-held/u);
  progress.dispatchEvent=()=>{dataset.nativeSelectedMainObservation=JSON.stringify({schema:'current-selected-native-main-observation-v1',edition:'b'.repeat(64),page:1,paragraphs:[],cross:[],split:[]});};assert.throws(()=>run({edition,page:1}),/selected-native-main-held/u);
  progress.dispatchEvent=()=>{dataset.nativeSelectedMainObservation=JSON.stringify({schema:'current-selected-native-main-observation-v1',edition,page:1,paragraphs:[],cross:[{}],split:[]});};assert.throws(()=>run({edition,page:1}),/selected-native-main-held/u);
 });

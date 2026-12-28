@@ -250,7 +250,7 @@ try{
       }else if(!stageState?.full)return;
       setStage('full-frame-held');const currentBefore=await witness();if(!currentBefore?.body?.[p]){if(readinessP1)refusal('page-selected-live-body-held');return;}
       let decodeReason;const sampled=await boundedFrame(()=>page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),readinessFive||readinessP1?120000:30000),capture=sampled.value,pair=decodePreviewPair(capture,r=>decodeReason=r),after=await witness();
-      if(!pair){refusal(sampled.refusal??previewFrameRefusal(capture,decodeReason));return;}if(pair.receipt.schema!=='actual-current-preview-canvas-v1'||!sameReadinessPage(currentBefore,after,p))return;
+      if(!pair){refusal(sampled.refusal??previewFrameRefusal(capture,decodeReason));return;}if(pair.receipt.schema!=='actual-current-preview-canvas-v1'||!sameReadinessPage(currentBefore,after,p)){if(readinessP1){refusal('page-selected-body-drift-held');setStage('full-frame-held');}return;}
       // Same exact independent visual OCR/raster criteria as old full route.
       const frame=visuals(p,pair);previewFrames.set(p,frame);readinessWitnesses.set(p,readinessPageSnapshot(after,p));completed.add(p);
       if(frame.independentVisualRefusal)refusal(frame.independentVisualRefusal);setStage(frame.independentVisualRefusal===null?'full-current':'independent-visual-held');

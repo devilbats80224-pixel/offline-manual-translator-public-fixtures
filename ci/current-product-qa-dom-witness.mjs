@@ -155,7 +155,7 @@ export function domWitness(mode='reading'){
   // unrelated emitted page graphs in the interactive selected-frame task.
   // Cross-page main projections require both paired page cards; hold them
   // here, rather than silently treating half a cross-page reading as whole.
-  const e=document.getElementById('progress');e?.dispatchEvent(new CustomEvent('paperflow-native-selected-main-observe',{detail:{edition:scoped.edition,page:scoped.page}}));
+  const e=document.getElementById('progress');if(e)delete e.dataset.nativeSelectedMainObservation;e?.dispatchEvent(new CustomEvent('paperflow-native-selected-main-observe',{detail:{edition:scoped.edition,page:scoped.page}}));
   const r=JSON.parse(e?.dataset.nativeSelectedMainObservation??'null');
   if(!result.body[scoped.page]||!r||Object.keys(r).sort().join('|')!=='cross|edition|page|paragraphs|schema|split'||r.schema!=='current-selected-native-main-observation-v1'||r.edition!==scoped.edition||r.page!==scoped.page||!Array.isArray(r.paragraphs)||!Array.isArray(r.cross)||r.cross.length||result.body[scoped.page].projection?.cross?.length||!Array.isArray(r.split))throw Error('selected-native-main-held');
   result.liveNativeParagraphs=r.paragraphs;result.liveNativeCrossMain=r.cross;result.liveNativeSplitMain=r.split;
