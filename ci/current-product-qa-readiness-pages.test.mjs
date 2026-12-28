@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {sameReadinessPage,readinessPassPages,projectReadinessPage} from './current-product-qa-readiness-pages.mjs';
+import {sameReadinessPage,readinessPageSnapshot,readinessPassPages,projectReadinessPage} from './current-product-qa-readiness-pages.mjs';
 test('same current page body and OCR exact, not other page or target changes',()=>{
  const a={body:{1:{source:['a'],target:['b']},2:{source:['x'],target:['y']}},ocr:{1:{source:['s'],target:['t']}}};
+ const snap=readinessPageSnapshot(a,1);assert.deepEqual(Object.keys(snap.body),['1']);assert.deepEqual(Object.keys(snap.ocr),['1']);assert.equal(readinessPageSnapshot(a,3),null);assert.equal(sameReadinessPage(snap,a,1),true);
  const b=structuredClone(a);b.body[2].target=['new'];assert.equal(sameReadinessPage(a,b,1),true);
  b.body[1].target=['new'];assert.equal(sameReadinessPage(a,b,1),false);
  assert.equal(sameReadinessPage(a,{...a,ocr:{}},1),false);assert.equal(sameReadinessPage(a,b,3),false);

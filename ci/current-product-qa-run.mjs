@@ -7,7 +7,7 @@ import {chromium} from '@playwright/test';
 import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
 import {fixedShards,fixedPreviewRows,CORNELL_PREVIEW_TARGET,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET,MIT_DECODE_DIAGNOSTIC,FO15_DECODE_DIAGNOSTIC,FIXED_REMAINING_TARGET,fixedRemainingPreviewPages,DECODE_HELD_TARGET,fixedDecodeHeldPreviewPages,READINESS_HELD_TARGET,SHARDS} from './current-product-qa-shards.mjs';
-import {sameReadinessPage,readinessPassPages,projectReadinessPage} from './current-product-qa-readiness-pages.mjs';
+import {sameReadinessPage,readinessPageSnapshot,readinessPassPages,projectReadinessPage} from './current-product-qa-readiness-pages.mjs';
 import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox,exactNativeSpan,literalReason} from './private-fixture-output-observation.mjs';
@@ -218,6 +218,7 @@ try{
       // unobserved final image frame, same original+body source identity.
       const previous=readinessWitnesses.get(p);
       if(pass===2&&previous&&JSON.stringify(previous.body[p])!==JSON.stringify(before.body[p])){setStage('body-projection-changed');return;}
+      if(!previous)readinessWitnesses.set(p,readinessPageSnapshot(before,p));
       if(await select.inputValue()!==String(p))await select.selectOption(String(p),{timeout:Math.min(15000,remaining())});
       setStage('page-first-useful-held');
       const hasCurrent=await page.waitForFunction(n=>{const d=document.getElementById('pdf-compare-stage')?.dataset;return d?.page===String(n)&&d.ready==='true'&&(d.nativeBodyOnly==='true'&&d.imagesReady==='false'||d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true');},p,{timeout:Math.min(120000,remaining())});
@@ -227,7 +228,7 @@ try{
        if(!readinessEarly.has(p)){
         const currentBefore=await witness();const capture=await bounded(()=>page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,bodyOnly:true,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),30000);
         const frame=projectBodyOnlyPreview({capture,edition:row.sha256,page:p,pages:row.pages,elapsedMs:Date.now()-began}),after=await witness();
-        if(frame?.frame?.schema==='actual-current-body-preview-canvas-v1'&&sameReadinessPage(currentBefore,after,p)){readinessEarly.add(p);readinessWitnesses.set(p,after);setStage('body-only-current');}else refusal(frame?.frame?.stage);
+        if(frame?.frame?.schema==='actual-current-body-preview-canvas-v1'&&sameReadinessPage(currentBefore,after,p)){readinessEarly.add(p);readinessWitnesses.set(p,readinessPageSnapshot(after,p));setStage('body-only-current');}else refusal(frame?.frame?.stage);
        }
        // Let the already selected page naturally upgrade; never trigger
        // another render while its own image work is still in flight.
@@ -238,7 +239,7 @@ try{
       let decodeReason;const capture=await bounded(()=>page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),30000),pair=decodePreviewPair(capture,r=>decodeReason=r),after=await witness();
       if(!pair){refusal(previewFrameRefusal(capture,decodeReason));return;}if(pair.receipt.schema!=='actual-current-preview-canvas-v1'||!sameReadinessPage(currentBefore,after,p))return;
       // Same exact independent visual OCR/raster criteria as old full route.
-      const frame=visuals(p,pair);previewFrames.set(p,frame);readinessWitnesses.set(p,after);completed.add(p);
+      const frame=visuals(p,pair);previewFrames.set(p,frame);readinessWitnesses.set(p,readinessPageSnapshot(after,p));completed.add(p);
       if(frame.independentVisualRefusal)refusal(frame.independentVisualRefusal);setStage(frame.independentVisualRefusal===null?'full-current':'independent-visual-held');
      }catch{/* closed last stage retained; other pages continue */}
     };
