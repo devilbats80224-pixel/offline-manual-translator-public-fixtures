@@ -50,7 +50,8 @@ try {
    assert.equal(await page.locator('#save').isDisabled(),true);
    assert.equal(await page.locator('#pdf-compare-open').isDisabled(),true);
    await capture('entry','#drop',['#drop','#storage-open','#relation-open','#settings-open','#tools-open']);
-   await capture('reading','#pdf-compare-open',['#save','#view-translation','#view-source','#pdf-compare-open']);
+   assert.equal(await page.locator('#pdf-compare-open').isVisible(),false); // Production hides PDF controls until an actual document exists.
+   await capture('reading-entry','#save',['#save','#view-translation','#view-source']);
    await page.locator('#storage-open').click();
    assert.equal(await page.locator('input[name="storage-category"]').count(),3);assert.equal(await page.locator('input[value="cache"]').isChecked(),true);
    await page.waitForFunction(()=>document.querySelector('#storage-summary')?.textContent.trim().length>0);
@@ -66,7 +67,7 @@ try {
    assert.equal(await page.locator('#saved-results-enabled').isVisible(),true);assert.equal(await page.locator('#history-enabled').isVisible(),false);assert.equal(await page.locator('#repeat-enabled').isVisible(),false);
    await capture('settings','#saved-results-enabled',['#auto-start','#saved-results-enabled','#online-lookup-mirror']);
    assert.equal(outbound,0);assert.deepEqual(errors,[]);
-   actual.push({mode,sourceOnly:true,originalLoaded:false,modelLoaded:false,translationClaimed:false,storageCategories:3,actualBuiltinRelation:true,entryControls:true,readingDisabledBeforeUpload:true,outbound,errors:errors.length});
+   actual.push({mode,sourceOnly:true,originalLoaded:false,modelLoaded:false,translationClaimed:false,storageCategories:3,actualBuiltinRelation:true,entryControls:true,readingDisabledBeforeUpload:true,pdfPreviewHiddenBeforeUpload:true,outbound,errors:errors.length});
   }finally{await browser.close();}
  }
  const receipt={schema:'translator-current-utility-guide-source-v1',sourceCommit,sourceTree,shellSHA:sha(shell),appSHA:sha(await readFile('src/app.mjs')),actual,captures};
