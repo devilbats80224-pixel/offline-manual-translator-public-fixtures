@@ -306,3 +306,12 @@ test("Fo11 passive actual graphic draft physical blocker joins only exact curren
  const coverage={imageReasonRows:[{ordinal:1,placement:"reading-only",previewReason:"not-attempted"},{ordinal:2,placement:"preview-draft-candidate",previewReason:"draft-candidate"}]},value={ordinals:[2],binding:"bound",lease:"current",attempts:[{ordinal:2,reason:"flat-backdrop",backdrop:"edge",outer:"held",conflictingStamp:false}],observationalOnly:true};
  assert.deepEqual(project(value,coverage),value);const tight={...value,attempts:[{...value.attempts[0],reason:"flat-tight-source-held",backdrop:"connected-foreign"}]};assert.deepEqual(project(tight,coverage),tight);assert.equal(project({...value,lease:"not-current"},coverage),null);assert.equal(project({...value,ordinals:[1]},coverage),null);assert.equal(project({...value,attempts:[{...value.attempts[0],reason:"private source"}]},coverage),null);assert.equal(project({...value,attempts:[{...value.attempts[0],raw:"forbidden"}]},coverage),null);assert.match(preview,/physicalCurrent=coverageCurrent&&physicalBefore!==null/u);
 });
+
+test('unfamiliar exact ordinary four-page observation builds one reusable source-free package before sole original and never Save',()=>{
+ const job=workflow.slice(workflow.indexOf('  novel-three-roll-current:'),workflow.indexOf('  package:'));
+ assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'novel-three-roll-current'/u);
+ assert.match(job,/test ! -d fixtures/u);
+ assert.match(job,/1fa2461475b7ccfb717927efbf18e569fd69b7421f57b7339f24a192d568775b/u);
+ const packageAt=job.indexOf('name: current-product-novel-common-package'),sourceAt=job.indexOf('Transient same previously authorized exact held-out original');
+ assert.ok(packageAt>=0&&sourceAt>packageAt);assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/ordinarySaveDownload|id-token: write/u);
+});

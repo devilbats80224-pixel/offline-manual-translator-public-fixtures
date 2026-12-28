@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, fo11-complete-current, reviewed-original-resource-ir-code, cornell-current-page1-material, cornell-current-page1-only, cornell-readiness-held-five, fixed51-readiness-held25, fixed51-decode-held17, foamtec-15-page1-decode-diagnostic, fixed51-remaining70, mit-lam-page1-decode-diagnostic, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
+        options: [fixed51, novel-three-roll-current, fo11-complete-current, reviewed-original-resource-ir-code, cornell-current-page1-material, cornell-current-page1-only, cornell-readiness-held-five, fixed51-readiness-held25, fixed51-decode-held17, foamtec-15-page1-decode-diagnostic, fixed51-remaining70, mit-lam-page1-decode-diagnostic, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -37,15 +37,117 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL: ${{ inputs.preview_target == 'cornell-current-page1-material' && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'cornell-current-page1-only' || inputs.preview_target == 'cornell-current-page1-material') && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-original-resource-ir-code' && 'reviewed-original-resource-ir-code' || inputs.preview_target == 'fo11-complete-current' && 'fo11-complete-current' || 'fixed51' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'cornell-current-page1-only' || inputs.preview_target == 'cornell-current-page1-material') && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-original-resource-ir-code' && 'reviewed-original-resource-ir-code' || inputs.preview_target == 'fo11-complete-current' && 'fo11-complete-current' || inputs.preview_target == 'novel-three-roll-current' && 'novel-three-roll-current' || 'fixed51' }}
   PUBLIC_COMMIT: ${{ inputs.preview_only && 'cf40392c14ba2880d012fb4e942feb72a5a0ee5f' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
   PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'cf40392c14ba2880d012fb4e942feb72a5a0ee5f' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && 'c5eacd401488f5e726eb9bd8d76bb155d477e204' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
   PUBLIC_TREE: ${{ inputs.preview_only && 'd0ab5b1a7545b0b9273d493c37bc529e4222ae57' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
+  novel-three-roll-current:
+    name: One ordinary unfamiliar four-page actual Preview and interactions
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'novel-three-roll-current' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      PUBLIC_BATCH_SHARD: '8'
+      PUBLIC_BATCH_PREVIEW_MODE: ordinary
+      NOVEL_THREE_ROLL_CURRENT: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+            /.github/workflows/current-product-qa.yml
+            /scripts/repin-manual-preview-product.mjs
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact unfamiliar-only dispatch and independent observation hook
+        env:
+          MODE: ${{ inputs.preview_mode }}
+          OBSERVE_TERMINAL: ${{ inputs.preview_observe_terminal }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1
+          test "$PUBLIC_BATCH_PREVIEW_TARGET" = novel-three-roll-current
+          test "$MODE" = ordinary
+          test "$OBSERVE_TERMINAL" = false
+          test ! -d fixtures
+          grep -Fq 'decideIndependentDynamicPage' ci/current-product-qa-cold-known-acceptance.mjs
+          node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
+          bash ci/current-product-qa-bootstrap.sh
+      - name: Existing locked product local model and independent actual readers
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          if ! command -v pdftoppm >/dev/null || ! command -v tesseract >/dev/null || [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng fonts-noto-cjk
+          fi
+          command -v pdftoppm >/dev/null
+          tesseract --list-langs | grep -Fx eng
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          cp ../ci/*.mjs ../ci/current-product-qa-preview-product-pin.json test/
+          node --test test/current-product-qa-cold-known-acceptance.test.mjs test/current-product-qa-generated-image-status.test.mjs test/current-product-qa-novel-contextual.test.mjs
+      - name: One exact current product distribution, verified in place
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-model.sh
+          npm run build
+          npm run build -- --ci-test-fixture
+          (cd dist && sha256sum *.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          node test/current-product-qa-preview-package.mjs produce
+          (cd dist && sha256sum -c SHA256SUMS)
+          node scripts/verify-dist.mjs
+          rm -- dist/ci-no-model-test-fixture.html
+          (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS)
+          node scripts/verify-dist.mjs --full-only
+          mkdir "$RUNNER_TEMP/novel-common-package"
+          package_sha=$(node test/current-product-qa-preview-package.mjs seal "$RUNNER_TEMP/novel-common-package")
+          PUBLIC_BATCH_PACKAGE_SHA="$package_sha" node test/current-product-qa-preview-package.mjs verify "$RUNNER_TEMP/novel-common-package"
+          cp "$RUNNER_TEMP/novel-common-package/維修手冊_離線翻譯.html" dist/
+          echo "PUBLIC_BATCH_PACKAGE_SHA=$package_sha" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: current-product-novel-common-package
+          path: ${{ runner.temp }}/novel-common-package
+          retention-days: 3
+          if-no-files-found: error
+      - name: Transient same previously authorized exact held-out original
+        run: |
+          set -euo pipefail
+          mkdir fixtures
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --output fixtures/novel-three-roll.pdf 'https://www.foamtecintlwcc.com/wp-content/uploads/2025/07/three-roll-mill-clean-pm.pdf'
+          test "$(wc -c < fixtures/novel-three-roll.pdf | tr -d ' ')" = 205640
+          test "$(sha256sum fixtures/novel-three-roll.pdf | cut -d' ' -f1)" = 1fa2461475b7ccfb717927efbf18e569fd69b7421f57b7339f24a192d568775b
+          test "$(find fixtures -type f | wc -l)" -eq 1
+      - name: Actual four-page general dynamic translation and current Preview
+        id: novel
+        working-directory: harness
+        run: node test/current-product-qa-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.novel.outputs.preview_receipt_ready == 'true'
+        with:
+          name: current-product-novel-three-roll-current-receipt
+          path: ${{ steps.novel.outputs.preview_receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Held-out first actual failure
+        if: failure()
+        run: echo 'Expected sole exact four-page source, actual local translation and complete independently current original-position target/graphics/semantic association. Actual first named failed setup or closed acceptance stage; no Save or complete claim.' >> "$GITHUB_STEP_SUMMARY"
+
   package:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true)) && inputs.preview_target != 'reviewed-original-resource-ir-code' && inputs.preview_target != 'fo11-complete-current'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true)) && inputs.preview_target != 'reviewed-original-resource-ir-code' && inputs.preview_target != 'fo11-complete-current' && inputs.preview_target != 'novel-three-roll-current'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -165,7 +267,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && inputs.preview_target != 'tel-current-normal-ui-fresh' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true)) && inputs.preview_target != 'reviewed-original-resource-ir-code' && inputs.preview_target != 'fo11-complete-current'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && inputs.preview_target != 'tel-current-normal-ui-fresh' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true)) && inputs.preview_target != 'reviewed-original-resource-ir-code' && inputs.preview_target != 'fo11-complete-current' && inputs.preview_target != 'novel-three-roll-current'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
