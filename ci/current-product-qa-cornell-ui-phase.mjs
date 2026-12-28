@@ -105,3 +105,27 @@ export async function installCornellUiPhaseObserver(page,edition){
   }catch{}},true);},{phases:NATIVE_UI_PREVIEW_PHASES,edition,modelPhases:MODEL_PHASES});
  const read=()=>receipt.read();read.firstPaint=()=>receipt.firstPaint();read.waitForFirstPaint=paint.wait;read.figureTiming=()=>figureTiming;read.modelPhases=()=>model.read();read.waitForFigureCommit=figureCommit.wait;return read;
 }
+
+// Independent passive all-page mount/paint observation for four exact
+// material diagnostics. First and latest actual pairs only; no pixel grant.
+export function createKnownPagePaintReceipt(pages){
+ if(!Number.isSafeInteger(pages)||pages<1||pages>384)return null;
+ let newest=0;const records=new Map();
+ return Object.freeze({push(raw,receivedMs){
+  const e=projectNativeUiPreviewPhase(raw,pages);
+  if(!e||!['ui-selected','ui-frame-mounted','ui-first-paint'].includes(e.phase)||!Number.isSafeInteger(receivedMs)||receivedMs<0||receivedMs>3600000||e.ticket<newest)return;
+  if(e.phase==='ui-selected'){newest=e.ticket;const old=records.get(e.page);if(old?.live?.selected.ticket===e.ticket)return;records.set(e.page,{first:old?.first??null,latest:old?.latest??null,live:{selected:{...e,receivedMs},mount:null}});return;}
+  const r=records.get(e.page);if(e.ticket!==newest||!r||r.live?.selected.ticket!==e.ticket||e.at<r.live.selected.at)return;
+  if(e.phase==='ui-frame-mounted'){if(!r.live.mount)r.live.mount={...e,receivedMs};return;}
+  if(!r.live.mount||e.at<r.live.mount.at||r.latest?.paint.ticket===e.ticket)return;
+  const pair={selected:{...r.live.selected},mount:{...r.live.mount},paint:{...e,receivedMs}};if(!r.first)r.first=pair;r.latest=pair;
+ },read(){return [...records].sort(([a],[b])=>a-b).map(([page,r])=>({page,first:r.first?structuredClone(r.first):null,latest:r.latest?structuredClone(r.latest):null}));}});
+}
+export async function installKnownPagePaintObservation(page,pages){
+ const receipt=createKnownPagePaintReceipt(pages);if(!receipt)return null;const start=Date.now(),prefix='PAPERFLOW_CURRENT_PAGE_PAINT:';
+ page.on('console',m=>{try{const s=m.text();if(m.type()==='debug'&&s.startsWith(prefix)&&s.length<=256)receipt.push(JSON.parse(s.slice(prefix.length)),Date.now()-start);}catch{}});
+ await page.addInitScript(({pages,prefix})=>document.addEventListener('paperflow-preview-ui-phase',e=>{try{
+ const d=e.detail,s=document.getElementById('pdf-compare-stage');if(e.target!==s||!d||Object.keys(d).sort().join('|')!=='at|page|phase|ticket'||!['ui-selected','ui-frame-mounted','ui-first-paint'].includes(d.phase)||![d.page,d.ticket,d.at].every(Number.isSafeInteger)||d.page<1||d.page>pages||d.ticket<1||d.at<0)return;
+ console.debug(prefix+JSON.stringify({page:d.page,ticket:d.ticket,phase:d.phase,at:d.at}));}catch{}},true),{pages,prefix});
+ return ()=>receipt.read();
+}
