@@ -177,7 +177,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const baseUrl='http://127.0.0.1:'+server.address().port,url=baseUrl+parentPath;
  browser=await chromium.launch();
  for(const row of selected){
-  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null,novelControls=null,novelStarted=null,novelModelPhases=[],novelPublicLookups={term:0,shortSentence:0},firstAppError=null;
+  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null,novelControls=null,novelStarted=null,novelModelPhases=[],novelPublicLookups={term:0,shortSentence:0,publicOwnerCharacters:0,publicOwnerUTF8Bytes:0},firstAppError=null;
   const readinessPages=readinessRetry?fixedReadinessPreviewPages(manifest,shard,row,previewTarget):null;
   let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map(),readinessTerminalBody=false,readinessReadUiPhases=null,readinessLastStage=null,readinessFigureTiming=null,readinessErrors=0;
   try{
@@ -192,8 +192,12 @@ try{
       const key='term:'+q.searchParams.get('titles');if(!approvedQueries.has(key)){approvedQueries.add(key);novelPublicLookups.term++;return r.continue();}
      }
      if(q.origin==='https://api.mymemory.translated.net'&&q.pathname==='/get'&&q.searchParams.get('langpair')==='en|zh-TW'){
-      const text=q.searchParams.get('q'),exact=typeof text==='string'&&text.length>=12&&new TextEncoder().encode(text).byteLength<=320&&text.endsWith('.')&&sourcePages.some(p=>p.sourceSection?.units.some(u=>u.orig===text&&u.text===text));
-      const key='sentence:'+text;if(exact&&!approvedQueries.has(key)){approvedQueries.add(key);novelPublicLookups.shortSentence++;return r.continue();}
+      const text=q.searchParams.get('q'),size=typeof text==='string'?new TextEncoder().encode(text).byteLength:0,chars=typeof text==='string'?[...text].length:0;
+      const exact=typeof text==='string'&&text===text.trim()&&size>0&&size<=500&&/[A-Za-z]/u.test(text)&&
+       !/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]|https?:|www\.|[\w.+-]+@[\w.-]+/iu.test(text)&&
+       !/\b(?:password|passcode|credential|access token|private key)\s*[:=]/iu.test(text)&&
+       [...q.searchParams.keys()].sort().join(',')==='langpair,q'&&sourcePages.some(p=>p.sourceSection?.units.some(u=>u.orig===text&&u.text===text));
+      const key='sentence:'+text;if(exact&&!approvedQueries.has(key)&&novelPublicLookups.publicOwnerCharacters+chars<=5000){approvedQueries.add(key);novelPublicLookups.shortSentence++;novelPublicLookups.publicOwnerCharacters+=chars;novelPublicLookups.publicOwnerUTF8Bytes+=size;return r.continue();}
      }
     }
     outward++;return r.abort();});
