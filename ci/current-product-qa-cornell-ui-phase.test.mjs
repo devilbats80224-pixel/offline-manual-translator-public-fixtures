@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';
+import test from 'node:test';import assert from 'node:assert/strict';import {domWitness,validateNativeBodyProjectionWitness} from './current-product-qa-dom-witness.mjs';
 import {NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase,createCornellPaintWaiter,projectNativeUiOmissionPhaseBatch,createCornellUiPhaseReceipt} from './current-product-qa-cornell-ui-phase.mjs';
 test('same exact existing Body finite UI phase schema, no arbitrary console text',()=>{
  const v={page:1,ticket:1,phase:'ui-first-paint',at:3};assert.equal(NATIVE_UI_PREVIEW_PHASES.length,new Set(NATIVE_UI_PREVIEW_PHASES).size);assert.deepEqual(projectNativeUiPreviewPhase(v,14),v);assert.equal(projectNativeUiPreviewPhase({...v,phase:'private source'},14),null);assert.equal(projectNativeUiPreviewPhase({...v,other:'private'},14),null);
@@ -21,4 +21,15 @@ test('wait for actual matching newest page paint, no foreign or stale ticket aut
  push(1,'ui-frame-mounted');push(1,'ui-first-paint',2);assert.equal((await w.wait(10)).ticket,1);
  push(2,'ui-selected');const pending=w.wait(100,1);push(1,'ui-first-paint',3);push(2,'ui-frame-mounted',3);push(2,'ui-first-paint',4);assert.equal((await pending).ticket,2);
  push(3,'ui-selected');assert.equal(await w.wait(5,2),null);assert.equal(await w.wait(120001),null);
+});
+
+test('selected DOM witness reads only selected actual body card and separate live scope; cross/stale holds',()=>{
+ const edition='a'.repeat(64),events=[],dataset={},selected={querySelector:q=>q==='h3'?{textContent:'PDF 第 1 頁'}:q.includes('source')?{textContent:'Source'}:q.includes('translation')?{textContent:'翻譯',dataset:{}}:null,querySelectorAll:()=>[]};
+ const unrelated={querySelector:q=>{if(q==='h3')return {textContent:'PDF 第 2 頁'};throw Error('foreign page read')}};
+ const progress={dataset,dispatchEvent:e=>{events.push(e.type);const v=e.detail;dataset.nativeSelectedMainObservation=JSON.stringify({schema:'current-selected-native-main-observation-v1',edition:v.edition,page:v.page,paragraphs:[],cross:[],split:[]});}};
+ const doc={querySelectorAll:q=>q==='#results > section'?[selected,unrelated]:[],getElementById:id=>id==='progress'?progress:null};
+ const CE=class{constructor(type,{detail}){this.type=type;this.detail=detail;}},run=new Function('document','CustomEvent','return ('+domWitness.toString()+')')(doc,CE);
+ const got=run({edition,page:1});assert.deepEqual(got.body,{1:{source:['Source'],target:['翻譯']}});assert.equal(validateNativeBodyProjectionWitness(got),true);assert.deepEqual(events,['paperflow-native-selected-main-observe']);
+ progress.dispatchEvent=()=>{dataset.nativeSelectedMainObservation=JSON.stringify({schema:'current-selected-native-main-observation-v1',edition:'b'.repeat(64),page:1,paragraphs:[],cross:[],split:[]});};assert.throws(()=>run({edition,page:1}),/selected-native-main-held/u);
+ progress.dispatchEvent=()=>{dataset.nativeSelectedMainObservation=JSON.stringify({schema:'current-selected-native-main-observation-v1',edition,page:1,paragraphs:[],cross:[{}],split:[]});};assert.throws(()=>run({edition,page:1}),/selected-native-main-held/u);
 });

@@ -217,7 +217,7 @@ try{
       if(!await page.locator('#pdf-compare').isVisible())await page.locator('#pdf-compare-open').click({timeout:Math.min(15000,remaining())});
       const select=page.locator('#pdf-compare-page');
       await page.waitForFunction(n=>{const e=document.getElementById('pdf-compare-page'),o=[...(e?.options??[])].find(x=>x.value===String(n));return !!o&&!o.disabled&&!e.disabled&&!e.closest('#pdf-compare')?.hidden;},p,{timeout:Math.min(15000,remaining())});
-      const before=await witness();if(!before?.body?.[p]){setStage('body-current-held');return;}
+      const before=await witness();if(!before?.body?.[p]){if(readinessP1)refusal('page-selected-live-body-held');setStage('body-current-held');return;}
       // Never revisit a fully observed prior generation; only previously
       // unobserved final image frame, same original+body source identity.
       const previous=readinessWitnesses.get(p);
@@ -235,7 +235,7 @@ try{
       }else{
        const hasCurrent=await page.waitForFunction(n=>{const d=document.getElementById('pdf-compare-stage')?.dataset;return d?.page===String(n)&&d.ready==='true'&&(d.nativeBodyOnly==='true'&&d.imagesReady==='false'||d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true');},p,{timeout:Math.min(120000,remaining())});await hasCurrent.dispose();
       }
-      const stageState=await bounded(()=>page.locator('#pdf-compare-stage').evaluate((e,n)=>{const d=e.dataset,current=d.ready==='true'&&d.page===String(n)&&document.getElementById('pdf-compare-page')?.value===String(n);return {bodyOnly:current&&d.nativeBodyOnly==='true'&&d.imagesReady==='false',full:current&&d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true'&&d.nativeProofDeferred!=='true'};},p),15000);
+      const stageState=await bounded(()=>readinessP1?page.locator('#pdf-compare-stage').evaluate((e,n)=>{const d=e.dataset,current=d.ready==='true'&&d.page===String(n)&&document.getElementById('pdf-compare-page')?.value===String(n);return {bodyOnly:current&&d.nativeBodyOnly==='true'&&d.imagesReady==='false',full:current&&d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true'&&d.nativeProofDeferred!=='true'};},p):page.locator('#pdf-compare-stage').evaluate(e=>({bodyOnly:e.dataset.nativeBodyOnly==='true'&&e.dataset.imagesReady==='false',full:e.dataset.imagesReady==='true'&&e.dataset.updating!=='true'&&e.dataset.nativeBodyOnly!=='true'})),15000);
       if(readinessP1&&!stageState?.bodyOnly&&!stageState?.full){refusal('page-painted-current-stage-held');setStage('page-first-useful-held');return;}
       if(stageState?.bodyOnly){
        if(!readinessEarly.has(p)){
