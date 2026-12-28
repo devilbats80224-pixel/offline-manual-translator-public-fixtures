@@ -1,8 +1,8 @@
-name: Exact retained full-size source-free preordinary CPU wall profile once
+name: Exact retained known OCR-bound synthetic graphic CPU wall profile once
 on:
   push:
     branches:
-      - qa/current-packed-preordinary-profile-20261229
+      - qa/current-packed-known-graphic-profile-20261229
     paths:
       - '.github/workflows/current-packed-preordinary-profile-once.yml'
 permissions:
@@ -13,7 +13,7 @@ env:
   PUBLIC_TREE: 83bcb0ba4ced424fb71e73a0a5a3eeb1d212bd8f
 jobs:
   synthetic:
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-packed-preordinary-profile-20261229' && github.run_attempt == 1 && github.event.before == '9b0310a77e6a93d6a4d79f826a30951223b3d9fe'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-packed-known-graphic-profile-20261229' && github.run_attempt == 1 && github.event.before == '6736c64f0206656c26e681b7c145aab0ab16e7fe'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -68,7 +68,7 @@ jobs:
           artifact="$RUNNER_TEMP/fo11-retained-mozilla-package"
           mkdir -p dist
           node --input-type=module -e 'import {readFile,readdir,lstat,rename,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],files=["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"],fields=["schema","source","tree","retainedModelPackageSHA","packageSHA","packageBytes","sidecarSHA","sidecarBytes","assets","license","run","attempt"],H=x=>createHash("sha256").update(x).digest("hex"),hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);if(JSON.stringify((await readdir(root)).sort())!==JSON.stringify(files.sort()))throw Error("artifact member scope");for(const f of files){const s=await lstat(root+"/"+f);if(!s.isFile()||s.isSymbolicLink())throw Error("artifact regular file");}const v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html"),sidecar=await readFile(root+"/sop-contextual-session-v1.mjs");if(Object.keys(v).sort().join("|")!==fields.sort().join("|")||v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!==process.env.PUBLIC_COMMIT||v.tree!==process.env.PUBLIC_TREE||v.retainedModelPackageSHA!=="70eb2e493f1669da7425d629fdde7fc04badb73391716e1a06b8450c6e2a2244"||v.packageSHA!=="0bbc0a3a2119b0d574f1a6fdc53b08d760f5de42455f1ad2013c49f5fcc40518"||v.packageBytes!==76425842||v.sidecarSHA!=="2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1"||v.sidecarBytes!==76814||!hex(v.packageSHA)||!hex(v.sidecarSHA)||!Number.isSafeInteger(v.packageBytes)||v.packageBytes<50000000||v.packageBytes>100000000||!Number.isSafeInteger(v.sidecarBytes)||v.sidecarBytes<=0||v.sidecarBytes>1000000||v.run!=="52400391409"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||H(b)!==v.packageSHA||sidecar.length!==v.sidecarBytes||H(sidecar)!==v.sidecarSHA)throw Error("retained package identity");await rename(root+"/維修手冊_離線翻譯.html","dist/維修手冊_離線翻譯.html");await rename(root+"/sop-contextual-session-v1.mjs","dist/sop-contextual-session-v1.mjs");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\n");console.log(JSON.stringify({schema:v.schema,source:v.source,tree:v.tree,packageSHA:v.packageSHA,packageBytes:v.packageBytes,sidecarSHA:v.sidecarSHA,sidecarBytes:v.sidecarBytes}));' "$artifact"
-      - name: Actual invented large packed model-vector OCR direct UI CPU wall profile
+      - name: Actual previously OCR-bound synthetic graphic direct UI CPU wall profile
         working-directory: harness
         run: node test/current-packed-preordinary-profile.mjs
       - name: Closed first failure
