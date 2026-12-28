@@ -1,3 +1,5 @@
+import {captureCurrentPreviewFrame,PREVIEW_ADAPTIVE_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
+import {domWitness} from './current-product-qa-dom-witness.mjs';
 // Existing actual Body normal UI finite phase telemetry, scoped to Cornell
 // selected page1 only. No raw source, pixels, region or frame fingerprints.
 export const NATIVE_UI_PREVIEW_PHASES=Object.freeze(['ui-selected','ui-figure-start','ui-figure-end','ui-generation-start','ui-generation-end','ui-adaptive-cover-start','ui-adaptive-cover-end','ui-damaged-cover-start','ui-damaged-cover-end','ui-direct-request','ui-direct-queued','ui-direct-enter','ui-prior-retired','ui-background-drain-start','ui-background-drain-end','ui-active-drain-start','ui-active-drain-end','ui-direct-export-start','ui-direct-export-end','ui-layout-enter','ui-layout-host-admitted','ui-layout-legacy-start','ui-layout-legacy-end','ui-layout-admission-end','ui-layout-compose-start','ui-layout-original-ready','ui-layout-ordinary-start','ui-layout-ordinary-end','ui-layout-damaged-prepare-start','ui-layout-damaged-prepare-end','ui-layout-damaged-merge-start','ui-layout-damaged-merge-end','ui-layout-compose-end','ui-layout-damage-intent-start','ui-layout-damage-intent-end','ui-layout-damage-source-start','ui-layout-damage-source-end','ui-layout-damage-omission-start','ui-layout-damage-omission-end','ui-layout-damage-omission-input-current','ui-layout-damage-omission-content-ready','ui-layout-damage-omission-original-reused','ui-layout-damage-omission-original-reopened','ui-layout-damage-omission-selection-ready','ui-layout-damage-omission-graph-session-ready','ui-layout-damage-omission-graph-session-fallback','ui-layout-damage-omission-hidden-writer-reused','ui-layout-damage-omission-hidden-writer-reopened','ui-layout-damage-omission-hidden-written','ui-layout-damage-omission-hidden-candidate-ready','ui-layout-damage-omission-hidden-native-ready','ui-layout-damage-omission-clean-candidate-ready','ui-layout-damage-omission-clean-native-ready','ui-layout-damage-omission-final-seal-ready','ui-layout-damage-carrier-start','ui-layout-damage-carrier-end','ui-layout-damage-style','ui-layout-damage-style-original-reused','ui-layout-damage-style-original-reopened','ui-ocr-background-deferred','ui-layout-damage-fit','ui-layout-damage-flow-original','ui-layout-damage-flow-clean','ui-layout-damage-flow-plan','ui-layout-damage-flow-current','ui-layout-damage-visible','ui-layout-damage-layer','ui-layout-damage-layer-current','ui-direct-return','ui-fallback-queued','ui-fallback-export-start','ui-fallback-export-end','ui-frame-mount-start','ui-frame-mounted','ui-first-paint','ui-completion-audit-start','ui-completion-audit-end','ui-stale','ui-error','ui-finished']);
@@ -48,4 +50,59 @@ export async function installCornellUiPhaseObserver(page){
    console.debug('PAPERFLOW_NATIVE_UI_OMISSION_PHASES:'+JSON.stringify({page:d.page,ticket:d.ticket,phases:d.phases.map(r=>({phase:r.phase,at:r.at}))}));
   }catch{}},true);},NATIVE_UI_PREVIEW_PHASES);
  return ()=>receipt.read();
+}
+"
+
+// Local-only mailbox: independent current proof is captured at the genuine
+// mounted event, and may be consumed only after the same ticket's verified
+// first-paint event. No phase, event or stored copy grants physical credit.
+export function createCornellMountedFrameMailbox(){
+ const frames=new Map(),painted=new Set(),waiters=new Set(),seen=new Set();let closed=false;
+ const signal=()=>{for(const f of waiters)f();};
+ const key=(ticket,kind)=>ticket+':'+kind;
+ return Object.freeze({
+  submit(value){
+   if(closed||value?.page!==1||!Number.isSafeInteger(value.ticket)||value.ticket<1||value.ticket>1000000)return false;
+   if(value.type==='paint'){if(painted.size>=8&&!painted.has(value.ticket))return false;painted.add(value.ticket);signal();return true;}
+   if(value.type!=='frame'||!['body','full'].includes(value.kind)||seen.has(value.kind)||!Object.hasOwn(value,'capture')||!Object.hasOwn(value,'before')||!Object.hasOwn(value,'after'))return false;
+   seen.add(value.kind);frames.set(key(value.ticket,value.kind),value);signal();return true;
+  },
+  async take(kind,timeout){
+   if(closed||!['first','full'].includes(kind)||!Number.isFinite(timeout)||timeout<=0)return null;
+   const deadline=Date.now()+timeout;
+   for(;;){
+    for(const [k,v] of frames)if(painted.has(v.ticket)&&(kind==='first'||v.kind==='full')){frames.delete(k);return v;}
+    if(closed||Date.now()>=deadline)return null;
+    let timer,wake;try{await new Promise(resolve=>{wake=resolve;waiters.add(wake);timer=setTimeout(resolve,Math.max(1,deadline-Date.now()));});}finally{clearTimeout(timer);waiters.delete(wake);}
+   }
+  },
+  close(){closed=true;frames.clear();painted.clear();signal();}
+ });
+}
+export async function installCornellMountedFrameCapture(page,{edition}={}){
+ if(typeof edition!=='string'||!/^[a-f0-9]{64}$/u.test(edition))throw Error('exact edition');
+ const mailbox=createCornellMountedFrameMailbox(),binding='__paperflowCornellP1MountedFrame';
+ await page.exposeBinding(binding,({page:actual,frame},value)=>actual===page&&frame===page.mainFrame()?mailbox.submit(value):false);
+ // Actual existing capture and DOM witness are directly serialized into
+ // the pre-navigation listener, not reconstructed or substituted. The
+ // raw frame stays in the same hosted browser/Node process only.
+ const script=`(()=>{
+  const capture=${captureCurrentPreviewFrame.toString()},readBody=${domWitness.toString()},edition=${JSON.stringify(edition)},vocabulary=${JSON.stringify(PREVIEW_ADAPTIVE_TRACE_VOCABULARY)},send=globalThis.${binding},started=new Set();
+  document.addEventListener('paperflow-preview-ui-phase',event=>{try{
+   const d=event.detail,stage=document.getElementById('pdf-compare-stage');
+   if(event.target!==stage||!d||Object.keys(d).sort().join('|')!=='at|page|phase|ticket'||d.page!==1||!Number.isSafeInteger(d.ticket)||d.ticket<1||d.ticket>1000000||!Number.isSafeInteger(d.at)||d.at<0)return;
+   if(d.phase==='ui-first-paint'){void send({type:'paint',page:1,ticket:d.ticket});return;}
+   if(d.phase!=='ui-frame-mounted'||stage.dataset.page!=='1'||stage.dataset.ready!=='true'||document.getElementById('pdf-compare-page')?.value!=='1')return;
+   const bodyOnly=stage.dataset.nativeBodyOnly==='true'&&stage.dataset.imagesReady==='false',full=stage.dataset.nativeBodyOnly!=='true'&&stage.dataset.imagesReady==='true'&&stage.dataset.updating!=='true';
+   if(!bodyOnly&&!full)return;const kind=bodyOnly?'body':'full';if(started.has(kind))return;started.add(kind);
+   // Start after the mounted event's current JS task, before its scheduled
+   // passive audit. Existing capture itself independently rechecks actual
+   // current generation before and after real raw frame digest/readback.
+   void Promise.resolve().then(async()=>{
+    let before=null,after=null,result=null;try{before=readBody();result=await capture({edition,page:1,bodyOnly,diagnostic:true,traceVocabulary:vocabulary});after=readBody();}catch{}
+    await send({type:'frame',page:1,ticket:d.ticket,kind,capture:result,before,after});
+   }).catch(()=>{});
+  }catch{}},true);
+ })();`;
+ await page.addInitScript({content:script});return mailbox;
 }

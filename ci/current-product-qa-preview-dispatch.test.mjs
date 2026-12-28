@@ -226,3 +226,9 @@ test('latest Cornell only p1 existing newer product package no producer or other
  for(const k of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(k),workflow.indexOf(k)+1200),/preview_target != 'cornell-current-page1-only'/u);
  const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');assert.match(runner,/if\(!readinessP1\)for\(const p of readinessPassPages\(readinessPages,completed,attempted,2\)\)/u);
 });
+
+test('Cornell p1 captures at actual mounted event and requires matching first paint, no polling deadline inflation',()=>{
+ const source=readFileSync(new URL('./current-product-qa-cornell-ui-phase.mjs',import.meta.url),'utf8'),runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');
+ assert.match(source,/d.phase!=='ui-frame-mounted'/u);assert.match(source,/d.phase==='ui-first-paint'/u);assert.match(source,/painted.has\(v.ticket\)/u);assert.match(source,/captureCurrentPreviewFrame.toString\(\)/u);
+ assert.match(runner,/deadlineForPage=Date.now\(\)\+Math.min\(120000,remaining\(\)\)/u);assert.match(runner,/validateNativeBodyProjectionWitness\(event.before\)&&validateNativeBodyProjectionWitness\(event.after\)&&sameReadinessPage/u);
+});

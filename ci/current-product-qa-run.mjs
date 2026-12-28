@@ -7,7 +7,7 @@ import {chromium} from '@playwright/test';
 import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
 import {fixedShards,fixedPreviewRows,CORNELL_PREVIEW_TARGET,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET,MIT_DECODE_DIAGNOSTIC,FO15_DECODE_DIAGNOSTIC,FIXED_REMAINING_TARGET,fixedRemainingPreviewPages,DECODE_HELD_TARGET,fixedDecodeHeldPreviewPages,READINESS_HELD_TARGET,CORNELL_HELD_FIVE_TARGET,CORNELL_CURRENT_P1_TARGET,fixedReadinessPreviewPages,SHARDS} from './current-product-qa-shards.mjs';
-import {installCornellUiPhaseObserver} from './current-product-qa-cornell-ui-phase.mjs';
+import {installCornellUiPhaseObserver,installCornellMountedFrameCapture} from './current-product-qa-cornell-ui-phase.mjs';
 import {sameReadinessPage,readinessPageSnapshot,readinessPassPages,projectReadinessPage} from './current-product-qa-readiness-pages.mjs';
 import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
@@ -159,14 +159,14 @@ try{
  browser=await chromium.launch();
  for(const row of selected){
   const readinessPages=readinessRetry?fixedReadinessPreviewPages(manifest,shard,row,previewTarget):null;
-  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map(),readinessTerminalBody=false,readinessReadUiPhases=null,readinessLastStage=null,readinessErrors=0;
+  let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map(),readinessTerminalBody=false,readinessReadUiPhases=null,readinessLastStage=null,readinessErrors=0,readinessMountedCapture=null;
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true,edition:row.sha256,onlyPages:(readinessFive||readinessP1)?readinessPages:null});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
    await context.route(/^https?:/u,r=>{const req=r.request();return req.method()==='GET'&&(req.url()===url||previewMode==='sop'&&req.url()===baseUrl+bridgePath)&&req.isNavigationRequest()?r.continue():(outward++,r.abort());});
    await context.routeWebSocket('**/*',async socket=>{outward++;await socket.close();});
    await context.addInitScript(installPublisherInferenceWitness);
-   const parentPage=await context.newPage();if(readinessP1){parentPage.on('pageerror',()=>readinessErrors++);readinessReadUiPhases=await installCornellUiPhaseObserver(parentPage);}const response=await parentPage.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&parentPage.url()===url);let page=parentPage;
+   const parentPage=await context.newPage();if(readinessP1){parentPage.on('pageerror',()=>readinessErrors++);readinessReadUiPhases=await installCornellUiPhaseObserver(parentPage);readinessMountedCapture=await installCornellMountedFrameCapture(parentPage,{edition:row.sha256});}const response=await parentPage.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&parentPage.url()===url);let page=parentPage;
    if(previewMode==='sop'){await parentPage.waitForFunction(()=>window.ready===true,null,{timeout:120000});page=parentPage.frames().find(f=>f.url()===baseUrl+bridgePath);need(page);}
    await page.locator('#public-auto').evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
    const readStoreSnapshot=async(edition,phase)=>{
@@ -225,6 +225,27 @@ try{
       if(!previous)readinessWitnesses.set(p,readinessPageSnapshot(before,p));
       if(await select.inputValue()!==String(p))await select.selectOption(String(p),{timeout:Math.min(15000,remaining())});
       setStage('page-first-useful-held');
+      if(readinessP1){
+       // Same pre-existing one selected-page 120s bound. The mounted event
+       // starts independent capture before a passive audit monopolizes RAF,
+       // and matching genuine first-paint ticket is additionally required.
+       const deadlineForPage=Date.now()+Math.min(120000,remaining());
+       const next=kind=>readinessMountedCapture.take(kind,Math.max(1,deadlineForPage-Date.now()));
+       const verify=event=>event&&event.page===p&&validateNativeBodyProjectionWitness(event.before)&&validateNativeBodyProjectionWitness(event.after)&&sameReadinessPage(event.before,event.after,p)&&JSON.stringify(before.body[p])===JSON.stringify(event.after.body[p]);
+       let event=await next('first');if(!event)return;
+       if(event.kind==='body'){
+        const frame=verify(event)?projectBodyOnlyPreview({capture:event.capture,edition:row.sha256,page:p,pages:row.pages,elapsedMs:Date.now()-began}):null;
+        if(frame?.frame?.schema==='actual-current-body-preview-canvas-v1'){readinessEarly.add(p);readinessWitnesses.set(p,readinessPageSnapshot(event.after,p));setStage('body-only-current');}
+        else{refusal(frame?.frame?.stage);setStage('page-full-upgrade-held');}
+        event=Date.now()<deadlineForPage?await next('full'):null;if(!event)return;
+       }
+       setStage('full-frame-held');if(event.kind!=='full'||!verify(event))return;
+       let decodeReason;const pair=decodePreviewPair(event.capture,r=>decodeReason=r);if(!pair){refusal(previewFrameRefusal(event.capture,decodeReason));return;}
+       if(pair.receipt.schema!=='actual-current-preview-canvas-v1')return;
+       const frame=visuals(p,pair);previewFrames.set(p,frame);readinessWitnesses.set(p,readinessPageSnapshot(event.after,p));completed.add(p);
+       if(frame.independentVisualRefusal)refusal(frame.independentVisualRefusal);setStage(frame.independentVisualRefusal===null?'full-current':'independent-visual-held');
+       return;
+      }
       const hasCurrent=await page.waitForFunction(n=>{const d=document.getElementById('pdf-compare-stage')?.dataset;return d?.page===String(n)&&d.ready==='true'&&(d.nativeBodyOnly==='true'&&d.imagesReady==='false'||d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true');},p,{timeout:Math.min(120000,remaining())});
       await hasCurrent.dispose();
       const stageState=await bounded(()=>page.locator('#pdf-compare-stage').evaluate(e=>({bodyOnly:e.dataset.nativeBodyOnly==='true'&&e.dataset.imagesReady==='false',full:e.dataset.imagesReady==='true'&&e.dataset.updating!=='true'&&e.dataset.nativeBodyOnly!=='true'})),15000);
@@ -396,7 +417,7 @@ try{
    stage='observed';
    }
    }
-  }catch(error){failureReason=error?.name==='TimeoutError'?'bounded-stage-timeout':error instanceof TypeError?'stage-type-error':error instanceof RangeError?'stage-range-error':'stage-refused';}finally{await context?.close().catch(()=>{});}
+  }catch(error){failureReason=error?.name==='TimeoutError'?'bounded-stage-timeout':error instanceof TypeError?'stage-type-error':error instanceof RangeError?'stage-range-error':'stage-refused';}finally{readinessMountedCapture?.close();await context?.close().catch(()=>{});}
   const pages=[],associationWitnesses=[];
   if(sourcePages.length===row.pages)for(let i=0;i<sourcePages.length;i++){
    if((readinessFive||readinessP1)&&!readinessPages.includes(i+1))continue;
