@@ -117,7 +117,7 @@ jobs:
         if: inputs.preview_only == true && inputs.preview_target == 'cornell-current-page1-material'
         working-directory: harness
         run: |
-          node --test test/source-graphic-inventory.test.mjs test/pdf-preview-scope.test.mjs test/native-adaptive-authored-font.test.mjs test/current-page-completion.test.mjs
+          node --test test/source-graphic-inventory.test.mjs test/pdf-preview-scope.test.mjs test/native-adaptive-authored-font.test.mjs test/current-page-completion.test.mjs test/current-product-qa-readiness-pages.test.mjs
           node --test --test-name-pattern='actual mounted BODY and full|selected passive audit yields|actual progressive preview refresh retries|actual progressive UI reacts' test/current-render-generation.test.mjs test/current-page-completion-app.test.mjs
           node --test --test-name-pattern='independent retained authored render|actual bounded complex source page' test/pdf-adaptive-paragraph-carrier.test.mjs test/pdf-adaptive-disjoint-source-cohort.test.mjs
       - name: Existing exact public bundle builder and independent distribution verify
