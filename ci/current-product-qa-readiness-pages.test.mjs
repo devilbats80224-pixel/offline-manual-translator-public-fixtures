@@ -9,7 +9,7 @@ test('same current page body and OCR exact, not other page or target changes',()
 });
 test('only previously unobserved full pages may revisit, no successful repeat',()=>{
  assert.deepEqual(readinessPassPages(4,new Set([1]),new Set([1,2]),1),[3,4]);
- assert.deepEqual(readinessPassPages(4,new Set([1,3]),new Set([1,2,3]),2),[2]);
+ assert.deepEqual(readinessPassPages(4,new Set([1,3]),new Set([1,2,3]),2),[2]);assert.deepEqual(readinessPassPages([13,14,12,1,2],new Set([13,14]),new Set([13,14,12]),2),[12]);
 });
 test('body-only never full, independently current visual requires all gates, public receipt minimal',()=>{
  const full={schema:'actual-current-preview-canvas-v1',privateGenerationCurrent:true,originalSHA:'private',width:100},base={page:1,frame:full,bodyPaired:true,identityComplete:true,visualObserved:true,early:true,attempt:{stage:'full-current',count:1,elapsedMs:4}};
