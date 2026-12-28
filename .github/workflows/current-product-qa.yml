@@ -44,7 +44,7 @@ env:
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
-    if: inputs.preview_target != 'reviewed-native-kla-source-optical' && inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'reviewed-native-kla-source-optical'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -156,7 +156,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'reviewed-native-kla-source-optical' && inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'tel-current-normal-ui-fresh'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'reviewed-native-kla-source-optical' && inputs.preview_target != 'tel-current-normal-ui-fresh'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
@@ -821,7 +821,7 @@ jobs:
 
   kla-source-optical:
     name: Independent exact selected KLA original source optical only
-    if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'reviewed-native-kla-source-optical' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal == false
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-source-optical'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -838,8 +838,13 @@ jobs:
         with:
           node-version: '24.22.3'
       - name: Exact current selected original and immutable product source
+        env:
+          OPTICAL_MODE: ${{ inputs.preview_mode }}
+          OPTICAL_TERMINAL: ${{ inputs.preview_observe_terminal }}
         run: |
           set -euo pipefail
+          test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$OPTICAL_MODE" = ordinary && test "$OPTICAL_TERMINAL" = false
+          node --test ci/current-product-qa-preview-dispatch.test.mjs
           test "$(git ls-files -- fixtures/kla-arizona-p15.pdf | wc -l | tr -d ' ')" = 1
           test "$(git rev-parse HEAD:fixtures/kla-arizona-p15.pdf)" = 299226f60f4a1b04721c614aa0960be8fe59c8ee
           test "$(sha256sum fixtures/kla-arizona-p15.pdf | cut -d ' ' -f1)" = 762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3

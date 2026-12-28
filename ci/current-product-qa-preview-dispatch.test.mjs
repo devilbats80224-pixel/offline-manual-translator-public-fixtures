@@ -185,3 +185,13 @@ test('KLA material retained raw resource candidate one exact selected owner shar
  assert.ok(workflow.includes("inputs.preview_target != '"+t+"'"));
  assert.ok(workflow.includes(t+") test"));
 });
+
+test('selected KLA independent source optical dispatch skips all product preview/Save producers and permits only the exact existing original',()=>{
+ const packageJob=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:')),output=workflow.slice(workflow.indexOf('  output:'),workflow.indexOf('  aggregate:')),assay=workflow.slice(workflow.indexOf('  kla-source-optical:'));
+ assert.match(packageJob,/if: [^\n]+inputs.preview_target != 'reviewed-native-kla-source-optical'/u);assert.match(output,/if: [^\n]+inputs.preview_target != 'reviewed-native-kla-source-optical'/u);
+ assert.match(assay,/if: github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-source-optical'/u);
+ assert.match(assay,/test "\$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "\$OPTICAL_MODE" = ordinary && test "\$OPTICAL_TERMINAL" = false/u);
+ assert.deepEqual([...assay.matchAll(/^\s+\/fixtures\/([a-z0-9-]+\.pdf)$/gmu)].map(m=>m[1]),['kla-arizona-p15.pdf']);
+ assert.doesNotMatch(assay,/npm run build|fetch-model|tesseract|actions: write|id-token: write|test\/current-product-qa-run/u);
+ assert.match(assay,/harness\/kla-source-optical-reason.json/u);
+});

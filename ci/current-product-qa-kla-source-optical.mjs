@@ -26,7 +26,7 @@ import {verifiedPublicSource} from './src/verified-public-query.mjs';
 import {resolveScopedLexicalTerms} from './src/scoped-lexical-resolution.mjs';
 import {bundledReviewedPairIndex} from './src/reviewed-pair-bundled.mjs';
 import {prepareContextBatchPage} from './src/reviewed-pair-app-bridge.mjs';
-import {prepareBundledNativeRasterLabelSource} from './src/native-reviewed-raster-label-source.mjs';
+import {prepareBundledNativeRasterLabelSource,readBundledNativeRasterLabelSource} from './src/native-reviewed-raster-label-source.mjs';
 import {prepareNativeRasterLabelOmission,readNativeRasterLabelAdaptiveSource,nativeRasterLabelOmissionCurrent} from './src/native-reviewed-raster-label-omission.mjs';
 import {readRetainedAdaptiveAuthoredSourcePageAtScale,readReviewedVisiblePreviewPageAtScale,prepareAdaptiveAuthoredSourceFilterSession,releaseRetainedAdaptiveAuthoredReadback} from './src/pdf-native-display-replacement.mjs';
 import {deriveAdaptiveRecordedSourceScopes,deriveAdaptiveMeasuredSourceScopes} from './src/pdf-paragraph-reflow.mjs';
@@ -59,7 +59,7 @@ globalThis.runKlaSourceOpticalAssay=async()=>{
   phase='reviewed-target-held';const index=await bundledReviewedPairIndex(),hits=await prepareContextBatchPage(index,{doc,units:section.units,current,terms,context,overridden:u=>u!==unit}),hit=hits.get(unit);
   if(!hit?.current()||hit.state!=='typed-role-verified'||hit.sourceSHA!==sourceSHA||hit.targetSHA!==targetSHA||sha(hit.text)!==targetSHA||hit.paintAuthority!==false||hit.automaticStore!==false)return closed();
   unit.put(hit.text);if(sha(unit.tr)!==targetSHA||!current())return closed();
-  phase='typed-source-held';const token=await prepareBundledNativeRasterLabelSource({doc,section,ordinal,terms,context,current,blocked:()=>false});if(!token||!current())return closed();terminal=current;result.sourceCurrent=true;
+  phase='typed-source-held';const token=await prepareBundledNativeRasterLabelSource({doc,section,ordinal,terms,context,current,blocked:()=>false});if(!token||!current())return closed();terminal=()=>!!readBundledNativeRasterLabelSource(token,{doc,unit})&&current();result.sourceCurrent=true;
   phase='numeric-resource-held';const input=await prepareNativeRasterLabelOmission({token,doc,unit,source:bytes,open,OPS:pdfjs.OPS,current});
   const proof=readNativeRasterLabelAdaptiveSource(input,{doc,unit});const active=()=>current()&&nativeRasterLabelOmissionCurrent(input,{doc,unit})&&proof?.current()===true&&current();
   if(!proof||proof.sourceOnly!==true||proof.paintAuthority!==false||proof.sourceSha!==edition||proof.sourceRowSha!==sourceSHA||proof.canonicalTargetSha!==targetSHA||!active())return closed();terminal=active;result.numericCurrent=true;
