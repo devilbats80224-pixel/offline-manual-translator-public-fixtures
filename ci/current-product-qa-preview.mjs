@@ -15,7 +15,9 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
    if(!Array.isArray(traceVocabulary)||traceVocabulary.length>600+5||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
    try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
-    const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());
+    const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||(/^asp-[a-f0-9]{64}$/u.test(s))||(()=>{const owner=/^asp-owner-([1-9][0-9]{0,3})-[a-f0-9]{64}$/u.exec(s);if(owner)return Number(owner[1])<=6000;
+ const probe=/^asp-probe-(?:probe-unavailable|reopen-unavailable|item-count|view|pages|run-count|mode-count|other|comparison-unavailable)$/u.test(s);if(probe)return true;
+ const indexed=/^asp-probe-(?:item-(?:text|transform|width|height|shape)|run-(?:text|eligible|units|bounds|style|shape|order)|mode)-(0|[1-9][0-9]{0,4})$/u.exec(s);return !!indexed&&Number(indexed[1])<=20000;})()||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());
    }catch{return null;}
   };
   const readGraphicCoverage=()=>{
@@ -48,13 +50,14 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const projectOwners=r=>{
    if(r===undefined)return null;
    const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),keys=(o,ks)=>o&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k)),seen=new Set();
-   if(!keys(r,['schema','edition','page','rows'])||r.schema!=='adaptive-owner-preview-placement-v1'||r.edition!==edition||r.page!==page||!Array.isArray(r.rows)||r.rows.length<1||r.rows.length>4)throw Error('owner held');
+   if(!keys(r,['schema','edition','page','rows'])||r.schema!=='adaptive-owner-preview-placement-v1'||r.edition!==edition||r.page!==page||!Array.isArray(r.rows)||r.rows.length<1||r.rows.length>w*h)throw Error('owner held');
    const rows=r.rows.map(g=>{
-    if(!keys(g,['ordinal','sourceSha','targetSha','anchorSha','geometrySha','beforeRegionSha','afterRegionSha','changedPixels','sourceLines','targetLines','kind','previewOnly','saveVerified'])||
+    const draft=g?.draftOnly===true,role=g?.sourceRole!==undefined,expected=['ordinal','sourceSha','targetSha','anchorSha','geometrySha','beforeRegionSha','afterRegionSha','changedPixels','sourceLines','targetLines','kind','previewOnly','saveVerified'];if(draft)expected.push('draftOnly','semanticApproved');if(role)expected.push('sourceRole');
+    if(!keys(g,expected)||draft&&g.semanticApproved!==false||role&&g.sourceRole!=='native-run-in-celsius-complete-source'||
        !Number.isSafeInteger(g.ordinal)||g.ordinal<0||seen.has(g.ordinal)||![g.sourceSha,g.targetSha,g.anchorSha,g.geometrySha,g.beforeRegionSha,g.afterRegionSha].every(hex)||g.sourceSha===g.targetSha||g.beforeRegionSha===g.afterRegionSha||!Number.isSafeInteger(g.changedPixels)||g.changedPixels<1||g.changedPixels>w*h||
-       ![g.sourceLines,g.targetLines].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=24)||g.kind!=='adaptive-owner-region'||g.previewOnly!==true||g.saveVerified!==false)throw Error('owner held');
+       ![g.sourceLines,g.targetLines].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=(draft?w*h:24))||g.kind!=='adaptive-owner-region'||g.previewOnly!==true||g.saveVerified!==false)throw Error('owner held');
     seen.add(g.ordinal);return {...g};
-   });return {schema:r.schema,edition,page,rows};
+   });if(rows.length>4&&!rows.some(g=>g.draftOnly===true)||rows.reduce((n,g)=>n+g.changedPixels,0)>w*h)throw Error('owner pixel bound held');return {schema:r.schema,edition,page,rows};
   };
   const projectGroups=r=>{
    if(r===undefined)return null;
@@ -252,14 +255,17 @@ const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),exactKeys=(o,ks)=>o&
 // Exact private ordinary owner frames: preserve hash-only current evidence
 // separately from independent whole-frame raster and semantic row screening.
 export function projectAdaptiveOwnerFrame(r,{w,h,edition,page}={}){
- if(!exactKeys(r,['schema','edition','page','rows'])||r.schema!=='adaptive-owner-preview-placement-v1'||!hex(r.edition)||!Number.isSafeInteger(r.page)||r.page<1||edition!==undefined&&r.edition!==edition||page!==undefined&&r.page!==page||!Array.isArray(r.rows)||r.rows.length<1||r.rows.length>4||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000)return null;
+ if(!exactKeys(r,['schema','edition','page','rows'])||r.schema!=='adaptive-owner-preview-placement-v1'||!hex(r.edition)||!Number.isSafeInteger(r.page)||r.page<1||edition!==undefined&&r.edition!==edition||page!==undefined&&r.page!==page||!Array.isArray(r.rows)||r.rows.length<1||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000)return null;
+ if(r.rows.length>w*h)return null;
  const seen=new Set();
  for(const g of r.rows){
-  if(!exactKeys(g,['ordinal','sourceSha','targetSha','anchorSha','geometrySha','beforeRegionSha','afterRegionSha','changedPixels','sourceLines','targetLines','kind','previewOnly','saveVerified'])||!Number.isSafeInteger(g.ordinal)||g.ordinal<0||seen.has(g.ordinal)||
+  const draft=g?.draftOnly===true,role=g?.sourceRole!==undefined,expected=['ordinal','sourceSha','targetSha','anchorSha','geometrySha','beforeRegionSha','afterRegionSha','changedPixels','sourceLines','targetLines','kind','previewOnly','saveVerified'];if(draft)expected.push('draftOnly','semanticApproved');if(role)expected.push('sourceRole');
+  if(!exactKeys(g,expected)||draft&&g.semanticApproved!==false||role&&g.sourceRole!=='native-run-in-celsius-complete-source'||!Number.isSafeInteger(g.ordinal)||g.ordinal<0||seen.has(g.ordinal)||
     ![g.sourceSha,g.targetSha,g.anchorSha,g.geometrySha,g.beforeRegionSha,g.afterRegionSha].every(hex)||g.sourceSha===g.targetSha||g.beforeRegionSha===g.afterRegionSha||!Number.isSafeInteger(g.changedPixels)||g.changedPixels<1||g.changedPixels>w*h||
-    ![g.sourceLines,g.targetLines].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=24)||g.kind!=='adaptive-owner-region'||g.previewOnly!==true||g.saveVerified!==false)return null;
+    ![g.sourceLines,g.targetLines].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=(draft?w*h:24))||g.kind!=='adaptive-owner-region'||g.previewOnly!==true||g.saveVerified!==false)return null;
   seen.add(g.ordinal);
  }
+ if(r.rows.length>4&&!r.rows.some(g=>g.draftOnly===true)||r.rows.reduce((n,g)=>n+g.changedPixels,0)>w*h)return null;
  return r;
 }
 export function validateAdaptivePreviewPlacement(value,document,page){
@@ -340,8 +346,11 @@ for(const t of PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY)traceStages.add(t);
 export const PREVIEW_DAMAGE_MERGE_TRACE_VOCABULARY=Object.freeze(['merge-input-held', 'merge-current-held', 'merge-scope-held', 'merge-frame-held', 'merge-original-proof-held', 'merge-base-delta-held', 'merge-protected-delta-held', 'merge-empty-delta-held', 'merge-region-shape-held', 'merge-region-overlap-ink-held', 'merge-region-prior-held', 'merge-region-exterior-held', 'merge-region-current-held', 'merge-post-commit-held', 'merge-terminal-held', 'merge-exception-held'].map(s=>'damaged-preview-'+s));
 for(const t of PREVIEW_DAMAGE_MERGE_TRACE_VOCABULARY)traceStages.add(t);
 for(const t of ['current','protected-delta-held','ambiguous-delta-held','empty-delta-held','protected-geometry-held','geometry-held'])traceStages.add('adaptive-preview-source-paint-measured-'+t);
+function rawSlotProbeCode(s){const owner=/^asp-owner-([1-9][0-9]{0,3})-[a-f0-9]{64}$/u.exec(s);if(owner)return Number(owner[1])<=6000;
+ const probe=/^asp-probe-(?:probe-unavailable|reopen-unavailable|item-count|view|pages|run-count|mode-count|other|comparison-unavailable)$/u.test(s);if(probe)return true;
+ const indexed=/^asp-probe-(?:item-(?:text|transform|width|height|shape)|run-(?:text|eligible|units|bounds|style|shape|order)|mode)-(0|[1-9][0-9]{0,4})$/u.exec(s);return !!indexed&&Number(indexed[1])<=20000;}
 function measuredSupportCode(s){
- if(/^asp-[a-f0-9]{64}$/u.test(s))return true;
+ if(/^asp-[a-f0-9]{64}$/u.test(s)||rawSlotProbeCode(s))return true;
  const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);
  return !!m&&m.slice(1).every(v=>Number(v)<=1440000);
 }
@@ -481,7 +490,7 @@ export function projectProgressivePreviewStage(value,pages){
     value.committedPage!==null&&(!Number.isSafeInteger(value.committedPage)||value.committedPage<1||value.committedPage>pages)||
     !['ready','imagesReady','updating'].every(k=>typeof value[k]==='boolean')||!Array.isArray(value.trace)||value.trace.length>48||value.trace.some(x=>typeof x!=='string'))return null;
  // Never send arbitrary app text to artifact/log. Unknown stage names are omitted.
- const trace=projectPreviewAdaptiveTrace(value.trace.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x))),nativeProofDeferred=value.nativeProofDeferred===true,bodyOnly=value.nativeBodyOnly===true,current=value.ready&&!value.updating&&value.committedPage===value.page;
+ const trace=projectPreviewAdaptiveTrace(value.trace.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x)||measuredSupportCode(x))),nativeProofDeferred=value.nativeProofDeferred===true,bodyOnly=value.nativeBodyOnly===true,current=value.ready&&!value.updating&&value.committedPage===value.page;
  return {page:value.page,committedPage:value.committedPage,ready:value.ready,imagesReady:value.imagesReady,updating:value.updating,nativeProofDeferred,
   eligible:current&&value.imagesReady&&!nativeProofDeferred&&!bodyOnly,provisionalEligible:current&&!value.imagesReady&&nativeProofDeferred&&!bodyOnly,...(bodyOnly?{nativeBodyOnly:true,bodyOnlyEligible:value.ready&&value.committedPage===value.page&&!value.imagesReady&&!nativeProofDeferred}:{}),...(trace?{adaptiveTrace:trace}:{}),observationalOnly:true};
 }

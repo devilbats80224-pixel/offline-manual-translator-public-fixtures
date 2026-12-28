@@ -47,7 +47,7 @@ import {cassetteFeedProcedureContext} from '../src/procedure-zh.mjs';
 import {identifyReviewedPdf,normalizeSourcePage,canIdentifyReviewedPdf} from '../src/public-reviewed-identification.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
 import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
-import {captureCurrentPreviewFrame,decodePreviewPair,previewFrameRefusal,projectBodyOnlyPreview,observeBodyOnlyPreviewBestEffort,previewIndependentVisualObserved,projectCornellReviewedTarget,projectTelReviewedTarget,projectPreviewMainRelations,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,projectPreviewNativeSourceEvidence,readProgressivePreviewStage,projectProgressivePreviewStage,projectSelectedPreviewAttempt,captureCurrentProvisionalPreview,projectProvisionalPreview,readOcrPipelineObservation,projectSelectedFigureTiming,waitNaturalAssociationTerminal} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,previewFrameRefusal,projectBodyOnlyPreview,observeBodyOnlyPreviewBestEffort,previewIndependentVisualObserved,projectCornellReviewedTarget,projectTelReviewedTarget,projectPreviewMainRelations,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,projectPreviewNativeSourceEvidence,readProgressivePreviewStage,projectProgressivePreviewStage,projectSelectedPreviewAttempt,captureCurrentProvisionalPreview,projectProvisionalPreview,readOcrPipelineObservation,projectSelectedFigureTiming,waitNaturalAssociationTerminal,validateAdaptivePreviewPlacement} from './current-product-qa-preview.mjs';
 import {projectNativeParagraphs} from './current-product-qa-native-paragraph.mjs';
 import {nativeSemanticGroupsForPage,screenNativeSemanticGroup} from '../src/source-semantic-group.mjs';
 import {projectNativeLogical} from './current-product-qa-native-logical.mjs';
@@ -616,6 +616,15 @@ try{
     bodyPaired:p.bodyPaired??false,observedPairIdentityComplete:p.observedPairIdentityComplete??false,counts:p.counts??null,
     rows:(p.rows??[]).map(r=>({kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,sourceAnchorSHA:r.sourceAnchorSHA,visualAnchorSHA:r.visualAnchorSHA,category:r.category,qaFlags:r.qaFlags,...(r.sourceRole==='generated-image-status'?{sourceRole:r.sourceRole,statusRole:r.statusRole}:{}),placement:'preview-target-identity-unproved'})),
     visualStatus:p.visualStatus??'not-observed',...(p.nativeOnlySourceProof?{nativeOnlySourceProof:p.nativeOnlySourceProof}:{}),independentVisualRefusal:previewFrames.get(p.page)?.independentVisualRefusal??null,independentVisualCounts:p.independentVisualCounts??null,visibleResiduals:p.visibleResiduals??[],sourceGraphicObservation:p.sourceGraphicObservation??null,...(fo11Complete||novelCurrent?{fo11GraphicStage:previewFrames.get(p.page)?.fo11GraphicStage??'not-observed'}:{}),semanticAcceptance:'unknown',saveVerified:false}));
+   // The current product private owner receipt is distinct from independent
+   // semantic or Save acceptance. Only exact current mounted frame + matching
+   // independently bound source/target hashes gets an observational row label.
+   if(novelWsu)for(const p of previewPages){
+    const proof=p.frame?.adaptive;if(!proof||!validateAdaptivePreviewPlacement(proof,{sourceSha:row.sha256},p))continue;
+    for(const r of p.rows)if(r.kind==='body'&&hex(r.sourceAnchorSHA)&&proof.rows.some(q=>q.ordinal+1===r.ordinal&&q.sourceSha===r.sourceSHA&&q.targetSha===r.targetSHA)){
+     r.placement='preview-owner-current-product-proof';r.placementObservation='current-private-owner-frame-only';
+    }
+   }
    const fo11Acceptance=fo11Complete?projectIndependentDynamicStatus(decideIndependentDynamicPage({expected:{edition:row.sha256,page:1,pages:1,independentSourceComplete:false},execution:{generalDynamicPath:observation?.reviewedPack!=='atlas'&&observation?.reviewedPack!=='text',prebuiltResultUsed:observation?.reviewedPack==='text',atlasUsed:observation?.reviewedPack==='atlas',manualPatchUsed:false,unseenEdition:false},clock:fo11ClockReceipt,frame:fo11ActualFrame,packageSHA:packageSha,corpusSHA:sha(JSON.stringify(seedRows))})):null;
    const observationsComplete=stage==='preview-observed'&&outward===0&&previewPages.length===row.pages&&previewPages.every(p=>p.frame.schema==='actual-current-preview-canvas-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&previewIndependentVisualObserved(p));
    const requestedPreviewPages=decodeHeldRetry?fixedDecodeHeldPreviewPages(manifest,shard,row,decodeDoc):remainingRetry?fixedRemainingPreviewPages(manifest,shard,row):null;

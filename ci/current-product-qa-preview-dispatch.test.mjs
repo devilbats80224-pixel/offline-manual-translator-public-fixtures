@@ -344,3 +344,19 @@ test('isolated Mozilla candidate reuses exact OCR only, builds distinct package 
  assert.match(job,/name: mozilla-candidate-official-assets-retry/u);assert.match(job,/steps\.mozilla_assets\.outcome == 'success' && steps\.mozilla_package\.outcome == 'failure'/u);
  assert.doesNotMatch(job,/curl --fail|npm run build|fetch-model|ordinarySaveDownload|id-token: write|\/fixtures\//u);
 });
+
+test('new ordinary draft owner receipt mirrors actual frame pixel bounds and closed probe identifiers only',()=>{
+ const text=readFileSync(new URL('./current-product-qa-preview.mjs',import.meta.url),'utf8');
+ const start=text.indexOf('export function projectAdaptiveOwnerFrame('),end=text.indexOf('export function validateAdaptivePreviewPlacement(',start);
+ assert.ok(start>=0&&end>start);
+ const fn=new Function('exactKeys','hex',text.slice(start,end).replace('export function','function')+'return projectAdaptiveOwnerFrame;')((o,ks)=>o&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k)),x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x));
+ const H=c=>c.repeat(64),row=i=>({ordinal:i,sourceSha:H('a'),targetSha:H('b'),anchorSha:H('c'),geometrySha:H('d'),beforeRegionSha:H('e'),afterRegionSha:H('f'),changedPixels:100,sourceLines:33,targetLines:29,kind:'adaptive-owner-region',draftOnly:true,semanticApproved:false,previewOnly:true,saveVerified:false});
+ const v={schema:'adaptive-owner-preview-placement-v1',edition:H('1'),page:2,rows:Array.from({length:5},(_,i)=>row(i))};
+ assert.ok(fn(v,{w:100,h:100,edition:v.edition,page:2}));
+ assert.equal(fn({...v,rows:[...v.rows,{...row(4)}]},{w:100,h:100}),null);
+ assert.equal(fn({...v,rows:[{...row(0),semanticApproved:true}]},{w:100,h:100}),null);
+ assert.equal(fn({...v,rows:[{...row(0),changedPixels:10001}]},{w:100,h:100}),null);
+ const rawStart=text.indexOf('function rawSlotProbeCode('),rawEnd=text.indexOf('function measuredSupportCode(',rawStart),probe=new Function(text.slice(rawStart,rawEnd)+'return rawSlotProbeCode;')();
+ assert.equal(probe('asp-owner-5-'+H('1')),true);assert.equal(probe('asp-probe-run-style-12'),true);assert.equal(probe('asp-probe-mode-count'),true);
+ assert.equal(probe('asp-owner-6001-'+H('1')),false);assert.equal(probe('asp-probe-raw-secret'),false);
+});
