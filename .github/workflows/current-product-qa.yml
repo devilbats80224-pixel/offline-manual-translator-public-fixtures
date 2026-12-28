@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, reviewed-native-kla-resource-owner, reviewed-native-foamtec-04-rotation, reviewed-native-lithius-only, reviewed-native-two-editions, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
+        options: [fixed51, reviewed-native-kla-source-optical, reviewed-native-kla-resource-owner, reviewed-native-foamtec-04-rotation, reviewed-native-lithius-only, reviewed-native-two-editions, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -44,7 +44,7 @@ env:
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay'
+    if: inputs.preview_target != 'reviewed-native-kla-source-optical' && inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -156,7 +156,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'tel-current-normal-ui-fresh'
+    if: inputs.preview_target != 'reviewed-native-kla-source-optical' && inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'tel-current-normal-ui-fresh'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
@@ -818,3 +818,46 @@ jobs:
           path: ${{ runner.temp }}/tel-normal-body-first-proof.json
           retention-days: 1
           if-no-files-found: error
+
+  kla-source-optical:
+    name: Independent exact selected KLA original source optical only
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'reviewed-native-kla-source-optical' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+            /.github/workflows/current-product-qa.yml
+            /fixtures/kla-arizona-p15.pdf
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact current selected original and immutable product source
+        run: |
+          set -euo pipefail
+          test "$(git ls-files -- fixtures/kla-arizona-p15.pdf | wc -l | tr -d ' ')" = 1
+          test "$(git rev-parse HEAD:fixtures/kla-arizona-p15.pdf)" = 299226f60f4a1b04721c614aa0960be8fe59c8ee
+          test "$(sha256sum fixtures/kla-arizona-p15.pdf | cut -d ' ' -f1)" = 762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3
+          test "$(find fixtures -maxdepth 1 -type f -name '*.pdf' | wc -l | tr -d ' ')" = 1
+          bash ci/current-product-qa-bootstrap.sh
+          cp ci/current-product-qa-kla-source-optical.mjs harness/test/
+      - name: Existing locked browser dependencies only
+        working-directory: harness
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: One actual selected p6 source optical comparison, no target paint or Preview
+        working-directory: harness
+        run: node test/current-product-qa-kla-source-optical.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kla-source-optical-reason-only
+          path: harness/kla-source-optical-reason.json
+          retention-days: 1
+          if-no-files-found: ignore
