@@ -39,7 +39,10 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  const start=workflow.indexOf('  preview-replay:');assert.ok(start>0);const replay=workflow.slice(start,workflow.indexOf('  tel-normal-replay:'));
  assert.match(replay,/if: inputs.preview_target == 'foamtec-10-p5-proof-observe'/u);
  assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
- assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,10);
+ assert.equal((replay.match(/actions: read/gu)??[]).length,1);
+ const readJobs=[...workflow.matchAll(/^  ([a-z][a-z0-9-]+):\n([\s\S]*?)(?=^  [a-z][a-z0-9-]+:\n|(?![\s\S]))/gmu)].filter(m=>/actions: read/u.test(m[2]));
+ assert.deepEqual(readJobs.map(m=>m[1]),['novel-wsu-cee200-current','cornell-current-page1-replay','cornell-held-five-replay','readiness-held25-replay','decode-held17-replay','fo15-decode-replay','remaining70-replay','mit-decode-replay','preview-replay','tel-normal-replay','tel-direct-setup-replay']);
+ assert.equal((workflow.match(/actions: read/gu)??[]).length,11);for(const m of readJobs){assert.equal((m[2].match(/actions: read/gu)??[]).length,1);assert.match(m[2],/permissions:\s+contents: read\s+actions: read/u);}
  assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
  assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
  assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);assert.match(replay,/PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'/u);
