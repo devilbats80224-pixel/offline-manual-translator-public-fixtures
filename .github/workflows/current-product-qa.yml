@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: devilbats80224-pixel/offline-manual-translator
-          ref: 397ed82aa244f57b00b475c5bc286199a2938770
+          ref: 9c9111c71743d1a3e5f53f94b09953b2bcfb3d61
           path: harness
           persist-credentials: false
       - uses: actions/setup-node@v5
@@ -77,8 +77,8 @@ jobs:
           set -euo pipefail
           test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$CONTROL_MODE" = ordinary && test "$CONTROL_TERMINAL" = false
           test ! -d fixtures
-          test "$(git -C harness rev-parse HEAD)" = 397ed82aa244f57b00b475c5bc286199a2938770
-          test "$(git -C harness rev-parse HEAD^{tree})" = 8bdb783c353b4536529bb93df096e2f30b39dc73
+          test "$(git -C harness rev-parse HEAD)" = 9c9111c71743d1a3e5f53f94b09953b2bcfb3d61
+          test "$(git -C harness rev-parse HEAD^{tree})" = 906c5f0fc178f4a403efb8e73c35fbb8575e8b92
           node --test ci/ordinary-association-synthetic-scope.test.mjs
       - name: Actual exact ordinary/early CAS and external writer controlled regressions
         working-directory: harness
@@ -102,14 +102,18 @@ jobs:
           npm run build
           (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS && sha256sum -c SHA256SUMS)
           node scripts/verify-dist.mjs --full-only
+      - name: Prepare one pinned Chromium for both independent controls
+        id: ordinary_browser_ready
+        working-directory: harness
+        run: npx playwright install --with-deps chromium
       - name: Actual fresh ordinary durable association, distinct reopen and other-tab no fresh credit
         working-directory: harness
         timeout-minutes: 4
         run: |
           set -euo pipefail
-          npx playwright install --with-deps chromium
           node test/automatic-translation-memory-browser.mjs android-chromium --first-and-reopen-only --external-writer-negative
       - name: Actual unchanged Android edition single upload SHA and parallel inference
+        if: ${{ !cancelled() && steps.ordinary_browser_ready.outcome == 'success' }}
         working-directory: harness
         timeout-minutes: 4
         run: |
