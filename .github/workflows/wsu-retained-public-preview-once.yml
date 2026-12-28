@@ -1,0 +1,136 @@
+name: Exact retained WSU public online preview
+on:
+  push:
+    branches:
+      - qa/mozilla-public-wsu-taiwan-retained-20261229
+    paths:
+      - '.github/workflows/wsu-retained-public-preview-once.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PUBLIC_BATCH_PREVIEW_ONLY: '1'
+  PUBLIC_BATCH_PREVIEW_TARGET: novel-wsu-cee200-current
+  PUBLIC_COMMIT: 4b69aafa7bae92949ae6ab48f7a0a6f2969a030a
+  PUBLIC_BRANCH_HEAD: 4b69aafa7bae92949ae6ab48f7a0a6f2969a030a
+  PUBLIC_BASE_COMMIT: 65026054dcf52a1826054458d221ebf0ca70dc8d
+  PUBLIC_TREE: 2f0afd2cf6ce461e65a3beac6694e60651e934a5
+  WSU_RETAINED_PUSH_ONLY: '1'
+jobs:
+  novel-wsu-cee200-current:
+    name: One actual WSU two-page ordinary full Mozilla candidate Preview and interactions
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/mozilla-public-wsu-taiwan-retained-20261229' && github.run_attempt == 1 && github.event.before == 'be5aafd1ef772872453c983c0861eb38d85f77f6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PUBLIC_BATCH_SHARD: '8'
+      PUBLIC_BATCH_PREVIEW_MODE: ordinary
+      NOVEL_WSU_CURRENT: '1'
+      NOVEL_WSU_ONLINE: '1'
+      MOZILLA_CANDIDATE: '1'
+      MOZILLA_RETAINED_ASSETS_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+            /.github/workflows/current-product-qa.yml
+            /scripts/repin-manual-preview-product.mjs
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact one-shot branch, immutable candidate and prior verified fixture custody
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/qa/mozilla-public-wsu-taiwan-retained-20261229
+          test "$GITHUB_REPOSITORY" = devilbats80224-pixel/offline-manual-translator-public-fixtures
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test ! -d fixtures
+          test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e498a5
+          test "$(sha256sum ci/private-fixture-output-observation.mjs | cut -d' ' -f1)" = 140603533b0db12cf71b7cebb7613c036a76854864bf1f2134a59d5c3539acda
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 65026054dcf52a1826054458d221ebf0ca70dc8d'
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
+      - name: Existing locked product local model and independent actual readers
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          if ! command -v pdftoppm >/dev/null || ! command -v tesseract >/dev/null || [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng fonts-noto-cjk
+          fi
+          command -v pdftoppm >/dev/null
+          tesseract --list-langs | grep -Fx eng
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          cp ../ci/*.mjs ../ci/current-product-qa-preview-product-pin.json test/
+
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52340580975
+          artifact-ids: 18069476812
+          path: ${{ runner.temp }}/wsu-retained-mozilla-package
+          merge-multiple: true
+      - name: Verify exact existing Mozilla product artifact, no rebuild
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          artifact="$RUNNER_TEMP/wsu-retained-mozilla-package"
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],expected="8adb1e02eb87dddc7fe4e7885fb304e0d7fe1f09afc23edffd1def18107ab953",v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html"),sidecar=await readFile(root+"/sop-contextual-session-v1.mjs"),H=x=>createHash("sha256").update(x).digest("hex");if(v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!=="4b69aafa7bae92949ae6ab48f7a0a6f2969a030a"||v.tree!=="2f0afd2cf6ce461e65a3beac6694e60651e934a5"||v.packageSHA!==expected||v.packageBytes!==76080036||v.sidecarSHA!=="9783c5673040466cd5e8f255ed7ccf51ba6462af549622839433441fdcc6977c"||v.sidecarBytes!==76540||v.run!=="52340580975"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||H(b)!==expected||sidecar.length!==v.sidecarBytes||H(sidecar)!==v.sidecarSHA)throw Error("retained Mozilla package identity");' "$artifact"
+      - name: Activate only this candidate package for the existing independent ordinary runner
+        id: integrated_activation
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          mv "$RUNNER_TEMP/wsu-retained-mozilla-package/維修手冊_離線翻譯.html" "$RUNNER_TEMP/wsu-retained-mozilla-package/sop-contextual-session-v1.mjs" dist/
+          test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = 8adb1e02eb87dddc7fe4e7885fb304e0d7fe1f09afc23edffd1def18107ab953
+          test "$(sha256sum dist/sop-contextual-session-v1.mjs | cut -d' ' -f1)" = 9783c5673040466cd5e8f255ed7ccf51ba6462af549622839433441fdcc6977c
+          echo "PUBLIC_BATCH_PACKAGE_SHA=8adb1e02eb87dddc7fe4e7885fb304e0d7fe1f09afc23edffd1def18107ab953" >> "$GITHUB_ENV"
+      - name: One exact previously observed official WSU source, seal same fingerprint before upload
+        id: wsu_source
+        if: ${{ !cancelled() && steps.integrated_activation.outcome == 'success' }}
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          mkdir ../fixtures
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 8388608 --output ../fixtures/novel-wsu-cee200.pdf 'https://kb.encs.vancouver.wsu.edu/wp-content/uploads/sites/7/2024/10/SOP-Spin-Coater-CEE-200-Rev-1.pdf'
+          test "$(find ../fixtures -type f | wc -l)" -eq 1
+          test "$(sha256sum ../fixtures/novel-wsu-cee200.pdf | cut -d' ' -f1)" = 33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a
+          node ../ci/current-product-qa-wsu-source.mjs ../fixtures/novel-wsu-cee200.pdf
+      - name: Actual two-page general dynamic translation and current Preview
+        if: ${{ !cancelled() && steps.integrated_activation.outcome == 'success' && steps.wsu_source.outcome == 'success' }}
+        id: novel
+        working-directory: harness
+        run: node test/current-product-qa-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.novel.outputs.preview_receipt_ready == 'true'
+        with:
+          name: current-product-novel-wsu-cee200-current-receipt
+          path: ${{ steps.novel.outputs.preview_receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Actual Taiwan verified technical label mounted preview and durable contextual CAS/readback
+        if: ${{ !cancelled() && steps.integrated_activation.outcome == 'success' }}
+        working-directory: harness
+        run: node test/current-product-qa-taiwan-label.mjs
+      - name: Held-out first actual failure
+        if: failure()
+        run: echo 'Expected latest integrated current Mozilla package, exact same WSU two-page original, actual ordinary body/image/Preview and no omitted technical content. First failed named step above; no source publication, Save or complete claim.' >> "$GITHUB_STEP_SUMMARY"
+
