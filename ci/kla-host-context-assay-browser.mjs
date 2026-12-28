@@ -10,7 +10,7 @@ const edition='762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3'
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),opaque=p=>reviewedFixedBytes(p)&&p.length%4===0&&p.every((n,i)=>i%4!==3||n===255);
 let busy=false;
 export async function observeExactMixedHost({doc,section,row,source,before,after,viewport,mixed,priorPlacements,priorCurrent,current,open,OPS,createCanvas,signal}={}){
- if(busy||globalThis.__klaMixedHostResult)return;
+ if(busy||globalThis.__klaMixedHostResult||globalThis.__klaHostAssayOcrAttempt||globalThis.__klaHostAssayRenderHeld)return;
  // Do not consume the selected source lease on provisional/foreign native base.
  if(!mixed||!priorPlacements?.length||typeof priorCurrent!=='function'||typeof current!=='function'||!current()||priorCurrent()!==true||!current()||signal?.aborted)return;
  busy=true;let retained=null,phase='mixed-prior-held';
@@ -23,7 +23,7 @@ export async function observeExactMixedHost({doc,section,row,source,before,after
   if(!a||!b||a===b||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||!Number.isFinite(scale)||!Array.isArray(transform)||transform.length!==6||!transform.every(Number.isFinite))return;
   const read=c=>copyReviewedFixedBytes(c.getImageData(0,0,w,h).data,true),original=read(a),base=read(b),attrs=c=>{const q=c.getContextAttributes?.();return [q?.alpha,q?.colorSpace];},aa=attrs(a),ba=attrs(b),members=priorPlacements.slice();
   const fixed=()=>before.width===w&&after.width===w&&before.height===h&&after.height===h&&viewport.scale===scale&&same(viewport.transform,transform)&&before.getContext('2d')===a&&after.getContext('2d')===b&&same(attrs(a),aa)&&same(attrs(b),ba)&&priorPlacements.length===members.length&&members.every((p,i)=>priorPlacements[i]===p)&&equalReviewedFixedBytes(read(a),original)&&equalReviewedFixedBytes(read(b),base);
-  let valid=true;const live=()=>{try{return valid=valid&&!signal?.aborted&&current()===true&&priorCurrent()===true&&current()===true;}catch{return valid=false;}};
+  let valid=true;const live=()=>{try{return valid=valid&&!signal?.aborted&&!globalThis.__klaHostAssayOcrAttempt&&!globalThis.__klaHostAssayRenderHeld&&current()===true&&priorCurrent()===true&&current()===true;}catch{return valid=false;}};
   seal=()=>{try{return valid=valid&&fixed()&&live()&&fixed();}catch{return valid=false;}};
   if(!seal())return;result.mixedCurrent=true;result.priorCurrent=true;
   result.beforeSrgb=aa[1]==='srgb';result.afterSrgb=ba[1]==='srgb';result.beforeAlphaEnabled=aa[0]===true;result.beforeAlphaDisabled=aa[0]===false;result.afterAlphaEnabled=ba[0]===true;result.afterAlphaDisabled=ba[0]===false;
