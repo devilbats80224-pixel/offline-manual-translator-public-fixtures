@@ -168,3 +168,11 @@ test('TEL Lithius-only selector cannot select KLA or fixed corpus or Save',()=>{
  assert.match(workflow,/Actual exact TEL Lithius selected whole native owners only\s+if: inputs.preview_only == true && inputs.preview_target == 'reviewed-native-lithius-only' && matrix.shard == 2/u);
  assert.match(workflow,/Actual fixed originals Preview only \(independent observation\)[\s\S]*?inputs.preview_target != 'reviewed-native-lithius-only'/u);
 });
+
+test('TEL Lithius p2 replay is an explicit no-build one-page same-package observation only',()=>{
+ const p=workflow.slice(workflow.indexOf('  lithius-p2-replay:'));
+ assert.match(p,/if: inputs.preview_target == 'reviewed-native-lithius-p2-replay'/u);assert.match(p,/PUBLIC_BATCH_SHARD: '2'/u);assert.match(p,/PUBLIC_BATCH_TEL_LITHIUS_P2_REPLAY: '1'/u);
+ assert.match(p,/permissions:\s+contents: read\s+actions: read/u);assert.match(p,/\/fixtures\/tel-lithius-pm.pdf/u);assert.match(p,/node test\/current-product-qa-preview-replay.mjs/u);assert.match(p,/node test\/current-product-qa-reviewed-native-targets.mjs/u);
+ assert.doesNotMatch(p,/npm run build|id-token: write|TEL_DIRECT_SAVE_PROOF/u);
+ assert.equal((workflow.match(/inputs\.preview_target != 'reviewed-native-lithius-p2-replay'/gu)??[]).length,2);
+});

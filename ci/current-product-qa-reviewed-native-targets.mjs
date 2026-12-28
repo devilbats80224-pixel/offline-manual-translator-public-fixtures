@@ -50,9 +50,13 @@ export function projectLithiusDiagnosticStage(last,selected){
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=process.env.PRIVATE_FIXTURE_ROOT,output=process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH,packageSHA=process.env.PUBLIC_BATCH_PACKAGE_SHA,shard=Number(process.env.PUBLIC_BATCH_SHARD),target=selectedNativeTargets[shard],need=(v,s)=>{if(!v)throw Error(s);};
- let server,browser,ctx,page,stage='identity',outward=0,errors=0,start=Date.now();const pageResults=[];
+ let server,browser,ctx,page,stage='identity',outward=0,errors=0,start=Date.now(),selectedPages=[];const pageResults=[];
  try{
   need(target&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&(process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-two-editions'||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&shard===2)&&path.isAbsolute(root??'')&&path.isAbsolute(output??'')&&/^[a-f0-9]{64}$/u.test(packageSHA??''),'closed inputs');
+  const p2Replay=process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_REPLAY==='1';
+  if(p2Replay)need(shard===2&&process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&packageSHA==='f92965d751284ba21073ff5494ba8f982796310a4835954e58fa6cbb209e11a5','exact TEL Lithius p2 replay scope');
+  selectedPages=p2Replay?target.selected.filter(p=>p.page===2):target.selected;
+  need(selectedPages.length===(p2Replay?1:target.selected.length),'exact selected pages');
   const manifest=await readFile(path.join(root,'manifest.json')),rows=fixedPreviewRows(JSON.parse(manifest),shard,process.env.PUBLIC_BATCH_PREVIEW_TARGET),sourcePath=path.join(await realpath(path.join(root,'fixtures')),target.id+'.pdf'),st=await lstat(sourcePath);
   need(H(manifest)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5'&&rows.length===1&&rows[0].id===target.id&&rows[0].sha256===target.edition&&st.isFile()&&!st.isSymbolicLink()&&await realpath(sourcePath)===sourcePath&&st.size===rows[0].bytes,'exact fixture source');
   const source=await readFile(sourcePath),html=await readFile('dist/維修手冊_離線翻譯.html');need(H(source)===target.edition&&H(html)===packageSHA,'exact bytes');
@@ -61,7 +65,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   stage='original-upload';await page.goto(url,{waitUntil:'load',timeout:45000});
   for(const id of ['public-auto','public-sentence-enable','auto-start','page-step'])if(await page.locator('#'+id).count())await page.locator('#'+id).evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
   await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:source});await page.waitForFunction(()=>document.getElementById('go')?.disabled===false,null,{timeout:30000});start=Date.now();await page.locator('#go').click();
-  for(const selected of target.selected){
+  for(const selected of selectedPages){
    const n=selected.page;let first=null,result=null,refusal=null,selectedAt=null;
    try{
     stage='selected-body-current';await page.waitForFunction(n=>[...document.querySelectorAll('#results > section')].some(e=>e.querySelector('h3')?.textContent==='PDF 第 '+n+' 頁'),n,{timeout:120000});
@@ -84,8 +88,8 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  }catch(e){pageResults.push({stage,refusal:e?.name==='TimeoutError'?'bounded-stage-timeout':'setup-held'});}
  finally{
   let modelRequests=null;try{if(page){const v=await page.evaluate(()=>globalThis.__publisherInferenceWitness?.()??[]);modelRequests=Array.isArray(v)?v.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0):null;}}catch{}
-  await ctx?.close();await browser?.close();if(server)await new Promise(r=>server.close(r));const complete=!!target&&pageResults.length===target.selected.length&&pageResults.every(p=>p.result?.physicalAcceptance==='verified-selected-owners')&&outward===0&&errors===0;
-  const report={schema:'actual-current-two-edition-selected-native-preview-v1',edition:target?.edition??null,id:target?.id??null,packageSHA,selectedPages:target?.selected.map(p=>p.page)??[],pageResults,outward,errors,modelRequests,elapsedMs:Date.now()-start,physicalAcceptance:complete?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
+  await ctx?.close();await browser?.close();if(server)await new Promise(r=>server.close(r));const complete=!!target&&pageResults.length===selectedPages.length&&pageResults.every(p=>p.result?.physicalAcceptance==='verified-selected-owners')&&outward===0&&errors===0;
+  const report={schema:'actual-current-two-edition-selected-native-preview-v1',edition:target?.edition??null,id:target?.id??null,packageSHA,selectedPages:selectedPages.map(p=>p.page),pageResults,outward,errors,modelRequests,elapsedMs:Date.now()-start,physicalAcceptance:complete?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
   if(output){await writeFile(output,JSON.stringify(report),{flag:'wx'});console.log(JSON.stringify(report));}if(!complete)process.exitCode=1;
  }
 }
