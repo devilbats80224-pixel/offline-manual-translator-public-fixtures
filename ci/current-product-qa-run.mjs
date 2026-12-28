@@ -179,13 +179,19 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const baseUrl='http://127.0.0.1:'+server.address().port,url=baseUrl+parentPath;
  browser=await chromium.launch();
  for(const row of selected){
-  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null,novelControls=null,novelStarted=null,novelModelPhases=[],novelPublicLookups={term:0,shortSentence:0,publicOwnerCharacters:0,publicOwnerUTF8Bytes:0,blockedAuxiliary:0},firstAppError=null;
+  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null,novelControls=null,novelStarted=null,novelModelPhases=[],novelPublicLookups={term:0,shortSentence:0,publicOwnerCharacters:0,publicOwnerUTF8Bytes:0,blockedAuxiliary:0,providerRejected:0},firstAppError=null,localModelBatchObservation=null;
   const readinessPages=readinessRetry?fixedReadinessPreviewPages(manifest,shard,row,previewTarget):null;
   let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map(),readinessTerminalBody=false,readinessReadUiPhases=null,readinessLastStage=null,readinessFigureTiming=null,readinessErrors=0;
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true,edition:row.sha256,onlyPages:(readinessFive||readinessP1)?readinessPages:null});need(sourcePages.length===row.pages);
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
    const approvedQueries=new Set();
+   const continueApprovedPublic=async(r,q)=>{
+    if(!knownOnline)return r.continue();
+    const h=r.request().headers();if(h.authorization||h.cookie||h['proxy-authorization']||h.referer){novelPublicLookups.providerRejected++;return r.abort();}
+    try{const response=await r.fetch({maxRedirects:0,timeout:5000});if(response.url()!==q.href||response.status()<200||response.status()>=300||response.headers()['location']){novelPublicLookups.providerRejected++;return r.abort();}return await r.fulfill({response});}
+    catch{novelPublicLookups.providerRejected++;return r.abort();}
+   };
    await context.route(/^https?:/u,r=>{const req=r.request();
     if(req.method()==='GET'&&(req.url()===url||previewMode==='sop'&&req.url()===baseUrl+bridgePath)&&req.isNavigationRequest())return r.continue();
     if((novelWsuOnline&&row.sha256==='33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a'&&row.bytes===214944||knownOnline&&row.id==='foamtec-11'&&row.sha256==='055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39'&&row.bytes===260725&&row.pages===1)&&req.method()==='GET'&&!req.isNavigationRequest()){
@@ -193,7 +199,7 @@ try{
      if(q.origin==='https://en.wikipedia.org'&&q.pathname==='/w/api.php'&&q.searchParams.get('action')==='query'&&q.searchParams.get('origin')==='*'&&/^[a-z]+(?:[ -][a-z]+){0,4}$/u.test(q.searchParams.get('titles')??'')){
       const title=q.searchParams.get('titles'),key='term:'+title,expected={action:'query',titles:title,prop:'langlinks|description|extracts',lllang:'zh',exintro:'1',explaintext:'1',exchars:'1200',format:'json',formatversion:'2',origin:'*'};
       const actual=sourcePages.some(p=>p.sourceSection?.units.some(u=>u.orig===u.text&&typeof u.text==='string'&&u.text.trim().replace(/ +/gu,' ').toLowerCase()===title));
-      if(Object.keys(expected).length===[...q.searchParams.keys()].length&&Object.entries(expected).every(([k,v])=>q.searchParams.getAll(k).length===1&&q.searchParams.get(k)===v)&&(!knownOnline||actual)&&!approvedQueries.has(key)){approvedQueries.add(key);novelPublicLookups.term++;return r.continue();}
+      if(Object.keys(expected).length===[...q.searchParams.keys()].length&&Object.entries(expected).every(([k,v])=>q.searchParams.getAll(k).length===1&&q.searchParams.get(k)===v)&&(!knownOnline||actual)&&!approvedQueries.has(key)){approvedQueries.add(key);novelPublicLookups.term++;return continueApprovedPublic(r,q);}
      }
      if(q.origin==='https://api.mymemory.translated.net'&&q.pathname==='/get'&&q.searchParams.get('langpair')==='en|zh-TW'){
       const text=q.searchParams.get('q'),size=typeof text==='string'?new TextEncoder().encode(text).byteLength:0,chars=typeof text==='string'?[...text].length:0;
@@ -201,7 +207,7 @@ try{
        !/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]|https?:|www\.|[\w.+-]+@[\w.-]+/iu.test(text)&&
        !/\b(?:password|passcode|credential|access token|private key)\s*[:=]/iu.test(text)&&
        [...q.searchParams.keys()].sort().join(',')==='langpair,q'&&sourcePages.some(p=>p.sourceSection?.units.some(u=>u.orig===text&&u.text===text));
-      const key='sentence:'+text;if(exact&&!approvedQueries.has(key)&&novelPublicLookups.publicOwnerCharacters+chars<=5000){approvedQueries.add(key);novelPublicLookups.shortSentence++;novelPublicLookups.publicOwnerCharacters+=chars;novelPublicLookups.publicOwnerUTF8Bytes+=size;return r.continue();}
+      const key='sentence:'+text;if(exact&&!approvedQueries.has(key)&&novelPublicLookups.publicOwnerCharacters+chars<=5000){approvedQueries.add(key);novelPublicLookups.shortSentence++;novelPublicLookups.publicOwnerCharacters+=chars;novelPublicLookups.publicOwnerUTF8Bytes+=size;return continueApprovedPublic(r,q);}
      }
       if(knownOnline){
        const keys=[...q.searchParams.keys()].sort().join(',');
@@ -212,7 +218,7 @@ try{
     outward++;return r.abort();});
    await context.routeWebSocket('**/*',async socket=>{outward++;await socket.close();});
    await context.addInitScript(installPublisherInferenceWitness);
-   if(readinessP1||novelWsu)await context.addInitScript(()=>{Object.defineProperty(globalThis,"__observeLocalModelRequests",{value:true,configurable:false});});
+   if(readinessP1||novelWsu||knownOnline)await context.addInitScript(()=>{Object.defineProperty(globalThis,"__observeLocalModelRequests",{value:true,configurable:false});});
    const parentPage=await context.newPage();if(readinessP1){parentPage.on('pageerror',()=>readinessErrors++);readinessReadUiPhases=await installCornellUiPhaseObserver(parentPage,row.sha256);}if(fo11Complete)fo11Clock=await installIndependentColdSelectionClock(parentPage,{edition:row.sha256,bytes:row.bytes,pageNumber:1});const response=await parentPage.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&parentPage.url()===url);let page=parentPage;
    if(previewMode==='sop'){await parentPage.waitForFunction(()=>window.ready===true,null,{timeout:120000});page=parentPage.frames().find(f=>f.url()===baseUrl+bridgePath);need(page);}
    await page.locator('#public-auto').evaluate((e,on)=>{e.checked=on;e.dispatchEvent(new Event('change'));},novelWsuOnline||knownOnline);
@@ -435,7 +441,7 @@ try{
      }
      if(novelWsu)await noteNovelModel(ready?'body-image-terminal-observed':'reading-progress',progressiveStage?.page??null);
      if(shown.error){
-      if(novelWsu)firstAppError=await page.evaluate(async()=>{const raw=document.getElementById('status')?.textContent??'',rules=[['Mozilla candidate returned no target','mozilla-empty-target-fatal'],['原始段落來源或用語已變更','authored-owner-current'],['備援譯文來源或詞庫已變動','fallback-current'],['譯文關聯來源或詞庫已變動','association-current'],['完整段落成員已變更','complete-owner-member-current'],['圖片辨識未完成','image-stage'],['本機翻譯無法啟用','engine-init'],['memory access out of bounds','engine-memory'],['unreachable','engine-unreachable'],['not defined','reference-error'],['Cannot read properties','type-error']];const reason=rules.find(([x])=>raw.includes(x))?.[1]??'unknown-error',statusSHA=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,'0')).join('');return {reason,statusSHA};});
+      if(novelWsu||knownOnline)firstAppError=await page.evaluate(async()=>{const raw=document.getElementById('status')?.textContent??'',rules=[['Mozilla candidate returned no target','mozilla-empty-target-fatal'],['原始段落來源或用語已變更','authored-owner-current'],['備援譯文來源或詞庫已變動','fallback-current'],['譯文關聯來源或詞庫已變動','association-current'],['完整段落成員已變更','complete-owner-member-current'],['圖片辨識未完成','image-stage'],['本機翻譯無法啟用','engine-init'],['memory access out of bounds','engine-memory'],['unreachable','engine-unreachable'],['not defined','reference-error'],['Cannot read properties','type-error']];const reason=rules.find(([x])=>raw.includes(x))?.[1]??'unknown-error',statusSHA=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,'0')).join('');return {reason,statusSHA};});
       throw Error('actual application reported error');
      }
     }
@@ -516,7 +522,9 @@ try{
    stage='observed';
    }
    }
-  }catch(error){failureReason=error?.name==='TimeoutError'?'bounded-stage-timeout':error instanceof TypeError?'stage-type-error':error instanceof RangeError?'stage-range-error':'stage-refused';}finally{await context?.close().catch(()=>{});}
+  }catch(error){failureReason=error?.name==='TimeoutError'?'bounded-stage-timeout':error instanceof TypeError?'stage-type-error':error instanceof RangeError?'stage-range-error':'stage-refused';}finally{
+   if(knownOnline&&context){try{const pages=context.pages();if(pages.length===1&&pages[0].url()===url)localModelBatchObservation=await pages[0].evaluate(()=>{const fn=Object.getOwnPropertyDescriptor(globalThis,'__readLocalModelBatchObservation')?.value;if(typeof fn!=='function')return null;const v=fn();const fields=['schema','batchSends','batchMembers','maxBatchMembers'];if(!v||Object.getPrototypeOf(v)!==Object.prototype||Object.keys(v).sort().join(',')!==fields.sort().join(',')||v.schema!=='local-model-vector-transport-v1'||![v.batchSends,v.batchMembers,v.maxBatchMembers].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000)||v.maxBatchMembers>v.batchMembers||v.batchSends>v.batchMembers)return null;return {schema:v.schema,batchSends:v.batchSends,batchMembers:v.batchMembers,maxBatchMembers:v.maxBatchMembers};});}catch{}}
+   await context?.close().catch(()=>{});}
   const pages=[],associationWitnesses=[];
   if(sourcePages.length===row.pages)for(let i=0;i<sourcePages.length;i++){
    if((readinessFive||readinessP1)&&!readinessPages.includes(i+1))continue;
@@ -668,7 +676,7 @@ try{
     receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:!readinessFive&&!readinessP1&&requestedObservationsComplete,associationTerminalCurrent:association!==null,finalDomObserved:readinessTerminalBody,finalBodyPages:readinessTerminalBody?Object.keys(body).length:null,...(readinessP1?{uiPhases:readinessReadUiPhases?.()??[],lastCurrentStage:readinessLastStage,selectedFigureTiming:readinessReadUiPhases?.figureTiming?.()??readinessFigureTiming,localModelRequestCounts:typedModelRequestObservation(observation?.localModelRequests),localModelPhaseCounts:readinessReadUiPhases?.modelPhases?.()??[],pageErrors:readinessErrors}:{}),outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
     console.log(JSON.stringify({id:row.id,stage,pagesObserved:compact.filter(p=>p.fullyObserved).length,earlyBodyObserved:compact.filter(p=>p.earlyBodyCurrent).length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));continue;
    }
-   receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),...(fo11Complete?{fo11IndependentCompleteAcceptance:fo11Acceptance,...(knownOnline?{authorizedPublicLookups:novelPublicLookups}:{})}:{}),...(novelCurrent?{novelContextual:projectNovelContextualEvidence({terminal:novelContextTerminal,current:novelContextAfter,before:associationBefore,after:associationAfter,pages:previewPages}),ordinaryControls:novelControls,novelReviewPack:observation?.reviewedPack??'unknown',...(novelWsu?{authorizedPublicLookups:novelPublicLookups,firstAppError,bodyFailureEvidence,localModelPhaseCounts:novelModelPhases,localModelRequestCounts:novelModelPhases.at(-1)?.counts??typedModelRequestObservation(observation?.localModelRequests)}:{})}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+   receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),...(fo11Complete?{fo11IndependentCompleteAcceptance:fo11Acceptance,...(knownOnline?{authorizedPublicLookups:novelPublicLookups,firstAppError,localModelBatchObservation}:{})}:{}),...(novelCurrent?{novelContextual:projectNovelContextualEvidence({terminal:novelContextTerminal,current:novelContextAfter,before:associationBefore,after:associationAfter,pages:previewPages}),ordinaryControls:novelControls,novelReviewPack:observation?.reviewedPack??'unknown',...(novelWsu?{authorizedPublicLookups:novelPublicLookups,firstAppError,bodyFailureEvidence,localModelPhaseCounts:novelModelPhases,localModelRequestCounts:novelModelPhases.at(-1)?.counts??typedModelRequestObservation(observation?.localModelRequests)}:{})}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
    if(fo11Complete)console.log(JSON.stringify({id:row.id,...fo11Acceptance,saveVerified:false}));
    console.log(JSON.stringify({id:row.id,stage,failureReason,observationsComplete,pagesObserved:previewPages.length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));
    continue;
