@@ -262,7 +262,7 @@ try{
     }
     observation=await witness(true);readinessTerminalBody=!!observation;
     if(observation){({body,ocr}=observation);savedParagraphDom=observation;}
-    for(const [p,w] of readinessWitnesses)if(previewFrames.has(p)){
+    for(const [p,w] of readinessWitnesses)if(previewFrames.has(p)||readinessP1){
      if(observation&&!sameReadinessPage(w,observation,p)){previewFrames.delete(p);readinessAttempts.get(p).stage='body-projection-changed';}
      else if(!observation){body[p]=w.body[p];if(w.ocr?.[p])ocr[p]=w.ocr[p];}
     }
@@ -533,7 +533,7 @@ try{
    const requestedObservationsComplete=(remainingRetry||decodeHeldRetry)&&stage==='preview-observed'&&outward===0&&requestedPreviewPages.every(n=>previewPages.filter(p=>p.page===n&&p.frame.schema==='actual-current-preview-canvas-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&previewIndependentVisualObserved(p)).length===1);
    if(readinessRetry){
     const requestedPreviewPages=[...readinessPages].sort((a,b)=>a-b);
-    const compact=previewPages.map(p=>projectReadinessPage({page:p.page,frame:p.frame,bodyPaired:p.bodyPaired,identityComplete:p.observedPairIdentityComplete,visualObserved:previewIndependentVisualObserved(p),early:readinessEarly.has(p.page),attempt:readinessAttempts.get(p.page),outward:outward+(readinessP1?readinessErrors:0)}));
+    const compact=previewPages.map(p=>projectReadinessPage({page:p.page,frame:p.frame,bodyPaired:p.bodyPaired,identityComplete:p.observedPairIdentityComplete,visualObserved:previewIndependentVisualObserved(p),early:readinessEarly.has(p.page),attempt:readinessAttempts.get(p.page),outward,pageErrors:readinessP1?readinessErrors:0}));
     const requestedObservationsComplete=outward===0&&compact.length===requestedPreviewPages.length&&requestedPreviewPages.every(n=>compact.filter(p=>p.page===n&&p.fullyObserved).length===1);
     receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:!readinessFive&&!readinessP1&&requestedObservationsComplete,associationTerminalCurrent:association!==null,finalDomObserved:readinessTerminalBody,finalBodyPages:readinessTerminalBody?Object.keys(body).length:null,...(readinessP1?{uiPhases:readinessReadUiPhases?.()??[],lastCurrentStage:readinessLastStage,pageErrors:readinessErrors}:{}),outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
     console.log(JSON.stringify({id:row.id,stage,pagesObserved:compact.filter(p=>p.fullyObserved).length,earlyBodyObserved:compact.filter(p=>p.earlyBodyCurrent).length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));continue;
