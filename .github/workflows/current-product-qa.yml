@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: devilbats80224-pixel/offline-manual-translator
-          ref: c8126c32fd195d2da892cb8953f40a2cd687b296
+          ref: b18a1b17387e716cee98afba800be02eddf53751
           path: harness
           persist-credentials: false
       - uses: actions/setup-node@v5
@@ -77,15 +77,15 @@ jobs:
           set -euo pipefail
           test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$CONTROL_MODE" = ordinary && test "$CONTROL_TERMINAL" = false
           test ! -d fixtures
-          test "$(git -C harness rev-parse HEAD)" = c8126c32fd195d2da892cb8953f40a2cd687b296
-          test "$(git -C harness rev-parse HEAD^{tree})" = 86f5b7854cae5055673f006f51439d9f49e79ba6
+          test "$(git -C harness rev-parse HEAD)" = b18a1b17387e716cee98afba800be02eddf53751
+          test "$(git -C harness rev-parse HEAD^{tree})" = 543d05b0abffa272d765b404ca0ccd13eb54456c
           node --test ci/ordinary-association-synthetic-scope.test.mjs
       - name: Actual exact ordinary/early CAS and external writer controlled regressions
         working-directory: harness
         run: |
           set -euo pipefail
           npm ci --ignore-scripts
-          node --test test/fresh-generic-association-receipt.test.mjs test/verified-contextual-memory.test.mjs test/automatic-translation-memory.test.mjs test/exact-edition-automatic-memory.test.mjs
+          node --test test/fresh-generic-association-receipt.test.mjs test/verified-contextual-memory.test.mjs test/automatic-translation-memory.test.mjs test/exact-edition-automatic-memory.test.mjs test/pdf-preview-session.test.mjs test/adaptive-preview-source-session.test.mjs
       - name: Reuse preceding exact full package assets without new model download
         env:
           GH_TOKEN: ${{ github.token }}
@@ -109,6 +109,12 @@ jobs:
           set -euo pipefail
           npx playwright install --with-deps chromium
           node test/automatic-translation-memory-browser.mjs android-chromium --first-and-reopen-only --external-writer-negative
+      - name: Actual unchanged Android edition single upload SHA and parallel inference
+        working-directory: harness
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          node test/parallel-inference-smoke.mjs android-chromium
       - name: Closed first failed named step
         if: failure()
         run: echo 'Expected exact source-free candidate, actual own CAS/readback and distinct same-origin other writer controls; the first failed named step above is held, no manual input or model fetch.' >> "$GITHUB_STEP_SUMMARY"

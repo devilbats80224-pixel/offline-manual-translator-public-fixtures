@@ -3,8 +3,9 @@ test('ordinary association synthetic selector cannot run original fixture or fet
  const w=await readFile(new URL('../.github/workflows/current-product-qa.yml',import.meta.url),'utf8');
  const a=w.indexOf('  ordinary-association-synthetic-control:'),b=w.indexOf('  kla-typed-vector-control:',a);assert.ok(a>=0&&b>a);
  const job=w.slice(a,b);assert.match(job,/github.event_name == 'workflow_dispatch' && inputs.preview_target == 'ordinary-association-synthetic-control'/u);
- assert.match(job,/ref: c8126c32fd195d2da892cb8953f40a2cd687b296/u);
+ assert.match(job,/ref: b18a1b17387e716cee98afba800be02eddf53751/u);
  assert.match(job,/test ! -d fixtures/u);assert.doesNotMatch(job,/\/fixtures\/|fetch-model\.sh|fetch-ocr\.sh/u);
  assert.match(job,/18052266948\/zip/u);assert.match(job,/--first-and-reopen-only --external-writer-negative/u);
+ assert.match(job,/node test\/parallel-inference-smoke\.mjs android-chromium/u);assert.match(job,/test\/pdf-preview-session\.test\.mjs test\/adaptive-preview-source-session\.test\.mjs/u);
  for(const name of ['package','output'])assert.match(w.slice(w.indexOf('  '+name+':'),w.indexOf('  '+name+':')+450),/inputs.preview_target != 'ordinary-association-synthetic-control'/u);
 });
