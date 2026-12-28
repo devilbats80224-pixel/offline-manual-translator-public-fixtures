@@ -27,3 +27,10 @@ test('exact TEL diagnostic redacts all derived source/frame/region/geometry iden
  assert.equal(projectLithiusDiagnosticResult({...result,owners:[{...result.owners[0],changedPixels:1440001}]},selected).physicalAcceptance,'held');
  const stage=projectLithiusDiagnosticStage({page:2,committedPage:2,ready:true,imagesReady:true,updating:false,adaptiveTrace:result.adaptiveTrace,geometry:'private'},selected);assert.equal(stage.current,true);assert.equal(JSON.stringify(stage).includes('private'),false);assert.equal(projectLithiusDiagnosticStage({page:3},selected),null);
 });
+
+test('selected passive stage never borrows another page trace',async()=>{
+ const {projectSelectedNativePassiveStage,selectedNativeTargets}=await import('./current-product-qa-reviewed-native-targets.mjs'),selected=selectedNativeTargets[2].selected[0],stage={page:2,committedPage:2,ready:true,imagesReady:true,updating:false,tracePage:2,trace:['ordinary-primary-authored-font-resource-face-held']};
+ assert.deepEqual(projectSelectedNativePassiveStage(stage,selected,17)?.adaptiveTrace.stages,stage.trace);
+ assert.deepEqual(projectSelectedNativePassiveStage({...stage,tracePage:3},selected,17)?.adaptiveTrace.stages,[]);
+ assert.equal(projectSelectedNativePassiveStage({...stage,page:3},selected,17),null);
+});
