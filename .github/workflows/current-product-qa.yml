@@ -320,7 +320,7 @@ jobs:
         id: native_lithius
         working-directory: harness
         env:
-          PUBLIC_BATCH_TEL_LITHIUS_P2_REPLAY: ${{ inputs.preview_target == 'reviewed-native-lithius-p2-only' && '1' || '0' }}
+          PUBLIC_BATCH_TEL_LITHIUS_P2_ONLY: ${{ inputs.preview_target == 'reviewed-native-lithius-p2-only' && '1' || '0' }}
         run: |
           set -euo pipefail
           result=0

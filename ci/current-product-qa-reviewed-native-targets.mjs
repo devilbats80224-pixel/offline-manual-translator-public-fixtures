@@ -59,10 +59,12 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  let server,browser,ctx,page,stage='identity',outward=0,errors=0,start=Date.now(),selectedPages=[];const pageResults=[];
  try{
   need(target&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&(process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-two-editions'||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&shard===2)&&path.isAbsolute(root??'')&&path.isAbsolute(output??'')&&/^[a-f0-9]{64}$/u.test(packageSHA??''),'closed inputs');
-  const p2Replay=process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_REPLAY==='1';
+  const p2Replay=process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_REPLAY==='1',p2Only=process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_ONLY==='1';
+  need(!(p2Replay&&p2Only),'exclusive TEL Lithius selected p2 mode');
+  if(p2Only)need(shard===2&&process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only','exact TEL Lithius fresh p2 scope');
   if(p2Replay)need(shard===2&&process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&packageSHA==='f92965d751284ba21073ff5494ba8f982796310a4835954e58fa6cbb209e11a5','exact TEL Lithius p2 replay scope');
-  selectedPages=p2Replay?target.selected.filter(p=>p.page===2):target.selected;
-  need(selectedPages.length===(p2Replay?1:target.selected.length),'exact selected pages');
+  selectedPages=(p2Replay||p2Only)?target.selected.filter(p=>p.page===2):target.selected;
+  need(selectedPages.length===((p2Replay||p2Only)?1:target.selected.length),'exact selected pages');
   const manifest=await readFile(path.join(root,'manifest.json')),rows=fixedPreviewRows(JSON.parse(manifest),shard,process.env.PUBLIC_BATCH_PREVIEW_TARGET),sourcePath=path.join(await realpath(path.join(root,'fixtures')),target.id+'.pdf'),st=await lstat(sourcePath);
   need(H(manifest)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5'&&rows.length===1&&rows[0].id===target.id&&rows[0].sha256===target.edition&&st.isFile()&&!st.isSymbolicLink()&&await realpath(sourcePath)===sourcePath&&st.size===rows[0].bytes,'exact fixture source');
   const source=await readFile(sourcePath),html=await readFile('dist/維修手冊_離線翻譯.html');need(H(source)===target.edition&&H(html)===packageSHA,'exact bytes');

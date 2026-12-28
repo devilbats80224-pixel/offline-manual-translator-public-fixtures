@@ -181,7 +181,7 @@ test('new material TEL Lithius p2 only one build and one selected page, no repla
  const target='reviewed-native-lithius-p2-only';
  const block=workflow.slice(workflow.indexOf('      - name: Actual exact TEL Lithius selected whole native owners only'),workflow.indexOf('      - name:',workflow.indexOf('      - name: Actual exact TEL Lithius selected whole native owners only')+5));
  assert.ok(workflow.includes("inputs.preview_target != '"+target+"'"));
- assert.ok(block.includes("inputs.preview_target == '"+target+"'"));assert.match(block,/PUBLIC_BATCH_TEL_LITHIUS_P2_REPLAY: \$\{\{ inputs.preview_target == 'reviewed-native-lithius-p2-only' && '1' \|\| '0' \}\}/u);
+ assert.ok(block.includes("inputs.preview_target == '"+target+"'"));assert.match(block,/PUBLIC_BATCH_TEL_LITHIUS_P2_ONLY: \$\{\{ inputs.preview_target == 'reviewed-native-lithius-p2-only' && '1' \|\| '0' \}\}/u);
  assert.match(block,/current-product-qa-reviewed-native-targets\.mjs/u);assert.doesNotMatch(block,/TEL_DIRECT_SAVE_PROOF|current-product-qa-preview-replay\.mjs/u);
  assert.match(workflow,/inputs.preview_only && \(inputs.preview_target == 'reviewed-native-lithius-only' \|\| inputs.preview_target == 'reviewed-native-lithius-p2-only'\) && '\[\{"shard":0\},\{"shard":1\},\{"shard":3\},/u);
 });
