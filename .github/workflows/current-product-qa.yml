@@ -11,17 +11,17 @@ on:
         default: ordinary
       preview_target:
         type: choice
-        options: [workspace-low-confidence-source-free]
-        default: workspace-low-confidence-source-free
+        options: [native-vector-prior-owner-source-free]
+        default: native-vector-prior-owner-source-free
       preview_observe_terminal:
         type: boolean
         default: false
 permissions:
   contents: read
 jobs:
-  workspace-low-confidence-source-free:
-    if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'workspace-low-confidence-source-free' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
-    name: Current exact low-confidence workspace snapshot source control
+  native-vector-prior-owner-source-free:
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'native-vector-prior-owner-source-free' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
+    name: Actual native vector prior owner source-only control
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -39,26 +39,16 @@ jobs:
           set -euo pipefail
           test ! -d fixtures
           git init harness
-          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 66035c9cde352579425e20a8edda101b45b6a1f2
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 83de50c3e5c6ae0a7e2fcdee6aac1e469866b4b4
           git -C harness checkout --detach FETCH_HEAD
-          test "$(git -C harness rev-parse HEAD)" = 66035c9cde352579425e20a8edda101b45b6a1f2
-          test "$(git -C harness rev-parse 'HEAD^{tree}')" = e03e4c79afaa83d50e9e9e2f89f9e7704a98353e
-          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p' | cut -d' ' -f2)" = da7eb37ecd8c1ec8efa84650932f3310ba95635e
+          test "$(git -C harness rev-parse HEAD)" = 83de50c3e5c6ae0a7e2fcdee6aac1e469866b4b4
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = 94ac152833dac56b10f543e847d16e057b3f1f56
+          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p' | cut -d' ' -f2)" = c48b87cb6f4f29363b0e93f4e8a6d7a1fd7b3099
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = dcb99a996e85cd45ae5ba01f0bbdcf53b521fb45ff945d91926783461eeebd6e
-      - name: Exact prior producer RED and corrected roundtrip GREEN
+      - name: Existing locked actual PDF.js and Canvas dependencies
         working-directory: harness
-        run: |
-          set -euo pipefail
-          git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git b8b96c4aaf8112026fe4d5e9a60b74e2f9b63f64
-          test "$(git rev-parse FETCH_HEAD)" = b8b96c4aaf8112026fe4d5e9a60b74e2f9b63f64
-          restore() { git restore --source=HEAD -- src/app.mjs src/layout.mjs src/upload-coverage.mjs; }
-          trap restore EXIT
-          for file in src/app.mjs src/layout.mjs src/upload-coverage.mjs; do git show "FETCH_HEAD:$file" > "$file"; done
-          if node --test test/workspace-low-confidence-observation.test.mjs > ../red-result.txt 2>&1; then
-            echo "Old producer unexpectedly accepted invalid snapshot"; exit 1
-          fi
-          grep -F '快照的未確認圖字辨識觀察不符。' ../red-result.txt
-          restore
-          test -z "$(git status --porcelain)"
-          node --test test/workspace-low-confidence-observation.test.mjs test/image-review.test.mjs
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Actual vector prior overlay RED and current private committed owner GREEN
+        working-directory: harness
+        run: node --test test/native-recovered-neighbor-actual.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs test/protected-owner-paint-transaction.test.mjs test/ocr-in-place-backdrop.test.mjs
