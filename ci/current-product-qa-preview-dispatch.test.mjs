@@ -280,7 +280,7 @@ test('Fo11 full one-page target only exact shard8, existing immutable original, 
  test('held-out scope reuses exact prior artifact and never merges with fixed51',()=>{
  const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');
  const job=workflow.slice(workflow.indexOf('  novel-three-roll-current:'));
- assert.match(job,/if: inputs.preview_target == 'novel-three-roll-current'/u);assert.match(job,/run-id: 52237341244/u);assert.match(job,/artifact-ids: 18026407135/u);assert.match(job,/artifact="\$PWD\/dist\/current-product-general-source-package"/u);assert.match(job,/verify "\$artifact"[\s\S]*?mv -- "\$artifact\/維修手冊_離線翻譯\.html" dist\//u);
+ assert.match(job,/if: inputs.preview_target == 'novel-three-roll-current'/u);assert.match(job,/run-id: 52237341244/u);assert.match(job,/artifact-ids: 18026407135/u);assert.match(job,/artifact="\$PWD\/dist\/current-product-general-source-package"/u);assert.match(job,/verify-novel-prior "\$artifact"[\s\S]*?mv -- "\$artifact\/維修手冊_離線翻譯\.html" dist\//u);
  assert.match(job,/205640/u);assert.match(job,/1fa2461475b7ccfb717927efbf18e569fd69b7421f57b7339f24a192d568775b/u);
  assert.doesNotMatch(job,/npm run build|fetch-model\.sh|ordinarySaveDownload|contents: write/u);
  assert.match(runner,/!manifest.rows.some\(x=>x.sha256===novelRow.sha256\|\|x.id===novelRow.id\)/u);assert.match(runner,/const selected=novelCurrent\?\[novelRow\]/u);

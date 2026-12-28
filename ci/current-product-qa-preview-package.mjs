@@ -18,6 +18,14 @@ export function previewSourceIdentity(env,source=pin){
  need(commit(env.FIXTURE_CHECKOUT_SHA)&&env.GITHUB_SHA===env.FIXTURE_CHECKOUT_SHA&&/^\d+$/u.test(env.GITHUB_RUN_ID??'')&&/^\d+$/u.test(env.GITHUB_RUN_ATTEMPT??''),'manual Preview run identity');
  return {schema:'manual-preview-package-v1',publicCommit:source.commit,publicParent:source.parent,publicTree:source.tree,lockSHA:source.lockSHA,assetManifestSHA:source.assetManifestSHA,fetchModelSHA:source.fetchModelSHA,fetchOcrSHA:source.fetchOcrSHA,verifyDistSHA:source.verifyDistSHA,fixtureCheckoutSHA:env.FIXTURE_CHECKOUT_SHA,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,officialProducer:false,saveVerified:false,releaseAcceptance:false};
 }
+// Exact prior producer, not a replacement for the actual current consumer
+// identity. The action pins the single run/artifact; normal source+asset
+// custody and package bytes verification remain the same.
+export function novelPriorPackageIdentity(env,source=pin){
+ const current=previewSourceIdentity(env,source);
+ need(env.NOVEL_THREE_ROLL_CURRENT==='1'&&env.PUBLIC_BATCH_PREVIEW_TARGET==='novel-three-roll-current'&&env.PUBLIC_BATCH_PREVIEW_MODE==='ordinary'&&env.PUBLIC_BATCH_SHARD==='8'&&current.publicCommit==='7c95358b79d101e427129f44ca4919468ad8e8b7'&&current.publicTree==='c4ebc72986d6f5e73d2f7d02b56dfcedc8a7de2e'&&current.fixtureCheckoutSHA!=='7cc7feca30871630463a37473fd0cb7680d065e5'&&current.run!=='52237341244','exact novel consumer dispatch');
+ return Object.freeze({...current,fixtureCheckoutSHA:'7cc7feca30871630463a37473fd0cb7680d065e5',run:'52237341244',attempt:'1'});
+}
 // Raw parent headers remain authoritative at a depth=1 checkout boundary;
  // pretty-log %P deliberately hides shallow parents.
 export function rawPreviewCommitParents(raw){
@@ -67,6 +75,6 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   need(verifyPreviewSourceCheckout({head:git('rev-parse','HEAD'),tree:git('rev-parse','HEAD^{tree}'),raw:git('cat-file','-p','HEAD'),expected}),'manual Preview assembled source checkout');
   for(const [f,h] of [['package-lock.json',expected.lockSHA],['assets.sha256.json',expected.assetManifestSHA],['scripts/fetch-model.sh',expected.fetchModelSHA],['scripts/fetch-ocr.sh',expected.fetchOcrSHA],['scripts/verify-dist.mjs',expected.verifyDistSHA]])need(await hashFile(f)===h,'manual Preview locked build input');
   if(mode==='produce'){const m=await producePreviewManifest('dist');await writeFile('manual-preview-producer.json',JSON.stringify(m),{flag:'wx'});console.log('manual Preview candidate manifest and 3 members verified; no release acceptance');}
-  else{const result=await previewPackageCustody({mode,root,cwd:process.cwd(),expected,packageShaEnv:process.env.PUBLIC_BATCH_PACKAGE_SHA});if(mode==='seal')console.log(result);}
+  else{const prior=mode==='verify-novel-prior';const result=await previewPackageCustody({mode:prior?'verify':mode,root,cwd:process.cwd(),expected:prior?novelPriorPackageIdentity(process.env):expected,packageShaEnv:process.env.PUBLIC_BATCH_PACKAGE_SHA});if(mode==='seal')console.log(result);}
  }
 }

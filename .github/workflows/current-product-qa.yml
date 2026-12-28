@@ -1468,7 +1468,7 @@ jobs:
           tesseract --list-langs | grep -Fx eng
           test -n "$(fc-list ':lang=zh-tw' family)"
           cp ../ci/*.mjs ../ci/current-product-qa-preview-product-pin.json test/
-          node --test test/current-product-qa-cold-known-acceptance.test.mjs
+          node --test test/current-product-qa-cold-known-acceptance.test.mjs test/current-product-qa-novel-package.test.mjs
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -1486,7 +1486,7 @@ jobs:
           test "$(find "$artifact" -mindepth 1 -maxdepth 1 | wc -l)" -eq 2
           test "$(find "$artifact" -maxdepth 1 -type l | wc -l)" -eq 0
           package_sha=$(node --input-type=module -e 'import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync(process.argv[1]+"/preview-candidate.json","utf8"));if(!/^[a-f0-9]{64}$/.test(p.packageSha))throw Error("package SHA");console.log(p.packageSha);' "$artifact")
-          FIXTURE_CHECKOUT_SHA=7cc7feca30871630463a37473fd0cb7680d065e5 GITHUB_RUN_ID=52237341244 GITHUB_RUN_ATTEMPT=1 PUBLIC_BATCH_PACKAGE_SHA="$package_sha" node test/current-product-qa-preview-package.mjs verify "$artifact"
+          PUBLIC_BATCH_PACKAGE_SHA="$package_sha" node test/current-product-qa-preview-package.mjs verify-novel-prior "$artifact"
           mv -- "$artifact/維修手冊_離線翻譯.html" dist/
           test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = "$package_sha"
           echo "PUBLIC_BATCH_PACKAGE_SHA=$package_sha" >> "$GITHUB_ENV"
