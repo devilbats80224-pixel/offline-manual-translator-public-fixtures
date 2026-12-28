@@ -11,10 +11,11 @@ import {PREVIEW_ADAPTIVE_TRACE_VOCABULARY} from './current-product-qa-preview.mj
 const file=fileURLToPath(import.meta.url), H=x=>createHash('sha256').update(x).digest('hex'), need=(v)=>{if(!v)throw Error('closed-diagnostic-held');};
 const hosts=new Set(['identity','browser','original-upload','start-action','selected-body-current','normal-preview-open','selected-page-option','selected-page-action','selected-page-observation','selected-page-full-ready','cleanup','synthetic-start','synthetic-complete','watchdog-stall']);
 const stages=new Set(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.filter(x=>typeof x==='string'&&!x.startsWith('asp-')));
+const uiPhases=new Set(["ui-selected","ui-figure-start","ui-figure-end","ui-generation-start","ui-generation-end","ui-adaptive-cover-start","ui-adaptive-cover-end","ui-damaged-cover-start","ui-damaged-cover-end","ui-direct-request","ui-direct-queued","ui-direct-enter","ui-prior-retired","ui-background-drain-start","ui-background-drain-end","ui-active-drain-start","ui-active-drain-end","ui-direct-export-start","ui-direct-export-end","ui-layout-enter","ui-layout-host-admitted","ui-layout-legacy-start","ui-layout-legacy-end","ui-layout-admission-end","ui-layout-compose-start","ui-layout-original-ready","ui-layout-ordinary-start","ui-layout-ordinary-end","ui-layout-damaged-prepare-start","ui-layout-damaged-prepare-end","ui-layout-damaged-merge-start","ui-layout-damaged-merge-end","ui-layout-compose-end","ui-layout-damage-intent-start","ui-layout-damage-intent-end","ui-layout-damage-source-start","ui-layout-damage-source-end","ui-layout-damage-omission-start","ui-layout-damage-omission-end","ui-layout-damage-carrier-start","ui-layout-damage-carrier-end","ui-layout-damage-style","ui-layout-damage-fit","ui-layout-damage-flow-original","ui-layout-damage-flow-clean","ui-layout-damage-flow-plan","ui-layout-damage-flow-current","ui-layout-damage-visible","ui-layout-damage-layer","ui-layout-damage-layer-current","ui-direct-return","ui-fallback-queued","ui-fallback-export-start","ui-fallback-export-end","ui-frame-mount-start","ui-frame-mounted","ui-first-paint","ui-completion-audit-start","ui-completion-audit-end","ui-stale","ui-error","ui-finished"]);
 const maxEvents=256;
 export function closedPhaseMessage(m){
  if(!m||Object.keys(m).length!==2||typeof m.phase!=='string')return null;
- if(m.kind==='host'&&hosts.has(m.phase)||m.kind==='adaptive'&&stages.has(m.phase))return {kind:m.kind,phase:m.phase};
+ if(m.kind==='host'&&hosts.has(m.phase)||m.kind==='adaptive'&&stages.has(m.phase)||m.kind==='ui'&&uiPhases.has(m.phase))return {kind:m.kind,phase:m.phase};
  return null;
 }
 export function traceObserver(send){
@@ -39,14 +40,36 @@ export async function cdpObserver(ctx,page,send,onReady){
  session.on('DOM.attributeRemoved',m=>{if(m.nodeId===nodeId&&obs.attribute(m.name,null))onReady();});
  return {arm:()=>obs.arm(),confirmSelected:()=>{if(obs.confirmSelected())onReady();}};
 }
+
+ // The product already dispatches this exact passive, current-ticket UI
+ // phase event synchronously before slow work. Use a narrow browser binding
+ // instead of waiting for DOM inspection messages to flush after a task.
+export function installUiPhaseListener(phases){
+ const allowed=new Set(phases),send=globalThis.__lithiusClosedUiPhase;if(typeof send!=='function')return;
+ let ticket=0;
+ document.addEventListener('paperflow-preview-ui-phase',ev=>{
+  try{const d=ev.detail;if(ev.target!==document.getElementById('pdf-compare-stage')||d?.page!==2||!Number.isSafeInteger(d.ticket)||d.ticket<ticket||d.ticket<1||!allowed.has(d.phase))return;
+   ticket=d.ticket;void send(d.phase).catch(()=>{});
+  }catch{}
+ },true);
+}
+async function bindUiPhase(ctx,pageRef,send){
+ await ctx.exposeBinding('__lithiusClosedUiPhase',(source,phase)=>{
+  const page=pageRef();if(page&&source.page===page&&source.frame===page.mainFrame()&&uiPhases.has(phase))send({kind:'ui',phase});
+ });
+ await ctx.addInitScript(installUiPhaseListener,[...uiPhases]);
+}
+
 async function launch(){
  const {chromium}=await import('@playwright/test');
  return chromium.launch({headless:true,args:['--disable-background-networking'],timeout:20000});
 }
 async function synthetic(){
- phase('synthetic-start');const b=await launch();try{const c=await b.newContext({serviceWorkers:'block'});await c.route('**/*',r=>r.abort());const p=await c.newPage();await p.setContent('<div id="pdf-compare-stage"></div>');
- let seen=false,finished=false;const obs=await cdpObserver(c,p,m=>{if(m.phase==='adaptive-target-fit'&&!finished){seen=true;process.send?.(m);}},()=>{});obs.arm();
- await p.evaluate(()=>{const s=document.getElementById('pdf-compare-stage');s.dataset.adaptivePreviewTrace=JSON.stringify(['adaptive-target-fit']);s.dataset.adaptivePreviewTracePage='2';const t=performance.now();while(performance.now()-t<1500){};});finished=true;need(seen);
+ phase('synthetic-start');const b=await launch();try{const c=await b.newContext({serviceWorkers:'block'});await c.route('**/*',r=>r.abort());let p,seenCdp=false,seenUi=false,finished=false;
+ await bindUiPhase(c,()=>p,m=>{if(!finished){seenUi=true;process.send?.(m);}});p=await c.newPage();await p.goto('data:text/html,%3Cdiv%20id%3D%22pdf-compare-stage%22%3E%3C%2Fdiv%3E');
+ const obs=await cdpObserver(c,p,m=>{if(m.phase==='adaptive-target-fit'&&!finished){seenCdp=true;process.send?.(m);}},()=>{});obs.arm();
+ await p.evaluate(()=>{const s=document.getElementById('pdf-compare-stage');s.dataset.adaptivePreviewTrace=JSON.stringify(['adaptive-target-fit']);s.dataset.adaptivePreviewTracePage='2';s.dispatchEvent(new CustomEvent('paperflow-preview-ui-phase',{detail:{page:2,ticket:1,phase:'ui-direct-request'}}));const t=performance.now();while(performance.now()-t<1500){};});
+ finished=true;need(seenUi);
  }finally{await b.close();}phase('synthetic-complete');
 }
 async function actual(){
@@ -61,7 +84,7 @@ async function actual(){
   server=createServer((q,r)=>{if(q.method==='GET'&&q.url==='/'){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});r.end(html);}else r.writeHead(404).end();});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
   phase('browser');browser=await launch();ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1120,height:780}});
   await ctx.route(/^https?:/u,r=>{if(r.request().url()===url&&r.request().method()==='GET')return r.continue();return r.abort();});await ctx.routeWebSocket('**/*',s=>s.close());
-  page=await ctx.newPage();phase('original-upload');await page.goto(url,{waitUntil:'load',timeout:45000});
+  await bindUiPhase(ctx,()=>page,m=>process.send?.(m));page=await ctx.newPage();phase('original-upload');await page.goto(url,{waitUntil:'load',timeout:45000});
   let ready;const full=new Promise(r=>ready=r),obs=await cdpObserver(ctx,page,m=>process.send?.(m),()=>ready());
   for(const id of ['public-auto','public-sentence-enable','auto-start','page-step'])if(await page.locator('#'+id).count())await page.locator('#'+id).evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
   await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:source});
@@ -96,8 +119,9 @@ async function main(){
  const mode=process.argv[2];
  if(mode==='--synthetic'){
   const a=await observeChild('synthetic',35000),b=await observeChild('stall',500);
-  need(a.terminal==='child-ended'&&a.events.some(e=>e.kind==='adaptive'&&e.phase==='adaptive-target-fit')&&a.events.some(e=>e.phase==='synthetic-complete')&&b.terminal==='watchdog-held'&&b.events.some(e=>e.phase==='watchdog-stall'));
-  console.log(JSON.stringify({schema:'closed-host-phase-synthetic-v1',cdpBeforeBlockedTaskEnd:true,externalWatchdog:true}));return;
+  const cdpBefore=a.events.some(e=>e.kind==='adaptive'&&e.phase==='adaptive-target-fit'),bindingBefore=a.events.some(e=>e.kind==='ui'&&e.phase==='ui-direct-request'),watchdog=b.terminal==='watchdog-held'&&b.events.some(e=>e.phase==='watchdog-stall');
+  console.log(JSON.stringify({schema:'closed-host-phase-synthetic-v2',cdpBeforeBlockedTaskEnd:cdpBefore,bindingBeforeBlockedTaskEnd:bindingBefore,externalWatchdog:watchdog,syntheticChildEnded:a.terminal==='child-ended'}));
+  need(a.terminal==='child-ended'&&bindingBefore&&a.events.some(e=>e.phase==='synthetic-complete')&&watchdog);return;
  }
  need(mode==='--actual'&&process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_STREAM==='1'&&path.isAbsolute(process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH??''));
  const a=await observeChild('actual',180000,e=>console.log(JSON.stringify(e)));

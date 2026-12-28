@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {closedPhaseMessage,traceObserver,cdpObserver} from './current-product-qa-lithius-phase-stream.mjs';
+import {closedPhaseMessage,traceObserver,cdpObserver,installUiPhaseListener} from './current-product-qa-lithius-phase-stream.mjs';
 test('closed stream denies wrong source page and unknown data, emits no raw value',()=>{
  const out=[],o=traceObserver(x=>out.push(x));o.attribute('data-adaptive-preview-trace-page','2');o.attribute('data-adaptive-preview-trace','["adaptive-target-fit"]');assert.deepEqual(out,[]);
  o.arm();o.attribute('data-adaptive-preview-trace','["adaptive-target-fit","private-raw-unknown"]');o.attribute('data-adaptive-preview-trace-page','1');assert.deepEqual(out,[]);
@@ -21,4 +21,14 @@ test('last actual updating attribute removal independently delivers ready',async
  const put=(name,value)=>handlers['DOM.attributeModified']({nodeId:2,name,value});
  put('data-adaptive-preview-trace','["adaptive-owner-accepted"]');put('data-adaptive-preview-trace-page','2');put('data-page','2');put('data-updating','true');put('data-ready','true');put('data-images-ready','true');assert.equal(ready,0);
  handlers['DOM.attributeRemoved']({nodeId:2,name:'data-updating'});assert.equal(ready,1);
+});
+
+test('product current UI phase binding accepts only page2, actual stage and monotonic ticket, no raw event',()=>{
+ const stage={},foreign={},messages=[];let cb;const priorDoc=globalThis.document,priorBinding=globalThis.__lithiusClosedUiPhase;
+ try{globalThis.document={getElementById:id=>id==='pdf-compare-stage'?stage:null,addEventListener:(name,fn,capture)=>{assert.equal(name,'paperflow-preview-ui-phase');assert.equal(capture,true);cb=fn;}};globalThis.__lithiusClosedUiPhase=async p=>messages.push(p);
+  installUiPhaseListener(['ui-direct-request','ui-layout-enter']);
+  const event=(target,page,ticket,phase)=>cb({target,detail:{page,ticket,phase,raw:'no-release'}});
+  event(foreign,2,1,'ui-direct-request');event(stage,1,1,'ui-direct-request');event(stage,2,1,'private-unknown');event(stage,2,2,'ui-direct-request');event(stage,2,1,'ui-layout-enter');event(stage,2,2,'ui-layout-enter');
+  assert.deepEqual(messages,['ui-direct-request','ui-layout-enter']);assert.deepEqual(closedPhaseMessage({kind:'ui',phase:'ui-direct-request'}),{kind:'ui',phase:'ui-direct-request'});assert.equal(closedPhaseMessage({kind:'ui',phase:'private-unknown'}),null);
+ }finally{if(priorDoc===undefined)delete globalThis.document;else globalThis.document=priorDoc;if(priorBinding===undefined)delete globalThis.__lithiusClosedUiPhase;else globalThis.__lithiusClosedUiPhase=priorBinding;}
 });
