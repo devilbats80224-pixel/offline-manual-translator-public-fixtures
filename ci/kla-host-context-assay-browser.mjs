@@ -14,9 +14,9 @@ export async function observeExactMixedHost({doc,section,row,source,before,after
  // Do not consume the selected source lease on provisional/foreign native base.
  if(!mixed||!priorPlacements?.length||typeof priorCurrent!=='function'||typeof current!=='function'||signal?.aborted)return;
  busy=true;let retained=null,phase='mixed-prior-held';
- const result={schema:'selected-native-mixed-host-context-v1',reason:phase,mixedCurrent:false,priorCurrent:false,selectedSourceCurrent:false,retainedOriginalCurrent:false,sameGeometry:false,sourceOpaque:false,originalOpaque:false,afterOpaque:false,samePixels:false,beforeSrgb:false,afterSrgb:false,beforeAlphaEnabled:false,beforeAlphaDisabled:false,afterAlphaEnabled:false,afterAlphaDisabled:false,sourceOnly:true,targetPaint:false,previewMounted:false,saveVerified:false};
- let seal=()=>false;
- const finish=()=>{if(!seal()){result.priorCurrent=false;result.mixedCurrent=false;result.samePixels=false;result.retainedOriginalCurrent=false;phase=phase==='mixed-prior-held'||phase==='host-frame-held'?phase:'host-drift-held';}result.reason=reasons.includes(phase)?phase:'host-drift-held';globalThis.__klaMixedHostResult=Object.freeze(result);};
+ const result={schema:'selected-native-mixed-host-context-v1',reason:phase,mixedCurrent:false,priorCurrent:false,selectedSourceCurrent:false,retainedOriginalCurrent:false,sameGeometry:false,sourceOpaque:false,originalOpaque:false,afterOpaque:false,samePixels:false,beforeSrgb:false,afterSrgb:false,beforeAlphaEnabled:false,beforeAlphaDisabled:false,afterAlphaEnabled:false,afterAlphaDisabled:false,sourceOnly:true,selectedTargetPaint:false,previewMounted:false,saveVerified:false};
+ let seal=()=>false,sourceFence=()=>false;
+ const finish=()=>{if(result.selectedSourceCurrent&&!sourceFence()){result.selectedSourceCurrent=false;result.retainedOriginalCurrent=false;result.samePixels=false;phase='host-drift-held';}if(!seal()){result.priorCurrent=false;result.mixedCurrent=false;result.samePixels=false;result.retainedOriginalCurrent=false;phase=phase==='mixed-prior-held'||phase==='host-frame-held'?phase:'host-drift-held';}result.reason=reasons.includes(phase)?phase:'host-drift-held';globalThis.__klaMixedHostResult=Object.freeze(result);};
  try{
   phase='host-frame-held';if(!before||!after||before===after||before.width!==after.width||before.height!==after.height||before.width*before.height>1440000)return;
   const w=before.width,h=before.height,scale=viewport.scale,transform=viewport.transform.slice(),a=before.getContext('2d'),b=after.getContext('2d');
@@ -29,14 +29,14 @@ export async function observeExactMixedHost({doc,section,row,source,before,after
   result.beforeSrgb=aa[1]==='srgb';result.afterSrgb=ba[1]==='srgb';result.beforeAlphaEnabled=aa[0]===true;result.beforeAlphaDisabled=aa[0]===false;result.afterAlphaEnabled=ba[0]===true;result.afterAlphaDisabled=ba[0]===false;
   result.originalOpaque=opaque(original);result.afterOpaque=opaque(base);
   phase='selected-source-held';
-  const unit=section?.units?.[4];if(doc?.fileDigest!==edition||section?.p!==6||row?.ordinal!==4||!row.reviewedRasterLabel||sha(row.source)!==sourceSHA||sha(row.target)!==targetSHA||sha(unit?.orig)!==sourceSHA||sha(unit?.tr)!==targetSHA||priorPlacements.some(p=>p.rowId===4||p.memberOrdinals?.includes(4))||!live())return;
+  const unit=section?.units?.[4];if(doc?.fileDigest!==edition||section?.p!==6||row?.ordinal!==4||!row.reviewedRasterLabel||sha(row.source)!==sourceSHA||sha(row.target)!==targetSHA||sha(unit?.orig)!==sourceSHA||sha(unit?.tr)!==targetSHA||priorPlacements.some(p=>(p.rowId===4||p.rowId==='4')||p.memberOrdinals?.includes(4)||p.memberOrdinals?.includes('4'))||!live())return;
   const token=await row.readRasterLabel(live);if(!token||!live())return;
   const input=await prepareNativeRasterLabelOmission({token,doc,unit,source,open,OPS,current:live});
   const proof=readNativeRasterLabelAdaptiveSource(input,{doc,unit}),sourceLease=captureOrdinaryAdaptiveSourceBytes(source),originalBytes=sourceLease?.read();
   if(!proof||!originalBytes||proof.sourceOnly!==true||proof.paintAuthority!==false||proof.sourceSha!==edition||proof.sourceRowSha!==sourceSHA||proof.canonicalTargetSha!==targetSHA||!nativeRasterLabelOmissionCurrent(input,{doc,unit})||!seal())return;
   const cleanBytes=copyReviewedFixedBytes(proof.cleanPdf),guard=bindAdaptiveCarrierSourceCurrent({source,sourceLease,sourceProof:proof,originalBytes,cleanBytes});
   const currentSource=()=>live()&&guard?.()===true&&nativeRasterLabelOmissionCurrent(input,{doc,unit})&&live();
-  if(!currentSource())return;result.selectedSourceCurrent=true;
+  if(!currentSource())return;sourceFence=currentSource;result.selectedSourceCurrent=true;
   phase='retained-original-held';
   retained=await readRetainedAdaptiveAuthoredSourcePageAtScale(data=>open(data,{disableFontFace:false,fontExtraProperties:true}),originalBytes,6,createCanvas,signal,scale,proof,currentSource);
   if(!retained||!currentSource()||!seal())return;
@@ -45,7 +45,7 @@ export async function observeExactMixedHost({doc,section,row,source,before,after
   result.sameGeometry=frame.w===w&&frame.h===h&&same(frame.viewportTransform,transform);
   result.sourceOpaque=opaque(pixels);result.samePixels=equalReviewedFixedBytes(pixels,original);
   phase=!result.sameGeometry?'host-geometry-held':!result.beforeSrgb||!result.afterSrgb||!result.beforeAlphaEnabled&&!result.beforeAlphaDisabled||!result.afterAlphaEnabled&&!result.afterAlphaDisabled?'host-context-held':!result.sourceOpaque?'source-alpha-held':!result.originalOpaque?'original-alpha-held':!result.afterOpaque?'after-alpha-held':!result.samePixels?'host-source-byte-mismatch':'same-host-source-current';
-  if(!currentSource()||!seal()||!equalReviewedFixedBytes(copyReviewedFixedBytes(frame.pixels,true),pixels)){phase='host-drift-held';return;}
+  if(!currentSource()||!seal()||!equalReviewedFixedBytes(copyReviewedFixedBytes(frame.pixels,true),pixels)){result.retainedOriginalCurrent=false;result.samePixels=false;if(!currentSource())result.selectedSourceCurrent=false;phase='host-drift-held';return;}
  }catch{if(!reasons.includes(phase))phase='host-drift-held';}
- finally{if(retained)try{await releaseRetainedAdaptiveAuthoredReadback(retained);}catch{phase='host-drift-held';}finish();}
+ finally{if(retained)try{await releaseRetainedAdaptiveAuthoredReadback(retained);}catch{result.retainedOriginalCurrent=false;result.samePixels=false;phase='host-drift-held';}finish();}
 }
