@@ -39,7 +39,7 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  const start=workflow.indexOf('  preview-replay:');assert.ok(start>0);const replay=workflow.slice(start,workflow.indexOf('  tel-normal-replay:'));
  assert.match(replay,/if: inputs.preview_target == 'foamtec-10-p5-proof-observe'/u);
  assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
- assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,9);
+ assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,10);
  assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
  assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
  assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);assert.match(replay,/PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'/u);
@@ -214,6 +214,15 @@ test('Cornell actual missing five only, previous full p3–11 are not selected o
  assert.deepEqual(fixedReadinessPreviewPages(m,4,rows[0],CORNELL_HELD_FIVE_TARGET),[13,14,12,1,2]);
  for(let i=0;i<SHARDS;i++)if(i!==4)assert.throws(()=>fixedPreviewRows(m,i,CORNELL_HELD_FIVE_TARGET));
  const block=workflow.slice(workflow.indexOf('  cornell-held-five-replay:'),workflow.indexOf('  readiness-held25-replay:'));assert.match(block,/PUBLIC_BATCH_SHARD: '4'/u);assert.doesNotMatch(block,/matrix:|npm run build|id-token: write/u);
- const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');assert.match(runner,/if\(onlyPages&&!onlyPages.includes\(p\)\)\{pages.push\(null\);continue;\}/u);assert.match(runner,/if\(readinessFive&&!readinessPages.includes\(i\+1\)\)continue;/u);
- assert.match(runner,/observationsComplete:!readinessFive&&requestedObservationsComplete/u);
+ const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');assert.match(runner,/if\(onlyPages&&!onlyPages.includes\(p\)\)\{pages.push\(null\);continue;\}/u);assert.match(runner,/if\(\(readinessFive\|\|readinessP1\)&&!readinessPages.includes\(i\+1\)\)continue;/u);
+ assert.match(runner,/observationsComplete:!readinessFive&&!readinessP1&&requestedObservationsComplete/u);
+});
+
+test('latest Cornell only p1 existing newer product package no producer or other page selection',async()=>{
+ const {CORNELL_CURRENT_P1_TARGET,fixedReadinessPreviewPages}=await import('./current-product-qa-shards.mjs'),m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8'));
+ const rows=fixedPreviewRows(m,4,CORNELL_CURRENT_P1_TARGET);assert.deepEqual(rows.map(r=>r.id),['asml-cornell-stepper-training']);assert.deepEqual(fixedReadinessPreviewPages(m,4,rows[0],CORNELL_CURRENT_P1_TARGET),[1]);
+ for(let i=0;i<SHARDS;i++)if(i!==4)assert.throws(()=>fixedPreviewRows(m,i,CORNELL_CURRENT_P1_TARGET));
+ const block=workflow.slice(workflow.indexOf('  cornell-current-page1-replay:'),workflow.indexOf('  cornell-held-five-replay:'));assert.match(block,/PUBLIC_BATCH_SHARD: '4'/u);assert.match(block,/PUBLIC_BATCH_CORNELL_CURRENT_P1_REPLAY: '1'/u);assert.doesNotMatch(block,/matrix:|npm run build|id-token: write/u);
+ for(const k of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(k),workflow.indexOf(k)+1200),/preview_target != 'cornell-current-page1-only'/u);
+ const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');assert.match(runner,/if\(!readinessP1\)for\(const p of readinessPassPages\(readinessPages,completed,attempted,2\)\)/u);
 });

@@ -25,7 +25,7 @@ const exactPreviewTargets=Object.freeze({
  [CORNELL_PREVIEW_TARGET]:Object.freeze({id:'asml-cornell-stepper-training',sha256:'00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042',shard:4,pages:14}),
  [TEL_PREVIEW_TARGET]:Object.freeze({id:'tel-oxs-appnote',sha256:'74e5101041acbe79c79ffbb571f20b04756fec4f42e5b6223520d47c49321e03',shard:5,pages:7})
 });
-export const MIT_DECODE_DIAGNOSTIC='mit-lam-page1-decode-diagnostic',FO15_DECODE_DIAGNOSTIC='foamtec-15-page1-decode-diagnostic',FIXED_MISSED_TARGET='fixed51-missed71',FIXED_REMAINING_TARGET='fixed51-remaining70',DECODE_HELD_TARGET='fixed51-decode-held17',READINESS_HELD_TARGET='fixed51-readiness-held25',CORNELL_HELD_FIVE_TARGET='cornell-readiness-held-five';
+export const MIT_DECODE_DIAGNOSTIC='mit-lam-page1-decode-diagnostic',FO15_DECODE_DIAGNOSTIC='foamtec-15-page1-decode-diagnostic',FIXED_MISSED_TARGET='fixed51-missed71',FIXED_REMAINING_TARGET='fixed51-remaining70',DECODE_HELD_TARGET='fixed51-decode-held17',READINESS_HELD_TARGET='fixed51-readiness-held25',CORNELL_HELD_FIVE_TARGET='cornell-readiness-held-five',CORNELL_CURRENT_P1_TARGET='cornell-current-page1-only';
 export const DECODE_HELD_DOCS=Object.freeze(['yale-kla-p7','foamtec-06','foamtec-15']);
 // Frozen all-page misses from actual run52182159816.
 const fixedMissedRows=Object.freeze([{"id":"asml-cornell-stepper-training","sha256":"00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042","pages":14,"shard":4},{"id":"yale-kla-p7","sha256":"74d40a3588a7d5680a89357920155c187bb904dede174113593b8ba2abbe0a7c","pages":8,"shard":4},{"id":"foamtec-06","sha256":"40328dda117a2b4d8c16b962d95bfd19b81482e5a6d7b556da4692ab63972589","pages":6,"shard":4},{"id":"foamtec-15","sha256":"80a9dbd7c3b4c7e74c3508572c1fb9231078e355896fdf477b501792a64c307e","pages":4,"shard":4},{"id":"tel-oxs-appnote","sha256":"74e5101041acbe79c79ffbb571f20b04756fec4f42e5b6223520d47c49321e03","pages":7,"shard":5},{"id":"rit-asml","sha256":"311eb23235d25c57912cfc20ee2da7ae811d9ce074e8abdb2bb16e2fa25973d9","pages":11,"shard":7},{"id":"foamtec-25","sha256":"b77de5a6d48c50b209f2e2e325d121d181bf1f6c906e74eb5fbce2162891e7a3","pages":8,"shard":7},{"id":"kla-tencor-utah","sha256":"f534328bd2d1f3bbb1f85bcb0f025110e3f38e5dc238742ef100488ecfe1a793","pages":7,"shard":7},{"id":"foamtec-02","sha256":"0aa5585ccffa3e70552d4dbcc369b586236a35f64cf7c2db72a8575f43b1ff5a","pages":4,"shard":7},{"id":"mit-lam-rainbow","sha256":"27a4f231981ad978c7444bee3bb00f7639e58ea40c6e3ae715046323bec72b1b","pages":2,"shard":7}].map(Object.freeze));
@@ -33,8 +33,8 @@ export function fixedPreviewRows(manifest,shard,target='fixed51',decodeDoc){
  need(Number.isInteger(shard)&&shard>=0&&shard<SHARDS,'preview shard');
  const rows=fixedShards(manifest)[shard].rows;
  if(target==='fixed51')return rows;
- if(target===READINESS_HELD_TARGET||target===CORNELL_HELD_FIVE_TARGET){
-  if(target===CORNELL_HELD_FIVE_TARGET)need(shard===4,'Cornell held five shard only');
+ if(target===READINESS_HELD_TARGET||target===CORNELL_HELD_FIVE_TARGET||target===CORNELL_CURRENT_P1_TARGET){
+  if(target===CORNELL_HELD_FIVE_TARGET||target===CORNELL_CURRENT_P1_TARGET)need(shard===4,'Cornell held five shard only');
   const id=shard===4?'asml-cornell-stepper-training':shard===7?'rit-asml':null,expected=fixedMissedRows.find(r=>r.shard===shard&&r.id===id);
   need(!!expected,'exact readiness-held shard');
   const chosen=rows.filter(r=>r.id===expected.id&&r.sha256===expected.sha256&&r.pages===expected.pages);
@@ -72,9 +72,9 @@ export function fixedDecodeHeldPreviewPages(manifest,shard,row,decodeDoc){
 }
 
 export function fixedReadinessPreviewPages(manifest,shard,row,target){
- need(target===READINESS_HELD_TARGET||target===CORNELL_HELD_FIVE_TARGET,'exact readiness page target');
+ need(target===READINESS_HELD_TARGET||target===CORNELL_HELD_FIVE_TARGET||target===CORNELL_CURRENT_P1_TARGET,'exact readiness page target');
  need(fixedPreviewRows(manifest,shard,target).includes(row),'exact readiness source row');
  // First seek p13/14 never attempted, then p12 current read held, then
  // early p1/p2 now that their own figures have had time to complete.
- return Object.freeze(target===CORNELL_HELD_FIVE_TARGET?[13,14,12,1,2]:Array.from({length:row.pages},(_,i)=>i+1));
+ return Object.freeze(target===CORNELL_CURRENT_P1_TARGET?[1]:target===CORNELL_HELD_FIVE_TARGET?[13,14,12,1,2]:Array.from({length:row.pages},(_,i)=>i+1));
 }
