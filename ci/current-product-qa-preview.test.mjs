@@ -260,11 +260,12 @@ test('actual current frame observer accepts exact full closed stage vocabulary, 
  try{
   const groups=[PREVIEW_DAMAGE_VISIBLE_TRACE_VOCABULARY,PREVIEW_DAMAGE_AUTHORED_TRACE_VOCABULARY,PREVIEW_DAMAGE_ADAPTIVE_FLOW_TRACE_VOCABULARY,PREVIEW_DAMAGE_LAYER_TRACE_VOCABULARY,PREVIEW_DAMAGE_MERGE_TRACE_VOCABULARY,PREVIEW_NATIVE_RASTER_LABEL_TRACE_VOCABULARY,PREVIEW_PRIMARY_NATIVE_REPROOF_TRACE];
   assert.deepEqual(groups.map(v=>v.length),[13,15,4,34,16,7,22]);
+  assert.ok(["ordinary-primary-heading-optical-plan-current", "ordinary-primary-heading-optical-plan-held", "ordinary-primary-heading-optical-native-plan-current", "ordinary-primary-heading-optical-native-plan-held", "ordinary-primary-heading-optical-vector-plan-current", "ordinary-primary-heading-optical-vector-plan-held", "adaptive-preview-retained-heading-optical-proof", "adaptive-preview-retained-heading-optical-current", "adaptive-preview-retained-heading-optical-held", "adaptive-preview-retained-heading-native-proof-current", "adaptive-preview-retained-heading-native-proof-held", "adaptive-preview-retained-heading-vector-proof-current", "adaptive-preview-retained-heading-vector-proof-held"].every(s=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(s)));assert.equal(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes('adaptive-preview-retained-heading-private'),false);
   const args={edition,page:2,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY};
   const frame=await captureCurrentPreviewFrame(args);assert.deepEqual(frame.adaptiveTrace,[trusted]);assert.ok(decodePreviewPair(frame)?.receipt.privateGenerationCurrent);
   stage.dataset.adaptivePreviewTracePage='3';assert.equal((await captureCurrentPreviewFrame(args)).adaptiveTrace,undefined);
   stage.dataset.adaptivePreviewTracePage='2';
-  const oversized=Array.from({length:630},()=>trusted);assert.equal((await captureCurrentPreviewFrame({...args,traceVocabulary:oversized})).adaptiveTrace,undefined);
+  const oversized=Array.from({length:643},()=>trusted);assert.equal((await captureCurrentPreviewFrame({...args,traceVocabulary:oversized})).adaptiveTrace,undefined);
   proof.current=false;assert.equal(await captureCurrentPreviewFrame(args),null);
  }finally{globalThis.document=old;}
 });
