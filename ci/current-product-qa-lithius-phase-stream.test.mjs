@@ -40,3 +40,5 @@ test('sliding repeated trace cannot consume late first distinct phase; first and
  assert.deepEqual(recordClosedPhase(map,{kind:'ui',phase:'ui-direct-return'},400),{kind:'ui',phase:'ui-direct-return',elapsedMs:400,lastElapsedMs:400});
  recordClosedPhase(map,{kind:'ui',phase:'ui-direct-return'},500);assert.equal(map.get('ui:ui-direct-return').lastElapsedMs,500);assert.equal(map.get('ui:ui-direct-return').elapsedMs,400);
 });
+
+test('four selected owner filter current phases are static and raw-free',()=>{for(const phase of ['ui-layout-adaptive-filter-pending-enter', 'ui-layout-adaptive-filter-pending-return', 'ui-layout-adaptive-filter-cover-enter', 'ui-layout-adaptive-filter-cover-return']){assert.deepEqual(closedPhaseMessage({kind:'ui',phase}),{kind:'ui',phase});assert.equal(closedPhaseMessage({kind:'ui',phase,raw:'foreign'}),null);}assert.equal(closedPhaseMessage({kind:'ui',phase:'ui-layout-adaptive-filter-private'}),null);});
