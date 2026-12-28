@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, reviewed-native-kla-typed-vector-control, reviewed-native-kla-resource-owner, reviewed-native-foamtec-04-rotation, reviewed-native-lithius-only, reviewed-native-two-editions, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
+        options: [fixed51, ordinary-association-synthetic-control, reviewed-native-kla-typed-vector-control, reviewed-native-kla-resource-owner, reviewed-native-foamtec-04-rotation, reviewed-native-lithius-only, reviewed-native-two-editions, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -43,6 +43,76 @@ env:
   PUBLIC_TREE: ${{ inputs.preview_only && '5ec683698770b861ea54cb263acbc2d97220f45b' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
+  ordinary-association-synthetic-control:
+    name: Actual ordinary durable association and independent browser writer (no original)
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_target == 'ordinary-association-synthetic-control'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/ordinary-association-reuse-assets.py
+            /ci/ordinary-association-synthetic-scope.test.mjs
+            /.github/workflows/current-product-qa.yml
+      - uses: actions/checkout@v5
+        with:
+          repository: devilbats80224-pixel/offline-manual-translator
+          ref: c8126c32fd195d2da892cb8953f40a2cd687b296
+          path: harness
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Closed source-free candidate admission
+        env:
+          CONTROL_MODE: ${{ inputs.preview_mode }}
+          CONTROL_TERMINAL: ${{ inputs.preview_observe_terminal }}
+        run: |
+          set -euo pipefail
+          test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$CONTROL_MODE" = ordinary && test "$CONTROL_TERMINAL" = false
+          test ! -d fixtures
+          test "$(git -C harness rev-parse HEAD)" = c8126c32fd195d2da892cb8953f40a2cd687b296
+          test "$(git -C harness rev-parse HEAD^{tree})" = 86f5b7854cae5055673f006f51439d9f49e79ba6
+          node --test ci/ordinary-association-synthetic-scope.test.mjs
+      - name: Actual exact ordinary/early CAS and external writer controlled regressions
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          node --test test/fresh-generic-association-receipt.test.mjs test/verified-contextual-memory.test.mjs test/automatic-translation-memory.test.mjs test/exact-edition-automatic-memory.test.mjs
+      - name: Reuse preceding exact full package assets without new model download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          zip="$RUNNER_TEMP/prior-offline-html.zip"
+          curl --fail --silent --show-error --location --max-time 180 --max-filesize 97368508 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/devilbats80224-pixel/offline-manual-translator/actions/artifacts/18052266948/zip" -o "$zip"
+          python3 -B ci/ordinary-association-reuse-assets.py "$zip" harness
+          rm -- "$zip"
+      - name: Build exact full ordinary candidate from independently pinned reused bytes
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm run build
+          (cd dist && sha256sum 維修手冊_離線翻譯.html sop-contextual-session-v1.mjs > SHA256SUMS && sha256sum -c SHA256SUMS)
+          node scripts/verify-dist.mjs --full-only
+      - name: Actual fresh ordinary durable association, distinct reopen and other-tab no fresh credit
+        working-directory: harness
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          node test/automatic-translation-memory-browser.mjs android-chromium --first-and-reopen-only --external-writer-negative
+      - name: Closed first failed named step
+        if: failure()
+        run: echo 'Expected exact source-free candidate, actual own CAS/readback and distinct same-origin other writer controls; the first failed named step above is held, no manual input or model fetch.' >> "$GITHUB_STEP_SUMMARY"
+
   kla-typed-vector-control:
     name: Exact synthetic typed retained vector and prior owner controls (no original)
     if: github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-typed-vector-control'
@@ -82,7 +152,7 @@ jobs:
           node test/native-adaptive-initial-host-browser.mjs
 
   package:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'reviewed-native-kla-typed-vector-control'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'reviewed-native-kla-typed-vector-control' && inputs.preview_target != 'ordinary-association-synthetic-control'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -194,7 +264,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'reviewed-native-kla-typed-vector-control' && inputs.preview_target != 'tel-current-normal-ui-fresh'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'reviewed-native-kla-typed-vector-control' && inputs.preview_target != 'tel-current-normal-ui-fresh' && inputs.preview_target != 'ordinary-association-synthetic-control'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
