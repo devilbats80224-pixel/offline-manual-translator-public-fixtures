@@ -245,15 +245,15 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d ../fixtures
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 699cf1a8cbc8e0e4c184bef9fb6fdb7b9843b3ca
-          test "$(git rev-parse FETCH_HEAD)" = 699cf1a8cbc8e0e4c184bef9fb6fdb7b9843b3ca
-          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = 7f756cc1aede93d91fc5e1d752988e371efa31f7
-          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 4b9f279b73502b7363f74b8df54388258e2f41d7'
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 2552f015cb7909bb624b91f3e98826ee5169a88b
+          test "$(git rev-parse FETCH_HEAD)" = 2552f015cb7909bb624b91f3e98826ee5169a88b
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = 5afe870a9bbf786d2ad845d1b49a84904be2aefe
+          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 71fe4c7f28580e5f59b69ed73f2f83efcb8cc16b'
           git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 699cf1a8cbc8e0e4c184bef9fb6fdb7b9843b3ca
+          test "$(git rev-parse HEAD)" = 2552f015cb7909bb624b91f3e98826ee5169a88b
           test "$(sha256sum package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
-          node --test test/mozilla-actual-retained-conditions.test.mjs test/mozilla-complete-owner-input.test.mjs test/mozilla-packed-assets.test.mjs test/mozilla-literal-rebind.test.mjs test/mozilla-ocr-frontend.test.mjs test/native-authored-operational-roles.test.mjs test/native-authored-natural-draft.test.mjs test/native-authored-prose-group.test.mjs test/source-semantic-group.test.mjs test/scan-step-height-recovery.test.mjs test/ordinary-native-draft-owner.test.mjs test/ordinary-native-draft-physical.test.mjs test/private-fixture-output-observation.test.mjs test/current-product-qa-cold-known-acceptance.test.mjs test/current-product-qa-generated-image-status.test.mjs test/current-product-qa-novel-contextual.test.mjs
+          node --test test/mozilla-actual-retained-conditions.test.mjs test/mozilla-complete-owner-input.test.mjs test/mozilla-packed-assets.test.mjs test/mozilla-literal-rebind.test.mjs test/mozilla-ocr-frontend.test.mjs test/native-authored-operational-roles.test.mjs test/native-authored-natural-draft.test.mjs test/native-authored-prose-group.test.mjs test/source-semantic-group.test.mjs test/scan-step-height-recovery.test.mjs test/ordinary-native-draft-owner.test.mjs test/ordinary-native-draft-physical.test.mjs test/pdf-native-scoped-omission.test.mjs test/graphic-draft-preview.test.mjs test/private-fixture-output-observation.test.mjs test/current-product-qa-cold-known-acceptance.test.mjs test/current-product-qa-generated-image-status.test.mjs test/current-product-qa-novel-contextual.test.mjs
       - name: Recover exact retained model and OCR bytes, no model download or duplicate resident model
         working-directory: harness
         run: |
@@ -271,7 +271,7 @@ jobs:
         run: |
           set -euo pipefail
           node build.mjs --mozilla-candidate
-          node --input-type=module -e 'import {readFile,writeFile,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const p="dist/mozilla-candidate/維修手冊_離線翻譯.html",b=await readFile(p),s=b.toString(),assets=[...new Set([...s.matchAll(/<script type="application\/octet-stream" data-resource="([^"]+)"/g)].map(m=>m[1]))].sort();if(JSON.stringify(assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||!s.includes("paperflow-engine-candidate")||!s.includes("data-license=\"mozilla-candidate\"")||!s.includes("data-translation-assets-ready")||!s.includes("data-ocr-assets-ready"))throw Error("integrated candidate package closure");const v={schema:"mozilla-integrated-candidate-package-v1",source:"699cf1a8cbc8e0e4c184bef9fb6fdb7b9843b3ca",tree:"7f756cc1aede93d91fc5e1d752988e371efa31f7",retainedModelPackageSHA:"413fd7eca577f44aa4b7e510fa28c1e02ae8497c82d6174afcf2a51e119c9185",packageSHA:createHash("sha256").update(b).digest("hex"),packageBytes:b.length,assets,license:"MPL-2.0",run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT};await writeFile("dist/mozilla-candidate/package.json",JSON.stringify(v)+"\n");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\nPUBLIC_COMMIT="+v.source+"\nPUBLIC_BRANCH_HEAD="+v.source+"\nPUBLIC_7f756cc1aede93d91fc5e1d752988e371efa31f7="+v.tree+"\nPUBLIC_BASE_COMMIT=4b9f279b73502b7363f74b8df54388258e2f41d7\n");console.log(JSON.stringify(v));'
+          node --input-type=module -e 'import {readFile,writeFile,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const p="dist/mozilla-candidate/維修手冊_離線翻譯.html",b=await readFile(p),s=b.toString(),assets=[...new Set([...s.matchAll(/<script type="application\/octet-stream" data-resource="([^"]+)"/g)].map(m=>m[1]))].sort();if(JSON.stringify(assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||!s.includes("paperflow-engine-candidate")||!s.includes("data-license=\"mozilla-candidate\"")||!s.includes("data-translation-assets-ready")||!s.includes("data-ocr-assets-ready"))throw Error("integrated candidate package closure");const v={schema:"mozilla-integrated-candidate-package-v1",source:"2552f015cb7909bb624b91f3e98826ee5169a88b",tree:"5afe870a9bbf786d2ad845d1b49a84904be2aefe",retainedModelPackageSHA:"413fd7eca577f44aa4b7e510fa28c1e02ae8497c82d6174afcf2a51e119c9185",packageSHA:createHash("sha256").update(b).digest("hex"),packageBytes:b.length,assets,license:"MPL-2.0",run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT};await writeFile("dist/mozilla-candidate/package.json",JSON.stringify(v)+"\n");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\nPUBLIC_COMMIT="+v.source+"\nPUBLIC_BRANCH_HEAD="+v.source+"\nPUBLIC_5afe870a9bbf786d2ad845d1b49a84904be2aefe="+v.tree+"\nPUBLIC_BASE_COMMIT=71fe4c7f28580e5f59b69ed73f2f83efcb8cc16b\n");console.log(JSON.stringify(v));'
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.integrated_package.outcome == 'success' }}
         with:
@@ -282,6 +282,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Activate only this candidate package for the existing independent ordinary runner
+        id: integrated_activation
         working-directory: harness
         run: |
           set -euo pipefail
@@ -307,6 +308,14 @@ jobs:
           path: ${{ steps.novel.outputs.preview_receipt_path }}
           retention-days: 1
           if-no-files-found: error
+      - name: Actual current ordinary raster graphic source-free repair on same package
+        if: ${{ !cancelled() && steps.integrated_activation.outcome == 'success' }}
+        working-directory: harness
+        run: node test/current-synthetic-raster-preview.mjs
+      - name: Actual local backup synthetic directory and verified status on same package
+        if: ${{ !cancelled() && steps.integrated_activation.outcome == 'success' }}
+        working-directory: harness
+        run: node test/local-backup-packaged-browser.mjs
       - name: Held-out first actual failure
         if: failure()
         run: echo 'Expected latest integrated current Mozilla package, exact same WSU two-page original, actual ordinary body/image/Preview and no omitted technical content. First failed named step above; no source publication, Save or complete claim.' >> "$GITHUB_STEP_SUMMARY"
