@@ -324,7 +324,7 @@ test('actual WSU latest integrated Mozilla reuses exact retained assets, seals s
  assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'novel-wsu-cee200-current'/u);
  assert.match(job,/run-id: 52321175647[\s\S]*?artifact-ids: 18060378873/u);
  assert.match(job,/413fd7eca577f44aa4b7e510fa28c1e02ae8497c82d6174afcf2a51e119c9185/u);
- assert.match(job,/6e0c7564af0c17a1c417f6e4835f44c3df35ae73/u);assert.match(job,/c01a43cd553e5af1dc51c93c88d2c621148e2ea3/u);
+ assert.match(job,/c0e1da7c7d79714088c8b8a23da1417583682649/u);assert.match(job,/e80bf0b2de27c657fe89b0405d5d59619f7531b1/u);
  assert.match(job,/PUBLIC_TREE=/u);assert.match(job,/test\/verified-contextual-memory\.test\.mjs/u);
  const order=['Verify exact existing Mozilla product artifact','Exact latest integrated ordinary candidate source','Recover exact retained model and OCR bytes','Build one latest integrated Mozilla product','name: current-product-integrated-mozilla-candidate-package','One exact previously observed official WSU source','Actual two-page general dynamic translation'];
  assert.ok(order.every((x,i)=>job.includes(x)&&(!i||job.indexOf(x)>job.indexOf(order[i-1]))));
