@@ -39,11 +39,11 @@ jobs:
           set -euo pipefail
           test ! -d fixtures
           git init harness
-          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git f1ea61ddf98d018c270f168c0331767b222e03aa
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git fe5ce7d775c106b454a9c4dd3690d8bb9eaf047d
           git -C harness checkout --detach FETCH_HEAD
-          test "$(git -C harness rev-parse HEAD)" = f1ea61ddf98d018c270f168c0331767b222e03aa
-          test "$(git -C harness rev-parse 'HEAD^{tree}')" = 62164efe1460c1657d1af0780c39c1b50d0e0080
-          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p' | cut -d' ' -f2)" = b561fb0236f5aefa3a64138c257ddb430343482a
+          test "$(git -C harness rev-parse HEAD)" = fe5ce7d775c106b454a9c4dd3690d8bb9eaf047d
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = 9eb0ec20ff438182847e4d7c33c1295f7b632268
+          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p' | cut -d' ' -f2)" = 7055f3a4281cc1a68a486f252ec32bd707ab5b1a
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = 889a5fe1b574c82a953d9930bf38e91ba4b627532e5467fc6f8187db59c58a37
       - name: Existing locked actual PDF.js and Canvas dependencies
