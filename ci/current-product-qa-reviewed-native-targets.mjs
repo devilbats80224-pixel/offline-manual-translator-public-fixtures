@@ -52,9 +52,9 @@ export function projectKlaDiagnosticResult(result){
  if(result?.page!==6||result.edition!==singleKlaNativeTarget.edition||result.owners?.length!==1||owner?.ordinal!==expected.ordinal||owner.sourceSHA!==expected.sourceSHA||owner.targetSHA!==expected.targetSHA)return null;
  return {page:6,current:true,bodyOnly:result.bodyOnly===true,owners:[{...expected,body:owner.body===true,physical:owner.physical===true,changedPixels:Number.isSafeInteger(owner.changedPixels)&&owner.changedPixels>=0?owner.changedPixels:0}],adaptiveTrace:{stages:klaStages(result.adaptiveTrace),scope:'page-only-not-owner-attributed'},physicalAcceptance:result.physicalAcceptance==='verified-selected-owners'&&owner.body===true&&owner.physical===true?'verified-selected-owners':'held'};
 }
-function projectKlaDiagnosticStage(last){
+export function projectKlaDiagnosticStage(last,tracePage){
  if(last?.page!==6)return null;
- return {page:6,current:last.committedPage===6&&last.ready===true&&last.updating===false,ready:last.ready===true,imagesReady:last.imagesReady===true,updating:last.updating===true,adaptiveTrace:{stages:klaStages(last.adaptiveTrace),scope:'page-only-not-owner-attributed'}};
+ return {page:6,current:last.committedPage===6&&last.ready===true&&last.updating===false,ready:last.ready===true,imagesReady:last.imagesReady===true,updating:last.updating===true,adaptiveTrace:{stages:tracePage===6?klaStages(last.adaptiveTrace):[],scope:'page-only-not-owner-attributed'}};
 }
 // Preserve the existing one-second passive progress observation bound.
 // A closed or stalled browser cannot hide the already acquired main result.
@@ -92,8 +92,8 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     }
     if(result?.physicalAcceptance==='verified-selected-owners')stage='selected-page-proved';
    }catch(e){refusal=refusal??(e?.name==='TimeoutError'?'bounded-stage-timeout':'selected-stage-held');}
-   let last=null,timer;try{if(target.rotated)last=await boundedPassiveRotatedStage(()=>page.evaluate(({page,vocabulary})=>{const d=document.getElementById('pdf-compare-stage')?.dataset;if(d?.page!==String(page))return null;try{const trace=JSON.parse(d.adaptivePreviewTrace??'[]');return Array.isArray(trace)?trace.filter(s=>vocabulary.includes(s)).slice(0,48):null;}catch{return null;}},{page:n,vocabulary:ROTATED_DIRECT_TRACE}));else last=projectProgressivePreviewStage(await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]),target.pages);}catch{}finally{clearTimeout(timer);}
-   pageResults.push({page:n,stage,refusal,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,firstBodyOnly:first?.bodyOnly?(target===singleKlaNativeTarget?projectKlaDiagnosticResult(first):first):null,result:target===singleKlaNativeTarget?projectKlaDiagnosticResult(result):result,last:target===singleKlaNativeTarget?projectKlaDiagnosticStage(last):last});
+   let last=null,timer,tracePage=null;try{if(target.rotated)last=await boundedPassiveRotatedStage(()=>page.evaluate(({page,vocabulary})=>{const d=document.getElementById('pdf-compare-stage')?.dataset;if(d?.page!==String(page)||d.adaptivePreviewTracePage!==String(page))return null;try{const trace=JSON.parse(d.adaptivePreviewTrace??'[]');return Array.isArray(trace)?trace.filter(s=>vocabulary.includes(s)).slice(0,48):null;}catch{return null;}},{page:n,vocabulary:ROTATED_DIRECT_TRACE}));else{const raw=await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]);tracePage=raw?.tracePage??null;last=projectProgressivePreviewStage(raw,target.pages);}}catch{}finally{clearTimeout(timer);}
+   pageResults.push({page:n,stage,refusal,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,firstBodyOnly:first?.bodyOnly?(target===singleKlaNativeTarget?projectKlaDiagnosticResult(first):first):null,result:target===singleKlaNativeTarget?projectKlaDiagnosticResult(result):result,last:target===singleKlaNativeTarget?projectKlaDiagnosticStage(last,tracePage):last});
   }
  }catch(e){pageResults.push({stage,refusal:e?.name==='TimeoutError'?'bounded-stage-timeout':'setup-held'});}
  finally{

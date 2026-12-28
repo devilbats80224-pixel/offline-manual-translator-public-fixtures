@@ -11,7 +11,7 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
   let groupSignature,adaptive=null,adaptiveGroups=null,damagedGroups=null,rotated=null,traceFirst=null,traceStable=true;
   const readTrace=()=>{
-   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512+13+15+4+19+15+7+7+18||stage.dataset.adaptivePreviewTrace===undefined)return null;
+   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512+13+15+4+19+15+7+7+18||stage.dataset.adaptivePreviewTracePage!==String(page)||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
    try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
     const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());

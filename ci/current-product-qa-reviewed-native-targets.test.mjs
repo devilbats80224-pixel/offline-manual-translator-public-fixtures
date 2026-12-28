@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {selectedNativeTargets,projectSelectedNativeOwners,boundedPassiveRotatedStage,singleKlaNativeTarget,projectKlaDiagnosticResult} from './current-product-qa-reviewed-native-targets.mjs';
+import {selectedNativeTargets,projectSelectedNativeOwners,boundedPassiveRotatedStage,singleKlaNativeTarget,projectKlaDiagnosticResult,projectKlaDiagnosticStage} from './current-product-qa-reviewed-native-targets.mjs';
 import {captureCurrentPreviewFrame,decodePreviewPair,projectRotatedNativeFrame,readRotatedNativeFrame} from './current-product-qa-preview.mjs';
 const H=x=>createHash('sha256').update(x).digest('hex');
 test('exact closed selection observes only TEL whole p2/p3 and KLA p6 three typed rows, not generic change',async()=>{
@@ -50,4 +50,11 @@ test('shared vector target exports only selected KLA identity and closed stage/c
  const result=projectKlaDiagnosticResult(r);assert.equal(result.physicalAcceptance,'verified-selected-owners');assert.equal(result.owners[0].changedPixels,5);assert.deepEqual(result.adaptiveTrace.stages,['adaptive-raster-label-omission-held']);
  assert.equal(/RegionSha|graphicGraphSHA|originalSHA|width|height|999|not-closed/u.test(JSON.stringify(result)),false);
  assert.equal(projectKlaDiagnosticResult({...r,owners:[...r.owners,other]}),null);
+});
+test('selected KLA current page does not imply its passive trace belongs to this generation',()=>{
+ const last={page:6,committedPage:6,ready:true,imagesReady:true,updating:false,adaptiveTrace:{stages:['adaptive-raster-label-omission-held']}};
+ assert.deepEqual(projectKlaDiagnosticStage(last,5).adaptiveTrace.stages,[]);
+ assert.deepEqual(projectKlaDiagnosticStage(last,null).adaptiveTrace.stages,[]);
+ assert.deepEqual(projectKlaDiagnosticStage(last,6).adaptiveTrace.stages,['adaptive-raster-label-omission-held']);
+ assert.equal(projectKlaDiagnosticStage(last,6).current,true);
 });
