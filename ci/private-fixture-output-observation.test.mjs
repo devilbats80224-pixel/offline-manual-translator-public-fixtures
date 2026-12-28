@@ -42,3 +42,10 @@ test('current point-only PDF.js viewport supports all physical corners, removed 
  assert.deepEqual(viewportPixelBox(v,10,20,5,4),[20,52,30,60]);
  assert.deepEqual(viewportPixelBox({convertToViewportPoint:(x,y)=>[2*y,2*x]},10,20,5,4),[40,20,48,30]);
 });
+
+test('complete same native owner beyond old 32 item / six line caps, actual geometry and uniqueness still required',()=>{
+ const items=Array.from({length:40},(_,i)=>it('word'+i,20*(i%5),100-12*Math.floor(i/5))),source=items.map(x=>x.text).join(' ');
+ const span=exactNativeSpan(items,source);assert.equal(span.boxes.length,40);assert.equal(span.start,0);assert.equal(span.end,39);
+ const displaced=items.map((x,i)=>i===15?{...x,x:55}:x);assert.equal(exactNativeSpan(displaced,source),null);
+ const duplicate=items.concat(items.map(x=>({...x,y:x.y-200})));assert.equal(exactNativeSpan(duplicate,source),null);
+});

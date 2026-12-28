@@ -11,8 +11,8 @@ else
   test "$PUBLIC_TREE" = cb239a0190233ba95c31e04d8bf1c7b09acbd88e
 fi
 test "$(sha256sum manifest.json|cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
-test "$(sha256sum ci/private-fixture-output-observation.mjs|cut -d' ' -f1)" = 1796722edc74d81029aa22115d5294f2c2689844a777b0192fe7f3e1c828439a
-test "$(sha256sum ci/private-fixture-output-observation.test.mjs|cut -d' ' -f1)" = 6f5a2d0deb27bf159a6d815ef169c1f21dea72a9c03e510df24e3f4fe393cee4
+test "$(sha256sum ci/private-fixture-output-observation.mjs|cut -d' ' -f1)" = 140603533b0db12cf71b7cebb7613c036a76854864bf1f2134a59d5c3539acda
+test "$(sha256sum ci/private-fixture-output-observation.test.mjs|cut -d' ' -f1)" = 2b70d75b0e36a9cb1edb208daab28b5013be460583080b1a7b32b2d2f23f8a1b
 test "$(sha256sum ci/private-fixture-pdf-viewport.test.mjs|cut -d' ' -f1)" = 87a74ec52dd2fb6b8362e17b317f9e44a09bf49b01db331c5c18ec5094837def
 export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null
 git init harness

@@ -319,13 +319,17 @@ test('unfamiliar exact ordinary four-page observation builds one reusable source
  assert.ok(packageAt>=0&&sourceAt>packageAt);assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/ordinarySaveDownload|id-token: write/u);
 });
 
-test('distinct WSU unfamiliar observation reuses exact package, seals one public source before upload and never Save',()=>{
+test('actual WSU latest integrated Mozilla reuses exact retained assets, seals same source, never Save',()=>{
  const job=workflow.slice(workflow.indexOf('  novel-wsu-cee200-current:'),workflow.indexOf('  novel-three-roll-current:'));
  assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'novel-wsu-cee200-current'/u);
- assert.match(job,/run-id: 52300932159[\s\S]*?artifact-ids: 18051978338/u);
- assert.match(job,/4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d/u);
- assert.ok(job.indexOf('Verify exact existing common product artifact')<job.indexOf('One official WSU revision-identified new source')&&job.indexOf('One official WSU revision-identified new source')<job.indexOf('Actual two-page general dynamic translation'));
- assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact[\s\S]*?wsu-existing-package/u);
+ assert.match(job,/run-id: 52321175647[\s\S]*?artifact-ids: 18060378873/u);
+ assert.match(job,/413fd7eca577f44aa4b7e510fa28c1e02ae8497c82d6174afcf2a51e119c9185/u);
+ assert.match(job,/699cf1a8cbc8e0e4c184bef9fb6fdb7b9843b3ca/u);assert.match(job,/7f756cc1aede93d91fc5e1d752988e371efa31f7/u);
+ const order=['Verify exact existing Mozilla product artifact','Exact latest integrated ordinary candidate source','Recover exact retained model and OCR bytes','Build one latest integrated Mozilla product','name: current-product-integrated-mozilla-candidate-package','One exact previously observed official WSU source','Actual two-page general dynamic translation'];
+ assert.ok(order.every((x,i)=>job.includes(x)&&(!i||job.indexOf(x)>job.indexOf(order[i-1]))));
+ assert.match(job,/MOZILLA_RETAINED_ASSETS_ONLY: '1'/u);assert.match(job,/node scripts\/recover-mozilla-candidate-assets\.mjs/u);assert.match(job,/node build\.mjs --mozilla-candidate/u);
+ assert.match(job,/33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a/u);
+ assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact[\s\S]*?wsu-retained-mozilla-package/u);
 });
 
 test('isolated Mozilla candidate reuses exact OCR only, builds distinct package and real browsers, no originals',()=>{

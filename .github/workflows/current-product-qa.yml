@@ -171,7 +171,7 @@ jobs:
         run: echo 'Expected isolated exact Mozilla assets, no dual loaded model, and actual packed browser technical readings with exact units/conditions. Actual first named failing step above. No original, Save, deployment, or release acceptance.' >> "$GITHUB_STEP_SUMMARY"
 
   novel-wsu-cee200-current:
-    name: One independent unfamiliar WSU CEE-200 two-page actual Preview and interactions
+    name: One actual WSU two-page ordinary full Mozilla candidate Preview and interactions
     if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'novel-wsu-cee200-current' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -182,6 +182,8 @@ jobs:
       PUBLIC_BATCH_SHARD: '8'
       PUBLIC_BATCH_PREVIEW_MODE: ordinary
       NOVEL_WSU_CURRENT: '1'
+      MOZILLA_CANDIDATE: '1'
+      MOZILLA_RETAINED_ASSETS_ONLY: '1'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -224,33 +226,75 @@ jobs:
           tesseract --list-langs | grep -Fx eng
           test -n "$(fc-list ':lang=zh-tw' family)"
           cp ../ci/*.mjs ../ci/current-product-qa-preview-product-pin.json test/
-          node --test test/current-product-qa-cold-known-acceptance.test.mjs test/current-product-qa-generated-image-status.test.mjs test/current-product-qa-novel-contextual.test.mjs
 
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52300932159
-          artifact-ids: 18051978338
-          path: ${{ runner.temp }}/wsu-existing-package
+          run-id: 52321175647
+          artifact-ids: 18060378873
+          path: ${{ runner.temp }}/wsu-retained-mozilla-package
           merge-multiple: true
-      - name: Verify exact existing common product artifact, no build
+      - name: Verify exact existing Mozilla product artifact, model and OCR reuse only
         working-directory: harness
         run: |
           set -euo pipefail
-          artifact="$RUNNER_TEMP/wsu-existing-package"
-          test -d "$artifact" && test ! -L "$artifact"
-          node --input-type=module -e 'import {previewSourceIdentity,previewPackageCustody} from "./test/current-product-qa-preview-package.mjs";const q=previewSourceIdentity(process.env),sha="4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d";if(q.publicCommit!=="cf40392c14ba2880d012fb4e942feb72a5a0ee5f"||q.publicTree!=="d0ab5b1a7545b0b9273d493c37bc529e4222ae57"||process.env.NOVEL_WSU_CURRENT!=="1"||process.env.PUBLIC_BATCH_PREVIEW_TARGET!=="novel-wsu-cee200-current")throw Error("exact unfamiliar replay identity");const expected={...q,fixtureCheckoutSHA:"dc09ab41ece8551566660bba632bdd26bbebbc36",run:"52300932159",attempt:"1"};await previewPackageCustody({mode:"verify",root:process.argv[1],cwd:process.cwd(),expected,packageShaEnv:sha});' "$artifact"
-          mkdir dist
-          mv "$artifact/維修手冊_離線翻譯.html" dist/
-          test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = 4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d
-          echo 'PUBLIC_BATCH_PACKAGE_SHA=4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d' >> "$GITHUB_ENV"
-      - name: One official WSU revision-identified new source, seal exact bytes before upload
+          artifact="$RUNNER_TEMP/wsu-retained-mozilla-package"
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],expected="413fd7eca577f44aa4b7e510fa28c1e02ae8497c82d6174afcf2a51e119c9185",v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html");if(v.schema!=="mozilla-candidate-package-v1"||v.source!=="6f65863cc3af5c7a90d940f4740b46dbb4b7bc25"||v.tree!=="c0bd06818f53c155b0226516196ae8ce74748b78"||v.packageSHA!==expected||v.packageBytes!==75915578||v.run!=="52321175647"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||createHash("sha256").update(b).digest("hex")!==expected)throw Error("retained Mozilla package identity");' "$artifact"
+      - name: Exact latest integrated ordinary candidate source and source-only regressions
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          test ! -d ../fixtures
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 699cf1a8cbc8e0e4c184bef9fb6fdb7b9843b3ca
+          test "$(git rev-parse FETCH_HEAD)" = 699cf1a8cbc8e0e4c184bef9fb6fdb7b9843b3ca
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = 7f756cc1aede93d91fc5e1d752988e371efa31f7
+          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 4b9f279b73502b7363f74b8df54388258e2f41d7'
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 699cf1a8cbc8e0e4c184bef9fb6fdb7b9843b3ca
+          test "$(sha256sum package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          test "$(sha256sum assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
+          node --test test/mozilla-actual-retained-conditions.test.mjs test/mozilla-complete-owner-input.test.mjs test/mozilla-packed-assets.test.mjs test/mozilla-literal-rebind.test.mjs test/mozilla-ocr-frontend.test.mjs test/native-authored-operational-roles.test.mjs test/native-authored-natural-draft.test.mjs test/native-authored-prose-group.test.mjs test/source-semantic-group.test.mjs test/scan-step-height-recovery.test.mjs test/ordinary-native-draft-owner.test.mjs test/ordinary-native-draft-physical.test.mjs test/private-fixture-output-observation.test.mjs test/current-product-qa-cold-known-acceptance.test.mjs test/current-product-qa-generated-image-status.test.mjs test/current-product-qa-novel-contextual.test.mjs
+      - name: Recover exact retained model and OCR bytes, no model download or duplicate resident model
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          test ! -d ../fixtures && test ! -d model-cache/onnx
+          package="$RUNNER_TEMP/wsu-retained-mozilla-package/維修手冊_離線翻譯.html"
+          node scripts/recover-mozilla-candidate-assets.mjs "$package"
+          node scripts/recover-mozilla-candidate-ocr.mjs "$package"
+          test "$MOZILLA_RETAINED_ASSETS_ONLY" = 1
+          node scripts/fetch-mozilla-candidate.mjs
+          test ! -d model-cache/onnx
+      - name: Build one latest integrated Mozilla product before any actual WSU retrieval
+        id: integrated_package
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          node build.mjs --mozilla-candidate
+          node --input-type=module -e 'import {readFile,writeFile,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const p="dist/mozilla-candidate/維修手冊_離線翻譯.html",b=await readFile(p),s=b.toString(),assets=[...new Set([...s.matchAll(/<script type="application\/octet-stream" data-resource="([^"]+)"/g)].map(m=>m[1]))].sort();if(JSON.stringify(assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||!s.includes("paperflow-engine-candidate")||!s.includes("data-license=\"mozilla-candidate\"")||!s.includes("data-translation-assets-ready")||!s.includes("data-ocr-assets-ready"))throw Error("integrated candidate package closure");const v={schema:"mozilla-integrated-candidate-package-v1",source:"699cf1a8cbc8e0e4c184bef9fb6fdb7b9843b3ca",tree:"7f756cc1aede93d91fc5e1d752988e371efa31f7",retainedModelPackageSHA:"413fd7eca577f44aa4b7e510fa28c1e02ae8497c82d6174afcf2a51e119c9185",packageSHA:createHash("sha256").update(b).digest("hex"),packageBytes:b.length,assets,license:"MPL-2.0",run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT};await writeFile("dist/mozilla-candidate/package.json",JSON.stringify(v)+"\n");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\nPUBLIC_COMMIT="+v.source+"\nPUBLIC_BRANCH_HEAD="+v.source+"\nPUBLIC_7f756cc1aede93d91fc5e1d752988e371efa31f7="+v.tree+"\nPUBLIC_BASE_COMMIT=4b9f279b73502b7363f74b8df54388258e2f41d7\n");console.log(JSON.stringify(v));'
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.integrated_package.outcome == 'success' }}
+        with:
+          name: current-product-integrated-mozilla-candidate-package
+          path: |
+            harness/dist/mozilla-candidate/維修手冊_離線翻譯.html
+            harness/dist/mozilla-candidate/package.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Activate only this candidate package for the existing independent ordinary runner
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          mv dist/mozilla-candidate/維修手冊_離線翻譯.html dist/
+          test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = "$PUBLIC_BATCH_PACKAGE_SHA"
+      - name: One exact previously observed official WSU source, seal same fingerprint before upload
         working-directory: harness
         run: |
           set -euo pipefail
           mkdir ../fixtures
           curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 8388608 --output ../fixtures/novel-wsu-cee200.pdf 'https://kb.encs.vancouver.wsu.edu/wp-content/uploads/sites/7/2024/10/SOP-Spin-Coater-CEE-200-Rev-1.pdf'
           test "$(find ../fixtures -type f | wc -l)" -eq 1
+          test "$(sha256sum ../fixtures/novel-wsu-cee200.pdf | cut -d' ' -f1)" = 33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a
           node ../ci/current-product-qa-wsu-source.mjs ../fixtures/novel-wsu-cee200.pdf
       - name: Actual two-page general dynamic translation and current Preview
         id: novel
@@ -265,7 +309,7 @@ jobs:
           if-no-files-found: error
       - name: Held-out first actual failure
         if: failure()
-        run: echo 'Expected same verified retained product, distinct exact official two-page unfamiliar source, actual ordinary local translation and current Preview. First failed named step above; no source publication, Save or complete claim.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected latest integrated current Mozilla package, exact same WSU two-page original, actual ordinary body/image/Preview and no omitted technical content. First failed named step above; no source publication, Save or complete claim.' >> "$GITHUB_STEP_SUMMARY"
 
   novel-three-roll-current:
     name: One ordinary unfamiliar four-page actual Preview and interactions

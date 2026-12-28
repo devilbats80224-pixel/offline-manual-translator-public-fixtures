@@ -176,7 +176,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const baseUrl='http://127.0.0.1:'+server.address().port,url=baseUrl+parentPath;
  browser=await chromium.launch();
  for(const row of selected){
-  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null,novelControls=null,novelStarted=null;
+  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null,novelControls=null,novelStarted=null,novelModelPhases=[];
   const readinessPages=readinessRetry?fixedReadinessPreviewPages(manifest,shard,row,previewTarget):null;
   let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map(),readinessTerminalBody=false,readinessReadUiPhases=null,readinessLastStage=null,readinessFigureTiming=null,readinessErrors=0;
   try{
@@ -185,10 +185,19 @@ try{
    await context.route(/^https?:/u,r=>{const req=r.request();return req.method()==='GET'&&(req.url()===url||previewMode==='sop'&&req.url()===baseUrl+bridgePath)&&req.isNavigationRequest()?r.continue():(outward++,r.abort());});
    await context.routeWebSocket('**/*',async socket=>{outward++;await socket.close();});
    await context.addInitScript(installPublisherInferenceWitness);
-   if(readinessP1)await context.addInitScript(()=>{Object.defineProperty(globalThis,"__observeLocalModelRequests",{value:true,configurable:false});});
+   if(readinessP1||novelWsu)await context.addInitScript(()=>{Object.defineProperty(globalThis,"__observeLocalModelRequests",{value:true,configurable:false});});
    const parentPage=await context.newPage();if(readinessP1){parentPage.on('pageerror',()=>readinessErrors++);readinessReadUiPhases=await installCornellUiPhaseObserver(parentPage,row.sha256);}if(fo11Complete)fo11Clock=await installIndependentColdSelectionClock(parentPage,{edition:row.sha256,bytes:row.bytes,pageNumber:1});const response=await parentPage.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&parentPage.url()===url);let page=parentPage;
    if(previewMode==='sop'){await parentPage.waitForFunction(()=>window.ready===true,null,{timeout:120000});page=parentPage.frames().find(f=>f.url()===baseUrl+bridgePath);need(page);}
    await page.locator('#public-auto').evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
+   // Passive closed counters at existing user-visible milestones only; no
+   // source text, request strings, model re-inference, or extra rendering.
+   const noteNovelModel=async(phase,pageNumber=null)=>{
+    if(!novelWsu)return;
+    try{const raw=await page.evaluate(()=>{const read=Object.getOwnPropertyDescriptor(globalThis,'__readLocalModelRequests')?.value;return typeof read==='function'?read():null;});
+     const counts=typedModelRequestObservation(raw);if(counts)novelModelPhases.push({phase,page:pageNumber,elapsedMs:novelStarted===null?null:Date.now()-novelStarted,counts});
+    }catch{}
+   };
+
    const readStoreSnapshot=async(edition,phase)=>{
     const {snapshot,metrics}=await page.evaluate(readAssociationStores,{edition,measure:true,...(previewOnly?{previewOnly:true}:{})});
     console.log(JSON.stringify({id:row.id,stage:'association-storage-timing',phase,...metrics}));
@@ -400,6 +409,7 @@ try{
     }
    }catch(error){readingFailure=error;throw error;}finally{try{observation=await page.evaluate(domWitness);need(validateNativeBodyProjectionWitness(observation));({body,ocr}=observation);}catch(error){if(!readingFailure)throw error;}}
    if(previewOnly){
+    await noteNovelModel('body-image-terminal');
     stage='preview-open';await page.locator('#pdf-compare-open').click({timeout:15000});
     for(const p of decodeHeldRetry?fixedDecodeHeldPreviewPages(manifest,shard,row,decodeDoc):remainingRetry?fixedRemainingPreviewPages(manifest,shard,row):Array.from({length:decodeDiagnostic?1:row.pages},(_,i)=>i+1)){
      const selectedAt=Date.now();let selectedReady=false;
@@ -416,7 +426,8 @@ try{
      }
      let decodeReason;const captured=await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,graphicCoverage:fo11Complete||novelCurrent,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),pair=decodePreviewPair(captured,r=>decodeReason=r,{allowGraphicCoverage:fo11Complete||novelCurrent});
      if(!pair){previewFrames.set(p,{receipt:{schema:'actual-current-preview-held-v1',stage:previewFrameRefusal(captured,decodeReason),saveVerified:false}});continue;}
-     if(novelCurrent&&!novelControls&&pair.receipt.changedPixels>0){const started=Date.now();novelControls=await observeNovelOrdinaryControls({page,p,pair,read:async()=>decodePreviewPair(await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}))});novelControls={...novelControls,page:p,firstFullCanvasMs:started-novelStarted,controlElapsedMs:Date.now()-started};}
+     await noteNovelModel('preview-page-current',p);
+     if(novelCurrent&&!novelControls&&pair.receipt.changedPixels>0){await noteNovelModel('controls-before',p);const started=Date.now();novelControls=await observeNovelOrdinaryControls({page,p,pair,read:async()=>decodePreviewPair(await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}))});novelControls={...novelControls,page:p,firstFullCanvasMs:started-novelStarted,controlElapsedMs:Date.now()-started};await noteNovelModel('controls-after',p);}
      if(fo11Complete){
       fo11ActualFrame=pair.receipt;
       try{
@@ -450,7 +461,7 @@ try{
     if(novelCurrent)novelContextAfter=await page.locator('#progress').evaluate(e=>{try{return JSON.parse(e.dataset.contextualMemory??'null');}catch{return null;}});
     const observed=await page.evaluate(domWitness);need(validateNativeBodyProjectionWitness(observed)&&JSON.stringify(observed.body)===JSON.stringify(body)&&JSON.stringify(terminal)===JSON.stringify(associationTerminal)&&JSON.stringify(stores)===JSON.stringify(associationAfter)&&JSON.stringify(terms)===JSON.stringify(associationTerms));
     // This is actual post-Preview reading readback, NOT a Save result.
-    savedParagraphDom=observed;stage='preview-observed';
+    savedParagraphDom=observed;await noteNovelModel('preview-terminal');stage='preview-observed';
    }else{
    stage='ordinary-save';const download=await ordinarySaveDownload(page,detail=>console.log(JSON.stringify({id:row.id,stage:'ordinary-save-diagnostic',...detail})),observation?.saveActionability,{edition:row.sha256,terminal:associationTerminal});
    let out;try{out=await readFile(await download.path());need(out.length>0&&out.length<=96*1024*1024);}finally{await download.delete();}
@@ -616,7 +627,7 @@ try{
     receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:!readinessFive&&!readinessP1&&requestedObservationsComplete,associationTerminalCurrent:association!==null,finalDomObserved:readinessTerminalBody,finalBodyPages:readinessTerminalBody?Object.keys(body).length:null,...(readinessP1?{uiPhases:readinessReadUiPhases?.()??[],lastCurrentStage:readinessLastStage,selectedFigureTiming:readinessReadUiPhases?.figureTiming?.()??readinessFigureTiming,localModelRequestCounts:typedModelRequestObservation(observation?.localModelRequests),localModelPhaseCounts:readinessReadUiPhases?.modelPhases?.()??[],pageErrors:readinessErrors}:{}),outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
     console.log(JSON.stringify({id:row.id,stage,pagesObserved:compact.filter(p=>p.fullyObserved).length,earlyBodyObserved:compact.filter(p=>p.earlyBodyCurrent).length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));continue;
    }
-   receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),...(fo11Complete?{fo11IndependentCompleteAcceptance:fo11Acceptance}:{}),...(novelCurrent?{novelContextual:projectNovelContextualEvidence({terminal:novelContextTerminal,current:novelContextAfter,before:associationBefore,after:associationAfter,pages:previewPages}),ordinaryControls:novelControls,novelReviewPack:observation?.reviewedPack??'unknown'}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+   receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),...(fo11Complete?{fo11IndependentCompleteAcceptance:fo11Acceptance}:{}),...(novelCurrent?{novelContextual:projectNovelContextualEvidence({terminal:novelContextTerminal,current:novelContextAfter,before:associationBefore,after:associationAfter,pages:previewPages}),ordinaryControls:novelControls,novelReviewPack:observation?.reviewedPack??'unknown',...(novelWsu?{localModelPhaseCounts:novelModelPhases,localModelRequestCounts:novelModelPhases.at(-1)?.counts??typedModelRequestObservation(observation?.localModelRequests)}:{})}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
    if(fo11Complete)console.log(JSON.stringify({id:row.id,...fo11Acceptance,saveVerified:false}));
    console.log(JSON.stringify({id:row.id,stage,failureReason,observationsComplete,pagesObserved:previewPages.length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));
    continue;
@@ -635,6 +646,8 @@ if(previewOnly){
  if(targeted)console.log(JSON.stringify({schema:targetedCornell?'cornell-reviewed-preview-target-v1':'tel-reviewed-preview-target-v1',targetEvidence,saveVerified:false,wholeDocumentSemanticAcceptance:false}));
  if(novelCurrent&&!novelWsu)process.exitCode=1; // Historical Three Roll observation only.
  if(novelWsu&&(!receipts.length||receipts.some(r=>r.ordinaryControls?.status!=='observed'||['atlas','text'].includes(r.novelReviewPack))))process.exitCode=1; // Actual control/path outcome only; semantic and Save stay explicitly unapproved.
+ if(novelWsu&&process.env.MOZILLA_CANDIDATE==='1'&&receipts.some(r=>r.previewPages?.some(p=>['definiteTextUntranslated','unboundIdenticalEnglish','partialEnglishLeft','noChineseBound','emptyBound','qualityFlag','unboundSource'].some(k=>(p.counts?.[k]??0)>0)||p.visibleResiduals?.length)))process.exitCode=1; // material observed incomplete remains held, never a process-only pass
+
  if(fo11Complete&&receipts.some(r=>r.fo11IndependentCompleteAcceptance?.status!=='accepted-dynamic-page'))process.exitCode=1;
  if(receipts.some(r=>!((remainingRetry||decodeHeldRetry||readinessRetry)?r.requestedObservationsComplete:r.observationsComplete)||(readinessRetry?r.associationTerminalCurrent!==true:r.association===null))||targetedCornell&&(targetEvidence?.semanticGroupsCurrent!==true||targetEvidence?.physicalGroupCurrent!==true||targetEvidence?.pagesCurrent!==true)||targetedTel&&(targetEvidence?.captionCurrent!==true||targetEvidence?.pagesCurrent!==true))process.exitCode=1;
 }else{

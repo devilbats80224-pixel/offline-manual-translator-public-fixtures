@@ -32,7 +32,7 @@ function sourceWitness(r,p){
   if(n!==undefined&&n!==null){
    if(r.kind!=='body'||!record(n,['start','end','itemsSha','boxes']))return false;
    const start=own(n,'start'),end=own(n,'end'),size=end-start+1,boxes=own(n,'boxes');
-   if(!int(start)||!int(end)||end<start||end>=p.sourceNativeItems||size>32||size>p.sourceNativeBoundItems||!hex(own(n,'itemsSha'))||!dense(boxes,size))return false;
+   if(!int(start)||!int(end)||end<start||end>=p.sourceNativeItems||size>p.sourceNativeBoundItems||!hex(own(n,'itemsSha'))||!dense(boxes,size))return false;
    for(let i=0;i<size;i++){const b=own(boxes,String(i));if(!dense(b,4))return false;const q=Array.from({length:4},(_,j)=>own(b,String(j)));if(!q.every(Number.isFinite)||q[2]<0||q[3]<=0)return false;}
    native=true;
   }

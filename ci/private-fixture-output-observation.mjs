@@ -27,16 +27,16 @@ function exactNativeMatches(items,source){
  const needle=norm(source),matches=[];
  if(!needle)return [];
  for(let i=0;i<items.length;i++){
-  const start=items[i];if(!validNative(start)||start.upright!==true)continue;
-  let joined='',lineStart=start,lines=1;
-  for(let j=i;j<Math.min(items.length,i+32);j++){
+  const start=items[i];if(!validNative(start)||start.upright!==true||!norm(start.text))continue;
+  let joined='',lineStart=start; // actual complete native source/item order, no fixed line quota
+  for(let j=i;j<items.length;j++){
    const v=items[j],last=items[j-1];if(!validNative(v)||v.upright!==true)break;
    if(j>i){
     if(sameLine(v,last)){
      if(v.x<last.x-.3||v.x>last.x+last.w+Math.max(8,last.h))break;
     }else{
      const down=last.y-v.y;
-     if(++lines>6||down<last.h*.45||down>Math.max(last.h,v.h)*2.4||Math.abs(v.x-lineStart.x)>Math.max(12,start.h*2))break;
+     if(down<last.h*.45||down>Math.max(last.h,v.h)*2.4||Math.abs(v.x-lineStart.x)>Math.max(12,start.h*2))break;
      lineStart=v;
     }
    }
