@@ -15,7 +15,11 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
    if(!Array.isArray(traceVocabulary)||traceVocabulary.length>600+10||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
    try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
-    const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());
+    const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})()||(()=>{const m=/^avm-(a|b)((?:-(?:0|[1-9][0-9]{0,6})){5,7})$/u.exec(s);
+ if(!m)return false;const values=m[2].slice(1).split('-').map(Number);
+ if(values.some(v=>v>1440000))return false;
+ if(m[1]==='a'){if(values.length!==7)return false;const [support,iso,base,merge,tokens,matched,ambiguous]=values;return iso<=support&&base<=support&&merge<=support&&tokens<=24&&matched+ambiguous<=base;}
+ if(values.length!==5)return false;const [unmatched,native,paint,stamp,unknown]=values;return native<=unmatched&&paint<=unmatched&&stamp<=unmatched&&unknown+Math.max(native,paint,stamp)<=unmatched;})());
    }catch{return null;}
   };
   const readGraphicCoverage=()=>{
@@ -374,8 +378,13 @@ export function projectCurrentGraphicCoverage(a){
  return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:{...a.imagePlacementCounts},imageCounts:{...a.imageCounts},imagePlacementReasonCounts:{...a.imagePlacementReasonCounts},imagePreviewReasonCounts:{...a.imagePreviewReasonCounts},imageReasonRows:rows===null?null:rows.map(r=>({...r}))};
  }catch{return null;}
 }
+function vectorHostCountCode(s){const m=/^avm-(a|b)((?:-(?:0|[1-9][0-9]{0,6})){5,7})$/u.exec(s);
+ if(!m)return false;const values=m[2].slice(1).split('-').map(Number);
+ if(values.some(v=>v>1440000))return false;
+ if(m[1]==='a'){if(values.length!==7)return false;const [support,iso,base,merge,tokens,matched,ambiguous]=values;return iso<=support&&base<=support&&merge<=support&&tokens<=24&&matched+ambiguous<=base;}
+ if(values.length!==5)return false;const [unmatched,native,paint,stamp,unknown]=values;return native<=unmatched&&paint<=unmatched&&stamp<=unmatched&&unknown+Math.max(native,paint,stamp)<=unmatched;}
 export function projectPreviewAdaptiveTrace(stages){
- if(!Array.isArray(stages)||stages.length>48||stages.some(x=>typeof x!=='string'||!traceStages.has(x)&&!graphCodes.has(x)&&graphCounts(x)===null&&!measuredSupportCode(x)))return null;
+ if(!Array.isArray(stages)||stages.length>48||stages.some(x=>typeof x!=='string'||!traceStages.has(x)&&!graphCodes.has(x)&&graphCounts(x)===null&&!measuredSupportCode(x)&&!vectorHostCountCode(x)))return null;
  return {schema:'current-preview-adaptive-trace-v1',stages:stages.slice(),traceSHA:sha(JSON.stringify(stages))};
 }
 export function validatePreviewAdaptiveTrace(value){

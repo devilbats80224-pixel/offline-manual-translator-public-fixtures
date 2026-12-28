@@ -289,6 +289,14 @@ test("actual browser trace gate admits complete current frozen vocabulary but re
  const stages=["cover-selected","direct-other-committed","foreign-trace-not-in-vocabulary"],stage={dataset:{adaptivePreviewTrace:JSON.stringify(stages)}};
  const read=new Function("stage","traceVocabulary",preview.slice(r,last)+"return readTrace();");
  assert.deepEqual(read(stage,vocabulary),stages.slice(0,2));
+ const counts=['avm-a-1200-0-27-0-2-3-0','avm-b-24-18-0-20-2'];
+ stage.dataset.adaptivePreviewTrace=JSON.stringify([...counts,'avm-a-5-0-6-0-1-0-0','avm-b-2-3-0-0-0','avm-a-1-0-0-0-25-0-0','avm-b-2-1-0-0-2','avm-a-1-0-0-0-1-0-0-1']);
+ assert.deepEqual(read(stage,vocabulary),counts);
+ const startCount=preview.indexOf('function vectorHostCountCode('),endCount=preview.indexOf('export function projectPreviewAdaptiveTrace(',startCount);
+ assert.ok(startCount>0&&endCount>startCount);
+ const validateCounts=new Function(preview.slice(startCount,endCount)+'return vectorHostCountCode;')();
+ for(const q of counts)assert.equal(validateCounts(q),true);
+ for(const q of ['avm-a-5-0-6-0-1-0-0','avm-b-2-3-0-0-0','avm-a-1-0-0-0-25-0-0','avm-b-2-1-0-0-2','avm-a-1-0-0-0-1-0-0-1'])assert.equal(validateCounts(q),false);
  assert.equal(read(stage,[...vocabulary,"extra-foreign"]),null);
  stage.dataset.adaptivePreviewTrace=JSON.stringify(Array(49).fill(stages[0]));assert.equal(read(stage,vocabulary),null);
 });
