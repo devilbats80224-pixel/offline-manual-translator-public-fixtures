@@ -1,6 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase,projectNativeUiOmissionPhaseBatch} from './current-product-qa-cornell-ui-phase.mjs';
+import {NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase,projectNativeUiOmissionPhaseBatch,createCornellUiPhaseReceipt} from './current-product-qa-cornell-ui-phase.mjs';
 test('same exact existing Body finite UI phase schema, no arbitrary console text',()=>{
  const v={page:1,ticket:1,phase:'ui-first-paint',at:3};assert.equal(NATIVE_UI_PREVIEW_PHASES.length,new Set(NATIVE_UI_PREVIEW_PHASES).size);assert.deepEqual(projectNativeUiPreviewPhase(v,14),v);assert.equal(projectNativeUiPreviewPhase({...v,phase:'private source'},14),null);assert.equal(projectNativeUiPreviewPhase({...v,other:'private'},14),null);
  assert.deepEqual(projectNativeUiOmissionPhaseBatch({page:1,ticket:1,phases:[{phase:'ui-layout-damage-omission-input-current',at:1}]},14),[{page:1,ticket:1,phase:'ui-layout-damage-omission-input-current',at:1}]);
+});
+
+test('one page only, retain first and current latest actual tickets; late middle cannot mask',()=>{
+ const r=createCornellUiPhaseReceipt(),v={page:1,ticket:1,phase:'ui-selected',at:1};
+ r.push(v,1);r.push({...v,ticket:2},2);r.push({...v,ticket:3},3);r.push({...v,ticket:2,phase:'ui-finished'},4);r.push({...v,page:2,ticket:4},5);r.push({...v,ticket:3,phase:'ui-direct-enter'},6);
+ assert.deepEqual(r.read().map(x=>[x.ticket,x.phase]),[[1,'ui-selected'],[3,'ui-selected'],[3,'ui-direct-enter']]);
 });
