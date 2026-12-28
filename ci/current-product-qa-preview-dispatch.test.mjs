@@ -41,8 +41,8 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
  assert.equal((replay.match(/actions: read/gu)??[]).length,1);
  const readJobs=[...workflow.matchAll(/^  ([a-z][a-z0-9-]+):\n([\s\S]*?)(?=^  [a-z][a-z0-9-]+:\n|(?![\s\S]))/gmu)].filter(m=>/actions: read/u.test(m[2]));
- assert.deepEqual(readJobs.map(m=>m[1]),['novel-wsu-cee200-current','cornell-current-page1-replay','cornell-held-five-replay','readiness-held25-replay','decode-held17-replay','fo15-decode-replay','remaining70-replay','mit-decode-replay','preview-replay','tel-normal-replay','tel-direct-setup-replay']);
- assert.equal((workflow.match(/actions: read/gu)??[]).length,11);for(const m of readJobs){assert.equal((m[2].match(/actions: read/gu)??[]).length,1);assert.match(m[2],/permissions:\s+contents: read\s+actions: read/u);}
+ assert.deepEqual(readJobs.map(m=>m[1]),['marian-independent-batch-code','novel-wsu-cee200-current','cornell-current-page1-replay','cornell-held-five-replay','readiness-held25-replay','decode-held17-replay','fo15-decode-replay','remaining70-replay','mit-decode-replay','preview-replay','tel-normal-replay','tel-direct-setup-replay']);
+ assert.equal((workflow.match(/actions: read/gu)??[]).length,12);for(const m of readJobs){assert.equal((m[2].match(/actions: read/gu)??[]).length,1);assert.match(m[2],/permissions:\s+contents: read\s+actions: read/u);}
  assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
  assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
  assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);assert.match(replay,/PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'/u);
@@ -326,4 +326,15 @@ test('distinct WSU unfamiliar observation reuses exact package, seals one public
  assert.match(job,/4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d/u);
  assert.ok(job.indexOf('Verify exact existing common product artifact')<job.indexOf('One official WSU revision-identified new source')&&job.indexOf('One official WSU revision-identified new source')<job.indexOf('Actual two-page general dynamic translation'));
  assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact[\s\S]*?wsu-existing-package/u);
+});
+
+test('independent Marian synthetic batch retains one exact existing package and only exact reviewed code overlay',()=>{
+ const job=workflow.slice(workflow.indexOf('  marian-independent-batch-code:'),workflow.indexOf('  novel-wsu-cee200-current:'));
+ assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'marian-independent-batch-code'/u);
+ assert.match(job,/run-id: 52300932159[\s\S]*?artifact-ids: 18051978338/u);
+ assert.match(job,/36ef22a85df7e181ae02b779f4d268be60cd6d67/u);
+ assert.match(job,/25c463a05b55ecf3768210febad032fa749a9382/u);
+ assert.ok(job.indexOf('Verify exact existing common product artifact')<job.indexOf('Verify exact isolated candidate source')&&job.indexOf('Verify exact isolated candidate source')<job.indexOf('Actual old single row versus independent batch'));
+ assert.equal((job.match(/git show FETCH_HEAD:/gu)??[]).length,3);
+ assert.doesNotMatch(job,/curl --fail|npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact/u);
 });

@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, novel-wsu-cee200-current, novel-three-roll-current, fo11-complete-current, reviewed-original-resource-ir-code, cornell-current-page1-material, cornell-current-page1-only, cornell-readiness-held-five, fixed51-readiness-held25, fixed51-decode-held17, foamtec-15-page1-decode-diagnostic, fixed51-remaining70, mit-lam-page1-decode-diagnostic, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
+        options: [fixed51, marian-independent-batch-code, novel-wsu-cee200-current, novel-three-roll-current, fo11-complete-current, reviewed-original-resource-ir-code, cornell-current-page1-material, cornell-current-page1-only, cornell-readiness-held-five, fixed51-readiness-held25, fixed51-decode-held17, foamtec-15-page1-decode-diagnostic, fixed51-remaining70, mit-lam-page1-decode-diagnostic, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -37,13 +37,99 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL: ${{ inputs.preview_target == 'cornell-current-page1-material' && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'cornell-current-page1-only' || inputs.preview_target == 'cornell-current-page1-material') && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-original-resource-ir-code' && 'reviewed-original-resource-ir-code' || inputs.preview_target == 'fo11-complete-current' && 'fo11-complete-current' || inputs.preview_target == 'novel-three-roll-current' && 'novel-three-roll-current' || inputs.preview_target == 'novel-wsu-cee200-current' && 'novel-wsu-cee200-current' || 'fixed51' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'cornell-current-page1-only' || inputs.preview_target == 'cornell-current-page1-material') && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-original-resource-ir-code' && 'reviewed-original-resource-ir-code' || inputs.preview_target == 'fo11-complete-current' && 'fo11-complete-current' || inputs.preview_target == 'novel-three-roll-current' && 'novel-three-roll-current' || inputs.preview_target == 'novel-wsu-cee200-current' && 'novel-wsu-cee200-current' || inputs.preview_target == 'marian-independent-batch-code' && 'marian-independent-batch-code' || 'fixed51' }}
   PUBLIC_COMMIT: ${{ inputs.preview_only && 'cf40392c14ba2880d012fb4e942feb72a5a0ee5f' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
   PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'cf40392c14ba2880d012fb4e942feb72a5a0ee5f' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && 'c5eacd401488f5e726eb9bd8d76bb155d477e204' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
   PUBLIC_TREE: ${{ inputs.preview_only && 'd0ab5b1a7545b0b9273d493c37bc529e4222ae57' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
+  marian-independent-batch-code:
+    name: Actual independent Marian batch on exact retained offline package
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'marian-independent-batch-code' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PUBLIC_BATCH_PREVIEW_MODE: ordinary
+      MARIAN_BATCH_CODE: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+            /.github/workflows/current-product-qa.yml
+            /scripts/repin-manual-preview-product.mjs
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact isolated synthetic-only dispatch and retained package pin
+        env:
+          MODE: ${{ inputs.preview_mode }}
+          OBSERVE_TERMINAL: ${{ inputs.preview_observe_terminal }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1
+          test "$PUBLIC_BATCH_PREVIEW_TARGET" = marian-independent-batch-code
+          test "$MODE" = ordinary
+          test "$OBSERVE_TERMINAL" = false
+          test ! -d fixtures
+          node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
+          bash ci/current-product-qa-bootstrap.sh
+      - name: Locked synthetic browser dependencies, no model download
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install chromium
+          cp ../ci/current-product-qa-{preview-package,producer}.mjs ../ci/current-product-qa-preview-product-pin.json test/
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52300932159
+          artifact-ids: 18051978338
+          path: ${{ runner.temp }}/marian-existing-package
+          merge-multiple: true
+      - name: Verify exact existing common product artifact, no build
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          artifact="$RUNNER_TEMP/marian-existing-package"
+          test -d "$artifact" && test ! -L "$artifact"
+          node --input-type=module -e 'import {previewSourceIdentity,previewPackageCustody} from "./test/current-product-qa-preview-package.mjs";const q=previewSourceIdentity(process.env),sha="4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d";if(q.publicCommit!=="cf40392c14ba2880d012fb4e942feb72a5a0ee5f"||q.publicTree!=="d0ab5b1a7545b0b9273d493c37bc529e4222ae57"||process.env.MARIAN_BATCH_CODE!=="1"||process.env.PUBLIC_BATCH_PREVIEW_TARGET!=="marian-independent-batch-code")throw Error("exact synthetic batch replay identity");const expected={...q,fixtureCheckoutSHA:"dc09ab41ece8551566660bba632bdd26bbebbc36",run:"52300932159",attempt:"1"};await previewPackageCustody({mode:"verify",root:process.argv[1],cwd:process.cwd(),expected,packageShaEnv:sha});' "$artifact"
+          mkdir dist
+          mv "$artifact/維修手冊_離線翻譯.html" dist/
+          test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = 4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d
+          echo 'PUBLIC_BATCH_PACKAGE_SHA=4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d' >> "$GITHUB_ENV"
+      - name: Verify exact isolated candidate source and overlay only three reviewed files
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          test ! -d ../fixtures
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 36ef22a85df7e181ae02b779f4d268be60cd6d67
+          test "$(git rev-parse FETCH_HEAD)" = 36ef22a85df7e181ae02b779f4d268be60cd6d67
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = 25c463a05b55ecf3768210febad032fa749a9382
+          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent e6e5cfead167ce23033baf30a03847397cf311be'
+          git show FETCH_HEAD:src/engine-wasm-core.mjs > src/engine-wasm-core.mjs
+          test "$(sha256sum src/engine-wasm-core.mjs | cut -d' ' -f1)" = 1f2f6f5e34eb00dba4b78a80fda6d435fee1bc82078a928fa381befa19d56d23
+          git show FETCH_HEAD:test/marian-batch-proof-worker.mjs > test/marian-batch-proof-worker.mjs
+          test "$(sha256sum test/marian-batch-proof-worker.mjs | cut -d' ' -f1)" = c17bcb3c70e10abc30dfc02bd58477ac60a0fcdc4d8a3bedf3e69d27d70b3f5b
+          git show FETCH_HEAD:test/marian-batch-packaged-browser.mjs > test/marian-batch-packaged-browser.mjs
+          test "$(sha256sum test/marian-batch-packaged-browser.mjs | cut -d' ' -f1)" = 5b91ea6087f51ca0fe91aa1ede8052748a90819feae4276574dab99b1de6f1b1
+          test "$(git rev-parse HEAD)" = cf40392c14ba2880d012fb4e942feb72a5a0ee5f
+      - name: Actual old single row versus independent batch exact parity and throughput, no original
+        working-directory: harness
+        run: node test/marian-batch-packaged-browser.mjs
+      - name: First synthetic batch failure
+        if: failure()
+        run: echo 'Expected exact per-row prior target and natural EOS under the independent retained model batch. Actual first named failing step above; no original, build, Save, or release acceptance.' >> "$GITHUB_STEP_SUMMARY"
+
   novel-wsu-cee200-current:
     name: One independent unfamiliar WSU CEE-200 two-page actual Preview and interactions
     if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'novel-wsu-cee200-current' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
@@ -244,7 +330,7 @@ jobs:
         run: echo 'Expected sole exact four-page source, actual local translation and complete independently current original-position target/graphics/semantic association. Actual first named failed setup or closed acceptance stage; no Save or complete claim.' >> "$GITHUB_STEP_SUMMARY"
 
   package:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true)) && inputs.preview_target != 'reviewed-original-resource-ir-code' && inputs.preview_target != 'fo11-complete-current' && inputs.preview_target != 'novel-three-roll-current' && inputs.preview_target != 'novel-wsu-cee200-current'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true)) && inputs.preview_target != 'reviewed-original-resource-ir-code' && inputs.preview_target != 'fo11-complete-current' && inputs.preview_target != 'novel-three-roll-current' && inputs.preview_target != 'novel-wsu-cee200-current' && inputs.preview_target != 'marian-independent-batch-code'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -364,7 +450,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && inputs.preview_target != 'tel-current-normal-ui-fresh' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true)) && inputs.preview_target != 'reviewed-original-resource-ir-code' && inputs.preview_target != 'fo11-complete-current' && inputs.preview_target != 'novel-three-roll-current' && inputs.preview_target != 'novel-wsu-cee200-current'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && inputs.preview_target != 'tel-current-normal-ui-fresh' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true)) && inputs.preview_target != 'reviewed-original-resource-ir-code' && inputs.preview_target != 'fo11-complete-current' && inputs.preview_target != 'novel-three-roll-current' && inputs.preview_target != 'novel-wsu-cee200-current' && inputs.preview_target != 'marian-independent-batch-code'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
