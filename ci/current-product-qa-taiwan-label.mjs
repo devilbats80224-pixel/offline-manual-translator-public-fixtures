@@ -1,0 +1,46 @@
+// Real ordinary uploaded synthetic PDF; correct Taiwan technical source,
+// mounted physical preview and actual native durable contextual CAS/readback.
+import assert from 'node:assert/strict';import {createHash} from 'node:crypto';import {createReadStream,statSync} from 'node:fs';import {createServer} from 'node:http';import {once} from 'node:events';import {chromium} from '@playwright/test';import {PDFDocument,StandardFonts,rgb} from 'pdf-lib';import {readVetted} from './read-vetted-browser.mjs';import {verifyContextualBackfillBoot} from './contextual-backfill-browser-proof.mjs';
+const html='dist/維修手冊_離線翻譯.html',size=statSync(html).size,source='Spin coating',target='旋轉塗佈',sha=x=>createHash('sha256').update(x).digest('hex');
+const make=async marker=>{const pdf=await PDFDocument.create(),font=await pdf.embedFont(StandardFonts.Helvetica),p=pdf.addPage([500,300]);pdf.setTitle(marker);
+ p.drawText('Photoresist',{x:42,y:252,size:12,font});p.drawText('Wafer',{x:42,y:210,size:12,font});
+ p.drawText(source,{x:42,y:142,size:20,font});p.drawRectangle({x:320,y:115,width:70,height:45,color:rgb(.2,.45,.7)});return Buffer.from(await pdf.save());};
+const one=await make('first public technical source'),two=await make('distinct document same local technical context');assert.notEqual(sha(one),sha(two));
+const server=createServer((q,r)=>{if(q.method!=='GET'||q.url!=='/')return r.writeHead(404).end();r.writeHead(200,{'content-type':'text/html; charset=utf-8','content-length':size,'cache-control':'no-store'});createReadStream(html).pipe(r);});
+let browser,ctx;const outside=[];
+try{server.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port+'/';browser=await chromium.launch();ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1120,height:780}});await ctx.route(/^https?:/u,r=>r.request().url()===url&&r.request().method()==='GET'?r.continue():(outside.push(new URL(r.request().url()).origin),r.abort()));await ctx.routeWebSocket('**/*',async s=>{outside.push('websocket');await s.close();});
+ await ctx.addInitScript(()=>{window.__observeLocalModelRequests=true;let calls=0;const areas={};const W=Worker;window.__taiwanTermRequests=()=>calls;window.__taiwanTermRequestAreas=()=>({...areas});window.Worker=class extends W{postMessage(m,...args){const match=m?.type==='translate'&&typeof m.text==='string'&&/\bspin\s+coating\b/iu.test(m.text);const before=match?window.__readLocalModelRequests?.()?.areas??{}:null;const result=super.postMessage(m,...args);if(match){calls++;queueMicrotask(()=>{const after=window.__readLocalModelRequests?.()?.areas??{};const changes=Object.entries(after).filter(([k,n])=>n!==(before[k]??0));const area=changes.length===1&&changes[0][1]-(before[changes[0][0]]??0)===1?changes[0][0]:'unknown';areas[area]=(areas[area]??0)+1;});}return result;}};});
+ const page=await ctx.newPage();assert.ok((await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000})).ok());
+ const rows=async()=>JSON.parse(await page.evaluate(readVetted,'automatic')||'{}').rows??[];
+ await verifyContextualBackfillBoot(page,{fresh:true});const before=await rows();
+ async function translate(buf){
+  if(await page.locator('.remove').count())await page.locator('.remove').click();
+  await page.locator('#file').setInputFiles({name:'public-technical-reference-control.pdf',mimeType:'application/pdf',buffer:buf});
+  await page.waitForFunction(({source,target})=>{for(const s of document.querySelectorAll('#results > section')){const a=s.querySelector('pre[data-side=source]')?.textContent.split('\n')??[],b=s.querySelector('pre[data-side=translation]')?.textContent.split('\n')??[];if(a.some((x,i)=>x.trim()===source&&b[i]?.trim()===target))return true;}return false;},{source,target},{timeout:45000});
+  await page.waitForFunction(edition=>{const e=document.getElementById('progress');try{return JSON.parse(e?.dataset.associationBatchTerminal??'null')?.edition===edition;}catch{return false;}},sha(buf),{timeout:45000});
+ }
+ await translate(one);
+ const after=await rows(),newRows=after.filter(r=>!before.some(b=>b.key===r.key)&&r.translation===target);assert.equal(newRows.length,1,'actual exact contextual verified term durable CAS must add one target');
+ const storedKey=newRows[0].key;assert.match(storedKey,/^[a-f0-9]{64}$/u);
+ async function historyRelation(edition){return page.evaluate(async({edition,sourceSHA,targetSHA})=>{
+  if(!(await indexedDB.databases()).some(x=>x.name==='paperflow-document-history-v1'))return null;
+  const db=await new Promise((resolve,reject)=>{const p=indexedDB.open('paperflow-document-history-v1');p.onupgradeneeded=()=>{p.transaction.abort();reject(Error('unexpected history creation'));};p.onerror=()=>reject(Error('history read held'));p.onsuccess=()=>resolve(p.result);});
+  try{const records=await new Promise((resolve,reject)=>{const tx=db.transaction('docs','readonly'),p=tx.objectStore('docs').getAll();tx.oncomplete=()=>resolve(p.result);tx.onerror=tx.onabort=()=>reject(Error('history read held'));});
+   return records.filter(r=>r.state==='saved'&&r.fileDigest===edition).flatMap(r=>(r.associationEvidence??[]).flatMap(p=>(p.rows??[]).filter(v=>v.sourceSHA===sourceSHA&&v.targetSHA===targetSHA).map(v=>({page:p.page,ordinal:v.ordinal,state:v.state,paintAuthority:p.paintAuthority,automaticStore:p.automaticStore}))));
+  }finally{db.close();}
+ },{edition,sourceSHA:sha(source),targetSHA:sha(target)});}
+ const firstRelation=await historyRelation(sha(one));assert.ok(firstRelation?.length===1&&firstRelation[0].state==='verified-current-relation'&&firstRelation[0].paintAuthority===false&&firstRelation[0].automaticStore===false,'actual exact historic source/target relation missing');
+ // Current mounted real original and translated canvases, exact selected
+ // original source region and independent protected artwork region.
+ await page.locator('#pdf-compare-stage[data-page="1"][data-ready="true"][data-images-ready="true"]').waitFor({timeout:30000});
+ const visual=await page.evaluate(()=>{const a=document.getElementById('pdf-compare-before'),b=document.getElementById('pdf-compare-after');if(!a||!b||a.width!==b.width||a.height!==b.height)throw Error('current preview pair missing');
+  const w=a.width,h=a.height,sx=w/500,sy=h/300,src=a.getContext('2d').getImageData(0,0,w,h).data,dst=b.getContext('2d').getImageData(0,0,w,h).data;
+  const probe=([l,t,r,d])=>{let changed=0,removed=0,added=0;for(let y=Math.ceil(t*sy);y<Math.floor(d*sy);y++)for(let x=Math.ceil(l*sx);x<Math.floor(r*sx);x++){const i=(y*w+x)*4,s=src[i]+src[i+1]+src[i+2]<510,n=dst[i]+dst[i+1]+dst[i+2]<510;changed+=Number(src[i]!==dst[i]||src[i+1]!==dst[i+1]||src[i+2]!==dst[i+2]||src[i+3]!==dst[i+3]);removed+=Number(s&&!n);added+=Number(!s&&n);}return {changed,removed,added};};
+  return {width:w,height:h,term:probe([35,130,265,167]),protectedGraphic:probe([320,140,390,185]),current:document.querySelector('#pdf-compare-stage')?.dataset.ready==='true'};
+ });
+ console.log(JSON.stringify({schema:'taiwan-verified-term-real-preview-v1',source,target,firstEdition:sha(one),durableKey:storedKey,newConfirmedTargetRows:newRows.length,firstRelation,visual,knownTermProviderCalls:await page.evaluate(()=>window.__taiwanTermRequests()),knownTermRequestAreas:await page.evaluate(()=>window.__taiwanTermRequestAreas()),outside:outside.length}));
+ assert.ok(visual.current&&visual.term.changed>0&&visual.term.removed>0&&visual.term.added>0,'actual mounted term source pixels must be replaced by new target pixels');assert.equal(visual.protectedGraphic.changed,0);const firstAreas=await page.evaluate(()=>window.__taiwanTermRequestAreas());
+ // Distinct bytes, same exact source role/context, retain durable original row.
+ await translate(two);const readback=await rows();assert.equal(readback.filter(r=>r.key===storedKey&&r.translation===target).length,1);assert.equal(readback.filter(r=>!before.some(b=>b.key===r.key)&&r.translation===target).length,1);const secondRelation=await historyRelation(sha(two)),autoHits=await page.locator('#progress').evaluate(e=>Number(e.dataset.autoMemoryHits??0));assert.ok(secondRelation?.length===1&&autoHits>=1,'actual distinct edition must read existing contextual memory');
+ assert.deepEqual(outside,[]);const requestAreas=await page.evaluate(()=>window.__taiwanTermRequestAreas());const knownTermProviderCalls=await page.evaluate(()=>window.__taiwanTermRequests());console.log(JSON.stringify({schema:'taiwan-verified-term-reopen-v1',distinctEdition:sha(two),sameDurableKey:storedKey,readback:true,secondRelation,autoHits,knownTermProviderCalls,firstAreas,requestAreas,wholeDocumentAcceptance:false,saveVerified:false}));assert.equal(Object.values(requestAreas).reduce((n,v)=>n+v,0),knownTermProviderCalls);assert.equal(requestAreas.unknown??0,0,'matched worker provenance must be observed');assert.equal(requestAreas.body??0,0,'verified authored term must not use body inference');assert.equal(requestAreas['body-conflict']??0,0);assert.ok(Object.keys(requestAreas).every(k=>['figure','figure-uncertain','figure-conflict'].includes(k)),'only separately observed OCR source requests may remain');
+}finally{await ctx?.close().catch(()=>{});await browser?.close().catch(()=>{});await new Promise(ok=>server.close(ok));}
