@@ -45,7 +45,7 @@ env:
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   native-authored-prose-code:
-    name: Actual retained Mozilla ordinary two-page synthetic lifecycle and graphic
+    name: Actual retained Mozilla WSU selected page2 focus diagnostic
     if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'native-authored-prose-code' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -116,17 +116,24 @@ jobs:
           cp "$artifact/維修手冊_離線翻譯.html" dist/
           node --input-type=module -e 'import {build} from "esbuild";import {writeFile} from "node:fs/promises";const x=await build({entryPoints:["src/sop-contextual-session.mjs"],bundle:true,write:false,minify:true,format:"esm",platform:"browser",target:"chrome138",legalComments:"inline"});if(x.outputFiles.length!==1)throw Error("exact sidecar output");await writeFile("dist/sop-contextual-session-v1.mjs",x.outputFiles[0].contents,{flag:"wx"});'
           test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = 7efad8aee862a6701271dfdebb52c9972325dc5df9cbe9eda919952087877da0
-          cp ../ci/current-product-qa-mozilla-lifecycle.mjs test/
-      - name: Actual ordinary two-page fictional source first closed error and lifecycle
+          cp ../ci/current-product-qa-mozilla-wsu-page2.mjs test/
+
+      - name: Exact one authorized previously verified WSU original for selected page2
         working-directory: harness
-        run: node test/current-product-qa-mozilla-lifecycle.mjs
-      - name: Actual unchanged retained package graphic source-free
-        if: ${{ !cancelled() && steps.same_package.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          test ! -d ../fixtures
+          mkdir ../fixtures
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 214944 --output ../fixtures/novel-wsu-cee200.pdf 'https://kb.encs.vancouver.wsu.edu/wp-content/uploads/sites/7/2024/10/SOP-Spin-Coater-CEE-200-Rev-1.pdf'
+          test "$(wc -c < ../fixtures/novel-wsu-cee200.pdf)" -eq 214944
+          test "$(sha256sum ../fixtures/novel-wsu-cee200.pdf | cut -d' ' -f1)" = 33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a
+          test "$(find ../fixtures -type f | wc -l)" -eq 1
+      - name: Actual selected page2 focus only, closed first status and local worker state
         working-directory: harness
-        run: node test/current-synthetic-raster-preview.mjs
-      - name: First exact source-free runtime error
+        run: node test/current-product-qa-mozilla-wsu-page2.mjs
+      - name: First exact selected page2 failure
         if: failure()
-        run: echo 'Expected actual two-page ordinary synthetic lifecycle and physical graphic preview on identical retained package. First failed named stage above; no original, model download, package rebuild, Save, or deployment.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected actual page2 focus only on exact retained package and verified original. Page1 not translated, ordinary page1 state and concurrent prefetch not reproduced, no whole-document acceptance or Save.' >> "$GITHUB_STEP_SUMMARY"
 
   novel-wsu-cee200-current:
     name: One actual WSU two-page ordinary full Mozilla candidate Preview and interactions
