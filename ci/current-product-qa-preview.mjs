@@ -41,6 +41,10 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
     return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:a.imagePlacementCounts,imageCounts:a.imageCounts,imagePlacementReasonCounts:a.imagePlacementReasonCounts,imagePreviewReasonCounts:a.imagePreviewReasonCounts,imageReasonRows:rows};
    }catch{return null;}
   };
+  const readGraphicDraftPhysical=()=>{
+   if(graphicCoverage!==true||page!==1||bodyOnly===true)return null;
+   try{const raw=stage.dataset.graphicDraftPhysical;if(typeof raw!=='string'||raw.length>4096)return null;return JSON.parse(raw);}catch{return null;}
+  };
   const projectOwners=r=>{
    if(r===undefined)return null;
    const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/u.test(x),keys=(o,ks)=>o&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k)),seen=new Set();
@@ -88,11 +92,11 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   };
   const route=stage.dataset.renderPath;traceFirst=readTrace();if(!['direct','pdf','reviewed-atlas','local-region-original'].includes(route))return held('frame-route-held');if(!witness())return held('frame-generation-held');
   const read=c=>c.getContext('2d').getImageData(0,0,w,h).data;
-  const coverageBefore=readGraphicCoverage();const a=read(before),b=read(after),digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',x)),v=>v.toString(16).padStart(2,'0')).join('');
+  const coverageBefore=readGraphicCoverage(),physicalBefore=readGraphicDraftPhysical();const a=read(before),b=read(after),digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',x)),v=>v.toString(16).padStart(2,'0')).join('');
   const ah=await digest(a),bh=await digest(b);
   if(!witness()||stage.dataset.renderPath!==route||await digest(read(before))!==ah||await digest(read(after))!==bh||!witness())return held('frame-terminal-held');
   const encode=x=>{let raw='';for(let i=0;i<x.length;i+=8192)raw+=String.fromCharCode(...x.subarray(i,i+8192));return btoa(raw);};
-  const coverageAfter=readGraphicCoverage(),coverageCurrent=coverageBefore!==null&&JSON.stringify(coverageBefore)===JSON.stringify(coverageAfter);traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,...(coverageCurrent?{graphicCoverage:coverageBefore}:{}),originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(bodyOnly===true?{bodyOnly:true,edition,page}:{}),...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}: {}),...(damagedGroups?{damagedGroups}:{}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
+  const coverageAfter=readGraphicCoverage(),coverageCurrent=coverageBefore!==null&&JSON.stringify(coverageBefore)===JSON.stringify(coverageAfter),physicalCurrent=coverageCurrent&&physicalBefore!==null&&JSON.stringify(physicalBefore)===JSON.stringify(readGraphicDraftPhysical());traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,...(coverageCurrent?{graphicCoverage:coverageBefore}:{}),...(physicalCurrent?{graphicDraftPhysical:physicalBefore}:{}),originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(bodyOnly===true?{bodyOnly:true,edition,page}:{}),...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}: {}),...(damagedGroups?{damagedGroups}:{}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
  }catch{return held('frame-capture-held');}
 }
 // Independent Node byte/opacity/geometry checks. Never persist raw
@@ -121,7 +125,7 @@ export function decodePreviewPair(value,onRefusal,{allowGraphicCoverage=false}={
   phase='damagedgroups';const damagedGroups=value.damagedGroups===undefined?null:projectDamagedGroupFrame(value.damagedGroups,{w,h,source:source.pixels,target:target.pixels});if(value.damagedGroups!==undefined&&!damagedGroups)return hold('frame-decode-damagedgroups-held');
   phase='changed-pixels';let changedPixels=0;for(let i=0;i<source.pixels.length;i+=3)if(!source.pixels.subarray(i,i+3).equals(target.pixels.subarray(i,i+3)))changedPixels++;
   phase='owner-overlap';if(adaptive&&(adaptive.rows.reduce((n,r)=>n+r.changedPixels,0)>changedPixels||adaptive.rows.some(r=>adaptiveGroups?.groups.some(g=>g.members.includes(r.ordinal))||damagedGroups?.groups.some(g=>g.ordinal===r.ordinal))))return hold('frame-decode-owner-overlap-held');
-  phase='receipt';const graphicCoverage=allowGraphicCoverage===true&&value.bodyOnly!==true?projectCurrentGraphicCoverage(value.graphicCoverage):null;return {source,target,receipt:{...(graphicCoverage?{passiveGraphicCoverage:{...graphicCoverage,observationalOnly:true}}:{}),schema:value.bodyOnly===true?'actual-current-body-preview-canvas-v1':'actual-current-preview-canvas-v1',...(value.bodyOnly===true?{nativeBodyOnly:true,imagesReady:false,edition:value.edition,page:value.page}:{}),route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
+  phase='receipt';const graphicCoverage=allowGraphicCoverage===true&&value.bodyOnly!==true?projectCurrentGraphicCoverage(value.graphicCoverage):null,graphicDraftPhysical=graphicCoverage?projectCurrentGraphicDraftPhysical(value.graphicDraftPhysical,graphicCoverage):null;return {source,target,receipt:{...(graphicDraftPhysical?{passiveGraphicDraftPhysical:graphicDraftPhysical}:{}),...(graphicCoverage?{passiveGraphicCoverage:{...graphicCoverage,observationalOnly:true}}:{}),schema:value.bodyOnly===true?'actual-current-body-preview-canvas-v1':'actual-current-preview-canvas-v1',...(value.bodyOnly===true?{nativeBodyOnly:true,imagesReady:false,edition:value.edition,page:value.page}:{}),route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
  }catch(e){const kind=e instanceof RangeError?'range':e instanceof TypeError?'type':e instanceof ReferenceError?'reference':e instanceof SyntaxError?'syntax':'other';return hold('frame-decode-exception-'+phase+'-'+kind+'-held');}
 }
 // Independent actual frame RGB samples. The owner receipt must identify
@@ -373,6 +377,19 @@ export function projectPreviewAdaptiveTrace(stages){
 export function validatePreviewAdaptiveTrace(value){
  const p=projectPreviewAdaptiveTrace(value?.stages);
  return !!p&&Object.keys(value).length===3&&value.schema===p.schema&&value.traceSHA===p.traceSHA;
+}
+
+// Passive actual bind/placement reasons joined to the existing exact current
+// OCR coverage rows. No physical acceptance is inferred from a status.
+export function projectCurrentGraphicDraftPhysical(a,coverage){
+ try{
+ const reasons=new Set(['placed','reviewed-control-preserve-original','budget-deferred','figure-mismatch','rotated-page','text-unverified','box-outside-figure','flat-backdrop','flat-draft-current-held','flat-draft-exterior-held','flat-draft-owner-held','flat-draft-protected-held','flat-draft-target-held','flat-font-fit','flat-owner-boundary','flat-pixel-size','flat-protected-overlap','flat-small-ink-color-held','flat-small-ink-geometry-held','flat-small-normalized-white-held','flat-small-owner-held','flat-small-proof-budget-held','flat-small-target-held','flat-small-white-held','flat-source-proof','flat-source-size','flat-stamp-held','flat-render-error','flat-protected-owner-held','flat-small-normalized-alpha','flat-small-normalized-dark-background','flat-small-normalized-detached-ink','flat-small-normalized-dimensions','flat-small-normalized-edge','flat-small-normalized-ink-density-or-contrast','flat-small-normalized-lighter-pigment','flat-small-normalized-mixed-pigment','other-held']);
+ const backdrop=new Set(['alpha','dark-background','detached-ink','dimensions','edge','ink-density-or-contrast','lighter-pigment','mixed-pigment']),outer=new Set(['committed','held','stale','invalid','cancelled']);
+ if(!a||Object.keys(a).length!==5||a.observationalOnly!==true||!['bound','held'].includes(a.binding)||!['current','not-current'].includes(a.lease)||a.binding==='held'&&a.lease==='current'||!Array.isArray(coverage?.imageReasonRows)||!Array.isArray(a.ordinals)||!a.ordinals.length||a.ordinals.length>24||new Set(a.ordinals).size!==a.ordinals.length||a.ordinals.some(n=>!Number.isSafeInteger(n)||n<1||coverage.imageReasonRows[n-1]?.ordinal!==n||coverage.imageReasonRows[n-1]?.placement!=='preview-draft-candidate'||coverage.imageReasonRows[n-1]?.previewReason!=='draft-candidate')||!Array.isArray(a.attempts)||a.attempts.length>a.ordinals.length||a.lease!=='current'&&a.attempts.length)return null;
+ const seen=new Set();
+ for(const r of a.attempts){if(!r||Object.keys(r).length!==5||!a.ordinals.includes(r.ordinal)||seen.has(r.ordinal)||!reasons.has(r.reason)||r.backdrop!==null&&!backdrop.has(r.backdrop)||r.outer!==null&&!outer.has(r.outer)||typeof r.conflictingStamp!=='boolean')return null;seen.add(r.ordinal);}
+ return {ordinals:a.ordinals.slice(),binding:a.binding,lease:a.lease,attempts:a.attempts.map(r=>({...r})),observationalOnly:true};
+ }catch{return null;}
 }
 
 // Transport the already independently re-proved main reading relations;
