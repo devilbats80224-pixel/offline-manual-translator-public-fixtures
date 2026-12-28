@@ -1479,11 +1479,16 @@ jobs:
         working-directory: harness
         run: |
           set -euo pipefail
-          test "$(find dist -maxdepth 1 -type f | wc -l)" -eq 2
-          test "$(find dist -mindepth 1 -maxdepth 1 | wc -l)" -eq 2
-          test "$(find dist -maxdepth 1 -type l | wc -l)" -eq 0
-          package_sha=$(node --input-type=module -e 'import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync("dist/preview-candidate.json","utf8"));if(!/^[a-f0-9]{64}$/.test(p.packageSha))throw Error("package SHA");console.log(p.packageSha);')
-          FIXTURE_CHECKOUT_SHA=7cc7feca30871630463a37473fd0cb7680d065e5 GITHUB_RUN_ID=52237341244 GITHUB_RUN_ATTEMPT=1 PUBLIC_BATCH_PACKAGE_SHA="$package_sha" node test/current-product-qa-preview-package.mjs verify "$PWD/dist"
+          artifact="$PWD/dist/current-product-general-source-package"
+          test -d "$artifact" && test ! -L "$artifact"
+          test "$(find dist -mindepth 1 -maxdepth 1 | wc -l)" -eq 1
+          test "$(find "$artifact" -maxdepth 1 -type f | wc -l)" -eq 2
+          test "$(find "$artifact" -mindepth 1 -maxdepth 1 | wc -l)" -eq 2
+          test "$(find "$artifact" -maxdepth 1 -type l | wc -l)" -eq 0
+          package_sha=$(node --input-type=module -e 'import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync(process.argv[1]+"/preview-candidate.json","utf8"));if(!/^[a-f0-9]{64}$/.test(p.packageSha))throw Error("package SHA");console.log(p.packageSha);' "$artifact")
+          FIXTURE_CHECKOUT_SHA=7cc7feca30871630463a37473fd0cb7680d065e5 GITHUB_RUN_ID=52237341244 GITHUB_RUN_ATTEMPT=1 PUBLIC_BATCH_PACKAGE_SHA="$package_sha" node test/current-product-qa-preview-package.mjs verify "$artifact"
+          mv -- "$artifact/維修手冊_離線翻譯.html" dist/
+          test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = "$package_sha"
           echo "PUBLIC_BATCH_PACKAGE_SHA=$package_sha" >> "$GITHUB_ENV"
       - name: Transient exact previously acquired manufacturer original (no publication)
         run: |
