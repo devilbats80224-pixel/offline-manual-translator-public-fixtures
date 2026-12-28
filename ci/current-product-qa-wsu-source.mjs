@@ -15,8 +15,13 @@ try{
  const m=JSON.parse(await readFile('../manifest.json','utf8')),known=JSON.parse(await readFile('src/public-manual-source-manifest.json','utf8')),seeds=JSON.parse(await readFile('src/reviewed-public-contextual-seed.json','utf8')),backfill=JSON.parse(await readFile('src/verified-contextual-backfill.json','utf8'));
  need(m.rows.length===51&&known.rows.length===51&&!m.rows.some(r=>r.sha256===sha)&&!known.rows.some(r=>r.sha256===sha)&&!seeds.rows.some(r=>r.edition===sha)&&!backfill.rows.some(r=>r.edition===sha),'known-corpus-or-seed-held');
  // Check every current product source identity catalogue (not source PDFs).
- // No unfamiliar edition is admitted if its exact digest already occurs.
- for(const f of await all('src')){if(/\.(?:json|mjs|js)$/u.test(f))need(!(await readFile(f,'utf8')).includes(sha),'known-product-edition-held');}
+ // A current explicit public-origin receipt grants only bounded online draft
+ // eligibility; it is not a translation or seed. No other catalogue may
+ // contain this digest, and that one exact metadata record is re-proved.
+ for(const f of await all('src')){if(!/\.(?:json|mjs|js)$/u.test(f))continue;const body=await readFile(f,'utf8');if(!body.includes(sha))continue;
+  if(f===join('src','public-ordinary-source-provenance.mjs')){const {explicitOrdinaryPublicSource}=await import('file://'+resolve(f));const o=explicitOrdinaryPublicSource(sha,b.length,2);need(o&&JSON.stringify(Object.keys(o).sort())===JSON.stringify(['bytes','pages','sha256','url'])&&o.sha256===sha&&o.bytes===b.length&&o.pages===2&&o.url==='https://kb.encs.vancouver.wsu.edu/wp-content/uploads/sites/7/2024/10/SOP-Spin-Coater-CEE-200-Rev-1.pdf'&&body.split(sha).length===2,'known-product-edition-held');continue;}
+  need(false,'known-product-edition-held');
+ }
  await appendFile(process.env.GITHUB_ENV,'NOVEL_WSU_SOURCE_SHA='+sha+'\nNOVEL_WSU_SOURCE_BYTES='+b.length+'\n');
- console.log(JSON.stringify({schema:'novel-official-source-identity-v1',source:'wsu-vancouver-cee200-rev1',pages:2,bytes:b.length,sourceSHA:sha,officialRevisionCurrent:true,known51Excluded:true,currentEditionCataloguesExcluded:true,seedEditionExcluded:true,sourceOnly:true,semanticAcceptance:false,saveVerified:false}));
+ console.log(JSON.stringify({schema:'novel-official-source-identity-v1',source:'wsu-vancouver-cee200-rev1',pages:2,bytes:b.length,sourceSHA:sha,officialRevisionCurrent:true,known51Excluded:true,currentEditionCataloguesExcluded:true,publicOriginMetadataOnly:true,seedEditionExcluded:true,sourceOnly:true,semanticAcceptance:false,saveVerified:false}));
 }catch(e){const allowed=new Set(['exact-source-selector-held','bounded-source-held','exact-pdf-held','exact-prior-wsu-source-held','exact-two-pages-held','exact-official-revision-held','known-corpus-or-seed-held','known-product-edition-held']);console.error(JSON.stringify({schema:'novel-official-source-held-v1',reason:allowed.has(e?.message)?e.message:'source-identity-unexpected-held',semanticAcceptance:false,saveVerified:false}));process.exitCode=1;}
