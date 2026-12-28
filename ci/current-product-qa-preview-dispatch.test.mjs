@@ -315,3 +315,12 @@ test('unfamiliar exact ordinary four-page observation builds one reusable source
  const packageAt=job.indexOf('name: current-product-novel-common-package'),sourceAt=job.indexOf('Transient same previously authorized exact held-out original');
  assert.ok(packageAt>=0&&sourceAt>packageAt);assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/ordinarySaveDownload|id-token: write/u);
 });
+
+test('distinct WSU unfamiliar observation reuses exact package, seals one public source before upload and never Save',()=>{
+ const job=workflow.slice(workflow.indexOf('  novel-wsu-cee200-current:'),workflow.indexOf('  novel-three-roll-current:'));
+ assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'novel-wsu-cee200-current'/u);
+ assert.match(job,/run-id: 52300932159[\s\S]*?artifact-ids: 18051978338/u);
+ assert.match(job,/4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d/u);
+ assert.ok(job.indexOf('Verify exact existing common product artifact')<job.indexOf('One official WSU revision-identified new source')&&job.indexOf('One official WSU revision-identified new source')<job.indexOf('Actual two-page general dynamic translation'));
+ assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact[\s\S]*?wsu-existing-package/u);
+});
