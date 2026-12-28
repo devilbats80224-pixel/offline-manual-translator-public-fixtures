@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {selectedNativeTargets,projectSelectedNativeOwners,boundedPassiveRotatedStage} from './current-product-qa-reviewed-native-targets.mjs';
+import {selectedNativeTargets,projectSelectedNativeOwners,boundedPassiveRotatedStage,singleKlaNativeTarget,projectKlaDiagnosticResult} from './current-product-qa-reviewed-native-targets.mjs';
 import {captureCurrentPreviewFrame,decodePreviewPair,projectRotatedNativeFrame,readRotatedNativeFrame} from './current-product-qa-preview.mjs';
 const H=x=>createHash('sha256').update(x).digest('hex');
 test('exact closed selection observes only TEL whole p2/p3 and KLA p6 three typed rows, not generic change',async()=>{
@@ -43,4 +43,11 @@ test('late or absent rotated passive stage never masks the actual selected resul
  const result=Object.freeze({physicalAcceptance:'held'}),observed=await boundedPassiveRotatedStage(()=>neverUntilReleased);
  assert.equal(observed,null);finish(['rotated-direct-current-frame']);
  assert.equal(result.physicalAcceptance,'held');
+});
+test('shared vector target exports only selected KLA identity and closed stage/current/count, not derived or other owner data',()=>{
+ const selected=singleKlaNativeTarget.selected[0];assert.deepEqual(selected.owners.map(o=>o.ordinal),[4]);
+ const expected=selected.owners[0],other=selectedNativeTargets[5].selected[0].owners[1],r={page:6,edition:singleKlaNativeTarget.edition,bodyOnly:false,owners:[{...expected,body:true,physical:true,changedPixels:5,beforeRegionSha:H('derived'),graphicGraphSHA:H('graph')}],physicalAcceptance:'verified-selected-owners',changedPixels:999,width:10,height:10,originalSHA:H('original'),adaptiveTrace:{stages:['adaptive-raster-label-omission-held','not-closed']}};
+ const result=projectKlaDiagnosticResult(r);assert.equal(result.physicalAcceptance,'verified-selected-owners');assert.equal(result.owners[0].changedPixels,5);assert.deepEqual(result.adaptiveTrace.stages,['adaptive-raster-label-omission-held']);
+ assert.equal(/RegionSha|graphicGraphSHA|originalSHA|width|height|999|not-closed/u.test(JSON.stringify(result)),false);
+ assert.equal(projectKlaDiagnosticResult({...r,owners:[...r.owners,other]}),null);
 });

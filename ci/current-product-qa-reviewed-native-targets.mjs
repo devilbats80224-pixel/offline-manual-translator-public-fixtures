@@ -19,9 +19,10 @@ export const selectedNativeTargets=Object.freeze({
  5:Object.freeze({id:'kla-arizona-p15',edition:'762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3',pages:8,selected:pages([
  [6,[owner(4,'d2a6f40d71362d37e2a5e24ca9eaa374bebcb546f554f6e1bb355afd32e10992','f379c00cd7443a2e33b950b167d480a837a5ed9bd4d89aab30cfdea4be212cb3','short-label','f379c00cd7443a2e33b950b167d480a837a5ed9bd4d89aab30cfdea4be212cb3'),owner(5,'6d031af10da7a25e554bb21247f28f0e6cef77f1471175199e7fcc571964dc3d','a5b0013d97f9c1f3a56d7ffea0f73c546eb8b3223563e145cde408c135351f09','navigation-control-label','a5b0013d97f9c1f3a56d7ffea0f73c546eb8b3223563e145cde408c135351f09'),owner(10,'6f0c59cbcd4fafe958d5c52fe199d19f2ce9ffcb36d0a8c6878767361bbec0dc','ca4fb4cd711d13813097c730225678ce00434510fc4481dc309df0317927a410','wafer-workpiece-noun','46bfeddd02d4ef249aa6fc166b63995ffcfe3d7f65d7c55b2bad09bb50e6dc55')]]])})
 });
+export const singleKlaNativeTarget=Object.freeze({...selectedNativeTargets[5],selected:pages([[6,[selectedNativeTargets[5].selected[0].owners[0]]]])});
 export function projectSelectedNativeOwners({target,selected,dom,pair,bodyOnly=false}={}){
  try{
-  if(!Object.values(selectedNativeTargets).includes(target)||!target.selected.includes(selected))return null;
+  if(!(target===singleKlaNativeTarget||Object.values(selectedNativeTargets).includes(target))||!target.selected.includes(selected))return null;
   const p=dom?.body?.[selected.page],frame=pair?.receipt;
   if(!p||!frame||frame.privateGenerationCurrent!==true||!target.rotated&&frame.route!=='direct'||(bodyOnly?frame.schema!=='actual-current-body-preview-canvas-v1'||frame.nativeBodyOnly!==true||frame.imagesReady!==false||frame.edition!==target.edition||frame.page!==selected.page:frame.schema!=='actual-current-preview-canvas-v1'))return null;
   if(target.rotated){
@@ -41,6 +42,20 @@ export function projectSelectedNativeOwners({target,selected,dom,pair,bodyOnly=f
   return {page:selected.page,edition:target.edition,route:frame.route,bodyOnly,width:frame.width,height:frame.height,originalSHA:frame.originalSHA,targetFrameSHA:frame.targetSHA,owners,changedPixels:frame.changedPixels,adaptiveTrace:frame.adaptiveTrace??null,physicalAcceptance:owners.every(r=>r.body&&r.physical)?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
  }catch{return null;}
 }
+// KLA diagnostic: independently verify actual raw frames and native region in
+// memory as above, then persist only the selected owner identity and closed
+// observational stage names. Never publish frame, region, anchor, graphic
+// graph or geometry digests, dimensions, or any other same-page owner.
+const klaStages=value=>Array.isArray(value?.stages)?value.stages.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x)).slice(0,48):[];
+export function projectKlaDiagnosticResult(result){
+ const expected=singleKlaNativeTarget.selected[0].owners[0],owner=result?.owners?.[0];
+ if(result?.page!==6||result.edition!==singleKlaNativeTarget.edition||result.owners?.length!==1||owner?.ordinal!==expected.ordinal||owner.sourceSHA!==expected.sourceSHA||owner.targetSHA!==expected.targetSHA)return null;
+ return {page:6,current:true,bodyOnly:result.bodyOnly===true,owners:[{...expected,body:owner.body===true,physical:owner.physical===true,changedPixels:Number.isSafeInteger(owner.changedPixels)&&owner.changedPixels>=0?owner.changedPixels:0}],adaptiveTrace:{stages:klaStages(result.adaptiveTrace),scope:'page-only-not-owner-attributed'},physicalAcceptance:result.physicalAcceptance==='verified-selected-owners'&&owner.body===true&&owner.physical===true?'verified-selected-owners':'held'};
+}
+function projectKlaDiagnosticStage(last){
+ if(last?.page!==6)return null;
+ return {page:6,current:last.committedPage===6&&last.ready===true&&last.updating===false,ready:last.ready===true,imagesReady:last.imagesReady===true,updating:last.updating===true,adaptiveTrace:{stages:klaStages(last.adaptiveTrace),scope:'page-only-not-owner-attributed'}};
+}
 // Preserve the existing one-second passive progress observation bound.
 // A closed or stalled browser cannot hide the already acquired main result.
 export async function boundedPassiveRotatedStage(read){
@@ -49,10 +64,10 @@ export async function boundedPassiveRotatedStage(read){
  catch{return null;}finally{clearTimeout(timer);}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const root=process.env.PRIVATE_FIXTURE_ROOT,output=process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH,packageSHA=process.env.PUBLIC_BATCH_PACKAGE_SHA,shard=Number(process.env.PUBLIC_BATCH_SHARD),target=selectedNativeTargets[shard],need=(v,s)=>{if(!v)throw Error(s);};
+ const root=process.env.PRIVATE_FIXTURE_ROOT,output=process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH,packageSHA=process.env.PUBLIC_BATCH_PACKAGE_SHA,shard=Number(process.env.PUBLIC_BATCH_SHARD),target=process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-vector-two-editions'&&shard===5?singleKlaNativeTarget:selectedNativeTargets[shard],need=(v,s)=>{if(!v)throw Error(s);};
  let server,browser,ctx,page,stage='identity',outward=0,errors=0,start=Date.now();const pageResults=[];
  try{
-  need(target&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&(process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-two-editions'||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&shard===2||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-foamtec-04-rotation'&&shard===6)&&path.isAbsolute(root??'')&&path.isAbsolute(output??'')&&/^[a-f0-9]{64}$/u.test(packageSHA??''),'closed inputs');
+  need(target&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&(process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-two-editions'||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&shard===2||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-foamtec-04-rotation'&&shard===6||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-vector-two-editions'&&(shard===5||shard===6))&&path.isAbsolute(root??'')&&path.isAbsolute(output??'')&&/^[a-f0-9]{64}$/u.test(packageSHA??''),'closed inputs');
   const manifest=await readFile(path.join(root,'manifest.json')),rows=fixedPreviewRows(JSON.parse(manifest),shard,process.env.PUBLIC_BATCH_PREVIEW_TARGET),sourcePath=path.join(await realpath(path.join(root,'fixtures')),target.id+'.pdf'),st=await lstat(sourcePath);
   need(H(manifest)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5'&&rows.length===1&&rows[0].id===target.id&&rows[0].sha256===target.edition&&st.isFile()&&!st.isSymbolicLink()&&await realpath(sourcePath)===sourcePath&&st.size===rows[0].bytes,'exact fixture source');
   const source=await readFile(sourcePath),html=await readFile('dist/維修手冊_離線翻譯.html');need(H(source)===target.edition&&H(html)===packageSHA,'exact bytes');
@@ -78,7 +93,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     if(result?.physicalAcceptance==='verified-selected-owners')stage='selected-page-proved';
    }catch(e){refusal=refusal??(e?.name==='TimeoutError'?'bounded-stage-timeout':'selected-stage-held');}
    let last=null,timer;try{if(target.rotated)last=await boundedPassiveRotatedStage(()=>page.evaluate(({page,vocabulary})=>{const d=document.getElementById('pdf-compare-stage')?.dataset;if(d?.page!==String(page))return null;try{const trace=JSON.parse(d.adaptivePreviewTrace??'[]');return Array.isArray(trace)?trace.filter(s=>vocabulary.includes(s)).slice(0,48):null;}catch{return null;}},{page:n,vocabulary:ROTATED_DIRECT_TRACE}));else last=projectProgressivePreviewStage(await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]),target.pages);}catch{}finally{clearTimeout(timer);}
-   pageResults.push({page:n,stage,refusal,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,firstBodyOnly:first?.bodyOnly?first:null,result,last});
+   pageResults.push({page:n,stage,refusal,elapsedMs:Date.now()-start,selectedElapsedMs:selectedAt===null?null:Date.now()-selectedAt,firstBodyOnly:first?.bodyOnly?(target===singleKlaNativeTarget?projectKlaDiagnosticResult(first):first):null,result:target===singleKlaNativeTarget?projectKlaDiagnosticResult(result):result,last:target===singleKlaNativeTarget?projectKlaDiagnosticStage(last):last});
   }
  }catch(e){pageResults.push({stage,refusal:e?.name==='TimeoutError'?'bounded-stage-timeout':'setup-held'});}
  finally{

@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, reviewed-native-foamtec-04-rotation, reviewed-native-lithius-only, reviewed-native-two-editions, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
+        options: [fixed51, reviewed-native-vector-two-editions, reviewed-native-foamtec-04-rotation, reviewed-native-lithius-only, reviewed-native-two-editions, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -36,11 +36,11 @@ env:
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-native-two-editions' && 'reviewed-native-two-editions' || inputs.preview_target == 'reviewed-native-lithius-only' && 'reviewed-native-lithius-only' || inputs.preview_target == 'reviewed-native-foamtec-04-rotation' && 'reviewed-native-foamtec-04-rotation' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && 'c8e1ef5b316e0f7125672124011bb839ab5e61df' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'c8e1ef5b316e0f7125672124011bb839ab5e61df' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-native-two-editions' && 'reviewed-native-two-editions' || inputs.preview_target == 'reviewed-native-lithius-only' && 'reviewed-native-lithius-only' || inputs.preview_target == 'reviewed-native-foamtec-04-rotation' && 'reviewed-native-foamtec-04-rotation' || inputs.preview_target == 'reviewed-native-vector-two-editions' && 'reviewed-native-vector-two-editions' || 'fixed51' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '0e34096ce154b1511d9a2b8691826e2c10ee2544' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '0e34096ce154b1511d9a2b8691826e2c10ee2544' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '00370929e0b827e3aba5f569e27dbd8b93c5bff9' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && 'ad2b1ff00434a24d22a6fe2971603da840bb544f' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -84,7 +84,7 @@ jobs:
       - name: Verify explicit Preview dispatch and unchanged default Save gates
         run: node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
       - name: Closed targeted Preview dispatch options
-        if: inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' || inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save') || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh' || inputs.preview_observe_terminal == true || inputs.preview_target == 'reviewed-native-two-editions' || inputs.preview_target == 'reviewed-native-lithius-only' || inputs.preview_target == 'reviewed-native-foamtec-04-rotation'
+        if: inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' || inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save') || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh' || inputs.preview_observe_terminal == true || inputs.preview_target == 'reviewed-native-two-editions' || inputs.preview_target == 'reviewed-native-lithius-only' || inputs.preview_target == 'reviewed-native-foamtec-04-rotation' || inputs.preview_target == 'reviewed-native-vector-two-editions'
         env:
           PREVIEW_MODE: ${{ inputs.preview_mode }}
           EXACT_TARGET: ${{ inputs.preview_target }}
@@ -94,6 +94,7 @@ jobs:
           case "$EXACT_TARGET" in
             foamtec-10-p5) ;;
             cornell-stepper-reviewed|cornell-tel-reviewed|tel-current-main-reviewed|tel-current-page2-direct|tel-current-page2-direct-save|tel-current-reviewed-six-pages-with-selected-save|tel-current-reviewed-held-five-with-selected-save|tel-current-reviewed-page5-and-normal-ui|tel-current-normal-ui-fresh) test "${{ inputs.preview_observe_terminal }}" = false ;;
+            reviewed-native-vector-two-editions) test "${{ inputs.preview_observe_terminal }}" = false ;;
             reviewed-native-two-editions|reviewed-native-lithius-only|reviewed-native-foamtec-04-rotation) test "${{ inputs.preview_observe_terminal }}" = false ;;
             *) exit 2 ;;
           esac
@@ -164,7 +165,7 @@ jobs:
       max-parallel: 6
       matrix:
         shard: [0,1,2,3,4,5,6,7,8,9,10,11]
-        exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[{"shard":0},{"shard":2},{"shard":3},{"shard":4},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-stepper-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-tel-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui')) && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":4},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'reviewed-native-two-editions' && '[{"shard":0},{"shard":1},{"shard":3},{"shard":4},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'reviewed-native-lithius-only' && '[{"shard":0},{"shard":1},{"shard":3},{"shard":4},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'reviewed-native-foamtec-04-rotation' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":4},{"shard":5},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || '[]') }}
+        exclude: ${{ fromJSON(inputs.preview_only && inputs.preview_target == 'foamtec-10-p5' && '[{"shard":0},{"shard":2},{"shard":3},{"shard":4},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-stepper-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'cornell-tel-reviewed' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui')) && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":4},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'reviewed-native-two-editions' && '[{"shard":0},{"shard":1},{"shard":3},{"shard":4},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'reviewed-native-lithius-only' && '[{"shard":0},{"shard":1},{"shard":3},{"shard":4},{"shard":5},{"shard":6},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'reviewed-native-foamtec-04-rotation' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":4},{"shard":5},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || inputs.preview_only && inputs.preview_target == 'reviewed-native-vector-two-editions' && '[{"shard":0},{"shard":1},{"shard":2},{"shard":3},{"shard":4},{"shard":7},{"shard":8},{"shard":9},{"shard":10},{"shard":11}]' || '[]') }}
     env:
       PUBLIC_BATCH_PACKAGE_SHA: ${{ needs.package.outputs.package_sha }}
       PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
@@ -244,7 +245,7 @@ jobs:
           if-no-files-found: error
       - name: Actual fixed originals Preview only (independent observation)
         id: preview
-        if: inputs.preview_only == true && inputs.preview_target != 'foamtec-10-p5' && inputs.preview_target != 'tel-current-page2-direct' && inputs.preview_target != 'tel-current-page2-direct-save' && inputs.preview_target != 'tel-current-reviewed-six-pages-with-selected-save' && inputs.preview_target != 'tel-current-reviewed-held-five-with-selected-save' && inputs.preview_target != 'tel-current-reviewed-page5-and-normal-ui' && inputs.preview_target != 'reviewed-native-two-editions' && inputs.preview_target != 'reviewed-native-lithius-only' && inputs.preview_target != 'reviewed-native-foamtec-04-rotation'
+        if: inputs.preview_only == true && inputs.preview_target != 'foamtec-10-p5' && inputs.preview_target != 'tel-current-page2-direct' && inputs.preview_target != 'tel-current-page2-direct-save' && inputs.preview_target != 'tel-current-reviewed-six-pages-with-selected-save' && inputs.preview_target != 'tel-current-reviewed-held-five-with-selected-save' && inputs.preview_target != 'tel-current-reviewed-page5-and-normal-ui' && inputs.preview_target != 'reviewed-native-two-editions' && inputs.preview_target != 'reviewed-native-lithius-only' && inputs.preview_target != 'reviewed-native-foamtec-04-rotation' && inputs.preview_target != 'reviewed-native-vector-two-editions'
         working-directory: harness
         env:
           PREVIEW_MODE: ${{ inputs.preview_mode }}
@@ -313,6 +314,23 @@ jobs:
         with:
           name: current-product-preview-target-reviewed-native-two-editions-${{ matrix.shard }}
           path: ${{ runner.temp }}/reviewed-native-two-proof.json
+          retention-days: 1
+          if-no-files-found: error
+      - name: Actual exact retained vector native owners only
+        if: inputs.preview_only == true && inputs.preview_target == 'reviewed-native-vector-two-editions' && (matrix.shard == 5 || matrix.shard == 6)
+        id: native_vector
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          result=0
+          REVIEWED_NATIVE_TARGET_PROOF_PATH="$RUNNER_TEMP/reviewed-native-vector-proof.json" node test/current-product-qa-reviewed-native-targets.mjs || result=1
+          if test -f "$RUNNER_TEMP/reviewed-native-vector-proof.json"; then printf 'ready=true\n' >> "$GITHUB_OUTPUT"; else result=1; fi
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.preview_only == true && inputs.preview_target == 'reviewed-native-vector-two-editions' && steps.native_vector.outputs.ready == 'true'
+        with:
+          name: current-product-preview-target-reviewed-native-vector-two-editions-${{ matrix.shard }}
+          path: ${{ runner.temp }}/reviewed-native-vector-proof.json
           retention-days: 1
           if-no-files-found: error
       - name: Actual exact Fo04 rotated native selected owner only
