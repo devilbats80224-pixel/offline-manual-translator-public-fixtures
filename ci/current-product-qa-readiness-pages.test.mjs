@@ -35,3 +35,12 @@ test('terminal identical-frame readback never begins a later step or credits lat
   assert.deepEqual(calls,Array.from({length:Math.min(expire,3)},(_,i)=>i+1));assert.equal(!!result,expire===4);
  }
 });
+
+test('observed concrete body, figure or actual frame drift irreversibly retires previous selected frame despite restored terminal data',async()=>{
+ const {retireReadinessFrame,readinessPageDrift}=await import('./current-product-qa-readiness-pages.mjs'),prior={body:{1:{source:['a'],target:['譯文']}},ocr:{}};
+ for(const drift of ['body-projection-changed','figure-projection-changed','same-paint-reobserve-held']){
+  const frame={receipt:{schema:'actual-current-preview-canvas-v1',privateGenerationCurrent:true,originalSHA:'private'}},frames=new Map([[1,frame]]),entry={stage:'full-current',sameFrameReobserved:true};
+  assert.equal(retireReadinessFrame(frames,1,entry,drift),true);assert.equal(readinessPageDrift(prior,structuredClone(prior),1),null);
+  assert.equal(frames.has(1),false);assert.equal(entry.stage,drift);assert.equal(entry.sameFrameReobserved,false);
+ }
+});

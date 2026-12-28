@@ -6,6 +6,12 @@ export const sameReadinessPage=(first,last,p)=>sameReadinessBody(first,last,p)&&
 // A no-raster ledger can be published after a genuine full frame. Never
 // infer equivalent pixels from its text alone: require the selected actual
 // independently current pair again, exact same original/target/owner data.
+// A concrete observed transition cannot be undone by a later restored
+// DOM or pixels. Only missing asynchronous observation stays unconfirmed.
+export function retireReadinessFrame(frames,page,entry,reason){
+ if(!['body-projection-changed','figure-projection-changed','same-paint-reobserve-held'].includes(reason))return false;
+ frames.delete(page);entry.stage=reason;entry.sameFrameReobserved=false;return true;
+}
 export function readinessPageDrift(first,last,p){
  if(!sameReadinessBody(first,last,p))return 'body-projection-changed';
  if(sameReadinessPage(first,last,p))return null;

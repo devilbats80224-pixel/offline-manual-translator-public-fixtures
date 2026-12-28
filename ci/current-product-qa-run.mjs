@@ -8,7 +8,7 @@ import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
 import {fixedShards,fixedPreviewRows,CORNELL_PREVIEW_TARGET,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET,MIT_DECODE_DIAGNOSTIC,FO15_DECODE_DIAGNOSTIC,FIXED_REMAINING_TARGET,fixedRemainingPreviewPages,DECODE_HELD_TARGET,fixedDecodeHeldPreviewPages,READINESS_HELD_TARGET,CORNELL_HELD_FIVE_TARGET,CORNELL_CURRENT_P1_TARGET,fixedReadinessPreviewPages,SHARDS} from './current-product-qa-shards.mjs';
 import {installCornellUiPhaseObserver} from './current-product-qa-cornell-ui-phase.mjs';
-import {sameReadinessBody,sameReadinessPage,readinessPageSnapshot,readinessPassPages,projectReadinessPage,readinessPageDrift,observedNoRasterLedgerOnly,exactSameCurrentPreviewPixels,reobserveBeforeReadinessDeadline} from './current-product-qa-readiness-pages.mjs';
+import {sameReadinessBody,sameReadinessPage,readinessPageSnapshot,readinessPassPages,projectReadinessPage,readinessPageDrift,observedNoRasterLedgerOnly,exactSameCurrentPreviewPixels,reobserveBeforeReadinessDeadline,retireReadinessFrame} from './current-product-qa-readiness-pages.mjs';
 import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox,exactNativeSpan,literalReason} from './private-fixture-output-observation.mjs';
@@ -282,10 +282,12 @@ try{
       const timing=await readinessReadUiPhases?.waitForFigureCommit(remaining());
       if(timing&&Date.now()<deadline){
        let reason='no-raster-ledger-identity-held';
-       const recheck=await reobserveBeforeReadinessDeadline({deadline,readBefore:async()=>{const before=await witness(false,true);if(!observedNoRasterLedgerOnly(w,before,p,timing)){if(before&&!sameReadinessBody(w,before,p))reason='no-raster-body-drift-held';return null;}reason='no-raster-frame-current-held';return before;},
-        readFrame:async()=>{const sampled=await boundedFrame(()=>Date.now()<deadline?page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}):null,30000);const pair=decodePreviewPair(sampled.value);if(!pair)return null;reason='no-raster-frame-pixels-held';return exactSameCurrentPreviewPixels(oldFrame.receipt,pair.receipt)?pair:null;},
-        readAfter:async()=>{reason='no-raster-body-drift-held';return witness(false,true);}});
-       if(recheck&&Date.now()<deadline&&sameReadinessPage(recheck.before,recheck.after,p)&&Date.now()<deadline){entry.sameFrameReobserved=true;entry.terminalSameFrameStage='same-current-frame-reobserved';readinessWitnesses.set(p,readinessPageSnapshot(recheck.after,p));}
+       let observedBefore=null;
+       const retire=drift=>retireReadinessFrame(previewFrames,p,entry,drift);
+       const recheck=await reobserveBeforeReadinessDeadline({deadline,readBefore:async()=>{const before=await witness(false,true);if(!observedNoRasterLedgerOnly(w,before,p,timing)){if(before){const drift=readinessPageDrift(w,before,p);if(drift){if(drift==='body-projection-changed')reason='no-raster-body-drift-held';retire(drift);}}return null;}reason='no-raster-frame-current-held';observedBefore=before;return before;},
+        readFrame:async()=>{const sampled=await boundedFrame(()=>Date.now()<deadline?page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}):null,30000);const pair=decodePreviewPair(sampled.value);if(!pair){if(sampled.value&&typeof sampled.value.held==='string')retire('same-paint-reobserve-held');return null;}reason='no-raster-frame-pixels-held';if(!exactSameCurrentPreviewPixels(oldFrame.receipt,pair.receipt)){retire('same-paint-reobserve-held');return null;}return pair;},
+        readAfter:async()=>{reason='no-raster-body-drift-held';const after=await witness(false,true);if(after&&observedBefore){const drift=readinessPageDrift(observedBefore,after,p);if(drift)retire(drift);}return after;}});
+       if(recheck&&previewFrames.has(p)&&Date.now()<deadline&&sameReadinessPage(recheck.before,recheck.after,p)&&Date.now()<deadline){entry.sameFrameReobserved=true;entry.terminalSameFrameStage='same-current-frame-reobserved';readinessWitnesses.set(p,readinessPageSnapshot(recheck.after,p));}
        else entry.terminalSameFrameStage=reason;
       }else entry.terminalSameFrameStage='no-raster-commit-event-held';
      }
