@@ -336,5 +336,6 @@ test('actual authored prose synthetic retains exact existing model package and e
  assert.match(job,/39fd6345de415877ddda29703538c5f42232a22b/u);
  assert.ok(job.indexOf('Verify exact existing common product artifact')<job.indexOf('Verify exact authored-prose candidate source')&&job.indexOf('Verify exact authored-prose candidate source')<job.indexOf('Actual native source shape')&&job.indexOf('Actual native source shape')<job.indexOf('Actual fragmented old versus whole authored owner'));
  assert.match(job,/node test\/native-authored-prose-model-browser.mjs/u);
+ assert.match(job,/id: authored_source_ready/u);assert.match(job,/!cancelled\(\) && steps.authored_source_ready.outcome == 'success'/u);
  assert.doesNotMatch(job,/curl --fail|npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact/u);
 });
