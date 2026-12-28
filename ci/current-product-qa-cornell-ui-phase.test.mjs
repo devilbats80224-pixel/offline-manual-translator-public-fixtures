@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {domWitness,validateNativeBodyProjectionWitness} from './current-product-qa-dom-witness.mjs';import {sameReadinessBody,sameReadinessPage} from './current-product-qa-readiness-pages.mjs';
-import {NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase,createCornellPaintWaiter,projectNativeUiOmissionPhaseBatch,createCornellUiPhaseReceipt} from './current-product-qa-cornell-ui-phase.mjs';
+import {NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase,createCornellPaintWaiter,projectNativeUiOmissionPhaseBatch,createCornellUiPhaseReceipt,projectCornellModelPhase,createCornellModelPhaseReceipt} from './current-product-qa-cornell-ui-phase.mjs';
 test('same exact existing Body finite UI phase schema, no arbitrary console text',()=>{
  const v={page:1,ticket:1,phase:'ui-first-paint',at:3};assert.equal(NATIVE_UI_PREVIEW_PHASES.length,new Set(NATIVE_UI_PREVIEW_PHASES).size);assert.deepEqual(projectNativeUiPreviewPhase(v,14),v);assert.equal(projectNativeUiPreviewPhase({...v,phase:'private source'},14),null);assert.equal(projectNativeUiPreviewPhase({...v,other:'private'},14),null);
  assert.deepEqual(projectNativeUiOmissionPhaseBatch({page:1,ticket:1,phases:[{phase:'ui-layout-damage-omission-input-current',at:1}]},14),[{page:1,ticket:1,phase:'ui-layout-damage-omission-input-current',at:1}]);
@@ -60,4 +60,13 @@ test('partial source joint and exact whole-owner refusal subtype are closed obse
  const phases=['ui-layout-adaptive-filtered-source-whole-owner-page-held','ui-layout-adaptive-filtered-source-whole-owner-opacity-held','ui-layout-adaptive-filtered-source-whole-owner-protected-held','ui-layout-adaptive-filtered-source-whole-owner-unowned-held','ui-layout-adaptive-filtered-source-whole-owner-ambiguous-held','ui-layout-adaptive-filtered-source-whole-owner-outside-own-held','ui-layout-adaptive-filtered-source-whole-owner-blank-held','ui-layout-adaptive-filtered-source-partial-owner-render','ui-layout-adaptive-filtered-source-partial-owner-current','ui-layout-adaptive-filtered-source-partial-owner-row-current'];
  for(const phase of phases)assert.deepEqual(projectNativeUiPreviewPhase({page:1,ticket:1,phase,at:1},14),{page:1,ticket:1,phase,at:1});
  assert.equal(projectNativeUiPreviewPhase({page:1,ticket:1,phase:'ui-layout-adaptive-filtered-source-whole-owner-private-held',at:1},14),null);
+});
+
+test('model phase counters bind only exact observed selected UI event, no raw or late ticket identity',()=>{
+ const phase={page:1,ticket:1,phase:'ui-first-paint',at:100},value={...phase,workerRequests:10,bodyRequests:7,figureRequests:2,otherRequests:1,primaryRequests:7,anchorRetries:1,compactRetries:1,otherReasonRequests:1};
+ const ui=createCornellUiPhaseReceipt(),r=createCornellModelPhaseReceipt(ui);
+ r.push(value);assert.deepEqual(r.read(),[]);
+ ui.push(phase,100);r.push(value);assert.deepEqual(r.read(),[value]);
+ for(const bad of [{...value,page:2},{...value,phase:'ui-layout-enter'},{...value,bodyRequests:8},{...value,workerRequests:NaN},{...value,private:'raw'}])assert.equal(projectCornellModelPhase(bad),null);
+ r.push({...value,ticket:2});assert.deepEqual(r.read(),[value]);
 });
