@@ -204,8 +204,8 @@ try{
 
     };
     const attemptPage=async(p,pass)=>{
-     const old=readinessAttempts.get(p),entry={stage:'page-selection-held',count:(old?.count??0)+1,elapsedMs:Date.now()-began};readinessAttempts.set(p,entry);attempted.add(p);
-     const setStage=s=>{entry.stage=s;entry.elapsedMs=Date.now()-began;};
+     const old=readinessAttempts.get(p),entry={stage:'page-selection-held',count:(old?.count??0)+1,elapsedMs:Date.now()-began,firstRefusal:old?.firstRefusal??null};readinessAttempts.set(p,entry);attempted.add(p);
+     const setStage=s=>{entry.stage=s;entry.elapsedMs=Date.now()-began;};const refusal=s=>{if(!entry.firstRefusal&&typeof s==='string')entry.firstRefusal=s;};
      try{
       if(Date.now()>=deadline){setStage('observation-budget-held');return;}
       // Actual page selector is enabled immediately for emitted body.
@@ -227,7 +227,7 @@ try{
        if(!readinessEarly.has(p)){
         const currentBefore=await witness();const capture=await bounded(()=>page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,bodyOnly:true,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),30000);
         const frame=projectBodyOnlyPreview({capture,edition:row.sha256,page:p,pages:row.pages,elapsedMs:Date.now()-began}),after=await witness();
-        if(frame?.frame?.schema==='actual-current-body-preview-canvas-v1'&&sameReadinessPage(currentBefore,after,p)){readinessEarly.add(p);readinessWitnesses.set(p,after);setStage('body-only-current');}
+        if(frame?.frame?.schema==='actual-current-body-preview-canvas-v1'&&sameReadinessPage(currentBefore,after,p)){readinessEarly.add(p);readinessWitnesses.set(p,after);setStage('body-only-current');}else refusal(frame?.frame?.stage);
        }
        // Let the already selected page naturally upgrade; never trigger
        // another render while its own image work is still in flight.
@@ -236,10 +236,10 @@ try{
       }else if(!stageState?.full)return;
       setStage('full-frame-held');const currentBefore=await witness();if(!currentBefore?.body?.[p])return;
       let decodeReason;const capture=await bounded(()=>page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),30000),pair=decodePreviewPair(capture,r=>decodeReason=r),after=await witness();
-      if(!pair||pair.receipt.schema!=='actual-current-preview-canvas-v1'||!sameReadinessPage(currentBefore,after,p))return;
+      if(!pair){refusal(previewFrameRefusal(capture,decodeReason));return;}if(pair.receipt.schema!=='actual-current-preview-canvas-v1'||!sameReadinessPage(currentBefore,after,p))return;
       // Same exact independent visual OCR/raster criteria as old full route.
       const frame=visuals(p,pair);previewFrames.set(p,frame);readinessWitnesses.set(p,after);completed.add(p);
-      setStage(frame.independentVisualRefusal===null?'full-current':'independent-visual-held');
+      if(frame.independentVisualRefusal)refusal(frame.independentVisualRefusal);setStage(frame.independentVisualRefusal===null?'full-current':'independent-visual-held');
      }catch{/* closed last stage retained; other pages continue */}
     };
     // First passage: each emitted page once, without global association
@@ -523,9 +523,9 @@ try{
    const requestedObservationsComplete=(remainingRetry||decodeHeldRetry)&&stage==='preview-observed'&&outward===0&&requestedPreviewPages.every(n=>previewPages.filter(p=>p.page===n&&p.frame.schema==='actual-current-preview-canvas-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&previewIndependentVisualObserved(p)).length===1);
    if(readinessRetry){
     const requestedPreviewPages=Array.from({length:row.pages},(_,i)=>i+1);
-    const compact=previewPages.map(p=>projectReadinessPage({page:p.page,frame:p.frame,bodyPaired:p.bodyPaired,identityComplete:p.observedPairIdentityComplete,visualObserved:previewIndependentVisualObserved(p),early:readinessEarly.has(p.page),attempt:readinessAttempts.get(p.page)}));
+    const compact=previewPages.map(p=>projectReadinessPage({page:p.page,frame:p.frame,bodyPaired:p.bodyPaired,identityComplete:p.observedPairIdentityComplete,visualObserved:previewIndependentVisualObserved(p),early:readinessEarly.has(p.page),attempt:readinessAttempts.get(p.page),outward}));
     const requestedObservationsComplete=outward===0&&compact.length===row.pages&&compact.every(p=>p.fullyObserved);
-    receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:requestedObservationsComplete,associationTerminalCurrent:association!==null,terminalBodyObserved:readinessTerminalBody,outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+    receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:requestedObservationsComplete,associationTerminalCurrent:association!==null,finalDomObserved:readinessTerminalBody,finalBodyPages:readinessTerminalBody?Object.keys(body).length:null,outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
     console.log(JSON.stringify({id:row.id,stage,pagesObserved:compact.filter(p=>p.fullyObserved).length,earlyBodyObserved:compact.filter(p=>p.earlyBodyCurrent).length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));continue;
    }
    receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
