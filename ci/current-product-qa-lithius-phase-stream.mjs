@@ -18,14 +18,15 @@ export function closedPhaseMessage(m){
  return null;
 }
 export function traceObserver(send){
- let armed=false,tracePage=null,pending=null,seen=new Set(),previous=[],state={};
+ let armed=false,tracePage=null,pending=null,seen=new Set(),previous=[],state={},selected=false;
  const emit=()=>{if(!armed||tracePage!=='2'||!pending)return;const prefix=previous.length<=pending.length&&previous.every((s,i)=>pending[i]===s);for(const s of pending.slice(prefix?previous.length:0)){seen.add(s);send({kind:'adaptive',phase:s});}previous=pending.slice();};
- return {arm(){armed=true;tracePage=null;pending=null;seen=new Set();previous=[];state={};},
+ const full=()=>selected&&tracePage==='2'&&state['data-page']==='2'&&state['data-ready']==='true'&&state['data-images-ready']==='true'&&state['data-updating']!=='true'&&state['data-native-body-only']!=='true'&&(seen.has('direct-other-committed')||seen.has('adaptive-owner-accepted'));
+ return {arm(){armed=true;tracePage=null;pending=null;seen=new Set();previous=[];state={};selected=false;},confirmSelected(){selected=true;return full();},
   attribute(name,value){if(!armed)return false;
    if(name==='data-adaptive-preview-trace'){try{if(typeof value!=='string'||value.length>8192){pending=null;return false;}const a=JSON.parse(value);pending=Array.isArray(a)&&a.length<=48?a.filter(x=>typeof x==='string'&&stages.has(x)):null;}catch{pending=null;}emit();}
    else if(name==='data-adaptive-preview-trace-page'){tracePage=value==='2'?'2':null;if(!tracePage){previous=[];seen=new Set();}emit();}
-   else if(['data-page','data-committed-page','data-ready','data-images-ready','data-updating','data-native-body-only'].includes(name))state[name]=value;
-   return state['data-page']==='2'&&state['data-ready']==='true'&&state['data-images-ready']==='true'&&state['data-updating']!=='true'&&state['data-native-body-only']!=='true'&&seen.has('direct-other-committed')||state['data-page']==='2'&&state['data-ready']==='true'&&state['data-images-ready']==='true'&&state['data-updating']!=='true'&&state['data-native-body-only']!=='true'&&seen.has('adaptive-owner-accepted');
+   else if(['data-page','data-ready','data-images-ready','data-updating','data-native-body-only'].includes(name))state[name]=value;
+   return full();
   }};
 }
 const phase=(name)=>process.send?.({kind:'host',phase:name});
@@ -36,7 +37,7 @@ async function cdpObserver(ctx,page,send,onReady){
  const obs=traceObserver(send);
  session.on('DOM.attributeModified',m=>{if(m.nodeId===nodeId&&obs.attribute(m.name,m.value))onReady();});
  session.on('DOM.attributeRemoved',m=>{if(m.nodeId===nodeId)obs.attribute(m.name,null);});
- return obs;
+ return {arm:()=>obs.arm(),confirmSelected:()=>{if(obs.confirmSelected())onReady();}};
 }
 async function launch(){
  const {chromium}=await import('@playwright/test');
@@ -68,7 +69,7 @@ async function actual(){
   phase('selected-body-current');await page.locator('#results > section').filter({has:page.getByRole('heading',{name:'PDF 第 2 頁',exact:true})}).waitFor({state:'attached',timeout:120000});
   phase('normal-preview-open');obs.arm();if(!await page.locator('#pdf-compare').isVisible())await page.locator('#pdf-compare-open').click({timeout:15000});
   const select=page.locator('#pdf-compare-page');phase('selected-page-option');await select.locator('option[value="2"]:not([disabled])').waitFor({state:'attached',timeout:15000});
-  phase('selected-page-action');if(await select.inputValue()!=='2')await select.selectOption('2',{timeout:15000});
+  phase('selected-page-action');if(await select.inputValue()!=='2')await select.selectOption('2',{timeout:15000});need(await select.inputValue()==='2');obs.confirmSelected();
   phase('selected-page-observation');await full;phase('selected-page-full-ready');
  }finally{phase('cleanup');await ctx?.close();await browser?.close();if(server)await new Promise(r=>server.close(r));}
 }
