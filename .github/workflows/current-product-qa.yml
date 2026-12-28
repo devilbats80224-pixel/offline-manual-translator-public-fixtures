@@ -112,12 +112,12 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d ../fixtures
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 2d5dff3ac3d40a946bacfaf378a9037b045d423d
-          test "$(git rev-parse FETCH_HEAD)" = 2d5dff3ac3d40a946bacfaf378a9037b045d423d
-          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = a04c5561135dad47abdeb85cc39a86c52e53318b
-          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent b26a8d04a8012623587eacbc0de282df7e81b0bd'
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 782448b627b76d00f374fd24a37983c6ceafc312
+          test "$(git rev-parse FETCH_HEAD)" = 782448b627b76d00f374fd24a37983c6ceafc312
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = 39fd6345de415877ddda29703538c5f42232a22b
+          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 2d5dff3ac3d40a946bacfaf378a9037b045d423d'
           git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 2d5dff3ac3d40a946bacfaf378a9037b045d423d
+          test "$(git rev-parse HEAD)" = 782448b627b76d00f374fd24a37983c6ceafc312
           test "$(sha256sum package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
           test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = 4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d

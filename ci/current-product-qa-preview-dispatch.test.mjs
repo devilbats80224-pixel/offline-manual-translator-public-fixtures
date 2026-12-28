@@ -332,8 +332,8 @@ test('actual authored prose synthetic retains exact existing model package and e
  const job=workflow.slice(workflow.indexOf('  native-authored-prose-code:'),workflow.indexOf('  novel-wsu-cee200-current:'));
  assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'native-authored-prose-code'/u);
  assert.match(job,/run-id: 52300932159[\s\S]*?artifact-ids: 18051978338/u);
- assert.match(job,/2d5dff3ac3d40a946bacfaf378a9037b045d423d/u);
- assert.match(job,/a04c5561135dad47abdeb85cc39a86c52e53318b/u);
+ assert.match(job,/782448b627b76d00f374fd24a37983c6ceafc312/u);
+ assert.match(job,/39fd6345de415877ddda29703538c5f42232a22b/u);
  assert.ok(job.indexOf('Verify exact existing common product artifact')<job.indexOf('Verify exact authored-prose candidate source')&&job.indexOf('Verify exact authored-prose candidate source')<job.indexOf('Actual native source shape')&&job.indexOf('Actual native source shape')<job.indexOf('Actual fragmented old versus whole authored owner'));
  assert.match(job,/node test\/native-authored-prose-model-browser.mjs/u);
  assert.doesNotMatch(job,/curl --fail|npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact/u);
