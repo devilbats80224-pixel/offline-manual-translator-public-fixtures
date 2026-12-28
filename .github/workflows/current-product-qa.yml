@@ -38,10 +38,10 @@ env:
   PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL: ${{ inputs.preview_target == 'cornell-current-page1-material' && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'cornell-current-page1-only' || inputs.preview_target == 'cornell-current-page1-material') && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && 'e2ea12827632d08d5711ef8a7a7de4bc991e7bf2' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'e2ea12827632d08d5711ef8a7a7de4bc991e7bf2' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && 'f339c78f84eada9da1cc4a6a2153925048320beb' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'f339c78f84eada9da1cc4a6a2153925048320beb' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && 'fdcbcceb09617f9c3a321b5f6f36937545e7663c' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && '621a1334e2268f226bba04d2630edf6c6c30a74d' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -116,7 +116,10 @@ jobs:
       - name: Exact native decoration and current visual generation regressions
         if: inputs.preview_only == true && inputs.preview_target == 'cornell-current-page1-material'
         working-directory: harness
-        run: node --test test/source-graphic-inventory.test.mjs test/pdf-preview-scope.test.mjs test/native-adaptive-authored-font.test.mjs
+        run: |
+          node --test test/source-graphic-inventory.test.mjs test/pdf-preview-scope.test.mjs test/native-adaptive-authored-font.test.mjs test/current-page-completion.test.mjs
+          node --test --test-name-pattern='actual mounted BODY and full|selected passive audit yields|actual progressive preview refresh retries|actual progressive UI reacts' test/current-render-generation.test.mjs test/current-page-completion-app.test.mjs
+          node --test --test-name-pattern='independent retained authored render|actual bounded complex source page' test/pdf-adaptive-paragraph-carrier.test.mjs test/pdf-adaptive-disjoint-source-cohort.test.mjs
       - name: Existing exact public bundle builder and independent distribution verify
         id: package
         working-directory: harness

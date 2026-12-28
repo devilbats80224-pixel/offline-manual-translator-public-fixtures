@@ -8,7 +8,7 @@ import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
 import {fixedShards,fixedPreviewRows,CORNELL_PREVIEW_TARGET,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET,MIT_DECODE_DIAGNOSTIC,FO15_DECODE_DIAGNOSTIC,FIXED_REMAINING_TARGET,fixedRemainingPreviewPages,DECODE_HELD_TARGET,fixedDecodeHeldPreviewPages,READINESS_HELD_TARGET,CORNELL_HELD_FIVE_TARGET,CORNELL_CURRENT_P1_TARGET,fixedReadinessPreviewPages,SHARDS} from './current-product-qa-shards.mjs';
 import {installCornellUiPhaseObserver} from './current-product-qa-cornell-ui-phase.mjs';
-import {sameReadinessBody,sameReadinessPage,readinessPageSnapshot,readinessPassPages,projectReadinessPage} from './current-product-qa-readiness-pages.mjs';
+import {sameReadinessBody,sameReadinessPage,readinessPageSnapshot,readinessPassPages,projectReadinessPage,readinessPageDrift,observedNoRasterLedgerOnly,exactSameCurrentPreviewPixels} from './current-product-qa-readiness-pages.mjs';
 import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox,exactNativeSpan,literalReason} from './private-fixture-output-observation.mjs';
@@ -281,7 +281,18 @@ try{
     observation=await witness(true);readinessTerminalBody=!!observation;
     if(observation){({body,ocr}=observation);savedParagraphDom=observation;}
     for(const [p,w] of readinessWitnesses)if(previewFrames.has(p)||readinessP1){
-     if(observation&&!(readinessP1&&!previewFrames.has(p)?sameReadinessBody(w,observation,p):sameReadinessPage(w,observation,p))){previewFrames.delete(p);readinessAttempts.get(p).stage='body-projection-changed';}
+     if(observation&&!(readinessP1&&!previewFrames.has(p)?sameReadinessBody(w,observation,p):sameReadinessPage(w,observation,p))){
+      const entry=readinessAttempts.get(p),drift=readinessPageDrift(w,observation,p),oldFrame=previewFrames.get(p);
+      let same=false;
+      // Only this exact already-selected material p1, already independently
+      // visual-observed, may re-read its actual pixels after a pure no-raster
+      // ledger change. No renderer, selection, new OCR or other page.
+      if(readinessP1&&process.env.PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL==='1'&&oldFrame?.independentVisualRefusal===null&&Date.now()<deadline&&observedNoRasterLedgerOnly(w,observation,p,readinessReadUiPhases?.figureTiming?.())){
+       const before=await witness(),sampled=await boundedFrame(()=>page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),30000),again=decodePreviewPair(sampled.value),after=await witness();
+       if(sameReadinessPage(observation,before,p)&&sameReadinessPage(before,after,p)&&exactSameCurrentPreviewPixels(oldFrame.receipt,again?.receipt)){same=true;entry.sameFrameReobserved=true;readinessWitnesses.set(p,readinessPageSnapshot(after,p));}
+      }
+      if(!same){previewFrames.delete(p);entry.stage=drift??'same-paint-reobserve-held';}
+     }
      else if(!observation){body[p]=w.body[p];if(w.ocr?.[p])ocr[p]=w.ocr[p];}
     }
     // Terminal association is a separate authority, never a precondition
