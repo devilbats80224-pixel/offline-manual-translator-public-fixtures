@@ -37,10 +37,10 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ inputs.preview_target == 'reviewed-direct-native-association-code' && 'reviewed-direct-native-association-code' || inputs.preview_target == 'reviewed-native-neighbor-code' && 'reviewed-native-neighbor-code' || inputs.preview_target == 'cornell-current-page1-only' && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && '71ca70368196e2b2e005abfa418812fd42ff874e' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '71ca70368196e2b2e005abfa418812fd42ff874e' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '80139b35011e4737e853320279cc86977c4b3129' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '80139b35011e4737e853320279cc86977c4b3129' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '4a1937f8fb0d18e965af9b9994599c1cdfa35a16' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && '3673f40fd5a836eea1a24d12e0bee11c06c53228' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -1242,7 +1242,7 @@ jobs:
 
 
   reviewed-direct-native-association-code:
-    name: Exact reviewed direct source-only association controlled regression (no original)
+    name: Exact verified durable association normal flow regression (no original)
     if: inputs.preview_target == 'reviewed-direct-native-association-code'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -1275,12 +1275,12 @@ jobs:
       - name: Existing locked source test dependencies only
         working-directory: harness
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Controlled exact synthetic source/partial/current/foreign/physical-denial regression
+      - name: Controlled actual page confirmation, retry, reopen and cross-context association regression
         working-directory: harness
-        run: node --test test/reviewed-direct-native-association.test.mjs
+        run: node --test --test-timeout=45000 test/verified-contextual-memory.test.mjs test/current-closed-native-whole-recipes.test.mjs test/automatic-translation-memory.test.mjs
       - name: Controlled source regression first failure
         if: failure()
-        run: echo 'Expected exact synthetic source proof and complete reviewed reading, partial local RED versus controlled direct repair GREEN, current override/foreign/drift and physical-denial. Actual first named failing test above; no original source or Preview/Save result.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected actual current verified page association, idempotent local durable readback, two failure retry, reopened candidate source reproof, stale and capacity/foreign overrides held. First failing test above; no original source or Preview/Save result.' >> "$GITHUB_STEP_SUMMARY"
 
   reviewed-native-neighbor-code:
     name: Exact two-color recovered CJK optical synthetic regression (no original manual)
