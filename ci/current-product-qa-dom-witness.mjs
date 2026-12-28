@@ -1,7 +1,9 @@
 import {createHash} from 'node:crypto';
 // Browser-side observation, serialized by Playwright without closure or raw DOM output.
 export function domWitness(mode='reading'){
- const saveActionability=(()=>{
+ const scoped=mode&&typeof mode==='object'&&Object.keys(mode).sort().join('|')==='edition|page'&&typeof mode.edition==='string'&&/^[a-f0-9]{64}$/u.test(mode.edition)&&Number.isSafeInteger(mode.page)&&mode.page>=1&&mode.page<=120?mode:null;
+ if(typeof mode==='object'&&!scoped)throw Error('selected-native-main-scope');
+ const saveActionability=scoped?null:(()=>{
   try{
    const matches=document.querySelectorAll('#save'),count=Math.min(2,matches.length);
    if(count!==1)return {count,connected:null,disabled:null,visible:null,viewport:'unknown',pointer:'unknown'};
@@ -23,7 +25,7 @@ export function domWitness(mode='reading'){
   for(const card of document.querySelectorAll('#'+id+' > section')){
    const title=card.querySelector('h3')?.textContent??'',m=title.match(/^PDF 第 (\d+) 頁(?:$| · 圖片辨識)/u);
    if(!m)continue;
-   const p=Number(m[1]);if(p<1||p>120||Object.hasOwn(result[key],p))throw Error('duplicate page card');
+   const p=Number(m[1]);if(scoped&&p!==scoped.page)continue;if(p<1||p>120||Object.hasOwn(result[key],p))throw Error('duplicate page card');
    const s=card.querySelector('[data-side="source"]')?.textContent,translation=card.querySelector('[data-side="translation"]'),t=translation?.textContent;
    let projection=null;
    const names=['nativeBodyResults','nativeBodyProjectedResults','nativeBodyGroups'],wire=names.map(k=>translation?.dataset?.[k]);
@@ -147,6 +149,17 @@ export function domWitness(mode='reading'){
     result.nativeParagraphs[p]={groups,visible};
    }
   }
+ }
+ if(scoped){
+  // Same selected DOM and independent live group proof, without scanning
+  // unrelated emitted page graphs in the interactive selected-frame task.
+  // Cross-page main projections require both paired page cards; hold them
+  // here, rather than silently treating half a cross-page reading as whole.
+  const e=document.getElementById('progress');e?.dispatchEvent(new CustomEvent('paperflow-native-selected-main-observe',{detail:{edition:scoped.edition,page:scoped.page}}));
+  const r=JSON.parse(e?.dataset.nativeSelectedMainObservation??'null');
+  if(!result.body[scoped.page]||!r||Object.keys(r).sort().join('|')!=='cross|edition|page|paragraphs|schema|split'||r.schema!=='current-selected-native-main-observation-v1'||r.edition!==scoped.edition||r.page!==scoped.page||!Array.isArray(r.paragraphs)||!Array.isArray(r.cross)||r.cross.length||result.body[scoped.page].projection?.cross?.length||!Array.isArray(r.split))throw Error('selected-native-main-held');
+  result.liveNativeParagraphs=r.paragraphs;result.liveNativeCrossMain=r.cross;result.liveNativeSplitMain=r.split;
+  return result;
  }
  try{
   const e=document.getElementById('progress');e?.dispatchEvent(new Event('paperflow-native-paragraph-observe'));

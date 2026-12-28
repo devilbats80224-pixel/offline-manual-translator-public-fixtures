@@ -32,12 +32,21 @@ export function createCornellUiPhaseReceipt(){
   },
   read(){return [...byTicket.entries()].sort((a,b)=>a[0]-b[0]).flatMap(([,rows])=>[...rows.values()].map(r=>({...r})));}});
 }
+// A first-paint notification schedules observation only; exact current
+// frame/body/visual proof must still independently pass afterwards.
+export function createCornellPaintWaiter(receipt){
+ const pending=new Set();
+ const candidate=after=>{const rows=receipt.read();const newest=Math.max(0,...rows.map(r=>r.ticket)),paint=rows.find(r=>r.ticket===newest&&r.phase==='ui-first-paint');return paint&&newest>after&&rows.some(r=>r.ticket===newest&&r.phase==='ui-frame-mounted'&&r.at<=paint.at)?paint:null;};
+ const notify=()=>{for(const w of pending){const p=candidate(w.after);if(p){pending.delete(w);clearTimeout(w.timer);w.resolve(p);}}};
+ const wait=(ms,after=0)=>{if(!Number.isSafeInteger(ms)||ms<1||ms>120000||!Number.isSafeInteger(after)||after<0)return Promise.resolve(null);const p=candidate(after);if(p)return Promise.resolve(p);return new Promise(resolve=>{const w={after,resolve,timer:null};w.timer=setTimeout(()=>{pending.delete(w);resolve(null);},ms);pending.add(w);notify();});};
+ return Object.freeze({notify,wait});
+}
 export async function installCornellUiPhaseObserver(page){
- const receipt=createCornellUiPhaseReceipt(),start=Date.now();
+ const receipt=createCornellUiPhaseReceipt(),paint=createCornellPaintWaiter(receipt),start=Date.now();
   page.on('console',message=>{try{
    const prefix='PAPERFLOW_NATIVE_UI_PHASE:',batchPrefix='PAPERFLOW_NATIVE_UI_OMISSION_PHASES:',text=message.text();if(message.type()!=='debug')return;
    const events=text.startsWith(batchPrefix)&&text.length<=2048?projectNativeUiOmissionPhaseBatch(JSON.parse(text.slice(batchPrefix.length)),14):text.startsWith(prefix)&&text.length<=256?[projectNativeUiPreviewPhase(JSON.parse(text.slice(prefix.length)),14)]:null;
-   if(!events)return;for(const event of events)if(event)receipt.push(event,Date.now()-start);
+   if(!events)return;for(const event of events)if(event)receipt.push(event,Date.now()-start);paint.notify();
   }catch{/* no unrelated console payload */}});
   await page.addInitScript(phases=>{document.addEventListener('paperflow-preview-ui-phase',e=>{try{
    const d=e.detail,s=document.getElementById('pdf-compare-stage');
@@ -47,5 +56,5 @@ export async function installCornellUiPhaseObserver(page){
    const d=e.detail,s=document.getElementById('pdf-compare-stage');if(e.target!==s||!d||Object.keys(d).sort().join('|')!=='page|phases|ticket'||!Number.isSafeInteger(d.page)||!Number.isSafeInteger(d.ticket)||d.page!==1||d.ticket<1||!Array.isArray(d.phases)||!d.phases.length||d.phases.length>12||d.phases.some(r=>!r||Object.keys(r).sort().join('|')!=='at|phase'||!phases.includes(r.phase)||!r.phase.startsWith('ui-layout-damage-omission-')||!Number.isSafeInteger(r.at)||r.at<0))return;
    console.debug('PAPERFLOW_NATIVE_UI_OMISSION_PHASES:'+JSON.stringify({page:d.page,ticket:d.ticket,phases:d.phases.map(r=>({phase:r.phase,at:r.at}))}));
   }catch{}},true);},NATIVE_UI_PREVIEW_PHASES);
- return ()=>receipt.read();
+ const read=()=>receipt.read();read.waitForFirstPaint=paint.wait;return read;
 }

@@ -189,7 +189,7 @@ try{
     const began=Date.now(),deadline=began+600000,attempted=new Set(),completed=new Set(),remaining=()=>Math.max(1,deadline-Date.now());
     const bounded=async(read,ms,terminal=false)=>{let timer;try{return await Promise.race([Promise.resolve().then(read).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),Math.max(1,terminal?ms:Math.min(ms,remaining()))))]);}finally{clearTimeout(timer);}};
     const boundedFrame=async(read,ms)=>{let timer;try{return await Promise.race([Promise.resolve().then(read).then(value=>({value,refusal:null}),()=>({value:null,refusal:'frame-observer-rejected'})),new Promise(resolve=>timer=setTimeout(()=>resolve({value:null,refusal:'frame-observer-timeout'}),Math.max(1,Math.min(ms,remaining()))))]);}finally{clearTimeout(timer);}};
-    const witness=async(terminal=false)=>{const v=await bounded(()=>page.evaluate(domWitness),15000,terminal);return v&&validateNativeBodyProjectionWitness(v)?v:null;};
+    const witness=async(terminal=false)=>{const v=await bounded(()=>readinessP1&&!terminal?page.evaluate(domWitness,{edition:row.sha256,page:1}):page.evaluate(domWitness),15000,terminal);return v&&validateNativeBodyProjectionWitness(v)?v:null;};
     const terminalReady=()=>page.evaluate(edition=>{try{return JSON.parse(document.getElementById('progress')?.dataset.associationBatchTerminal??'null')?.edition===edition;}catch{return false;}},row.sha256);
     const visuals=(p,pair)=>{
      let visual={status:'independent-ocr-or-raster-held',rows:[]},visualSourceLines=[],graphicObservation=null,independentVisualRefusal='source-ocr-held';
@@ -225,9 +225,18 @@ try{
       if(!previous)readinessWitnesses.set(p,readinessPageSnapshot(before,p));
       if(await select.inputValue()!==String(p))await select.selectOption(String(p),{timeout:Math.min(15000,remaining())});
       setStage('page-first-useful-held');
-      const hasCurrent=await page.waitForFunction(n=>{const d=document.getElementById('pdf-compare-stage')?.dataset;return d?.page===String(n)&&d.ready==='true'&&(d.nativeBodyOnly==='true'&&d.imagesReady==='false'||d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true');},p,{timeout:Math.min(120000,remaining())});
-      await hasCurrent.dispose();
-      const stageState=await bounded(()=>page.locator('#pdf-compare-stage').evaluate(e=>({bodyOnly:e.dataset.nativeBodyOnly==='true'&&e.dataset.imagesReady==='false',full:e.dataset.imagesReady==='true'&&e.dataset.updating!=='true'&&e.dataset.nativeBodyOnly!=='true'})),15000);
+      let painted=null;
+      if(readinessP1){
+       // User-visible actual first paint is emitted by the private current
+       // mounted generation. Await that event in Node, not RAF polling
+       // through the same browser main-thread native proof. No new paint.
+       painted=await readinessReadUiPhases?.waitForFirstPaint(Math.min(120000,remaining()));
+       if(!painted){refusal('page-first-paint-event-timeout');setStage('page-first-useful-held');return;}
+      }else{
+       const hasCurrent=await page.waitForFunction(n=>{const d=document.getElementById('pdf-compare-stage')?.dataset;return d?.page===String(n)&&d.ready==='true'&&(d.nativeBodyOnly==='true'&&d.imagesReady==='false'||d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true');},p,{timeout:Math.min(120000,remaining())});await hasCurrent.dispose();
+      }
+      const stageState=await bounded(()=>page.locator('#pdf-compare-stage').evaluate((e,n)=>{const d=e.dataset,current=d.ready==='true'&&d.page===String(n)&&document.getElementById('pdf-compare-page')?.value===String(n);return {bodyOnly:current&&d.nativeBodyOnly==='true'&&d.imagesReady==='false',full:current&&d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true'&&d.nativeProofDeferred!=='true'};},p),15000);
+      if(readinessP1&&!stageState?.bodyOnly&&!stageState?.full){refusal('page-painted-current-stage-held');setStage('page-first-useful-held');return;}
       if(stageState?.bodyOnly){
        if(!readinessEarly.has(p)){
         const currentBefore=await witness();const capture=await bounded(()=>page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,bodyOnly:true,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),30000);
@@ -237,15 +246,15 @@ try{
        // Let the already selected page naturally upgrade; never trigger
        // another render while its own image work is still in flight.
        setStage(readinessEarly.has(p)?'body-only-current':'page-full-upgrade-held');
-       try{const h=await page.waitForFunction(n=>{const d=document.getElementById('pdf-compare-stage')?.dataset;return d?.page===String(n)&&d.ready==='true'&&d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true';},p,{timeout:Math.min(readinessP1?120000:pass===1?15000:120000,remaining())});await h.dispose();}catch{return;}
+       try{if(readinessP1){const next=await readinessReadUiPhases?.waitForFirstPaint(Math.min(120000,remaining()),painted.ticket);if(!next){refusal('page-first-paint-event-timeout');return;}const full=await bounded(()=>page.evaluate(n=>{const d=document.getElementById('pdf-compare-stage')?.dataset;return d?.page===String(n)&&d.ready==='true'&&d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true'&&d.nativeProofDeferred!=='true';},p),15000);if(full!==true){refusal('page-painted-current-stage-held');return;}}else{const h=await page.waitForFunction(n=>{const d=document.getElementById('pdf-compare-stage')?.dataset;return d?.page===String(n)&&d.ready==='true'&&d.imagesReady==='true'&&d.updating!=='true'&&d.nativeBodyOnly!=='true';},p,{timeout:Math.min(pass===1?15000:120000,remaining())});await h.dispose();}}catch{return;}
       }else if(!stageState?.full)return;
-      setStage('full-frame-held');const currentBefore=await witness();if(!currentBefore?.body?.[p])return;
+      setStage('full-frame-held');const currentBefore=await witness();if(!currentBefore?.body?.[p]){if(readinessP1)refusal('page-selected-live-body-held');return;}
       let decodeReason;const sampled=await boundedFrame(()=>page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),readinessFive||readinessP1?120000:30000),capture=sampled.value,pair=decodePreviewPair(capture,r=>decodeReason=r),after=await witness();
       if(!pair){refusal(sampled.refusal??previewFrameRefusal(capture,decodeReason));return;}if(pair.receipt.schema!=='actual-current-preview-canvas-v1'||!sameReadinessPage(currentBefore,after,p))return;
       // Same exact independent visual OCR/raster criteria as old full route.
       const frame=visuals(p,pair);previewFrames.set(p,frame);readinessWitnesses.set(p,readinessPageSnapshot(after,p));completed.add(p);
       if(frame.independentVisualRefusal)refusal(frame.independentVisualRefusal);setStage(frame.independentVisualRefusal===null?'full-current':'independent-visual-held');
-     }catch{/* closed last stage retained; other pages continue */}
+     }catch{if(readinessP1){refusal('page-selected-observer-rejected');setStage(entry.stage);}/* closed last stage retained; other pages continue */}
     };
     // First passage: each emitted page once, without global association
     // terminal. Second passage only pages which did not yield full frame.
