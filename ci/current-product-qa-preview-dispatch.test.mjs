@@ -187,7 +187,7 @@ test('KLA material retained raw resource candidate one exact selected owner shar
 });
 
 test('exact mixed host source-only manual mode cannot start ordinary producer, Save or publish a package',()=>{
- const target='reviewed-native-kla-host-context',job=workflow.split('\n  kla-host-context:\n')[1];assert.ok(job);
+ const target='reviewed-native-kla-host-context',job=workflow.slice(workflow.indexOf('  kla-host-context:'),workflow.indexOf('  package:'));assert.ok(job);
  assert.ok(workflow.includes('options: [fixed51, '+target+','));
  const guards=workflow.split('\n').filter(l=>l.includes("if: inputs.preview_target !=")&&l.includes("inputs.preview_target != '"+target+"'"));assert.equal(guards.length,2);
  assert.match(job,/github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-host-context'/u);

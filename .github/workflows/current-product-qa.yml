@@ -43,6 +43,64 @@ env:
   PUBLIC_TREE: ${{ inputs.preview_only && '386f222adad37b978f360fb1b02c7eb64748c5d2' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
+  kla-host-context:
+    name: Exact KLA mixed native host source-only context
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-host-context'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+            /fixtures/kla-arizona-p15.pdf
+            /.github/workflows/current-product-qa.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact selected source and pinned product
+        env:
+          ASSAY_MODE: ${{ inputs.preview_mode }}
+          ASSAY_TERMINAL: ${{ inputs.preview_observe_terminal }}
+        run: |
+          set -euo pipefail
+          test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$ASSAY_MODE" = ordinary && test "$ASSAY_TERMINAL" = false
+          node --test ci/current-product-qa-preview-dispatch.test.mjs
+          test "$(git rev-parse HEAD:fixtures/kla-arizona-p15.pdf)" = 299226f60f4a1b04721c614aa0960be8fe59c8ee
+          test "$(find fixtures -maxdepth 1 -type f -name '*.pdf' | wc -l | tr -d ' ')" = 1
+          test "$(sha256sum fixtures/kla-arizona-p15.pdf | cut -d ' ' -f1)" = 762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3
+          bash ci/current-product-qa-bootstrap.sh
+      - name: Existing locked assets and controlled host regression
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          node --test --test-name-pattern="actual host merge reads fresh host" test/pdf-adaptive-paragraph-carrier.test.mjs
+          bash scripts/fetch-model.sh
+          npx playwright install --with-deps chromium
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+      - name: Build isolated test-only source-context bundle, no publication
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          node ../ci/kla-host-context-assay-instrument.mjs
+          npm run build
+          cp ../ci/kla-host-context-assay-run.mjs test/kla-host-context-assay-run.mjs
+      - name: One p6 native mixed base plus retained original readback
+        working-directory: harness
+        run: node test/kla-host-context-assay-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kla-host-context-reason-only
+          path: harness/kla-host-context-reason.json
+          retention-days: 1
+          if-no-files-found: ignore
+
   package:
     if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'reviewed-native-kla-host-context'
     name: One exact current candidate build and QA regressions
@@ -818,61 +876,3 @@ jobs:
           path: ${{ runner.temp }}/tel-normal-body-first-proof.json
           retention-days: 1
           if-no-files-found: error
-
-  kla-host-context:
-    name: Exact KLA mixed native host source-only context
-    if: github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-host-context'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /ci/
-            /manifest.json
-            /fixtures/kla-arizona-p15.pdf
-            /.github/workflows/current-product-qa.yml
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24.22.3'
-      - name: Exact selected source and pinned product
-        env:
-          ASSAY_MODE: ${{ inputs.preview_mode }}
-          ASSAY_TERMINAL: ${{ inputs.preview_observe_terminal }}
-        run: |
-          set -euo pipefail
-          test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$ASSAY_MODE" = ordinary && test "$ASSAY_TERMINAL" = false
-          node --test ci/current-product-qa-preview-dispatch.test.mjs
-          test "$(git rev-parse HEAD:fixtures/kla-arizona-p15.pdf)" = 299226f60f4a1b04721c614aa0960be8fe59c8ee
-          test "$(find fixtures -maxdepth 1 -type f -name '*.pdf' | wc -l | tr -d ' ')" = 1
-          test "$(sha256sum fixtures/kla-arizona-p15.pdf | cut -d ' ' -f1)" = 762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3
-          bash ci/current-product-qa-bootstrap.sh
-      - name: Existing locked assets and controlled host regression
-        working-directory: harness
-        run: |
-          set -euo pipefail
-          npm ci --ignore-scripts
-          node --test --test-name-pattern="actual host merge reads fresh host" test/pdf-adaptive-paragraph-carrier.test.mjs
-          bash scripts/fetch-model.sh
-          npx playwright install --with-deps chromium
-          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk; fi
-          test -n "$(fc-list ':lang=zh-tw' family)"
-      - name: Build isolated test-only source-context bundle, no publication
-        working-directory: harness
-        run: |
-          set -euo pipefail
-          node ../ci/kla-host-context-assay-instrument.mjs
-          npm run build
-          cp ../ci/kla-host-context-assay-run.mjs test/kla-host-context-assay-run.mjs
-      - name: One p6 native mixed base plus retained original readback
-        working-directory: harness
-        run: node test/kla-host-context-assay-run.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: kla-host-context-reason-only
-          path: harness/kla-host-context-reason.json
-          retention-days: 1
-          if-no-files-found: ignore
