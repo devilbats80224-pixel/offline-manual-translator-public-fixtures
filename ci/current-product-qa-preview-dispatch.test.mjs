@@ -113,7 +113,7 @@ test('exact prior synthetic setup correction is separate closed no-build p2 actu
 
 test('one exact same package serves six direct reviewed pages and independent normal body-first job, selected p2 Save only',()=>{
  assert.match(workflow,/if: inputs.preview_only == true && inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' && matrix.shard == 5/u);assert.match(workflow,/TEL_DIRECT_MULTI_PREVIEW=1 TEL_DIRECT_SAVE_PROOF=1 TEL_DIRECT_MULTI_SELECTED_SAVE=1/u);
- const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'));assert.match(normal,/needs: package/u);assert.match(normal,/PUBLIC_BATCH_PACKAGE_SHA: \$\{\{ needs.package.outputs.package_sha \}\}/u);assert.match(normal,/name: current-product-preview-package/u);assert.match(normal,/node test\/current-product-qa-tel-normal-page2.mjs/u);assert.doesNotMatch(normal,/npm run build|TEL_DIRECT_SAVE_PROOF|id-token: write/u);
+ const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'),workflow.indexOf('  reviewed-original-resource-ir-code:'));assert.match(normal,/needs: package/u);assert.match(normal,/PUBLIC_BATCH_PACKAGE_SHA: \$\{\{ needs.package.outputs.package_sha \}\}/u);assert.match(normal,/name: current-product-preview-package/u);assert.match(normal,/node test\/current-product-qa-tel-normal-page2.mjs/u);assert.doesNotMatch(normal,/npm run build|TEL_DIRECT_SAVE_PROOF|id-token: write/u);
 });
 test('held-five exact direct scope uses distinct receipt and same normal UI package without changing existing six target',()=>{
  const target='tel-current-reviewed-held-five-with-selected-save';
@@ -123,7 +123,7 @@ test('held-five exact direct scope uses distinct receipt and same normal UI pack
  assert.match(held,/TEL_DIRECT_HELD_FIVE=1 TEL_DIRECT_MULTI_PREVIEW=1 TEL_DIRECT_SAVE_PROOF=1 TEL_DIRECT_MULTI_SELECTED_SAVE=1/u);
  assert.match(held,/name: current-product-tel-reviewed-held-five-proof/u);
  assert.match(workflow,/name: current-product-tel-reviewed-six-pages-proof/u);
- const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'));
+ const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'),workflow.indexOf('  reviewed-original-resource-ir-code:'));
  assert.ok(normal.includes(target));assert.match(normal,/needs: package/u);assert.match(normal,/name: current-product-preview-package/u);
 });
 
@@ -136,7 +136,7 @@ test('new exact page5-only Preview and normal UI share one producer; no previous
  assert.doesNotMatch(block,/TEL_DIRECT_HELD_FIVE|TEL_DIRECT_MULTI_SELECTED_SAVE|TEL_DIRECT_SAVE_PROOF=1/u);
  assert.match(block,/name: current-product-tel-reviewed-page5-only-proof/u);
  assert.match(workflow,/inputs.preview_target != 'tel-current-reviewed-page5-and-normal-ui'/u);
- const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'));assert.ok(normal.includes(target));
+ const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'),workflow.indexOf('  reviewed-original-resource-ir-code:'));assert.ok(normal.includes(target));
  assert.match(normal,/needs: package/u);assert.match(normal,/name: current-product-preview-package/u);
 });
 
@@ -145,7 +145,7 @@ test('fresh normal-only current package invokes no direct shard or Save',()=>{
  assert.ok(workflow.includes('tel-current-normal-ui-fresh]'));
  const producer=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:'));
  const output=workflow.slice(workflow.indexOf('  output:'),workflow.indexOf('    name:',workflow.indexOf('  output:')));
- const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'));
+ const normal=workflow.slice(workflow.indexOf('  tel-body-first-normal:'),workflow.indexOf('  reviewed-original-resource-ir-code:'));
  assert.ok(producer.includes(target));assert.ok(output.includes("inputs.preview_target != '"+target+"'"));
  assert.ok(normal.includes("inputs.preview_target == '"+target+"'"));assert.match(normal,/needs: package/u);assert.match(normal,/current-product-preview-package/u);assert.doesNotMatch(normal,/TEL_DIRECT_SAVE_PROOF|npm run build/u);
 });
@@ -261,9 +261,13 @@ test('ordinary Direct Preview material path requires real locked browser synthet
 });
 
 test('authored original IR source-only regression cannot enter source/package/output paths',()=>{
- const packageJob=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:')),output=workflow.slice(workflow.indexOf('  output:'),workflow.indexOf('  aggregate:')),code=workflow.slice(workflow.indexOf('  reviewed-original-resource-ir-code:'));
+ const packageJob=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:')),output=workflow.slice(workflow.indexOf('  output:'),workflow.indexOf('  aggregate:')),code=workflow.slice(workflow.indexOf('  reviewed-original-resource-ir-code:'),workflow.indexOf('  general-source-package:'));
  assert.match(packageJob,/inputs.preview_target != 'reviewed-original-resource-ir-code'/u);assert.match(output,/inputs.preview_target != 'reviewed-original-resource-ir-code'/u);
  assert.match(code,/if: inputs.preview_target == 'reviewed-original-resource-ir-code'/u);assert.match(code,/test "\$GITHUB_EVENT_NAME" = workflow_dispatch/u);assert.match(code,/test ! -d fixtures/u);
  assert.doesNotMatch(code,/\/fixtures\/|npm run build|upload-artifact|actions: write|contents: write/u);assert.match(code,/node --test test\/native-adaptive-authored-font.test.mjs/u);
  assert.match(code,/p.rows.length!==0/u);assert.doesNotMatch(code,/\n\s+\/ci\/\s*\n/u);assert.match(code,/node --test ci\/current-product-qa-preview-dispatch.test.mjs ci\/current-product-qa-preview-repin.test.mjs/u);assert.match(code,/node --test test\/adaptive-preview-source-session.test.mjs test\/pdf-preview-session.test.mjs test\/native-ordinary-primary-adaptive-source.test.mjs test\/pdf-adaptive-disjoint-source-cohort.test.mjs test\/private-contextual-reviewed-batch.test.mjs test\/reviewed-pair-index.test.mjs test\/reviewed-pair-app-bridge.test.mjs test\/local-model-request-observation.test.mjs test\/upload-coverage.test.mjs/u);
+});
+
+test('general parser actual synthetic precedes one product-only package, no original fixture or private seed',()=>{
+ const job=workflow.slice(workflow.indexOf('  general-source-package:'));assert.match(job,/test ! -d fixtures/u);assert.match(job,/p.rows.length!==0/u);assert.match(job,/node --test test\/adaptive-preview-source-session.test.mjs/u);assert.match(job,/name: current-product-general-source-package/u);assert.match(job,/node test\/current-product-qa-preview-package.mjs verify/u);assert.doesNotMatch(job,/run:\s+node test\/current-product-qa-run.mjs|ordinarySaveDownload|\/fixtures\//u);
 });
