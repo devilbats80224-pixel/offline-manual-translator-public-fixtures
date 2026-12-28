@@ -334,11 +334,11 @@ test('actual WSU latest integrated Mozilla reuses exact retained assets, seals s
  assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact[\s\S]*?wsu-retained-mozilla-package/u);
 });
 
-test('exact affected candidate worker identity custody after previous actual RED and 63/64',()=>{
+test('actual public technical reference source and browser lookup only, no originals or model build',()=>{
  const job=workflow.slice(workflow.indexOf('  native-authored-prose-code:'),workflow.indexOf('  novel-wsu-cee200-current:'));
  assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'native-authored-prose-code'/u);
- assert.match(job,/ddb677ce66e40755f64373cf53e5b3c95aafa294/u);assert.match(job,/c9e06bf2e1cce345e26d9b4b66ea048eba6fff2c/u);
- assert.match(job,/node --test test\/engine-worker\.test\.mjs/u);assert.equal((job.match(/node --test test\//gu)??[]).length,1);
+ assert.match(job,/c9336595b036b7160db55d550546f996e4dd0614/u);assert.match(job,/f2012bcc887f710200dacc81fa2afa2f31b639b6/u);
+ assert.match(job,/node --test test\/public-technical-reference\.test\.mjs/u);assert.match(job,/node test\/public-technical-reference-browser\.mjs/u);
  assert.doesNotMatch(job,/curl --fail|npm run build|node build\.mjs|fetch-model|recover-mozilla|ordinarySaveDownload|id-token: write|current-product-qa-run\.mjs|download-artifact|\/fixtures\//u);
 });
 
