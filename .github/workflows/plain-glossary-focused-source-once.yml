@@ -1,0 +1,37 @@
+name: Current plain glossary targeted source regression
+on:
+  push:
+    branches:
+      - qa/plain-glossary-focused-source-20261229
+    paths:
+      - '.github/workflows/plain-glossary-focused-source-once.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/plain-glossary-focused-source-20261229' && github.event.before == '52d823a73f1c04067400a2dd686b123953ef7813' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/plain-glossary-focused-source-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact current code, directly affected tests only
+        run: |
+          set -euxo pipefail
+          test ! -d fixtures
+          git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git d61860fe893922ecb2cfcd70d1b175241a0b6360
+          test "$(git -C harness rev-parse FETCH_HEAD)" = d61860fe893922ecb2cfcd70d1b175241a0b6360
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 6e8eb75a1307019e41c7628f3037960cdba365b7'
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          cd harness
+          npm ci --ignore-scripts
+          node --test test/public-taiwan-technical-evidence.test.mjs
