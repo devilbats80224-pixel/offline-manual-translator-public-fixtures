@@ -409,7 +409,7 @@ try{
       const value=await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]).finally(()=>clearTimeout(timer));
       const attempt=projectSelectedPreviewAttempt({page:p,pages:row.pages,elapsedMs,completed:selectedReady,value});if(attempt)previewPageAttempts.push(attempt);
      }
-     let decodeReason;const captured=await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),pair=decodePreviewPair(captured,r=>decodeReason=r);
+     let decodeReason;const captured=await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,graphicCoverage:fo11Complete,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),pair=decodePreviewPair(captured,r=>decodeReason=r,{allowGraphicCoverage:fo11Complete});
      if(!pair){previewFrames.set(p,{receipt:{schema:'actual-current-preview-held-v1',stage:previewFrameRefusal(captured,decodeReason),saveVerified:false}});continue;}
      if(fo11Complete){
       fo11ActualFrame=pair.receipt;

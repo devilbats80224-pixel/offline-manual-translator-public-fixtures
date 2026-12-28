@@ -4,7 +4,7 @@ import {validateNativeReadingOwnership} from './current-product-qa-native-readin
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // Browser-only, actual pair. Require product private current-generation
 // witness twice with identical connected Canvas refs, dimensions and bytes.
-export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,traceVocabulary=null,bodyOnly=false}){
+export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,traceVocabulary=null,bodyOnly=false,graphicCoverage=false}){
  const held=reason=>diagnostic===true?{held:reason}:null;
  try{
   const stage=document.getElementById('pdf-compare-stage'),before=document.getElementById('pdf-compare-before'),after=document.getElementById('pdf-compare-after');
@@ -12,10 +12,23 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
   let groupSignature,adaptive=null,adaptiveGroups=null,damagedGroups=null,traceFirst=null,traceStable=true;
   const readTrace=()=>{
-   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>512+13+15+4+19+15+10||stage.dataset.adaptivePreviewTrace===undefined)return null;
+   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>600||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
    try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
     const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());
+   }catch{return null;}
+  };
+  const readGraphicCoverage=()=>{
+   if(graphicCoverage!==true||page!==1||bodyOnly===true)return null;
+   try{
+    const raw=document.getElementById("count")?.dataset.sourceCoverage;
+    if(typeof raw!=="string"||raw.length>65536)return null;
+    const a=JSON.parse(raw),numeric=["imageObserved","imageOwnerBound","imageSourceUnknown","imageUncertain","imageUntranslated","imageUnplaced","graphicSourceUnknown"];
+    if(!numeric.every(k=>Number.isSafeInteger(a[k])&&a[k]>=0&&a[k]<=100000)||a.imageOwnerBound>a.imageObserved)return null;
+    const allowed=new Set(["reading-only","retained-reference","unverified","anchor-blocked","budget-deferred","candidate","preview-draft-candidate","existing-wordmark-reading","printed-literal-preserved","unplaced","unknown"]),states=new Set(["source-unknown","missing-target","unresolved-target","quality-screen","exact-printed-literal","unchanged-needs-role-review","target-needs-role-review","reading-screen-clear"]);
+    const counts=(m,keys)=>m&&typeof m==="object"&&!Array.isArray(m)&&Object.keys(m).every(k=>keys.has(k)&&Number.isSafeInteger(m[k])&&m[k]>=0&&m[k]<=100000)&&Object.values(m).reduce((sum,n)=>sum+n,0)===a.imageObserved;
+    if(!counts(a.imagePlacementCounts,allowed)||!counts(a.imageCounts,states))return null;
+    return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:a.imagePlacementCounts,imageCounts:a.imageCounts};
    }catch{return null;}
   };
   const projectOwners=r=>{
@@ -65,18 +78,18 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   };
   const route=stage.dataset.renderPath;traceFirst=readTrace();if(!['direct','pdf','reviewed-atlas','local-region-original'].includes(route))return held('frame-route-held');if(!witness())return held('frame-generation-held');
   const read=c=>c.getContext('2d').getImageData(0,0,w,h).data;
-  const a=read(before),b=read(after),digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',x)),v=>v.toString(16).padStart(2,'0')).join('');
+  const coverageBefore=readGraphicCoverage();const a=read(before),b=read(after),digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',x)),v=>v.toString(16).padStart(2,'0')).join('');
   const ah=await digest(a),bh=await digest(b);
   if(!witness()||stage.dataset.renderPath!==route||await digest(read(before))!==ah||await digest(read(after))!==bh||!witness())return held('frame-terminal-held');
   const encode=x=>{let raw='';for(let i=0;i<x.length;i+=8192)raw+=String.fromCharCode(...x.subarray(i,i+8192));return btoa(raw);};
-  traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(bodyOnly===true?{bodyOnly:true,edition,page}:{}),...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}: {}),...(damagedGroups?{damagedGroups}:{}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
+  const coverageAfter=readGraphicCoverage(),coverageCurrent=coverageBefore!==null&&JSON.stringify(coverageBefore)===JSON.stringify(coverageAfter);traceStable=JSON.stringify(traceFirst)===JSON.stringify(readTrace());return {w,h,route,...(coverageCurrent?{graphicCoverage:coverageBefore}:{}),originalSHA:ah,targetSHA:bh,original:encode(a),target:encode(b),...(bodyOnly===true?{bodyOnly:true,edition,page}:{}),...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}: {}),...(damagedGroups?{damagedGroups}:{}),...(traceStable&&traceFirst?{adaptiveTrace:traceFirst}:{})};
  }catch{return held('frame-capture-held');}
 }
 // Independent Node byte/opacity/geometry checks. Never persist raw
 // frame data. Opaque actual canvas RGB is passed to existing visual OCR.
 const decoderExceptionPhases=Object.freeze(['input','original-base64','original-buffer','original-hash','original-allocate','original-rgb','target-base64','target-buffer','target-hash','target-allocate','target-rgb','trace','adaptive','adaptivegroups','damagedgroups','changed-pixels','owner-overlap','receipt']);
 const decoderExceptionClasses=Object.freeze(['range','type','reference','syntax','other']);
-export function decodePreviewPair(value,onRefusal){
+export function decodePreviewPair(value,onRefusal,{allowGraphicCoverage=false}={}){
  let phase='input';
  const hold=reason=>{try{onRefusal?.(reason);}catch{}return null;};
  try{
@@ -98,7 +111,7 @@ export function decodePreviewPair(value,onRefusal){
   phase='damagedgroups';const damagedGroups=value.damagedGroups===undefined?null:projectDamagedGroupFrame(value.damagedGroups,{w,h,source:source.pixels,target:target.pixels});if(value.damagedGroups!==undefined&&!damagedGroups)return hold('frame-decode-damagedgroups-held');
   phase='changed-pixels';let changedPixels=0;for(let i=0;i<source.pixels.length;i+=3)if(!source.pixels.subarray(i,i+3).equals(target.pixels.subarray(i,i+3)))changedPixels++;
   phase='owner-overlap';if(adaptive&&(adaptive.rows.reduce((n,r)=>n+r.changedPixels,0)>changedPixels||adaptive.rows.some(r=>adaptiveGroups?.groups.some(g=>g.members.includes(r.ordinal))||damagedGroups?.groups.some(g=>g.ordinal===r.ordinal))))return hold('frame-decode-owner-overlap-held');
-  phase='receipt';return {source,target,receipt:{schema:value.bodyOnly===true?'actual-current-body-preview-canvas-v1':'actual-current-preview-canvas-v1',...(value.bodyOnly===true?{nativeBodyOnly:true,imagesReady:false,edition:value.edition,page:value.page}:{}),route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
+  phase='receipt';const graphicCoverage=allowGraphicCoverage===true&&value.bodyOnly!==true?projectCurrentGraphicCoverage(value.graphicCoverage):null;return {source,target,receipt:{...(graphicCoverage?{passiveGraphicCoverage:{...graphicCoverage,observationalOnly:true}}:{}),schema:value.bodyOnly===true?'actual-current-body-preview-canvas-v1':'actual-current-preview-canvas-v1',...(value.bodyOnly===true?{nativeBodyOnly:true,imagesReady:false,edition:value.edition,page:value.page}:{}),route,width:w,height:h,originalSHA,targetSHA,changedPixels,privateGenerationCurrent:true,saveVerified:false,...(adaptive?{adaptive}:{}),...(adaptiveGroups?{adaptiveGroups}:{}),...(damagedGroups?{damagedGroups}:{}),...(adaptiveTrace?{adaptiveTrace}:{})}};
  }catch(e){const kind=e instanceof RangeError?'range':e instanceof TypeError?'type':e instanceof ReferenceError?'reference':e instanceof SyntaxError?'syntax':'other';return hold('frame-decode-exception-'+phase+'-'+kind+'-held');}
 }
 // Independent actual frame RGB samples. The owner receipt must identify
@@ -321,6 +334,16 @@ function measuredSupportCode(s){
 export const PREVIEW_STABLE_BODY_CARRY_TRACE=Object.freeze(['adaptive-owner-body-carry-prior-frame-held', 'adaptive-owner-body-carry-owner-held', 'adaptive-owner-body-carry-artifact-held', 'adaptive-owner-body-carry-source-current-held', 'adaptive-owner-body-carry-protected-delta-held', 'adaptive-owner-body-carry-region-held', 'adaptive-owner-body-carry-prior-token-held', 'adaptive-owner-body-carry-current', 'body-only-verified-no-figure-paint', 'body-only-figure-source-held']);
 for(const phase of PREVIEW_STABLE_BODY_CARRY_TRACE)traceStages.add(phase);
 export const PREVIEW_ADAPTIVE_TRACE_VOCABULARY=Object.freeze([...traceStages,...graphCodes.keys()]);
+export function projectCurrentGraphicCoverage(a){
+ try{
+ const numeric=["imageObserved","imageOwnerBound","imageSourceUnknown","imageUncertain","imageUntranslated","imageUnplaced","graphicSourceUnknown"];
+ if(!a||Object.keys(a).length!==numeric.length+2||!numeric.every(k=>Number.isSafeInteger(a[k])&&a[k]>=0&&a[k]<=100000)||a.imageOwnerBound>a.imageObserved)return null;
+ const allowed=new Set(["reading-only","retained-reference","unverified","anchor-blocked","budget-deferred","candidate","preview-draft-candidate","existing-wordmark-reading","printed-literal-preserved","unplaced","unknown"]),states=new Set(["source-unknown","missing-target","unresolved-target","quality-screen","exact-printed-literal","unchanged-needs-role-review","target-needs-role-review","reading-screen-clear"]);
+ const counts=(m,keys)=>m&&typeof m==="object"&&!Array.isArray(m)&&Object.keys(m).every(k=>keys.has(k)&&Number.isSafeInteger(m[k])&&m[k]>=0&&m[k]<=100000)&&Object.values(m).reduce((sum,n)=>sum+n,0)===a.imageObserved;
+ if(!counts(a.imagePlacementCounts,allowed)||!counts(a.imageCounts,states))return null;
+ return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:{...a.imagePlacementCounts},imageCounts:{...a.imageCounts}};
+ }catch{return null;}
+}
 export function projectPreviewAdaptiveTrace(stages){
  if(!Array.isArray(stages)||stages.length>48||stages.some(x=>typeof x!=='string'||!traceStages.has(x)&&!graphCodes.has(x)&&graphCounts(x)===null&&!measuredSupportCode(x)))return null;
  return {schema:'current-preview-adaptive-trace-v1',stages:stages.slice(),traceSHA:sha(JSON.stringify(stages))};

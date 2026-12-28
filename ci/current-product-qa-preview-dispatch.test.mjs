@@ -278,3 +278,24 @@ test('Fo11 full one-page target only exact shard8, existing immutable original, 
 });
 
  test('Fo11 corrected native source and whole context tests run before sole original',()=>{const job=workflow.slice(workflow.indexOf('  fo11-complete-current:'));const a=job.indexOf('Mandatory complete native source groups and context association regression'),b=job.indexOf('Read exactly one existing authorized immutable original');assert.ok(a>=0&&b>a);for(const name of ['native-run-in-celsius-source','contextual-whole-source-policy','figure-numeric-draft-policy','verified-contextual-memory','reviewed-native-ocr-reading'])assert.ok(job.slice(a,b).includes('test/'+name+'.test.mjs'));const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');assert.match(runner,/fo11GraphicPlan=planSourceGraphics\(list,OPS,actual,annotations.length\)/u);assert.match(runner,/fo11GraphicStage/);});
+
+test("actual browser trace gate admits complete current frozen vocabulary but rejects foreign and oversized stages",()=>{
+ const preview=readFileSync(new URL("./current-product-qa-preview.mjs",import.meta.url),"utf8");
+ const start=preview.indexOf("const traceStages=new Set("),end=preview.indexOf("export function projectCurrentGraphicCoverage",start);
+ assert.ok(start>=0&&end>start);
+ const vocabulary=new Function(preview.slice(start,end).replaceAll("export const ","const ")+"return PREVIEW_ADAPTIVE_TRACE_VOCABULARY;")();
+ assert.equal(vocabulary.length,600);assert.equal(new Set(vocabulary).size,600);
+ const r=preview.indexOf("const readTrace=()=>{"),last=preview.indexOf("const projectOwners=",r);assert.ok(r>0&&last>r);
+ const stages=["cover-selected","direct-other-committed","foreign-trace-not-in-vocabulary"],stage={dataset:{adaptivePreviewTrace:JSON.stringify(stages)}};
+ const read=new Function("stage","traceVocabulary",preview.slice(r,last)+"return readTrace();");
+ assert.deepEqual(read(stage,vocabulary),stages.slice(0,2));
+ assert.equal(read(stage,[...vocabulary,"extra-foreign"]),null);
+ stage.dataset.adaptivePreviewTrace=JSON.stringify(Array(49).fill(stages[0]));assert.equal(read(stage,vocabulary),null);
+});
+
+test("Fo11 graphic current coverage projection is closed count-only and refuses foreign stage or mismatched totals",()=>{
+ const preview=readFileSync(new URL("./current-product-qa-preview.mjs",import.meta.url),"utf8"),start=preview.indexOf("export function projectCurrentGraphicCoverage"),end=preview.indexOf("export function projectPreviewAdaptiveTrace",start);assert.ok(start>0&&end>start);
+ const project=new Function(preview.slice(start,end).replace("export function","function")+"return projectCurrentGraphicCoverage;")();
+ const a={imageObserved:2,imageOwnerBound:1,imageSourceUnknown:0,imageUncertain:1,imageUntranslated:0,imageUnplaced:1,graphicSourceUnknown:1,imagePlacementCounts:{candidate:1,"reading-only":1},imageCounts:{"reading-screen-clear":1,"unresolved-target":1}};
+ assert.deepEqual(project(a),a);assert.match(preview,/allowGraphicCoverage===true&&value\.bodyOnly!==true\?projectCurrentGraphicCoverage/u);assert.match(preview,/passiveGraphicCoverage:\{\.\.\.graphicCoverage,observationalOnly:true\}/u);assert.equal(project({...a,raw:"foreign"}),null);assert.equal(project({...a,imageOwnerBound:3}),null);assert.equal(project({...a,imagePlacementCounts:{candidate:1}}),null);assert.equal(project({...a,imagePlacementCounts:{candidate:1,foreign:1}}),null);
+});
