@@ -37,10 +37,10 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ inputs.preview_target == 'reviewed-direct-native-association-code' && 'reviewed-direct-native-association-code' || inputs.preview_target == 'reviewed-native-neighbor-code' && 'reviewed-native-neighbor-code' || inputs.preview_target == 'cornell-current-page1-only' && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && '71ca70368196e2b2e005abfa418812fd42ff874e' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '71ca70368196e2b2e005abfa418812fd42ff874e' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '7b0a542ecd95d87c50aa93d6592076c2214d0e8a' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '7b0a542ecd95d87c50aa93d6592076c2214d0e8a' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '4a1937f8fb0d18e965af9b9994599c1cdfa35a16' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && 'c28e0b876fcec7fd3e8ea954ed6e08d1c59f7b9c' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -1316,9 +1316,29 @@ jobs:
       - name: Existing locked source test dependencies only
         working-directory: harness
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Actual synthetic authored colors and CJK optical image graph regression
+      - name: Exact old actual native numeric READBACK RED and current GREEN
         working-directory: harness
-        run: node --test --test-timeout=45000 test/native-recovered-colored-actual.test.mjs
+        run: |
+          set -euo pipefail
+          git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 05114c1f1cc0b57bab24bf4515dfe52b2a6b037e
+          test "$(git rev-parse FETCH_HEAD)" = 05114c1f1cc0b57bab24bf4515dfe52b2a6b037e
+          test "$(git rev-parse FETCH_HEAD^{tree})" = bd435e437305af73f9728e3144427aebd23e16ae
+          test "$(git rev-parse FETCH_HEAD:src/pdf-native-scoped-omission.mjs)" = 07c443b41686079175d5f3a42bc188bab7235614
+          trap 'git restore --source=HEAD -- src/pdf-native-scoped-omission.mjs test/native-recovered-line-matching-actual.test.mjs' EXIT
+          git show FETCH_HEAD:src/pdf-native-scoped-omission.mjs > src/pdf-native-scoped-omission.mjs
+          test "$(git hash-object src/pdf-native-scoped-omission.mjs)" = 07c443b41686079175d5f3a42bc188bab7235614
+          sed -i 's/,nativeOmissionExactAdvanceRetry,nativeOmissionReadbackDifference//' test/native-recovered-line-matching-actual.test.mjs
+          set +e
+          node --test --test-timeout=45000 --test-name-pattern='actual recovered numeric omission restores' test/native-recovered-line-matching-actual.test.mjs > "$RUNNER_TEMP/old-native-advance.log" 2>&1
+          old_status=$?
+          set -e
+          test "$old_status" -ne 0
+          grep -F 'actual exact fractional advance: native-readback-drift' "$RUNNER_TEMP/old-native-advance.log" | head -1
+          echo OLD_ACTUAL_NATIVE_READBACK_DRIFT_RED
+          git restore --source=HEAD -- src/pdf-native-scoped-omission.mjs test/native-recovered-line-matching-actual.test.mjs
+          git diff --exit-code -- src/pdf-native-scoped-omission.mjs test/native-recovered-line-matching-actual.test.mjs
+          node --test --test-timeout=45000 test/native-recovered-line-matching-actual.test.mjs
+          rm "$RUNNER_TEMP/old-native-advance.log"
       - name: Controlled source regression first failure
         if: failure()
-        run: echo 'Expected exact independently authored source colors and actual CJK optical target, first exact failed case above if held. Actual first named failing test above; no original manual or Preview/Save result.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected exact old actual numeric bounds drift RED, new exact decimal recovered native source controls GREEN, first exact failed case above if held. Actual first named failing test above; no original manual or Preview/Save result.' >> "$GITHUB_STEP_SUMMARY"
