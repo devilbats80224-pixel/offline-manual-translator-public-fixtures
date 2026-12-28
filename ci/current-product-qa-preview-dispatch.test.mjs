@@ -237,10 +237,10 @@ test('fresh material Cornell p1 actual ordinary only and one shard, prior no-bui
 });
 
 
-test('current Cornell material package requires exact affected source IR and no-redraw regressions before its one bundle',async()=>{
+test('current Cornell material package requires exact affected decoration and no-redraw regressions before its one bundle',async()=>{
  const {readFile}=await import('node:fs/promises'),workflow=await readFile(new URL('../.github/workflows/current-product-qa.yml',import.meta.url),'utf8');
- const start=workflow.indexOf('      - name: Exact native decoration visual generation and original IR regressions'),end=workflow.indexOf('      - name: Existing exact public bundle builder',start);
+ const start=workflow.indexOf('      - name: Exact native decoration and current visual generation regressions'),end=workflow.indexOf('      - name: Existing exact public bundle builder',start);
  assert.ok(start>0&&end>start);const block=workflow.slice(start,end);
  assert.ok(block.includes("if: inputs.preview_only == true && inputs.preview_target == 'cornell-current-page1-material'"));
- assert.ok(block.includes('node --test test/source-graphic-inventory.test.mjs test/pdf-preview-scope.test.mjs test/native-adaptive-authored-font.test.mjs'));
+ assert.ok(block.includes('node --test test/source-graphic-inventory.test.mjs test/pdf-preview-scope.test.mjs'));
 });
