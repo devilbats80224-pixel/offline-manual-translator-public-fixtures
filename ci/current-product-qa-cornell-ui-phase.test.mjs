@@ -41,3 +41,11 @@ test('legitimate newly ready graphic does not invalidate exact current body, ful
  assert.equal(sameReadinessBody(before,{...after,body:{1:{...body,target:['錯誤']}}},1),false);assert.equal(sameReadinessBody(before,after,2),false);
  assert.ok(projectNativeUiPreviewPhase({page:1,ticket:2,phase:'ui-layout-adaptive-owner-body-carry-current',at:5},14));
 });
+
+
+test('actual selected figure event projection accepts bounded current numeric row only, not other pages or raw keys',async()=>{
+ const {projectCornellFigureTimingEvent}=await import('./current-product-qa-cornell-ui-phase.mjs');
+ const keys=['page', 'sourceOpenAt', 'pageOpenMs', 'workerBootAt', 'workerBootDoneAt', 'workerBootCalls', 'workerBootCompleted', 'workerBootMs', 'dedupedLabelCount', 'dedupedWordCount', 'dedupedCharacterCount', 'scanPasses', 'scanAt', 'scanLastAt', 'sourceReadyAt', 'sourceReadyLastAt', 'renderMs', 'cropRenderMs', 'recognizeCalls', 'recognizeCompleted', 'recognizeAt', 'recognizeLastAt', 'recognizeDoneAt', 'recognizeMs', 'ownerCheckMs', 'consumeAt', 'consumeLastAt', 'consumeDoneAt', 'consumeMs', 'readingMs', 'commitAt', 'commitMs', 'previewAttempts', 'previewAt', 'previewLastAt', 'previewDoneAt', 'previewMs'],r=Object.fromEntries(keys.map(k=>[k,0]));r.page=1;r.dedupedLabelCount=2;r.dedupedWordCount=3;r.dedupedCharacterCount=9;r.commitAt=12;
+ const value={schema:'ocr-pipeline-timing-v2',rows:[r]};assert.equal(projectCornellFigureTimingEvent(value).dedupedCharacterCount,9);
+ for(const bad of [{...value,rows:[{...r,page:2}]},{...value,rows:[r,r]},{...value,rows:[{...r,raw:'private'}]},{...value,rows:[{...r,workerBootMs:'raw'}]}])assert.equal(projectCornellFigureTimingEvent(bad),null);
+});

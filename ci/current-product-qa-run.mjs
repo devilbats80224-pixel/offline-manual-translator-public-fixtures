@@ -166,7 +166,7 @@ try{
    await context.route(/^https?:/u,r=>{const req=r.request();return req.method()==='GET'&&(req.url()===url||previewMode==='sop'&&req.url()===baseUrl+bridgePath)&&req.isNavigationRequest()?r.continue():(outward++,r.abort());});
    await context.routeWebSocket('**/*',async socket=>{outward++;await socket.close();});
    await context.addInitScript(installPublisherInferenceWitness);
-   const parentPage=await context.newPage();if(readinessP1){parentPage.on('pageerror',()=>readinessErrors++);readinessReadUiPhases=await installCornellUiPhaseObserver(parentPage);}const response=await parentPage.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&parentPage.url()===url);let page=parentPage;
+   const parentPage=await context.newPage();if(readinessP1){parentPage.on('pageerror',()=>readinessErrors++);readinessReadUiPhases=await installCornellUiPhaseObserver(parentPage,row.sha256);}const response=await parentPage.goto(url,{waitUntil:'domcontentloaded',timeout:45000});need(response?.ok()&&parentPage.url()===url);let page=parentPage;
    if(previewMode==='sop'){await parentPage.waitForFunction(()=>window.ready===true,null,{timeout:120000});page=parentPage.frames().find(f=>f.url()===baseUrl+bridgePath);need(page);}
    await page.locator('#public-auto').evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
    const readStoreSnapshot=async(edition,phase)=>{
@@ -217,7 +217,7 @@ try{
       if(!await page.locator('#pdf-compare').isVisible())await page.locator('#pdf-compare-open').click({timeout:Math.min(15000,remaining())});
       const select=page.locator('#pdf-compare-page');
       await page.waitForFunction(n=>{const e=document.getElementById('pdf-compare-page'),o=[...(e?.options??[])].find(x=>x.value===String(n));return !!o&&!o.disabled&&!e.disabled&&!e.closest('#pdf-compare')?.hidden;},p,{timeout:Math.min(15000,remaining())});
-      const before=await witness();if(readinessP1){const raw=await bounded(()=>page.evaluate(readOcrPipelineObservation,{pages:row.pages}),1500);readinessFigureTiming=projectSelectedFigureTiming({raw,pages:row.pages,page:1})??readinessFigureTiming;}if(!before?.body?.[p]){if(readinessP1)refusal('page-selected-live-body-held');setStage('body-current-held');return;}
+      const before=await witness();if(!before?.body?.[p]){if(readinessP1)refusal('page-selected-live-body-held');setStage('body-current-held');return;}
       // Never revisit a fully observed prior generation; only previously
       // unobserved final image frame, same original+body source identity.
       const previous=readinessWitnesses.get(p);
@@ -270,8 +270,7 @@ try{
      if(state?.page===1)readinessLastStage={page:1,selectedCurrent:state.committedPage===1&&state.ready===true,ready:state.ready,imagesReady:state.imagesReady,updating:state.updating,nativeBodyOnly:state.nativeBodyOnly===true,nativeProofDeferred:state.nativeProofDeferred===true};
      // Reuse existing bounded numeric pipeline timing, project only the
      // requested page and never any graphic text, region or whole source.
-     const raw=await bounded(()=>page.evaluate(readOcrPipelineObservation,{pages:row.pages}),1500,true);
-     readinessFigureTiming=projectSelectedFigureTiming({raw,pages:row.pages,page:1})??readinessFigureTiming;
+     readinessFigureTiming=readinessReadUiPhases?.figureTiming?.()??readinessFigureTiming;
     }
     observation=await witness(true);readinessTerminalBody=!!observation;
     if(observation){({body,ocr}=observation);savedParagraphDom=observation;}
@@ -548,7 +547,7 @@ try{
     const requestedPreviewPages=[...readinessPages].sort((a,b)=>a-b);
     const compact=previewPages.map(p=>projectReadinessPage({page:p.page,frame:p.frame,bodyPaired:p.bodyPaired,identityComplete:p.observedPairIdentityComplete,visualObserved:previewIndependentVisualObserved(p),early:readinessEarly.has(p.page),attempt:readinessAttempts.get(p.page),outward,pageErrors:readinessP1?readinessErrors:0}));
     const requestedObservationsComplete=outward===0&&compact.length===requestedPreviewPages.length&&requestedPreviewPages.every(n=>compact.filter(p=>p.page===n&&p.fullyObserved).length===1);
-    receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:!readinessFive&&!readinessP1&&requestedObservationsComplete,associationTerminalCurrent:association!==null,finalDomObserved:readinessTerminalBody,finalBodyPages:readinessTerminalBody?Object.keys(body).length:null,...(readinessP1?{uiPhases:readinessReadUiPhases?.()??[],lastCurrentStage:readinessLastStage,selectedFigureTiming:readinessFigureTiming,pageErrors:readinessErrors}:{}),outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+    receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:!readinessFive&&!readinessP1&&requestedObservationsComplete,associationTerminalCurrent:association!==null,finalDomObserved:readinessTerminalBody,finalBodyPages:readinessTerminalBody?Object.keys(body).length:null,...(readinessP1?{uiPhases:readinessReadUiPhases?.()??[],lastCurrentStage:readinessLastStage,selectedFigureTiming:readinessReadUiPhases?.figureTiming?.()??readinessFigureTiming,pageErrors:readinessErrors}:{}),outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
     console.log(JSON.stringify({id:row.id,stage,pagesObserved:compact.filter(p=>p.fullyObserved).length,earlyBodyObserved:compact.filter(p=>p.earlyBodyCurrent).length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));continue;
    }
    receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
