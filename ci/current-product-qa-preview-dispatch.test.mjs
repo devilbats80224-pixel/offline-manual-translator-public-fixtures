@@ -200,3 +200,10 @@ test('actual fresh vs replay selected native runner cannot select p3 or an unrel
  assert.deepEqual(run(fresh),[2]);assert.deepEqual(run(replay,2,prior),[2]);
  assert.throws(()=>run(replay));assert.throws(()=>run({...fresh,...replay},2,prior));assert.throws(()=>run(fresh,5));assert.throws(()=>run({...fresh,PUBLIC_BATCH_PREVIEW_TARGET:'reviewed-native-two-editions'}));
 });
+
+test('bounded Lithius stream uses same one exact read-only replay job and synthetic gate before actual only',()=>{
+ const s=workflow.slice(workflow.indexOf('  lithius-p2-replay:'));assert.match(s,/if: inputs.preview_target == 'reviewed-native-lithius-p2-replay' \|\| inputs.preview_target == 'reviewed-native-lithius-p2-stream'/u);
+ assert.equal((workflow.match(/inputs\.preview_target != 'reviewed-native-lithius-p2-stream'/gu)??[]).length,2);
+ assert.match(s,/current-product-qa-lithius-phase-stream\.mjs --synthetic[\s\S]*?current-product-qa-lithius-phase-stream\.mjs --actual/u);
+ assert.match(s,/PUBLIC_BATCH_TEL_LITHIUS_P2_STREAM:/u);assert.doesNotMatch(s,/actions: write|contents: write|id-token: write/u);
+});

@@ -1,0 +1,109 @@
+// Diagnostic only: independent Node host clock, no frame/Save authority.
+import {createHash} from 'node:crypto';
+import {readFile,writeFile,realpath,lstat} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
+import {fork,spawnSync} from 'node:child_process';
+import {createServer} from 'node:http';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import {fixedPreviewRows} from './current-product-qa-shards.mjs';
+import {PREVIEW_ADAPTIVE_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
+const file=fileURLToPath(import.meta.url), H=x=>createHash('sha256').update(x).digest('hex'), need=(v)=>{if(!v)throw Error('closed-diagnostic-held');};
+const hosts=new Set(['identity','browser','original-upload','start-action','selected-body-current','normal-preview-open','selected-page-option','selected-page-action','selected-page-observation','selected-page-full-ready','cleanup','synthetic-start','synthetic-complete','watchdog-stall']);
+const stages=new Set(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.filter(x=>typeof x==='string'&&!x.startsWith('asp-')));
+const maxEvents=256;
+export function closedPhaseMessage(m){
+ if(!m||Object.keys(m).length!==2||typeof m.phase!=='string')return null;
+ if(m.kind==='host'&&hosts.has(m.phase)||m.kind==='adaptive'&&stages.has(m.phase))return {kind:m.kind,phase:m.phase};
+ return null;
+}
+export function traceObserver(send){
+ let armed=false,tracePage=null,pending=null,seen=new Set(),previous=[],state={};
+ const emit=()=>{if(!armed||tracePage!=='2'||!pending)return;const prefix=previous.length<=pending.length&&previous.every((s,i)=>pending[i]===s);for(const s of pending.slice(prefix?previous.length:0)){seen.add(s);send({kind:'adaptive',phase:s});}previous=pending.slice();};
+ return {arm(){armed=true;tracePage=null;pending=null;seen=new Set();previous=[];state={};},
+  attribute(name,value){if(!armed)return false;
+   if(name==='data-adaptive-preview-trace'){try{if(typeof value!=='string'||value.length>8192){pending=null;return false;}const a=JSON.parse(value);pending=Array.isArray(a)&&a.length<=48?a.filter(x=>typeof x==='string'&&stages.has(x)):null;}catch{pending=null;}emit();}
+   else if(name==='data-adaptive-preview-trace-page'){tracePage=value==='2'?'2':null;if(!tracePage){previous=[];seen=new Set();}emit();}
+   else if(['data-page','data-committed-page','data-ready','data-images-ready','data-updating','data-native-body-only'].includes(name))state[name]=value;
+   return state['data-page']==='2'&&state['data-ready']==='true'&&state['data-images-ready']==='true'&&state['data-updating']!=='true'&&state['data-native-body-only']!=='true'&&seen.has('direct-other-committed')||state['data-page']==='2'&&state['data-ready']==='true'&&state['data-images-ready']==='true'&&state['data-updating']!=='true'&&state['data-native-body-only']!=='true'&&seen.has('adaptive-owner-accepted');
+  }};
+}
+const phase=(name)=>process.send?.({kind:'host',phase:name});
+async function cdpObserver(ctx,page,send,onReady){
+ const session=await ctx.newCDPSession(page);await session.send('DOM.enable');
+ const {root}=await session.send('DOM.getDocument',{depth:0});
+ const {nodeId}=await session.send('DOM.querySelector',{nodeId:root.nodeId,selector:'#pdf-compare-stage'});need(nodeId>0);
+ const obs=traceObserver(send);
+ session.on('DOM.attributeModified',m=>{if(m.nodeId===nodeId&&obs.attribute(m.name,m.value))onReady();});
+ session.on('DOM.attributeRemoved',m=>{if(m.nodeId===nodeId)obs.attribute(m.name,null);});
+ return obs;
+}
+async function launch(){
+ const {chromium}=await import('@playwright/test');
+ return chromium.launch({headless:true,args:['--disable-background-networking'],timeout:20000});
+}
+async function synthetic(){
+ phase('synthetic-start');const b=await launch();try{const c=await b.newContext({serviceWorkers:'block'});await c.route('**/*',r=>r.abort());const p=await c.newPage();await p.setContent('<div id="pdf-compare-stage"></div>');
+ let seen=false,finished=false;const obs=await cdpObserver(c,p,m=>{if(m.phase==='adaptive-target-fit'&&!finished){seen=true;process.send?.(m);}},()=>{});obs.arm();
+ await p.evaluate(()=>{const s=document.getElementById('pdf-compare-stage');s.dataset.adaptivePreviewTrace=JSON.stringify(['adaptive-target-fit']);s.dataset.adaptivePreviewTracePage='2';const t=performance.now();while(performance.now()-t<1500){};});finished=true;need(seen);
+ }finally{await b.close();}phase('synthetic-complete');
+}
+async function actual(){
+ let server,browser,ctx,page;phase('identity');
+ const root=process.env.PRIVATE_FIXTURE_ROOT,sha=process.env.PUBLIC_BATCH_PACKAGE_SHA;
+ const edition='1e08aa896827a0c5a06e2613b4bb6e219e44bd714dcf86987429a4cc84d64122';
+ need(process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&process.env.PUBLIC_BATCH_SHARD==='2'&&process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_STREAM==='1'&&sha==='2d7efeff34d49b7b5913a5446e4db2b7b0f1c05701998cb834603811221eb3a5'&&path.isAbsolute(root));
+ const manifest=await readFile(path.join(root,'manifest.json')),rows=fixedPreviewRows(JSON.parse(manifest),2,process.env.PUBLIC_BATCH_PREVIEW_TARGET),sourcePath=path.join(await realpath(path.join(root,'fixtures')),'tel-lithius-pm.pdf'),st=await lstat(sourcePath);
+ need(H(manifest)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5'&&rows.length===1&&rows[0].id==='tel-lithius-pm'&&rows[0].sha256===edition&&st.isFile()&&!st.isSymbolicLink()&&await realpath(sourcePath)===sourcePath&&st.size===rows[0].bytes);
+ const source=await readFile(sourcePath),html=await readFile('dist/維修手冊_離線翻譯.html');need(H(source)===edition&&H(html)===sha);
+ try{
+  server=createServer((q,r)=>{if(q.method==='GET'&&q.url==='/'){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});r.end(html);}else r.writeHead(404).end();});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
+  phase('browser');browser=await launch();ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1120,height:780}});
+  await ctx.route(/^https?:/u,r=>{if(r.request().url()===url&&r.request().method()==='GET')return r.continue();return r.abort();});await ctx.routeWebSocket('**/*',s=>s.close());
+  page=await ctx.newPage();phase('original-upload');await page.goto(url,{waitUntil:'load',timeout:45000});
+  let ready;const full=new Promise(r=>ready=r),obs=await cdpObserver(ctx,page,m=>process.send?.(m),()=>ready());
+  for(const id of ['public-auto','public-sentence-enable','auto-start','page-step'])if(await page.locator('#'+id).count())await page.locator('#'+id).evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
+  await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:source});
+  phase('start-action');await page.locator('#go').click({timeout:30000});
+  phase('selected-body-current');await page.locator('#results > section').filter({has:page.getByRole('heading',{name:'PDF 第 2 頁',exact:true})}).waitFor({state:'attached',timeout:120000});
+  phase('normal-preview-open');obs.arm();if(!await page.locator('#pdf-compare').isVisible())await page.locator('#pdf-compare-open').click({timeout:15000});
+  const select=page.locator('#pdf-compare-page');phase('selected-page-option');await select.locator('option[value="2"]:not([disabled])').waitFor({state:'attached',timeout:15000});
+  phase('selected-page-action');if(await select.inputValue()!=='2')await select.selectOption('2',{timeout:15000});
+  phase('selected-page-observation');await full;phase('selected-page-full-ready');
+ }finally{phase('cleanup');await ctx?.close();await browser?.close();if(server)await new Promise(r=>server.close(r));}
+}
+// Hosted Linux only. Terminate only the fork plus its observed descendants;
+// parent records trace before cleanup, independent of a blocked renderer.
+function terminateOwned(child){
+ const root=child.pid;if(!Number.isSafeInteger(root)||root<=1||child.exitCode!==null||child.signalCode!==null)return;
+ const p=spawnSync('ps',['-eo','pid=,ppid='],{encoding:'utf8',timeout:1000,maxBuffer:262144});
+ const all=(p.status===0?p.stdout:'').trim().split('\n').map(x=>x.trim().split(/\s+/).map(Number)).filter(x=>x.length===2&&x.every(Number.isSafeInteger));
+ const owned=[root];for(let i=0;i<owned.length;i++)for(const [pid,ppid] of all)if(ppid===owned[i]&&pid>1&&!owned.includes(pid))owned.push(pid);
+ const stamp=pid=>{try{const s=readFileSync('/proc/'+pid+'/stat','utf8'),v=s.slice(s.lastIndexOf(')')+2).split(' ');return v[19]||null;}catch{return null;}};
+ const births=new Map(owned.map(pid=>[pid,stamp(pid)]));for(const pid of owned.reverse()){try{if(births.get(pid)&&stamp(pid)===births.get(pid))process.kill(pid,'SIGKILL');}catch{}}
+}
+export function observeChild(mode,ms,onEvent=()=>{}){
+ return new Promise(resolve=>{const t=Date.now(),events=[],child=fork(file,['--child',mode],{stdio:['ignore','ignore','ignore','ipc'],env:process.env});let settled=false;
+  const done=(terminal)=>{if(settled)return;settled=true;clearTimeout(timer);resolve({terminal,events,elapsedMs:Date.now()-t});};
+  const timer=setTimeout(()=>{terminateOwned(child);done('watchdog-held');},ms);
+  child.on('message',m=>{const v=closedPhaseMessage(m);if(v&&events.length<maxEvents){const e={...v,elapsedMs:Date.now()-t};events.push(e);onEvent(e);}});
+  child.on('exit',code=>done(code===0?'child-ended':'child-held'));
+  child.on('error',()=>done('child-held'));
+ });
+}
+async function main(){
+ const mode=process.argv[2];
+ if(mode==='--synthetic'){
+  const a=await observeChild('synthetic',35000),b=await observeChild('stall',500);
+  need(a.terminal==='child-ended'&&a.events.some(e=>e.kind==='adaptive'&&e.phase==='adaptive-target-fit')&&a.events.some(e=>e.phase==='synthetic-complete')&&b.terminal==='watchdog-held'&&b.events.some(e=>e.phase==='watchdog-stall'));
+  console.log(JSON.stringify({schema:'closed-host-phase-synthetic-v1',cdpBeforeBlockedTaskEnd:true,externalWatchdog:true}));return;
+ }
+ need(mode==='--actual'&&process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_STREAM==='1'&&path.isAbsolute(process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH??''));
+ const a=await observeChild('actual',180000,e=>console.log(JSON.stringify(e)));
+ const result={schema:'lithius-p2-bounded-host-phase-v1',page:2,diagnosticOnly:true,terminal:a.terminal,events:a.events,elapsedMs:a.elapsedMs,accepted:false,saveVerified:false,wholeDocumentSemanticAcceptance:false};
+ await writeFile(process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH,JSON.stringify(result),{flag:'wx',mode:0o600});console.log(JSON.stringify(result));process.exitCode=1;
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===file){
+ try{if(process.argv[2]==='--child'){if(process.argv[3]==='synthetic')await synthetic();else if(process.argv[3]==='actual')await actual();else if(process.argv[3]==='stall'){phase('watchdog-stall');while(true){}}else throw Error('closed-child-held');}
+ else await main();}catch{process.exitCode=1;}
+}
