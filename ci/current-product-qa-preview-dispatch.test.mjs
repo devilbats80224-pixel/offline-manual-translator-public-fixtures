@@ -185,3 +185,15 @@ test('KLA material retained raw resource candidate one exact selected owner shar
  assert.ok(workflow.includes("inputs.preview_target != '"+t+"'"));
  assert.ok(workflow.includes(t+") test"));
 });
+
+test('exact mixed host source-only manual mode cannot start ordinary producer, Save or publish a package',()=>{
+ const target='reviewed-native-kla-host-context',job=workflow.split('\n  kla-host-context:\n')[1];assert.ok(job);
+ assert.ok(workflow.includes('options: [fixed51, '+target+','));
+ const guards=workflow.split('\n').filter(l=>l.includes("if: inputs.preview_target !=")&&l.includes("inputs.preview_target != '"+target+"'"));assert.equal(guards.length,2);
+ assert.match(job,/github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-host-context'/u);
+ assert.match(job,/test "\$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "\$ASSAY_MODE" = ordinary && test "\$ASSAY_TERMINAL" = false/u);
+ assert.deepEqual([...job.matchAll(/\/fixtures\/([^\n]+\.pdf)/gu)].map(x=>x[1]),['kla-arizona-p15.pdf']);
+ assert.match(job,/node \.\.\/ci\/kla-host-context-assay-instrument\.mjs/u);
+ assert.match(job,/path: harness\/kla-host-context-reason\.json/u);
+ assert.doesNotMatch(job,/path:.*dist|id-token: write|current-product-preview-package/u);
+});
