@@ -45,7 +45,7 @@ env:
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   native-authored-prose-code:
-    name: Actual retained Mozilla WSU selected page2 focus diagnostic
+    name: Exact actual Mozilla empty target old RED and new source GREEN
     if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'native-authored-prose-code' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -83,7 +83,7 @@ jobs:
           test ! -d fixtures
           node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
           bash ci/current-product-qa-bootstrap.sh
-      - name: Existing exact integrated product source and locked browser
+      - name: Exact old actual core reproduces typed no-target fatal before any original
         working-directory: harness
         run: |
           set -euo pipefail
@@ -91,49 +91,24 @@ jobs:
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git e23554c2f80f16202150cfba584c1931a687dae7
           test "$(git rev-parse FETCH_HEAD)" = e23554c2f80f16202150cfba584c1931a687dae7
           test "$(git rev-parse 'FETCH_HEAD^{tree}')" = dd5723a0f261ea28c7e69e4b2d3e9c0a975ef666
-          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent c0e1da7c7d79714088c8b8a23da1417583682649'
           git checkout --detach FETCH_HEAD
           test "$(sha256sum package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright install --with-deps chromium
-          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq; sudo apt-get install -y fonts-noto-cjk; fi
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52329305463
-          artifact-ids: 18063917567
-          path: ${{ runner.temp }}/retained-integrated-mozilla
-          merge-multiple: true
-      - name: Verify and activate same exact integrated model package, one small sidecar only
-        id: same_package
+          node --input-type=module -e 'import {strict as assert} from "node:assert";import {renderText,parseGlossary} from "./src/core.mjs";globalThis.__MOZILLA_ENGINE__=true;let calls=0;const source="Check the test indicator for visible damage.",empty=Object.assign(Error("Mozilla candidate returned no target"),{code:"MOZILLA_EMPTY_TARGET"});await assert.rejects(()=>renderText(source,parseGlossary(""),async()=>{calls++;throw empty;},{authoredWholeSource:true}),e=>e===empty);assert.equal(calls,1);console.log("OLD RED actual empty row aborts");'
+      - name: Exact new actual core, worker transport, complete source and prior regressions
         working-directory: harness
         run: |
           set -euo pipefail
-          test ! -d ../fixtures
-          artifact="$RUNNER_TEMP/retained-integrated-mozilla"
-          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html");if(v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!=="e23554c2f80f16202150cfba584c1931a687dae7"||v.tree!=="dd5723a0f261ea28c7e69e4b2d3e9c0a975ef666"||v.packageSHA!=="7efad8aee862a6701271dfdebb52c9972325dc5df9cbe9eda919952087877da0"||v.packageBytes!==76043620||v.run!=="52329305463"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||createHash("sha256").update(b).digest("hex")!==v.packageSHA)throw Error("retained integrated artifact identity");' "$artifact"
-          mkdir -p dist
-          cp "$artifact/維修手冊_離線翻譯.html" dist/
-          node --input-type=module -e 'import {build} from "esbuild";import {writeFile} from "node:fs/promises";const x=await build({entryPoints:["src/sop-contextual-session.mjs"],bundle:true,write:false,minify:true,format:"esm",platform:"browser",target:"chrome138",legalComments:"inline"});if(x.outputFiles.length!==1)throw Error("exact sidecar output");await writeFile("dist/sop-contextual-session-v1.mjs",x.outputFiles[0].contents,{flag:"wx"});'
-          test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = 7efad8aee862a6701271dfdebb52c9972325dc5df9cbe9eda919952087877da0
-          cp ../ci/current-product-qa-mozilla-wsu-page2.mjs test/
-
-      - name: Exact one authorized previously verified WSU original for selected page2
-        working-directory: harness
-        run: |
-          set -euo pipefail
-          test ! -d ../fixtures
-          mkdir ../fixtures
-          curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 214944 --output ../fixtures/novel-wsu-cee200.pdf 'https://kb.encs.vancouver.wsu.edu/wp-content/uploads/sites/7/2024/10/SOP-Spin-Coater-CEE-200-Rev-1.pdf'
-          test "$(wc -c < ../fixtures/novel-wsu-cee200.pdf)" -eq 214944
-          test "$(sha256sum ../fixtures/novel-wsu-cee200.pdf | cut -d' ' -f1)" = 33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a
-          test "$(find ../fixtures -type f | wc -l)" -eq 1
-      - name: Actual selected page2 focus only, closed first status and local worker state
-        working-directory: harness
-        run: node test/current-product-qa-mozilla-wsu-page2.mjs
-      - name: First exact selected page2 failure
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 871793e2a00148d0a7b01eac54a64c6e9f7125f3
+          test "$(git rev-parse FETCH_HEAD)" = 871793e2a00148d0a7b01eac54a64c6e9f7125f3
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = dda82caea5e612c25733d45c496ff4049495ba0e
+          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 7fe14fa016f3d73fef5ee73be405506bd3f86444'
+          git checkout --detach FETCH_HEAD
+          test "$(sha256sum package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          node --test test/mozilla-empty-target-continuation.test.mjs test/engine-worker.test.mjs test/source-semantic-group.test.mjs test/native-closed-label-group.test.mjs test/scoped-catalogue-reading.test.mjs test/mozilla-complete-owner-input.test.mjs test/mozilla-actual-retained-conditions.test.mjs test/mozilla-literal-rebind.test.mjs
+      - name: First exact source-free regression failure
         if: failure()
-        run: echo 'Expected actual page2 focus only on exact retained package and verified original. Page1 not translated, ordinary page1 state and concurrent prefetch not reproduced, no whole-document acceptance or Save.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected real old core fatal row (RED), current typed row continuation and distinct complete owner recovery (GREEN); first exact failed assertion above. No original, translation model acquisition, package rebuild, Save, or deployment.' >> "$GITHUB_STEP_SUMMARY"
 
   novel-wsu-cee200-current:
     name: One actual WSU two-page ordinary full Mozilla candidate Preview and interactions
