@@ -31,16 +31,16 @@ import {prepareNativeRasterLabelOmission,readNativeRasterLabelAdaptiveSource,nat
 import {readRetainedAdaptiveAuthoredSourcePageAtScale,readReviewedVisiblePreviewPageAtScale,prepareAdaptiveAuthoredSourceFilterSession,releaseRetainedAdaptiveAuthoredReadback} from './src/pdf-native-display-replacement.mjs';
 import {deriveAdaptiveRecordedSourceScopes,deriveAdaptiveMeasuredSourceScopes} from './src/pdf-paragraph-reflow.mjs';
 import {boundedSourceSHA256 as sha} from './src/bounded-source-sha.mjs';
-import {equalReviewedFixedBytes} from './src/native-reviewed-fixed-bytes.mjs';
+import {equalReviewedFixedBytes,copyReviewedFixedBytes} from './src/native-reviewed-fixed-bytes.mjs';
 globalThis.pdfjsWorker={WorkerMessageHandler};
 const pageNumber=6,ordinal=4,edition='762f9b40602d95fa60be69bd7094c1480b1be0c69bebaa07485eb61db71a16d3',sourceSHA='d2a6f40d71362d37e2a5e24ca9eaa374bebcb546f554f6e1bb355afd32e10992',targetSHA='f379c00cd7443a2e33b950b167d480a837a5ed9bd4d89aab30cfdea4be212cb3';
 const phases=['original-identity-held','render-fence-held','native-context-held','reviewed-target-held','typed-source-held','numeric-resource-held','original-readback-held','clean-readback-held','vector-proof-held','source-support-current','measured-null','protected-delta-held','ambiguous-delta-held','empty-delta-held','protected-geometry-held','geometry-held','current'];
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),inside=(q,p)=>q[0]>=p[0]&&q[1]>=p[1]&&q[2]<=p[2]&&q[3]<=p[3],overlap=(a,b)=>Math.min(a[2],b[2])>Math.max(a[0],b[0])&&Math.min(a[3],b[3])>Math.max(a[1],b[1]),valid=q=>Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)&&q[0]<q[2]&&q[1]<q[3];
 const open=(data,extra={})=>pdfjs.getDocument({...pipePDF(),...extra,data}),canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 globalThis.runKlaSourceOpticalAssay=async()=>{
- let bootstrap,original,session,proto,renderDescriptor,renderCalls=0,foreignRender=false,live=true,phase='original-identity-held';
+ let bootstrap,original,session,proto,renderDescriptor,renderCalls=0,foreignRender=false,live=true,terminal=()=>false,phase='original-identity-held';
  const result={schema:'selected-native-source-optical-reason-v1',reason:phase,sourceCurrent:false,numericCurrent:false,vectorCurrent:false,recordedCurrent:false,measuredCurrent:false,nativeProtectedDelta:false,vectorProtectedDelta:false,exteriorDelta:false,nonOpaqueDelta:false,recordedOutsidePage:false,recordedSourceOverlap:false,recordedProtectedOverlap:false,sourceProposalInsidePage:false,selectedAlphaCurrent:false,selectedAlphaEqualsNumeric:false,foreignRender:false,sourceOnly:true,paintAuthority:false};
- const closed=()=>{result.reason=phases.includes(phase)?phase:'measured-null';result.foreignRender=foreignRender;return result;};
+ const closed=()=>{result.reason=phases.includes(phase)?phase:'measured-null';result.foreignRender=foreignRender;if(result.sourceCurrent&&!terminal()){for(const k of ['sourceCurrent','numericCurrent','vectorCurrent','recordedCurrent','measuredCurrent','selectedAlphaCurrent','selectedAlphaEqualsNumeric'])result[k]=false;}return result;};
  try{
   const bytes=new Uint8Array(await (await fetch('/source')).arrayBuffer());
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -59,10 +59,10 @@ globalThis.runKlaSourceOpticalAssay=async()=>{
   phase='reviewed-target-held';const index=await bundledReviewedPairIndex(),hits=await prepareContextBatchPage(index,{doc,units:section.units,current,terms,context,overridden:u=>u!==unit}),hit=hits.get(unit);
   if(!hit?.current()||hit.state!=='typed-role-verified'||hit.sourceSHA!==sourceSHA||hit.targetSHA!==targetSHA||sha(hit.text)!==targetSHA||hit.paintAuthority!==false||hit.automaticStore!==false)return closed();
   unit.put(hit.text);if(sha(unit.tr)!==targetSHA||!current())return closed();
-  phase='typed-source-held';const token=await prepareBundledNativeRasterLabelSource({doc,section,ordinal,terms,context,current,blocked:()=>false});if(!token||!current())return closed();result.sourceCurrent=true;
+  phase='typed-source-held';const token=await prepareBundledNativeRasterLabelSource({doc,section,ordinal,terms,context,current,blocked:()=>false});if(!token||!current())return closed();terminal=current;result.sourceCurrent=true;
   phase='numeric-resource-held';const input=await prepareNativeRasterLabelOmission({token,doc,unit,source:bytes,open,OPS:pdfjs.OPS,current});
   const proof=readNativeRasterLabelAdaptiveSource(input,{doc,unit});const active=()=>current()&&nativeRasterLabelOmissionCurrent(input,{doc,unit})&&proof?.current()===true&&current();
-  if(!proof||proof.sourceOnly!==true||proof.paintAuthority!==false||proof.sourceSha!==edition||proof.sourceRowSha!==sourceSHA||proof.canonicalTargetSha!==targetSHA||!active())return closed();result.numericCurrent=true;
+  if(!proof||proof.sourceOnly!==true||proof.paintAuthority!==false||proof.sourceSha!==edition||proof.sourceRowSha!==sourceSHA||proof.canonicalTargetSha!==targetSHA||!active())return closed();terminal=active;result.numericCurrent=true;
   const scale=Math.min(1.8,1200/Math.max(section.view.width,section.view.height)),readOpen=b=>open(b,{disableFontFace:false,fontExtraProperties:true});
   phase='original-readback-held';original=await readRetainedAdaptiveAuthoredSourcePageAtScale(readOpen,bytes,pageNumber,canvas,undefined,scale,proof,active);if(!original||!active())return closed();
   phase='clean-readback-held';const clean=await readReviewedVisiblePreviewPageAtScale(readOpen,proof.cleanPdf,pageNumber,canvas,undefined,scale);
@@ -78,7 +78,7 @@ globalThis.runKlaSourceOpticalAssay=async()=>{
   const proposal=[Math.min(...all.map(r=>r[0])),Math.min(...all.map(r=>r[1])),Math.max(...all.map(r=>r[2])),Math.max(...all.map(r=>r[3]))];result.sourceProposalInsidePage=inside(proposal,view);result.recordedProtectedOverlap=protectedScopes.some(r=>overlap(r,proposal));
   const project=r=>{const pts=[[r[0],r[1]],[r[0],r[3]],[r[2],r[1]],[r[2],r[3]]].map(x=>a.point(...x));return [Math.floor(Math.min(...pts.map(x=>x[0]))),Math.floor(Math.min(...pts.map(x=>x[1]))),Math.ceil(Math.max(...pts.map(x=>x[0]))),Math.ceil(Math.max(...pts.map(x=>x[1])))];},own=all.map(project),blocked=protectedScopes.map(r=>({box:project(r),vector:proof.allVectorScopes.some(v=>same(v,r))})),has=(r,x,y)=>x>=r[0]&&x<r[2]&&y>=r[1]&&y<r[3];
   for(let k=0;k<a.pixels.length;k+=4){if(a.pixels[k]===b.pixels[k]&&a.pixels[k+1]===b.pixels[k+1]&&a.pixels[k+2]===b.pixels[k+2]&&a.pixels[k+3]===b.pixels[k+3])continue;const x=k/4%a.w,y=Math.floor(k/4/a.w);result.exteriorDelta||=!own.some(r=>has(r,x,y));result.nonOpaqueDelta||=a.pixels[k+3]!==255||b.pixels[k+3]!==255;for(const r of blocked)if(has(r.box,x,y)){if(r.vector)result.vectorProtectedDelta=true;else result.nativeProtectedDelta=true;}}
-  if(result.sourceProposalInsidePage&&active()){session=await prepareAdaptiveAuthoredSourceFilterSession({open:readOpen,source:bytes,pageNumber,createCanvas:canvas,scale,proof,expected:original,sourceScopes:[proposal],current:active});if(session){const isolated=await session.read(0);result.selectedAlphaCurrent=!!isolated&&active();result.selectedAlphaEqualsNumeric=result.selectedAlphaCurrent&&equalReviewedFixedBytes(isolated.pixels,b.pixels);}}
+  if(result.sourceProposalInsidePage&&active()){session=await prepareAdaptiveAuthoredSourceFilterSession({open:readOpen,source:bytes,pageNumber,createCanvas:canvas,scale,proof,expected:original,sourceScopes:[proposal],current:active});if(session){const isolated=await session.read(0);result.selectedAlphaCurrent=!!isolated&&active();result.selectedAlphaEqualsNumeric=result.selectedAlphaCurrent&&equalReviewedFixedBytes(copyReviewedFixedBytes(isolated.pixels,true),copyReviewedFixedBytes(b.pixels,true));}}
   return closed();
  }catch{return closed();}finally{live=false;await session?.close().catch(()=>{});await releaseRetainedAdaptiveAuthoredReadback(original).catch(()=>{});await bootstrap?.destroy().catch(()=>{});if(proto&&renderDescriptor)Object.defineProperty(proto,'render',renderDescriptor);}
 };
