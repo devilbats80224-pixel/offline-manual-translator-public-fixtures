@@ -1,7 +1,8 @@
 // Private observation scheduling only: never grants painting or Save.
 import {validatePreviewRefusal} from './current-product-qa-preview.mjs';
 export const readinessPageSnapshot=(w,p)=>w?.body?.[p]?{body:{[p]:w.body[p]},ocr:w.ocr?.[p]?{[p]:w.ocr[p]}:{}}:null;
-export const sameReadinessPage=(first,last,p)=>!!first?.body?.[p]&&!!last?.body?.[p]&&JSON.stringify([first.body[p],first.ocr?.[p]??null])===JSON.stringify([last.body[p],last.ocr?.[p]??null]);
+export const sameReadinessBody=(first,last,p)=>!!first?.body?.[p]&&!!last?.body?.[p]&&JSON.stringify(first.body[p])===JSON.stringify(last.body[p]);
+export const sameReadinessPage=(first,last,p)=>sameReadinessBody(first,last,p)&&JSON.stringify(first.ocr?.[p]??null)===JSON.stringify(last.ocr?.[p]??null);
 export const readinessPassPages=(pages,completed,attempted,pass)=>(Array.isArray(pages)?pages:Array.from({length:pages},(_,i)=>i+1)).filter(p=>!completed.has(p)&&(pass===1?!attempted.has(p):attempted.has(p)));
 const stageNames=new Set(['not-observed','body-current','body-only-current','full-current','full-frame-held','body-current-held','body-projection-changed','page-selection-held','page-first-useful-held','page-full-upgrade-held','independent-visual-held','body-pair-held','observation-budget-held']);
 const knownRefusal=r=>typeof r==='string'&&(['frame-observer-timeout','frame-observer-rejected','page-first-paint-event-timeout','page-painted-current-stage-held','page-selected-live-body-held','page-selected-observer-rejected','page-selected-body-drift-held'].includes(r)||validatePreviewRefusal({frame:{stage:r},independentVisualRefusal:null})||validatePreviewRefusal({frame:{schema:'actual-current-preview-canvas-v1'},independentVisualRefusal:r}));

@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {domWitness,validateNativeBodyProjectionWitness} from './current-product-qa-dom-witness.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {domWitness,validateNativeBodyProjectionWitness} from './current-product-qa-dom-witness.mjs';import {sameReadinessBody,sameReadinessPage} from './current-product-qa-readiness-pages.mjs';
 import {NATIVE_UI_PREVIEW_PHASES,projectNativeUiPreviewPhase,createCornellPaintWaiter,projectNativeUiOmissionPhaseBatch,createCornellUiPhaseReceipt} from './current-product-qa-cornell-ui-phase.mjs';
 test('same exact existing Body finite UI phase schema, no arbitrary console text',()=>{
  const v={page:1,ticket:1,phase:'ui-first-paint',at:3};assert.equal(NATIVE_UI_PREVIEW_PHASES.length,new Set(NATIVE_UI_PREVIEW_PHASES).size);assert.deepEqual(projectNativeUiPreviewPhase(v,14),v);assert.equal(projectNativeUiPreviewPhase({...v,phase:'private source'},14),null);assert.equal(projectNativeUiPreviewPhase({...v,other:'private'},14),null);
@@ -33,4 +33,11 @@ test('selected DOM witness reads only selected actual body card and separate liv
  progress.dispatchEvent=()=>{};assert.throws(()=>run({edition,page:1}),/selected-native-main-held/u);
  progress.dispatchEvent=()=>{dataset.nativeSelectedMainObservation=JSON.stringify({schema:'current-selected-native-main-observation-v1',edition:'b'.repeat(64),page:1,paragraphs:[],cross:[],split:[]});};assert.throws(()=>run({edition,page:1}),/selected-native-main-held/u);
  progress.dispatchEvent=()=>{dataset.nativeSelectedMainObservation=JSON.stringify({schema:'current-selected-native-main-observation-v1',edition,page:1,paragraphs:[],cross:[{}],split:[]});};assert.throws(()=>run({edition,page:1}),/selected-native-main-held/u);
+});
+
+test('legitimate newly ready graphic does not invalidate exact current body, full current still requires exact graphic',()=>{
+ const body={source:['Source'],target:['翻譯']},before={body:{1:body}},after={body:{1:structuredClone(body)},ocr:{1:{source:['Figure'],target:['圖']}}};
+ assert.equal(sameReadinessBody(before,after,1),true);assert.equal(sameReadinessPage(before,after,1),false);assert.equal(sameReadinessPage(after,structuredClone(after),1),true);
+ assert.equal(sameReadinessBody(before,{...after,body:{1:{...body,target:['錯誤']}}},1),false);assert.equal(sameReadinessBody(before,after,2),false);
+ assert.ok(projectNativeUiPreviewPhase({page:1,ticket:2,phase:'ui-layout-adaptive-owner-body-carry-current',at:5},14));
 });
