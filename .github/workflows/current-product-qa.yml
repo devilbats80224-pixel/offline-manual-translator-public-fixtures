@@ -39,13 +39,13 @@ jobs:
           set -euo pipefail
           test ! -d fixtures
           git init harness
-          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 5a2b6e57bfd318736c63935a40b48bd613d09288
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git c1a263bb5fe51353a8078ae441c3a6713f53b355
           git -C harness checkout --detach FETCH_HEAD
-          test "$(git -C harness rev-parse HEAD)" = 5a2b6e57bfd318736c63935a40b48bd613d09288
-          test "$(git -C harness rev-parse 'HEAD^{tree}')" = 6621837fab0dc481fff9986915120d0d45bf445f
-          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p' | cut -d' ' -f2)" = 2abfba6e9c8359d5f8d7966a0523a1aefe604694
+          test "$(git -C harness rev-parse HEAD)" = c1a263bb5fe51353a8078ae441c3a6713f53b355
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = 2aa87f27d04bea5efdedc362adab0b04a2dedc34
+          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p' | cut -d' ' -f2)" = 876c61fcb2caffc1746669a65b88094681a1c7d5
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
-          test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = f0419c3e6cea15161a619aa3db045273460763774ec14f1719ec43888bb01855
+          test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = 6a0123a37c9aa98246f48dd44584b2a0c4089f04de200a3f1ca6029b6cdd409e
       - name: Existing locked actual PDF.js and Canvas dependencies
         working-directory: harness
         run: npm ci --ignore-scripts --no-audit --no-fund
@@ -55,4 +55,4 @@ jobs:
           test -n "$(fc-list ':lang=zh-tw' family)"
       - name: Actual affected existing cover and lexical controls
         working-directory: harness
-        run: node --test test/native-reviewed-paragraph-adaptive-source.test.mjs test/scoped-lexical-resolution.test.mjs
+        run: node --test test/native-reviewed-paragraph-adaptive-source.test.mjs test/scoped-lexical-resolution.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs test/public-technical-phrases.test.mjs
