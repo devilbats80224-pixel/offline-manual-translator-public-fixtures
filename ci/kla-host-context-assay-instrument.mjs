@@ -23,3 +23,8 @@ await patch('src/app.mjs','671b4e1a51bd02c03d6aa21949b36327315994186de64b4b5af19
 await patch('node_modules/pdfjs-dist/legacy/build/pdf.mjs','2792b7c390ad6d5f4245d326b70deebbc990fa4bcac691412f6df886abb9e867',[
  ['operationsFilter = null\n  }) {\n    this._stats?.time("Overall");','operationsFilter = null\n  }) {\n    if(this.pageNumber!==6||((globalThis.__klaHostAssayRenderCount=(globalThis.__klaHostAssayRenderCount??0)+1)>48)){globalThis.__klaHostAssayRenderHeld=true;throw Error("selected source render fence held");}\n    this._stats?.time("Overall");']
 ]);
+
+// Prevent an unexpected local model request from executing, not merely observing it later.
+await patch('src/engine-worker.mjs','d300d597a5bae330aec71b64e569da59ffccd46749bec9bb462d30515b8e737d',[
+ [" try{\n  if(data.type==='prepare'){"," try{\n  if(data.type==='prepare'||data.type==='translate')throw Error('source-only assay model fence held');\n  if(data.type==='prepare'){"]
+]);
