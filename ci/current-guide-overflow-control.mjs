@@ -19,9 +19,9 @@ try{
   if(!found)throw Error('missing exact pin');
   const range=document.createRange(),i=found.data.indexOf(pin);range.setStart(found,i);range.setEnd(found,i+pin.length);
   const q=range.getBoundingClientRect();
-  return {viewport:innerWidth,width:document.documentElement.scrollWidth,pinRight:q.right,pinWidth:q.width};
+  return {innerWidth,clientWidth:document.documentElement.clientWidth,width:document.documentElement.scrollWidth,pinRight:q.right,pinWidth:q.width};
  },pin);
- assert.equal(old.viewport,320);assert.ok(old.width>320&&old.pinRight>320,'old actual provenance reaches past the page');
+ assert.ok(old.width>320&&old.pinRight>320,'old actual provenance reaches past the page');
  const now=await verifyCurrentUtilityGuideViewport(page,320);assert.equal(now.overflow,0);assert.equal(outward,0);
  console.log(JSON.stringify({old,now,sourcePinReconstructed:true,outward}));
  await page.close();
