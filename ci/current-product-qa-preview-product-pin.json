@@ -1,8 +1,8 @@
 {
   "schema": "manual-preview-product-pin-v1",
-  "commit": "05114c1f1cc0b57bab24bf4515dfe52b2a6b037e",
-  "parent": "4861796492389828846ab64b53cd3d65139ac92a",
-  "tree": "bd435e437305af73f9728e3144427aebd23e16ae",
+  "commit": "9a385d4298fb0df23f6745d17cdf5ecba79e509a",
+  "parent": "efb67c845322af5f1b74ae10fac76fb8079c6fe6",
+  "tree": "5c6c93f2cbda04ad947b90db01e7ed87baee242f",
   "lockSHA": "ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7",
   "assetManifestSHA": "49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8",
   "fetchModelSHA": "d5ecb8b876fc30a74d3b49599082ad0f979b82e7508fa8fa635400a8f78b3713",
