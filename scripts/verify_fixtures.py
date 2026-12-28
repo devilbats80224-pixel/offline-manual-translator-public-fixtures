@@ -80,8 +80,28 @@ expected.update({'.github/workflows/graphic-negative-five.yml', 'ci/graphic-nega
 expected.update({'.github/workflows/graphic-followup-remaining.yml', 'ci/graphic-followup-artifact.py', 'ci/graphic-followup-grouping.mjs', 'ci/graphic-followup-grouping.test.mjs', 'ci/graphic-followup-run.mjs', 'ci/remaining615-unscreened2779-scope.json'})
 expected.update({'.github/workflows/private-drive-source-read.yml', 'scripts/private_drive_source_reader.py', 'scripts/test_private_drive_source_reader.py'})
 expected.update({'scripts/private_drive_runner_handoff.py', 'scripts/test_private_drive_runner_handoff.py', 'scripts/private_drive_candidate_lane.py', 'scripts/test_private_drive_candidate_lane.py', 'scripts/test_private_drive_candidate_pin.py', 'scripts/private_drive_candidate_pin.py', 'scripts/private_drive_candidate_pin.json'})
+expected.update({'ci/focused-current-qa-contract.mjs', 'ci/focused-current-qa-run.mjs', 'ci/focused-current-qa-contract.test.mjs', 'ci/focused-current-qa-harness-pin.json', 'ci/focused-current-qa-design.md', 'ci/focused-current-qa-source-closure.mjs'})
+expected.update({'ci/focused-current-qa-harness/current-product-qa-aggregate.mjs', 'ci/focused-current-qa-harness/current-product-qa-run.mjs', 'ci/focused-current-qa-harness/current-product-qa-save-action.mjs', 'ci/focused-current-qa-harness/current-product-qa-dom-witness.mjs', 'ci/focused-current-qa-harness/current-product-qa-placement.mjs', 'ci/focused-current-qa-harness/current-product-qa-graphics.mjs', 'ci/focused-current-qa-harness/current-product-qa-producer.mjs', 'ci/focused-current-qa-hosted.test.mjs', '.github/workflows/focused-current-qa-ccb74e.yml', 'ci/focused-current-qa-harness/current-product-qa-project.mjs', 'ci/focused-current-qa-hosted-prepare.mjs', 'ci/focused-current-qa-producer-receipt.json'})
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/focused-current-qa-ccb74e.yml':'ea46fea50f1ab32827ac6ceb96f56a3202d40f51d75ad517d95372f40329d0b8',
+    'ci/focused-current-qa-hosted-prepare.mjs':'b41017bde33a8fe38ba76b3672f260eb27a33c43b7253d6bd6b0dcd4f7282a0d',
+    'ci/focused-current-qa-hosted.test.mjs':'bdf0ccf069debb9984fad04093095cf0509947a6e49354f2309649b6289bfe47',
+    'ci/focused-current-qa-producer-receipt.json':'0942a108e74a90d5815336d44644a49e1e8b435e6f201fd078392b5be2403f49',
+    'ci/focused-current-qa-harness/current-product-qa-aggregate.mjs':'5249aedc63b8338e6241576467f8478e4b916a8c25ef631ed3b977194dd2b2a3',
+    'ci/focused-current-qa-harness/current-product-qa-dom-witness.mjs':'6c95020dd723b89d29ea2a5eb036562fe57997e91c26c1e5d898fb8e5f69d73c',
+    'ci/focused-current-qa-harness/current-product-qa-graphics.mjs':'818190f39d349778d8947130284b1d0b223e16efc182a512f7a571bded96791d',
+    'ci/focused-current-qa-harness/current-product-qa-placement.mjs':'e7a28b8d8d2d5dca1ae0e7c4f8ad19d2dfa3ac7a5fe87a3c2e7b22c4b941dbe6',
+    'ci/focused-current-qa-harness/current-product-qa-producer.mjs':'292bf4a835ffb6d5fa5443276c01964970ebdaf58dd792016673859e19cbabc3',
+    'ci/focused-current-qa-harness/current-product-qa-project.mjs':'70524a9b1d5af17e817a211424c9abe03f1f88b3cdb5dd5537f04ac86df54837',
+    'ci/focused-current-qa-harness/current-product-qa-run.mjs':'34734659cc844913ea744cb42be32de495bc7a66378fb0aa960aabdd2a3aa859',
+    'ci/focused-current-qa-harness/current-product-qa-save-action.mjs':'4c91baab7ac14ba349cb96c43cf1a3afa07cf3c59dc80d37151e9190b80a968d',
+    'ci/focused-current-qa-source-closure.mjs':'196551cce9321ebdcda9845d611c3dd2bcf89a705e04f03d7094a8ccfee7e2e1',
+    'ci/focused-current-qa-contract.mjs':'085415bd51d748cdc7fbd6e66e920bbec9b36bd821eb9a6a762f9b4d59b7642d',
+    'ci/focused-current-qa-run.mjs':'af4a603ea59eaa1f60e27db55e1c8b6b28612f944696216ef9f6f7f3a0d2733e',
+    'ci/focused-current-qa-contract.test.mjs':'3a7934d33021694265c56d7d6c582e22066ac37f92cf683474247a25fa2145ca',
+    'ci/focused-current-qa-harness-pin.json':'5234e53d1ba957d5dbc2444918f0a3265082ab3e341668c80a1a7b38fe8ddce9',
+    'ci/focused-current-qa-design.md':'40f38f288c9a26c144f1dbb1ee22f23b006bb2adf4650c59a63f8b72600549db',
     'scripts/private_drive_runner_handoff.py':'16d28652acb248b54deef8b5d271d33ef63dd036cd5ec04969ce181297423403',
     'scripts/test_private_drive_runner_handoff.py':'70a46f5fbe072fd2b161e227d495c677f0aeb290baebfe2d4689535cc73cd41f',
     'scripts/private_drive_candidate_pin.py':'71a7053bb1dff270112d8098d4a5c85c314c5159752ee1b4c03dfb870e1d77d2',
