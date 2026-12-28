@@ -76,7 +76,7 @@ test('new-build terminal observation never passes and distinguishes prior produc
 });
 
 test('retain only closed exact source and host frame reuse stages, no arbitrary suffix',()=>{
- const route=['adaptive-filtered-source-retained-full-current','adaptive-host-retained-frame-current','adaptive-host-retained-frame-current-private'];
+ const route=['adaptive-filtered-source-retained-full-current','adaptive-host-retained-frame-current','adaptive-host-opaque-source-equivalent-current','adaptive-host-retained-frame-current-private'];
  const out=projectTargetOutcome({stdout:JSON.stringify({stage:'actual-adaptive-preview-held',dataset:{adaptivePreviewTrace:JSON.stringify(route)}}),status:1,packageSHA:'a'.repeat(64)});
- assert.deepEqual(out.lastKnownTrace,route.slice(0,2));assert.equal(out.accepted,false);
+ assert.deepEqual(out.lastKnownTrace,route.slice(0,3));assert.equal(out.accepted,false);
 });
