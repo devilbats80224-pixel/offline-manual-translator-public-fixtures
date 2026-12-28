@@ -1,0 +1,83 @@
+name: Actual mounted current graphic only
+on:
+  push:
+    branches: [test/current-mounted-graphic-only-20261229]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mounted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MOZILLA_CANDIDATE: '1'
+      MOZILLA_RETAINED_ASSETS_ONLY: '1'
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact current source, no fixture checkout or original
+        run: |
+          set -euo pipefail
+          test ! -d fixtures
+          git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 687223627a95e1748595d8ece2a537f5cbb08ffb
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = 687223627a95e1748595d8ece2a537f5cbb08ffb
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = f2af96613871338600881ba82874b7bf37231fd6
+          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 6b69dcf73ef193af322954cb43c0d3fec7af4c25'
+          cd harness
+          test "$(sha256sum package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          test "$(sha256sum assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq; sudo apt-get install -y fonts-noto-cjk; fi
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52321175647
+          artifact-ids: 18060378873
+          path: ${{ runner.temp }}/mounted-retained-mozilla-package
+          merge-multiple: true
+      - name: Verify exact retained package and reuse existing model and OCR bytes only
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          test ! -d ../fixtures && test ! -d model-cache/onnx
+          artifact="$RUNNER_TEMP/mounted-retained-mozilla-package"
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],expected="413fd7eca577f44aa4b7e510fa28c1e02ae8497c82d6174afcf2a51e119c9185",v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html");if(v.schema!=="mozilla-candidate-package-v1"||v.source!=="6f65863cc3af5c7a90d940f4740b46dbb4b7bc25"||v.tree!=="c0bd06818f53c155b0226516196ae8ce74748b78"||v.packageSHA!==expected||v.packageBytes!==75915578||v.run!=="52321175647"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||createHash("sha256").update(b).digest("hex")!==expected)throw Error("retained Mozilla package identity");' "$artifact"
+          node scripts/recover-mozilla-candidate-assets.mjs "$artifact/維修手冊_離線翻譯.html"
+          node scripts/recover-mozilla-candidate-ocr.mjs "$artifact/維修手冊_離線翻譯.html"
+          test "$MOZILLA_RETAINED_ASSETS_ONLY" = 1
+          node scripts/fetch-mozilla-candidate.mjs
+          test ! -d model-cache/onnx
+      - name: Build exact current candidate once, retain same HTML and protocol
+        id: package
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          test ! -d ../fixtures
+          node build.mjs --mozilla-candidate
+          node --input-type=module -e 'import {readFile,writeFile} from "node:fs/promises";import {createHash} from "node:crypto";const H=b=>createHash("sha256").update(b).digest("hex"),p="dist/mozilla-candidate/",b=await readFile(p+"維修手冊_離線翻譯.html"),sidecar=await readFile(p+"sop-contextual-session-v1.mjs"),s=b.toString(),assets=[...new Set([...s.matchAll(/<script type="application\/octet-stream" data-resource="([^"]+)"/g)].map(m=>m[1]))].sort();if(JSON.stringify(assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||!s.includes("paperflow-engine-candidate")||!s.includes("data-license=\"mozilla-candidate\"")||!s.includes("data-translation-assets-ready")||!s.includes("data-ocr-assets-ready")||!sidecar.length)throw Error("current candidate package closure");const v={schema:"mozilla-integrated-candidate-package-v1",source:"687223627a95e1748595d8ece2a537f5cbb08ffb",tree:"f2af96613871338600881ba82874b7bf37231fd6",retainedModelPackageSHA:"413fd7eca577f44aa4b7e510fa28c1e02ae8497c82d6174afcf2a51e119c9185",packageSHA:H(b),packageBytes:b.length,sidecarSHA:H(sidecar),sidecarBytes:sidecar.length,assets,license:"MPL-2.0",run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT};await writeFile(p+"package.json",JSON.stringify(v)+"\n");console.log(JSON.stringify(v));'
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        with:
+          name: current-mounted-graphic-mozilla-package
+          path: |
+            harness/dist/mozilla-candidate/維修手冊_離線翻譯.html
+            harness/dist/mozilla-candidate/sop-contextual-session-v1.mjs
+            harness/dist/mozilla-candidate/package.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Actual mounted same synthetic original and target graphic, no manual or Save
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          test ! -d ../fixtures
+          mv dist/mozilla-candidate/維修手冊_離線翻譯.html dist/mozilla-candidate/sop-contextual-session-v1.mjs dist/
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const v=JSON.parse(await readFile("dist/mozilla-candidate/package.json"));for(const [n,hash,size] of [["維修手冊_離線翻譯.html",v.packageSHA,v.packageBytes],["sop-contextual-session-v1.mjs",v.sidecarSHA,v.sidecarBytes]]){const b=await readFile("dist/"+n);if(b.length!==size||createHash("sha256").update(b).digest("hex")!==hash)throw Error("current exact package activation drift");}'
+          node test/current-synthetic-raster-preview.mjs
+          test ! -d ../fixtures
+      - name: First actual failure
+        if: failure()
+        run: echo 'Expected same synthetic raster source translated into the actual mounted original location with genuine source removal, target ink, retained raster/adjacent pixels and current bound owner. No WSU/other original, broad CI, Save or deployment. Actual first named failed assertion above.' >> "$GITHUB_STEP_SUMMARY"
