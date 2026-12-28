@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {closedPhaseMessage,traceObserver,cdpObserver,installUiPhaseListener} from './current-product-qa-lithius-phase-stream.mjs';
+import {closedPhaseMessage,traceObserver,cdpObserver,installUiPhaseListener,recordClosedPhase} from './current-product-qa-lithius-phase-stream.mjs';
 test('closed stream denies wrong source page and unknown data, emits no raw value',()=>{
  const out=[],o=traceObserver(x=>out.push(x));o.attribute('data-adaptive-preview-trace-page','2');o.attribute('data-adaptive-preview-trace','["adaptive-target-fit"]');assert.deepEqual(out,[]);
  o.arm();o.attribute('data-adaptive-preview-trace','["adaptive-target-fit","private-raw-unknown"]');o.attribute('data-adaptive-preview-trace-page','1');assert.deepEqual(out,[]);
@@ -31,4 +31,12 @@ test('product current UI phase binding accepts only page2, actual stage and mono
   event(foreign,2,1,'ui-direct-request');event(stage,1,1,'ui-direct-request');event(stage,2,1,'private-unknown');event(stage,2,2,'ui-direct-request');event(stage,2,1,'ui-layout-enter');event(stage,2,2,'ui-layout-enter');
   assert.deepEqual(messages,['ui-direct-request','ui-layout-enter']);assert.deepEqual(closedPhaseMessage({kind:'ui',phase:'ui-direct-request'}),{kind:'ui',phase:'ui-direct-request'});assert.equal(closedPhaseMessage({kind:'ui',phase:'private-unknown'}),null);
  }finally{if(priorDoc===undefined)delete globalThis.document;else globalThis.document=priorDoc;if(priorBinding===undefined)delete globalThis.__lithiusClosedUiPhase;else globalThis.__lithiusClosedUiPhase=priorBinding;}
+});
+
+test('sliding repeated trace cannot consume late first distinct phase; first and last receipt retained',()=>{
+ const map=new Map(),o=traceObserver(m=>recordClosedPhase(map,m,map.size+1));o.arm();o.attribute('data-adaptive-preview-trace-page','2');
+ for(let i=0;i<300;i++){o.attribute('data-adaptive-preview-trace',i%2?'["adaptive-target-fit","adaptive-target-fit-current"]':'["adaptive-target-fit-current","adaptive-target-fit"]');}
+ o.attribute('data-adaptive-preview-trace','["adaptive-target-fit","adaptive-target-fit-current","adaptive-preview-resource-current"]');assert.equal(map.size,3);assert.ok(map.has('adaptive:adaptive-preview-resource-current'));
+ assert.deepEqual(recordClosedPhase(map,{kind:'ui',phase:'ui-direct-return'},400),{kind:'ui',phase:'ui-direct-return',elapsedMs:400,lastElapsedMs:400});
+ recordClosedPhase(map,{kind:'ui',phase:'ui-direct-return'},500);assert.equal(map.get('ui:ui-direct-return').lastElapsedMs,500);assert.equal(map.get('ui:ui-direct-return').elapsedMs,400);
 });

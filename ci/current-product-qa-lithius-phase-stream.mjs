@@ -9,23 +9,26 @@ import path from 'node:path';
 import {fixedPreviewRows} from './current-product-qa-shards.mjs';
 import {PREVIEW_ADAPTIVE_TRACE_VOCABULARY} from './current-product-qa-preview.mjs';
 const file=fileURLToPath(import.meta.url), H=x=>createHash('sha256').update(x).digest('hex'), need=(v)=>{if(!v)throw Error('closed-diagnostic-held');};
-const hosts=new Set(['identity','browser','original-upload','start-action','selected-body-current','normal-preview-open','selected-page-option','selected-page-action','selected-page-observation','selected-page-full-ready','cleanup','synthetic-start','synthetic-complete','watchdog-stall']);
+const hosts=new Set(['identity','browser','original-upload','start-action','selected-body-current','normal-preview-open','selected-page-option','selected-page-action','selected-page-observation','selected-page-first-useful','selected-page-frame','selected-page-full-upgrade','selected-page-proved','selected-page-full-ready','cleanup','synthetic-start','synthetic-complete','watchdog-stall']);
 const stages=new Set(PREVIEW_ADAPTIVE_TRACE_VOCABULARY.filter(x=>typeof x==='string'&&!x.startsWith('asp-')));
 const uiPhases=new Set(["ui-selected","ui-figure-start","ui-figure-end","ui-generation-start","ui-generation-end","ui-adaptive-cover-start","ui-adaptive-cover-end","ui-damaged-cover-start","ui-damaged-cover-end","ui-direct-request","ui-direct-queued","ui-direct-enter","ui-prior-retired","ui-background-drain-start","ui-background-drain-end","ui-active-drain-start","ui-active-drain-end","ui-direct-export-start","ui-direct-export-end","ui-layout-enter","ui-layout-host-admitted","ui-layout-legacy-start","ui-layout-legacy-end","ui-layout-admission-end","ui-layout-compose-start","ui-layout-original-ready","ui-layout-ordinary-start","ui-layout-ordinary-end","ui-layout-damaged-prepare-start","ui-layout-damaged-prepare-end","ui-layout-damaged-merge-start","ui-layout-damaged-merge-end","ui-layout-compose-end","ui-layout-damage-intent-start","ui-layout-damage-intent-end","ui-layout-damage-source-start","ui-layout-damage-source-end","ui-layout-damage-omission-start","ui-layout-damage-omission-end","ui-layout-damage-carrier-start","ui-layout-damage-carrier-end","ui-layout-damage-style","ui-layout-damage-fit","ui-layout-damage-flow-original","ui-layout-damage-flow-clean","ui-layout-damage-flow-plan","ui-layout-damage-flow-current","ui-layout-damage-visible","ui-layout-damage-layer","ui-layout-damage-layer-current","ui-direct-return","ui-fallback-queued","ui-fallback-export-start","ui-fallback-export-end","ui-frame-mount-start","ui-frame-mounted","ui-first-paint","ui-completion-audit-start","ui-completion-audit-end","ui-stale","ui-error","ui-finished"]);
-const maxEvents=256;
+// Finite static vocabulary is the total storage bound, not event count.
+// Repeated phases update last receipt only; a late new phase cannot be lost.
+const maxEvents=hosts.size+stages.size+uiPhases.size;
+export function recordClosedPhase(map,message,elapsedMs){const v=closedPhaseMessage(message);if(!v||!Number.isSafeInteger(elapsedMs)||elapsedMs<0)return null;const key=v.kind+':'+v.phase,old=map.get(key);if(old){old.lastElapsedMs=elapsedMs;return null;}if(map.size>=maxEvents)return null;const e={...v,elapsedMs,lastElapsedMs:elapsedMs};map.set(key,e);return e;}
 export function closedPhaseMessage(m){
  if(!m||Object.keys(m).length!==2||typeof m.phase!=='string')return null;
  if(m.kind==='host'&&hosts.has(m.phase)||m.kind==='adaptive'&&stages.has(m.phase)||m.kind==='ui'&&uiPhases.has(m.phase))return {kind:m.kind,phase:m.phase};
  return null;
 }
 export function traceObserver(send){
- let armed=false,tracePage=null,pending=null,seen=new Set(),previous=[],state={},selected=false;
- const emit=()=>{if(!armed||tracePage!=='2'||!pending)return;const prefix=previous.length<=pending.length&&previous.every((s,i)=>pending[i]===s);for(const s of pending.slice(prefix?previous.length:0)){seen.add(s);send({kind:'adaptive',phase:s});}previous=pending.slice();};
+ let armed=false,tracePage=null,pending=null,seen=new Set(),lastTail=null,state={},selected=false;
+ const emit=()=>{if(!armed||tracePage!=='2'||!pending)return;const tail=pending.at(-1),wasSeen=seen.has(tail);for(const s of pending)if(!seen.has(s)){seen.add(s);send({kind:'adaptive',phase:s});}if(tail&&wasSeen&&lastTail!==tail)send({kind:'adaptive',phase:tail});lastTail=tail??null;};
  const full=()=>selected&&tracePage==='2'&&state['data-page']==='2'&&state['data-ready']==='true'&&state['data-images-ready']==='true'&&state['data-updating']!=='true'&&state['data-native-body-only']!=='true'&&(seen.has('direct-other-committed')||seen.has('adaptive-owner-accepted'));
- return {arm(){armed=true;tracePage=null;pending=null;seen=new Set();previous=[];state={};selected=false;},confirmSelected(){selected=true;return full();},
+ return {arm(){armed=true;tracePage=null;pending=null;seen=new Set();lastTail=null;state={};selected=false;},confirmSelected(){selected=true;return full();},
   attribute(name,value){if(!armed)return false;
    if(name==='data-adaptive-preview-trace'){try{if(typeof value!=='string'||value.length>8192){pending=null;return false;}const a=JSON.parse(value);pending=Array.isArray(a)&&a.length<=48?a.filter(x=>typeof x==='string'&&stages.has(x)):null;}catch{pending=null;}emit();}
-   else if(name==='data-adaptive-preview-trace-page'){tracePage=value==='2'?'2':null;if(!tracePage){previous=[];seen=new Set();}emit();}
+   else if(name==='data-adaptive-preview-trace-page'){tracePage=value==='2'?'2':null;if(!tracePage){lastTail=null;seen=new Set();}emit();}
    else if(['data-page','data-ready','data-images-ready','data-updating','data-native-body-only'].includes(name))state[name]=value;
    return full();
   }};
@@ -53,7 +56,7 @@ export function installUiPhaseListener(phases){
   }catch{}
  },true);
 }
-async function bindUiPhase(ctx,pageRef,send){
+export async function bindUiPhase(ctx,pageRef,send){
  await ctx.exposeBinding('__lithiusClosedUiPhase',(source,phase)=>{
   const page=pageRef();if(page&&source.page===page&&source.frame===page.mainFrame()&&uiPhases.has(phase))send({kind:'ui',phase});
  });
@@ -107,10 +110,10 @@ function terminateOwned(child){
  const births=new Map(owned.map(pid=>[pid,stamp(pid)]));for(const pid of owned.reverse()){try{if(births.get(pid)&&stamp(pid)===births.get(pid))process.kill(pid,'SIGKILL');}catch{}}
 }
 export function observeChild(mode,ms,onEvent=()=>{}){
- return new Promise(resolve=>{const t=Date.now(),events=[],child=fork(file,['--child',mode],{stdio:['ignore','ignore','ignore','ipc'],env:process.env});let settled=false;
-  const done=(terminal)=>{if(settled)return;settled=true;clearTimeout(timer);resolve({terminal,events,elapsedMs:Date.now()-t});};
+ return new Promise(resolve=>{const t=Date.now(),events=new Map(),material=mode==='material',child=fork(material?path.join(path.dirname(file),'current-product-qa-reviewed-native-targets.mjs'):file,material?[]:['--child',mode],{stdio:['ignore','ignore','ignore','ipc'],env:process.env});let settled=false;
+  const done=(terminal)=>{if(settled)return;settled=true;clearTimeout(timer);resolve({terminal,events:[...events.values()],elapsedMs:Date.now()-t});};
   const timer=setTimeout(()=>{terminateOwned(child);done('watchdog-held');},ms);
-  child.on('message',m=>{const v=closedPhaseMessage(m);if(v&&events.length<maxEvents){const e={...v,elapsedMs:Date.now()-t};events.push(e);onEvent(e);}});
+  child.on('message',m=>{const e=recordClosedPhase(events,m,Date.now()-t);if(e)onEvent(e);});
   child.on('exit',code=>done(code===0?'child-ended':'child-held'));
   child.on('error',()=>done('child-held'));
  });
@@ -122,6 +125,15 @@ async function main(){
   const cdpBefore=a.events.some(e=>e.kind==='adaptive'&&e.phase==='adaptive-target-fit'),bindingBefore=a.events.some(e=>e.kind==='ui'&&e.phase==='ui-direct-request'),watchdog=b.terminal==='watchdog-held'&&b.events.some(e=>e.phase==='watchdog-stall');
   console.log(JSON.stringify({schema:'closed-host-phase-synthetic-v2',cdpBeforeBlockedTaskEnd:cdpBefore,bindingBeforeBlockedTaskEnd:bindingBefore,externalWatchdog:watchdog,syntheticChildEnded:a.terminal==='child-ended'}));
   need(a.terminal==='child-ended'&&bindingBefore&&a.events.some(e=>e.phase==='synthetic-complete')&&watchdog);return;
+ }
+ if(mode==='--material'){
+  need(process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_ONLY==='1'&&process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_MATERIAL_STREAM==='1'&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&process.env.PUBLIC_BATCH_SHARD==='2'&&path.isAbsolute(process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH??'')&&path.isAbsolute(process.env.REVIEWED_NATIVE_TARGET_PHASE_PATH??'')&&process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH!==process.env.REVIEWED_NATIVE_TARGET_PHASE_PATH);
+  const a=await observeChild('material',180000,e=>console.log(JSON.stringify(e)));
+  const receipt={schema:'lithius-p2-bounded-material-phase-v1',page:2,diagnosticOnly:true,terminal:a.terminal,events:a.events,elapsedMs:a.elapsedMs,accepted:false,saveVerified:false,wholeDocumentSemanticAcceptance:false};
+  await writeFile(process.env.REVIEWED_NATIVE_TARGET_PHASE_PATH,JSON.stringify(receipt),{flag:'wx',mode:0o600});console.log(JSON.stringify(receipt));
+  // Only the unchanged actual frame child can pass. This phase receipt
+  // never confers acceptance, and a killed child cannot pass.
+  process.exitCode=a.terminal==='child-ended'?0:1;return;
  }
  need(mode==='--actual'&&process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_STREAM==='1'&&path.isAbsolute(process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH??''));
  const a=await observeChild('actual',180000,e=>console.log(JSON.stringify(e)));

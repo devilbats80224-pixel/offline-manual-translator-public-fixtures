@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {captureCurrentPreviewFrame,decodePreviewPair,projectAdaptiveOwnerFrame,previewFrameRefusal,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,readProgressivePreviewStage,projectProgressivePreviewStage} from './current-product-qa-preview.mjs';
 import {domWitness} from './current-product-qa-dom-witness.mjs';
 import {fixedPreviewRows} from './current-product-qa-shards.mjs';
+import {bindUiPhase,cdpObserver} from './current-product-qa-lithius-phase-stream.mjs';
 const H=x=>createHash('sha256').update(x).digest('hex');
 const owner=(ordinal,sourceSHA,targetSHA,typedLabelRole=null,displayTargetSha=null)=>Object.freeze({ordinal,sourceSHA,targetSHA,typedLabelRole,displayTargetSha});
 const pages=xs=>Object.freeze(xs.map(([page,owners])=>Object.freeze({page,owners:Object.freeze(owners)})));
@@ -56,11 +57,12 @@ export function projectSelectedNativePassiveStage(value,selected,pages){
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=process.env.PRIVATE_FIXTURE_ROOT,output=process.env.REVIEWED_NATIVE_TARGET_PROOF_PATH,packageSHA=process.env.PUBLIC_BATCH_PACKAGE_SHA,shard=Number(process.env.PUBLIC_BATCH_SHARD),target=selectedNativeTargets[shard],need=(v,s)=>{if(!v)throw Error(s);};
- let server,browser,ctx,page,stage='identity',outward=0,errors=0,start=Date.now(),selectedPages=[];const pageResults=[];
+ let server,browser,ctx,page,observer,stage='identity',outward=0,errors=0,start=Date.now(),selectedPages=[];const pageResults=[];
+ const materialStream=process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_MATERIAL_STREAM==='1',phase=name=>{stage=name;if(materialStream)process.send?.({kind:'host',phase:name});};phase('identity');
  try{
   need(target&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&(process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-two-editions'||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&shard===2)&&path.isAbsolute(root??'')&&path.isAbsolute(output??'')&&/^[a-f0-9]{64}$/u.test(packageSHA??''),'closed inputs');
   const p2Replay=process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_REPLAY==='1',p2Only=process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_ONLY==='1';
-  need(!(p2Replay&&p2Only),'exclusive TEL Lithius selected p2 mode');
+  need(!(p2Replay&&p2Only)&&(!materialStream||p2Only&&!p2Replay&&shard===2),'exclusive TEL Lithius selected p2 mode');
   if(p2Only)need(shard===2&&process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only','exact TEL Lithius fresh p2 scope');
   if(p2Replay)need(shard===2&&process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&packageSHA==='f92965d751284ba21073ff5494ba8f982796310a4835954e58fa6cbb209e11a5','exact TEL Lithius p2 replay scope');
   selectedPages=(p2Replay||p2Only)?target.selected.filter(p=>p.page===2):target.selected;
@@ -69,25 +71,25 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   need(H(manifest)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5'&&rows.length===1&&rows[0].id===target.id&&rows[0].sha256===target.edition&&st.isFile()&&!st.isSymbolicLink()&&await realpath(sourcePath)===sourcePath&&st.size===rows[0].bytes,'exact fixture source');
   const source=await readFile(sourcePath),html=await readFile('dist/維修手冊_離線翻譯.html');need(H(source)===target.edition&&H(html)===packageSHA,'exact bytes');
   server=createServer((q,r)=>{if(q.method==='GET'&&q.url==='/'){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});r.end(html);}else r.writeHead(404).end();});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
-  stage='browser';const {chromium}=await import('@playwright/test');browser=await chromium.launch({headless:true,args:['--disable-background-networking'],timeout:20000});ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1120,height:780}});await ctx.route(/^https?:/u,r=>{if(r.request().url()===url&&r.request().method()==='GET')return r.continue();outward++;return r.abort();});await ctx.routeWebSocket('**/*',async s=>{outward++;await s.close();});page=await ctx.newPage();page.on('pageerror',()=>errors++);
-  stage='original-upload';await page.goto(url,{waitUntil:'load',timeout:45000});
+  phase('browser');const {chromium}=await import('@playwright/test');browser=await chromium.launch({headless:true,args:['--disable-background-networking'],timeout:20000});ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1120,height:780}});await ctx.route(/^https?:/u,r=>{if(r.request().url()===url&&r.request().method()==='GET')return r.continue();outward++;return r.abort();});await ctx.routeWebSocket('**/*',async s=>{outward++;await s.close();});if(materialStream)await bindUiPhase(ctx,()=>page,m=>process.send?.(m));page=await ctx.newPage();page.on('pageerror',()=>errors++);
+  phase('original-upload');await page.goto(url,{waitUntil:'load',timeout:45000});if(materialStream)observer=await cdpObserver(ctx,page,m=>process.send?.(m),()=>{});
   for(const id of ['public-auto','public-sentence-enable','auto-start','page-step'])if(await page.locator('#'+id).count())await page.locator('#'+id).evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
-  await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:source});await page.waitForFunction(()=>document.getElementById('go')?.disabled===false,null,{timeout:30000});start=Date.now();await page.locator('#go').click();
+  await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:source});await page.waitForFunction(()=>document.getElementById('go')?.disabled===false,null,{timeout:30000});start=Date.now();phase('start-action');await page.locator('#go').click();
   for(const selected of selectedPages){
    const n=selected.page;let first=null,result=null,refusal=null,selectedAt=null;
    try{
-    stage='selected-body-current';await page.waitForFunction(n=>[...document.querySelectorAll('#results > section')].some(e=>e.querySelector('h3')?.textContent==='PDF 第 '+n+' 頁'),n,{timeout:120000});
-    stage='normal-preview-open';if(!await page.locator('#pdf-compare').isVisible())await page.locator('#pdf-compare-open').click({timeout:15000});const select=page.locator('#pdf-compare-page');
-    stage='selected-page-option';await page.waitForFunction(n=>{const s=document.getElementById('pdf-compare-page'),o=Array.from(s?.options??[]).find(x=>x.value===String(n));return !!o&&!o.disabled&&!s.disabled&&!s.closest('#pdf-compare')?.hidden;},n,{timeout:15000});
-    stage='selected-page-action';if(await select.inputValue()!==String(n))await select.selectOption(String(n),{timeout:15000});selectedAt=Date.now();const deadline=selectedAt+120000;
+    phase('selected-body-current');await page.waitForFunction(n=>[...document.querySelectorAll('#results > section')].some(e=>e.querySelector('h3')?.textContent==='PDF 第 '+n+' 頁'),n,{timeout:120000});
+    phase('normal-preview-open');observer?.arm();if(!await page.locator('#pdf-compare').isVisible())await page.locator('#pdf-compare-open').click({timeout:15000});const select=page.locator('#pdf-compare-page');
+    phase('selected-page-option');await page.waitForFunction(n=>{const s=document.getElementById('pdf-compare-page'),o=Array.from(s?.options??[]).find(x=>x.value===String(n));return !!o&&!o.disabled&&!s.disabled&&!s.closest('#pdf-compare')?.hidden;},n,{timeout:15000});
+    phase('selected-page-action');if(await select.inputValue()!==String(n))await select.selectOption(String(n),{timeout:15000});selectedAt=Date.now();if(materialStream){need(await select.inputValue()===String(n),'exact observed selected page');observer.confirmSelected();}const deadline=selectedAt+120000;
     const capture=async()=>{let why;const bodyOnly=await page.locator('#pdf-compare-stage').evaluate(e=>e.dataset.nativeBodyOnly==='true'&&e.dataset.imagesReady==='false'),captured=await page.evaluate(captureCurrentPreviewFrame,{edition:target.edition,page:n,bodyOnly,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),pair=decodePreviewPair(captured,r=>why=r);if(!pair){refusal=previewFrameRefusal(captured,why);return null;}const dom=await page.evaluate(domWitness);return projectSelectedNativeOwners({target,selected,dom,pair,bodyOnly});};
-    stage='selected-page-first-useful';await page.waitForFunction(n=>{const s=document.getElementById('pdf-compare-stage')?.dataset;return s?.page===String(n)&&s.ready==='true'&&(s.nativeBodyOnly==='true'&&s.imagesReady==='false'||s.imagesReady==='true'&&s.updating!=='true'&&s.nativeBodyOnly!=='true');},n,{timeout:Math.max(1,deadline-Date.now())});
-    stage='selected-page-frame';first=await capture();result=first;
+    phase('selected-page-first-useful');await page.waitForFunction(n=>{const s=document.getElementById('pdf-compare-stage')?.dataset;return s?.page===String(n)&&s.ready==='true'&&(s.nativeBodyOnly==='true'&&s.imagesReady==='false'||s.imagesReady==='true'&&s.updating!=='true'&&s.nativeBodyOnly!=='true');},n,{timeout:Math.max(1,deadline-Date.now())});
+    phase('selected-page-frame');first=await capture();result=first;
     if(first?.bodyOnly&&first.physicalAcceptance!=='verified-selected-owners'&&Date.now()<deadline){
-     stage='selected-page-full-upgrade';await page.waitForFunction(n=>{const s=document.getElementById('pdf-compare-stage')?.dataset;return s?.page===String(n)&&s.ready==='true'&&s.imagesReady==='true'&&s.updating!=='true'&&s.nativeBodyOnly!=='true';},n,{timeout:Math.max(1,deadline-Date.now())});
-     stage='selected-page-frame';result=await capture();
+     phase('selected-page-full-upgrade');await page.waitForFunction(n=>{const s=document.getElementById('pdf-compare-stage')?.dataset;return s?.page===String(n)&&s.ready==='true'&&s.imagesReady==='true'&&s.updating!=='true'&&s.nativeBodyOnly!=='true';},n,{timeout:Math.max(1,deadline-Date.now())});
+     phase('selected-page-frame');result=await capture();
     }
-    if(result?.physicalAcceptance==='verified-selected-owners')stage='selected-page-proved';
+    if(result?.physicalAcceptance==='verified-selected-owners')phase('selected-page-proved');
    }catch(e){refusal=refusal??(e?.name==='TimeoutError'?'bounded-stage-timeout':'selected-stage-held');}
    let last=null,timer;try{last=projectSelectedNativePassiveStage(await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]),selected,target.pages);}catch{}finally{clearTimeout(timer);}
    const privateLithius=process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only';
@@ -95,6 +97,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   }
  }catch(e){pageResults.push({stage,refusal:e?.name==='TimeoutError'?'bounded-stage-timeout':'setup-held'});}
  finally{
+  if(materialStream)process.send?.({kind:'host',phase:'cleanup'});
   let modelRequests=null;try{if(page){const v=await page.evaluate(()=>globalThis.__publisherInferenceWitness?.()??[]);modelRequests=Array.isArray(v)?v.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0):null;}}catch{}
   await ctx?.close();await browser?.close();if(server)await new Promise(r=>server.close(r));const complete=!!target&&pageResults.length===selectedPages.length&&pageResults.every(p=>p.result?.physicalAcceptance==='verified-selected-owners')&&outward===0&&errors===0;
   const report={schema:'actual-current-two-edition-selected-native-preview-v1',edition:target?.edition??null,id:target?.id??null,packageSHA,selectedPages:selectedPages.map(p=>p.page),pageResults,outward,errors,modelRequests,elapsedMs:Date.now()-start,physicalAcceptance:complete?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};

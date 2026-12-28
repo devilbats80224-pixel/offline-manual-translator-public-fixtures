@@ -37,10 +37,10 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-native-two-editions' && 'reviewed-native-two-editions' || (inputs.preview_target == 'reviewed-native-lithius-only' || inputs.preview_target == 'reviewed-native-lithius-p2-only' || inputs.preview_target == 'reviewed-native-lithius-p2-replay' || inputs.preview_target == 'reviewed-native-lithius-p2-stream') && 'reviewed-native-lithius-only' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && '3b91caa882c979757d115b2737ed0d98e80ab50a' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '3b91caa882c979757d115b2737ed0d98e80ab50a' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '3dc78549e9be38c6d26cafd41e54686e3a8e2ccf' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '3dc78549e9be38c6d26cafd41e54686e3a8e2ccf' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '721012799b1ac54ea7054f2b26e566b802648ee6' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && '65af976e5dcbd79b5f005ef57fdfece8272f3bab' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -118,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           node --test --test-name-pattern='measured selected source support' test/pdf-paragraph-reflow.test.mjs
-          node --test test/native-protected-neighbor-optical.test.mjs
+          node --test test/native-protected-neighbor-optical.test.mjs test/current-product-qa-lithius-phase-stream.test.mjs
       - name: Existing exact public bundle builder and independent distribution verify
         id: package
         working-directory: harness
@@ -328,17 +328,26 @@ jobs:
         working-directory: harness
         env:
           PUBLIC_BATCH_TEL_LITHIUS_P2_ONLY: ${{ inputs.preview_target == 'reviewed-native-lithius-p2-only' && '1' || '0' }}
+          PUBLIC_BATCH_TEL_LITHIUS_P2_MATERIAL_STREAM: ${{ inputs.preview_target == 'reviewed-native-lithius-p2-only' && '1' || '0' }}
         run: |
           set -euo pipefail
           result=0
-          REVIEWED_NATIVE_TARGET_PROOF_PATH="$RUNNER_TEMP/reviewed-native-lithius-proof.json" node test/current-product-qa-reviewed-native-targets.mjs || result=1
-          if test -f "$RUNNER_TEMP/reviewed-native-lithius-proof.json"; then printf 'ready=true\n' >> "$GITHUB_OUTPUT"; else result=1; fi
+          if test "$PUBLIC_BATCH_TEL_LITHIUS_P2_MATERIAL_STREAM" = 1; then
+            node test/current-product-qa-lithius-phase-stream.mjs --synthetic
+            REVIEWED_NATIVE_TARGET_PROOF_PATH="$RUNNER_TEMP/reviewed-native-lithius-proof.json" REVIEWED_NATIVE_TARGET_PHASE_PATH="$RUNNER_TEMP/reviewed-native-lithius-phase-proof.json" node test/current-product-qa-lithius-phase-stream.mjs --material || result=1
+          else
+            REVIEWED_NATIVE_TARGET_PROOF_PATH="$RUNNER_TEMP/reviewed-native-lithius-proof.json" node test/current-product-qa-reviewed-native-targets.mjs || result=1
+          fi
+          if test ! -f "$RUNNER_TEMP/reviewed-native-lithius-proof.json"; then result=1; fi
+          if test -f "$RUNNER_TEMP/reviewed-native-lithius-proof.json" || test -f "$RUNNER_TEMP/reviewed-native-lithius-phase-proof.json"; then printf 'ready=true\n' >> "$GITHUB_OUTPUT"; fi
           exit "$result"
       - uses: actions/upload-artifact@v4
         if: always() && inputs.preview_only == true && (inputs.preview_target == 'reviewed-native-lithius-only' || inputs.preview_target == 'reviewed-native-lithius-p2-only') && steps.native_lithius.outputs.ready == 'true'
         with:
           name: current-product-preview-target-reviewed-native-lithius-only-2
-          path: ${{ runner.temp }}/reviewed-native-lithius-proof.json
+          path: |
+            ${{ runner.temp }}/reviewed-native-lithius-proof.json
+            ${{ runner.temp }}/reviewed-native-lithius-phase-proof.json
           retention-days: 1
           if-no-files-found: error
       - name: Actual exact TEL page2 direct Canvas selected owners (isolated Save only if explicitly selected)

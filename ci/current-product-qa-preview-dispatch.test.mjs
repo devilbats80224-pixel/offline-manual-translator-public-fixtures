@@ -207,3 +207,10 @@ test('bounded Lithius stream uses same one exact read-only replay job and synthe
  assert.match(s,/current-product-qa-lithius-phase-stream\.mjs --synthetic[\s\S]*?current-product-qa-lithius-phase-stream\.mjs --actual/u);
  assert.match(s,/PUBLIC_BATCH_TEL_LITHIUS_P2_STREAM:/u);assert.doesNotMatch(s,/actions: write|contents: write|id-token: write/u);
 });
+
+test('material selected p2 uses owned 180s observer only alongside unchanged actual owner frame child',()=>{
+ const start=workflow.indexOf('      - name: Actual exact TEL Lithius selected whole native owners only'),end=workflow.indexOf('      - name:',start+5),block=workflow.slice(start,end);
+ assert.match(block,/PUBLIC_BATCH_TEL_LITHIUS_P2_MATERIAL_STREAM: \$\{\{ inputs.preview_target == 'reviewed-native-lithius-p2-only'/u);
+ assert.match(block,/--synthetic[\s\S]*--material/u);assert.match(block,/test ! -f "\$RUNNER_TEMP\/reviewed-native-lithius-proof.json"; then result=1/u);
+ assert.doesNotMatch(block,/TEL_DIRECT_SAVE_PROOF|actions: write|id-token: write/u);
+});
