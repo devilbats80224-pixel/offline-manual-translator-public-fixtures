@@ -21,7 +21,7 @@ env:
 jobs:
   fixed51:
     name: Actual current local Preview shard ${{ matrix.shard }} (remaining 50)
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/mozilla-known-remaining50-retained-20261229' && github.run_attempt == 1 && github.event.before == '840c83545a1039379ef0c886103e79d72550f6a4'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/mozilla-known-remaining50-retained-20261229' && github.run_attempt == 1 && github.event.before == 'd985b9e7e7075aa465a272eb8b8cb770472dd607'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -59,7 +59,7 @@ jobs:
           test "${GITHUB_REPOSITORY,,}" = devilbats80224-pixel/offline-manual-translator-public-fixtures || { echo "identity repository"; exit 1; }
           test "$GITHUB_RUN_ATTEMPT" = 1 || { echo "identity attempt"; exit 1; }
           if test -d fixtures; then test -z "$(find fixtures -mindepth 1 -print -quit)" || { echo "identity unexpected populated source directory"; exit 1; }; rmdir fixtures; fi
-          test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e498a5 || { echo "identity manifest bytes"; exit 1; }
+          test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5 || { echo "identity manifest bytes"; exit 1; }
           test "$(sha256sum ci/private-fixture-output-observation.mjs | cut -d' ' -f1)" = 140603533b0db12cf71b7cebb7613c036a76854864bf1f2134a59d5c3539acda || { echo "identity observer bytes"; exit 1; }
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
