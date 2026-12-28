@@ -74,6 +74,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   const source=await readFile(sourcePath),html=await readFile('dist/維修手冊_離線翻譯.html');need(H(source)===target.edition&&H(html)===packageSHA,'exact bytes');
   server=createServer((q,r)=>{if(q.method==='GET'&&q.url==='/'){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});r.end(html);}else r.writeHead(404).end();});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
   stage='browser';const {chromium}=await import('@playwright/test');browser=await chromium.launch({headless:true,args:['--disable-background-networking'],timeout:20000});ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1120,height:780}});await ctx.route(/^https?:/u,r=>{if(r.request().url()===url&&r.request().method()==='GET')return r.continue();outward++;return r.abort();});await ctx.routeWebSocket('**/*',async s=>{outward++;await s.close();});page=await ctx.newPage();page.on('pageerror',()=>errors++);
+  await page.addInitScript(()=>Object.defineProperty(globalThis,'__observeLocalModelRequests',{value:true,configurable:false,writable:false}));
   stage='original-upload';await page.goto(url,{waitUntil:'load',timeout:45000});
   for(const id of ['public-auto','public-sentence-enable','auto-start','page-step'])if(await page.locator('#'+id).count())await page.locator('#'+id).evaluate(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});
   await page.locator('#file').setInputFiles({name:'Public-publisher-fixture.pdf',mimeType:'application/pdf',buffer:source});await page.waitForFunction(()=>document.getElementById('go')?.disabled===false,null,{timeout:30000});start=Date.now();await page.locator('#go').click();
@@ -98,9 +99,12 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   }
  }catch(e){pageResults.push({stage,refusal:e?.name==='TimeoutError'?'bounded-stage-timeout':'setup-held'});}
  finally{
-  let modelRequests=null;try{if(page){const v=await page.evaluate(()=>globalThis.__publisherInferenceWitness?.()??[]);modelRequests=Array.isArray(v)?v.reduce((n,r)=>n+(Number.isSafeInteger(r.requests)?r.requests:0),0):null;}}catch{}
+  let modelRequests=null;try{if(page){const v=await page.evaluate(()=>{if(globalThis.__observeLocalModelRequests!==true||typeof globalThis.__readLocalModelRequests!=='function')return null;const r=globalThis.__readLocalModelRequests();return [r?.workerRequests,r?.nativeAlternateRequests,r?.localFallbackRequests];});modelRequests=projectActualLocalModelCount(v);}}catch{}
   await ctx?.close();await browser?.close();if(server)await new Promise(r=>server.close(r));const complete=!!target&&pageResults.length===target.selected.length&&pageResults.every(p=>p.result?.physicalAcceptance==='verified-selected-owners')&&outward===0&&errors===0;
   const report={schema:target?.rotated?'actual-current-rotated-selected-native-preview-v1':'actual-current-two-edition-selected-native-preview-v1',edition:target?.edition??null,id:target?.id??null,packageSHA,selectedPages:target?.selected.map(p=>p.page)??[],pageResults,outward,errors,modelRequests,elapsedMs:Date.now()-start,physicalAcceptance:complete?'verified-selected-owners':'held',saveVerified:false,wholeDocumentSemanticAcceptance:false};
   if(output){await writeFile(output,JSON.stringify(report),{flag:'wx'});console.log(JSON.stringify(report));}if(!complete)process.exitCode=1;
  }
 }
+
+// Exact current observer only. Missing/invalid observation is not evidence of zero requests.
+export function projectActualLocalModelCount(v){if(!Array.isArray(v)||v.length!==3||!v.every(n=>Number.isSafeInteger(n)&&n>=0))return null;const total=v.reduce((n,x)=>n+x,0);return Number.isSafeInteger(total)?total:null;}
