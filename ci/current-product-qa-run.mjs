@@ -1,3 +1,4 @@
+import {observeRepeatedFilenameLiterals} from './current-product-qa-repeated-filename.mjs';
 import {projectNovelContextualEvidence} from './current-product-qa-novel-contextual.mjs';
 import {installIndependentColdSelectionClock,decideIndependentDynamicPage,projectIndependentDynamicStatus} from './current-product-qa-cold-known-acceptance.mjs';
 import {readFile,writeFile,mkdir,appendFile,lstat,realpath} from 'node:fs/promises';
@@ -175,11 +176,12 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const baseUrl='http://127.0.0.1:'+server.address().port,url=baseUrl+parentPath;
  browser=await chromium.launch();
  for(const row of selected){
-  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null;
+  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null,novelNativeDocument=null;
   const readinessPages=readinessRetry?fixedReadinessPreviewPages(manifest,shard,row,previewTarget):null;
   let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map(),readinessTerminalBody=false,readinessReadUiPhases=null,readinessLastStage=null,readinessFigureTiming=null,readinessErrors=0;
   try{
    const bytes=inputBytes=await readFixture(row);stage='independent-native-source';sourcePages=await inspect(bytes,{sourceGraph:true,edition:row.sha256,onlyPages:(readinessFive||readinessP1)?readinessPages:null});need(sourcePages.length===row.pages);
+   if(novelCurrent&&sourcePages.every(q=>q?.sourceSection)){novelNativeDocument={fileDigest:row.sha256,sections:sourcePages.map(q=>q.sourceSection)};novelNativeDocument.nativeSourceItemAt=bindNativeItemOwnershipDocument(novelNativeDocument.sections,row.sha256);}
    stage='ordinary-package';context=await browser.newContext({acceptDownloads:true,serviceWorkers:'block',viewport:{width:1120,height:780}});
    await context.route(/^https?:/u,r=>{const req=r.request();return req.method()==='GET'&&(req.url()===url||previewMode==='sop'&&req.url()===baseUrl+bridgePath)&&req.isNavigationRequest()?r.continue():(outward++,r.abort());});
    await context.routeWebSocket('**/*',async socket=>{outward++;await socket.close();});
@@ -441,7 +443,7 @@ try{
        graphicObservation={...plan,regions:observeGraphicRegions(plan,pair.source,pair.target,visualOcr,visibleResiduals)};
      independentVisualRefusal=null;
      }catch{/* retain first closed stage only, never raw exception */}
-     previewFrames.set(p,{receipt:pair.receipt,visual,visualSourceLines,graphicObservation,independentVisualRefusal,...(fo11Complete||novelCurrent?{fo11GraphicStage:graphicObservation?'observed':fo11GraphicStage==='source-regions-current'?'region-observation-held':fo11GraphicStage}:{})});
+     previewFrames.set(p,{receipt:pair.receipt,visual,visualSourceLines,graphicObservation,independentVisualRefusal,...(novelCurrent?{retainedFilenameProofs:observeRepeatedFilenameLiterals({doc:novelNativeDocument,page:p,body:body[p],pair})}:{}),...(fo11Complete||novelCurrent?{fo11GraphicStage:graphicObservation?'observed':fo11GraphicStage==='source-regions-current'?'region-observation-held':fo11GraphicStage}:{})});
     }
     const terminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
     const stores=await readStoreSnapshot(row.sha256,'after-preview'),terms=await page.evaluate(readAssociationTerms);
@@ -500,7 +502,7 @@ try{
    const observer=(previewOnly||needsVisual)&&visual.status!=='not-observed'?await observePrivatePage({...inArgs,visualSourceLines,visible:visual}):preliminary;
    const nativeReadingOwnership=observer.bodyPaired&&observer.omittedRows===0?projectNativeReadingOwnership({edition:row.sha256,page:i+1,raw:p.sourceRaw,section:p.sourceSection,native:p.items,geometry:p.geometry,source:body[i+1].source,target:body[i+1].target,physicalRows:observer.rows,ownershipForPage:nativeItemOwnershipForPage,lineProjection:nativeLineSourceProjection,literalReason}):null;
    associationWitnesses[i]=observer.rows.filter(r=>r.kind==='body').map(r=>({ordinal:r.ordinal,nativeWitness:r.nativeWitness}));
-   pages.push(projectCurrentPageQA({document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNative:p.items,outputNative:out?.items??null,sourceGeometry:p.geometry,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputNativeSHA:out?sha(JSON.stringify(out.items)):null,outputGeometrySHA:out?sha(out.geometry):null,graphicObservation,body:body[i+1],ocr:ocr[i+1],layout,observation:observer,nativeReadingOwnership}));
+   pages.push(projectCurrentPageQA({document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNative:p.items,outputNative:out?.items??null,sourceGeometry:p.geometry,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),outputNativeSHA:out?sha(JSON.stringify(out.items)):null,outputGeometrySHA:out?sha(out.geometry):null,graphicObservation,body:body[i+1],ocr:ocr[i+1],layout,observation:observer,nativeReadingOwnership,retainedFilenameProofs:novelCurrent?previewFrames.get(i+1)?.retainedFilenameProofs??[]:[],retainedFilenameDocument:novelCurrent?novelNativeDocument:null,retainedFilenameReceipt:novelCurrent?previewFrames.get(i+1)?.receipt??null:null}));
    }catch{associationWitnesses[i]=[];pages.push({schema:'actual-current-page-qa-held-v1',document:row.id,page:i+1,edition:row.sha256,packageSHA:packageSha,outputSHA:outputSha,sourceNativeSHA:sha(JSON.stringify(p.items)),sourceGeometrySHA:sha(p.geometry),stage:'independent-page-observation-refused',sourceGraphicObservation:heldGraphic(p.graphicPlan),sourceRegionAcceptance:'unknown',semanticAcceptance:'unknown',visualAcceptance:'unknown'});}
 
   }

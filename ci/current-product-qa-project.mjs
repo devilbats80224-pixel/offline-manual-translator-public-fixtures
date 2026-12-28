@@ -1,3 +1,4 @@
+import {validRetainedFilenameProof} from "./current-product-qa-repeated-filename.mjs";
 import {validCornellNativeOnlyVisualProof} from './current-product-qa-native-only-visual.mjs';
 // Counts/hash-only projection for the existing native/output observer. Run
 // inside its fixed fixture CI process with retained source/target DOM pairs.
@@ -118,7 +119,7 @@ function verifiedFilenameFooterContext({r,p,body,bodyRows,document,edition,page,
  }catch{return false;}
 }
 
-export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,sourceNative=null,outputNative=null,sourceGeometry=null,graphicObservation=null,body,ocr,layout=null,observation:p,nativeReadingOwnership=null}){
+export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,sourceNative=null,outputNative=null,sourceGeometry=null,graphicObservation=null,body,ocr,layout=null,observation:p,nativeReadingOwnership=null,retainedFilenameProofs=[],retainedFilenameDocument=null,retainedFilenameReceipt=null}){
  need(/^[a-z0-9][a-z0-9-]{0,100}$/.test(document)&&Number.isInteger(page)&&page>0&&hex(edition)&&hex(packageSHA)&&(outputSHA===null||hex(outputSHA))&&hex(sourceNativeSHA)&&hex(sourceGeometrySHA)&&(outputNativeSHA===null||hex(outputNativeSHA))&&(outputGeometrySHA===null||hex(outputGeometrySHA)),'invalid current fixture identity');
  need(p?.page===page&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems&&[p.sourceNativeItems,p.sourceNativeBoundItems,p.sourceNativeUnboundItems,p.omittedRows].every(int)&&Array.isArray(p.rows)&&p.rows.length<=2500&&p.counts&&counters.every(k=>int(p.counts[k])),'invalid observer page totals');
  need(p.bodyPaired===(pairValid(body)===true)&&p.ocrPaired===(pairValid(ocr)===true),'observer pair witness mismatch');
@@ -145,9 +146,10 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
   // anchors plus an independently preserved output witness.
   const institutionContext=exactBound&&s==='RIT'?institutionHeaderContext({r,p,body,bodyRows,edition,page,sourceNative,outputNative,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,outputSHA}):null;
   const footer=exactBound&&verifiedFilenameFooterContext({r,p,body,bodyRows,document,edition,page,sourceNative,sourceNativeSHA,sourceGeometrySHA});
-  const policy=footer?{role:'verified-public-filename-footer',approved:true,preserve:true}:exactBound?printedLiteralPolicy(s,{maintenanceContext:r.kind==='body'&&maintenance,nativePageLines:r.kind==='body'?nativePageLines:null,...institutionContext}):null;
-  if(footer){
-   if(r.category==='definiteTextUntranslated'||r.category==='approvedLiteral'){category='approvedLiteral';flags.push('reviewed-native-filename-footer');}
+  const repeatedFilename=exactBound&&r.kind==='body'&&retainedFilenameProofs.filter(v=>validRetainedFilenameProof(v,{doc:retainedFilenameDocument,edition,page,body,receipt:retainedFilenameReceipt,ordinal:r.ordinal,sourceSHA:r.sourceSha,targetSHA:r.targetSha})).length===1;
+  const policy=footer?{role:'verified-public-filename-footer',approved:true,preserve:true}:repeatedFilename?{role:'verified-repeated-native-filename',approved:true,preserve:true}:exactBound?printedLiteralPolicy(s,{maintenanceContext:r.kind==='body'&&maintenance,nativePageLines:r.kind==='body'?nativePageLines:null,...institutionContext}):null;
+  if(footer||repeatedFilename){
+   if(r.category==='definiteTextUntranslated'||r.category==='approvedLiteral'){category='approvedLiteral';flags.push(footer?'reviewed-native-filename-footer':'verified-repeated-native-filename');}
   }else if(reviewedRaisedDegreeComponent({r,p,body,bodyRows,document,edition,page,sourceNative,sourceNativeSHA,sourceGeometrySHA})){
    category='other';flags.push('reviewed-raised-degree-component');
   }else if(r.category==='approvedLiteral'&&!policy?.approved){

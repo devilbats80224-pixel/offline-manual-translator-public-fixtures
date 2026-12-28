@@ -38,10 +38,10 @@ env:
   PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL: ${{ inputs.preview_target == 'cornell-current-page1-material' && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'cornell-current-page1-only' || inputs.preview_target == 'cornell-current-page1-material') && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-original-resource-ir-code' && 'reviewed-original-resource-ir-code' || inputs.preview_target == 'fo11-complete-current' && 'fo11-complete-current' || inputs.preview_target == 'novel-three-roll-material' && 'novel-three-roll-current' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && 'fbdb0ee95efbdbcc8bbd370524eee0b5b6536f14' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'fbdb0ee95efbdbcc8bbd370524eee0b5b6536f14' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '18f43a60e8141968e849f70eadde85d074d9e962' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '18f43a60e8141968e849f70eadde85d074d9e962' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '97b13797b9bfb7d2af788a6e741592975787b64f' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && 'f72c4b03c9e8501abfa5ece268ed2dfd68b9685e' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -1472,7 +1472,7 @@ jobs:
           tesseract --list-langs | grep -Fx eng
           test -n "$(fc-list ':lang=zh-tw' family)"
           cp ../ci/*.mjs ../ci/current-product-qa-preview-product-pin.json test/
-          node --test test/current-product-qa-cold-known-acceptance.test.mjs test/current-product-qa-novel-contextual.test.mjs
+          node --test test/current-product-qa-cold-known-acceptance.test.mjs test/current-product-qa-novel-contextual.test.mjs test/current-product-qa-repeated-filename.test.mjs
       - name: Mandatory complete native source groups and context association regression before sole original
         working-directory: harness
         run: |
@@ -1482,7 +1482,7 @@ jobs:
         working-directory: harness
         run: |
           set -euo pipefail
-          node --test test/ocr-coverage.test.mjs test/image-review.test.mjs test/upload-coverage.test.mjs test/translation-time-association.test.mjs test/graphic-draft-preview.test.mjs test/protected-owner-paint-transaction.test.mjs test/pdf-native-scoped-layout.test.mjs
+          node --test test/ocr-coverage.test.mjs test/image-review.test.mjs test/upload-coverage.test.mjs test/translation-time-association.test.mjs test/graphic-draft-preview.test.mjs test/protected-owner-paint-transaction.test.mjs test/pdf-native-scoped-layout.test.mjs test/native-typed-occurrence-memory.test.mjs test/repeated-native-filename-footer.test.mjs test/native-filename-footer.test.mjs test/measured-consumable-pack.test.mjs test/lexical-numeric-qualifiers.test.mjs
           node test/source-graphic-inventory-browser.mjs
           node test/graphic-draft-preview-browser.mjs
       - name: One exact current product distribution, verified in place
