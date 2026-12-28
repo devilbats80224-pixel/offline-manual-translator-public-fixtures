@@ -209,3 +209,7 @@ test('synthetic source-module startup dispatch has no original checkout/input or
  assert.match(boot,/if: github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-source-boot'/u);assert.doesNotMatch(boot,/^\s+\/fixtures\//mu);assert.match(boot,/KLA_OPTICAL_BOOT: '1'/u);
  const code=readFileSync(new URL('./current-product-qa-kla-source-optical.mjs',import.meta.url),'utf8');assert.match(code,/source=bootOnly\?null:await readFile/u);assert.match(code,/req.url==='\/source'&&!bootOnly/u);
 });
+
+test('source-free startup compares old and explicit UTF-8 HTTP and HTML on same exact bundle, never invokes source',()=>{
+ const code=readFileSync(new URL('./current-product-qa-kla-source-optical.mjs',import.meta.url),'utf8');assert.match(code,/new Script\(built.outputFiles\[0\].text\)/u);assert.match(code,/utf8Mode\?'text\/html; charset=utf-8':'text\/html'/u);assert.match(code,/utf8Mode\?'text\/javascript; charset=utf-8':'text\/javascript'/u);const boot=code.slice(code.indexOf("if(bootOnly){utf8Mode=false"),code.indexOf("}else{\n utf8Mode=true"));assert.match(boot,/await old.context.close\(\);utf8Mode=true;const next=await openPage/u);assert.doesNotMatch(boot,/runKlaSourceOpticalAssay\(/u);
+});
