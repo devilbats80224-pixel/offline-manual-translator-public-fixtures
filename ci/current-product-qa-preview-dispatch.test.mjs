@@ -328,14 +328,15 @@ test('distinct WSU unfamiliar observation reuses exact package, seals one public
  assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact[\s\S]*?wsu-existing-package/u);
 });
 
-test('actual authored prose synthetic retains exact existing model package and exact candidate source, no original',()=>{
+test('isolated Mozilla candidate reuses exact OCR only, builds distinct package and real browsers, no originals',()=>{
  const job=workflow.slice(workflow.indexOf('  native-authored-prose-code:'),workflow.indexOf('  novel-wsu-cee200-current:'));
  assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'native-authored-prose-code'/u);
  assert.match(job,/run-id: 52300932159[\s\S]*?artifact-ids: 18051978338/u);
- assert.match(job,/8b676361f1b73f152ee8e568be6f483c1ec66230/u);
- assert.match(job,/6aac7aaa55b9ef33d1044357df0d9bdad7a01f64/u);
- assert.ok(job.indexOf('Verify exact existing common product artifact')<job.indexOf('Verify exact authored-prose candidate source')&&job.indexOf('Verify exact authored-prose candidate source')<job.indexOf('Actual native source shape')&&job.indexOf('Actual native source shape')<job.indexOf('Actual fragmented old versus whole authored owner'));
- assert.match(job,/node test\/native-authored-prose-model-browser.mjs/u);
- assert.match(job,/id: authored_source_ready/u);assert.match(job,/!cancelled\(\) && steps.authored_source_ready.outcome == 'success'/u);
- assert.doesNotMatch(job,/curl --fail|npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact/u);
+ assert.match(job,/3f0e1501d2c8c25d43fc58ac75c61db9970f8818/u);assert.match(job,/3eada261f220841848c53543b336a5b2bbfa3fb5/u);
+ const ordered=['Verify exact existing common product artifact for OCR only','Verify exact candidate source','Exact source role and literal correction regression','Reuse verified existing OCR','Build once isolated actual Mozilla product','Actual candidate Chromium','Actual candidate WebKit'];assert.ok(ordered.every((x,i)=>job.includes(x)&&(!i||job.indexOf(x)>job.indexOf(ordered[i-1]))));
+ assert.match(job,/node scripts\/recover-mozilla-candidate-ocr\.mjs/u);assert.match(job,/node scripts\/fetch-mozilla-candidate\.mjs/u);assert.match(job,/node build\.mjs --mozilla-candidate/u);
+ assert.equal((job.match(/node test\/mozilla-candidate-browser\.mjs/gu)??[]).length,2);assert.match(job,/MOZILLA_BROWSER: webkit/u);
+ assert.match(job,/name: mozilla-candidate-package/u);assert.match(job,/harness\/dist\/mozilla-candidate\/維修手冊_離線翻譯\.html/u);
+ assert.match(job,/name: mozilla-candidate-official-assets-retry/u);assert.match(job,/steps\.mozilla_assets\.outcome == 'success' && steps\.mozilla_package\.outcome == 'failure'/u);
+ assert.doesNotMatch(job,/curl --fail|npm run build|fetch-model|ordinarySaveDownload|id-token: write|\/fixtures\//u);
 });
