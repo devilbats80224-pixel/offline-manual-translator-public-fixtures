@@ -259,3 +259,11 @@ test('ordinary Direct Preview material path requires real locked browser synthet
  const i=workflow.indexOf('      - name: Actual pinned synthetic ordinary direct glyph and full PDF parity'),j=workflow.indexOf('      - name: Actual fixed originals Preview only (independent observation)',i);assert.ok(i>=0&&j>i);
  assert.match(workflow.slice(i,j),/inputs.preview_only == true && inputs.preview_target == 'cornell-current-page1-material' && matrix.shard == 4/u);assert.match(workflow.slice(i,j),/node test\/native-ordinary-direct-glyph-browser.mjs/u);
 });
+
+test('authored original IR source-only regression cannot enter source/package/output paths',()=>{
+ const packageJob=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:')),output=workflow.slice(workflow.indexOf('  output:'),workflow.indexOf('  aggregate:')),code=workflow.slice(workflow.indexOf('  reviewed-original-resource-ir-code:'));
+ assert.match(packageJob,/inputs.preview_target != 'reviewed-original-resource-ir-code'/u);assert.match(output,/inputs.preview_target != 'reviewed-original-resource-ir-code'/u);
+ assert.match(code,/if: inputs.preview_target == 'reviewed-original-resource-ir-code'/u);assert.match(code,/test "\$GITHUB_EVENT_NAME" = workflow_dispatch/u);assert.match(code,/test ! -d fixtures/u);
+ assert.doesNotMatch(code,/\/fixtures\/|npm run build|upload-artifact|actions: write|contents: write/u);assert.match(code,/node --test test\/native-adaptive-authored-font.test.mjs/u);
+ assert.match(code,/p.rows.length!==0/u);assert.doesNotMatch(code,/\n\s+\/ci\/\s*\n/u);assert.match(code,/node --test ci\/current-product-qa-preview-dispatch.test.mjs ci\/current-product-qa-preview-repin.test.mjs/u);assert.match(code,/node --test test\/adaptive-preview-source-session.test.mjs test\/pdf-preview-session.test.mjs test\/native-ordinary-primary-adaptive-source.test.mjs test\/pdf-adaptive-disjoint-source-cohort.test.mjs test\/private-contextual-reviewed-batch.test.mjs test\/reviewed-pair-index.test.mjs test\/reviewed-pair-app-bridge.test.mjs test\/local-model-request-observation.test.mjs test\/upload-coverage.test.mjs/u);
+});

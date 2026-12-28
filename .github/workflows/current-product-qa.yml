@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, cornell-current-page1-material, cornell-current-page1-only, cornell-readiness-held-five, fixed51-readiness-held25, fixed51-decode-held17, foamtec-15-page1-decode-diagnostic, fixed51-remaining70, mit-lam-page1-decode-diagnostic, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
+        options: [fixed51, reviewed-original-resource-ir-code, cornell-current-page1-material, cornell-current-page1-only, cornell-readiness-held-five, fixed51-readiness-held25, fixed51-decode-held17, foamtec-15-page1-decode-diagnostic, fixed51-remaining70, mit-lam-page1-decode-diagnostic, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -37,15 +37,15 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL: ${{ inputs.preview_target == 'cornell-current-page1-material' && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'cornell-current-page1-only' || inputs.preview_target == 'cornell-current-page1-material') && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && 'cb6e1bad2d256da2ce4b136d7342d5094182b274' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'cb6e1bad2d256da2ce4b136d7342d5094182b274' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'cornell-current-page1-only' || inputs.preview_target == 'cornell-current-page1-material') && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-original-resource-ir-code' && 'reviewed-original-resource-ir-code' || 'fixed51' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '25978a500edabd721e23679474f6c641af6db10b' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '25978a500edabd721e23679474f6c641af6db10b' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '1854805bd24a659b2294e41a2355bc4da61074b8' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && 'c298d9f0a33c7f572f2fb61c8ba35f61e6a8c610' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true))
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true)) && inputs.preview_target != 'reviewed-original-resource-ir-code'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -165,7 +165,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && inputs.preview_target != 'tel-current-normal-ui-fresh' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true))
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'mit-lam-page1-decode-diagnostic' && inputs.preview_target != 'foamtec-15-page1-decode-diagnostic' && inputs.preview_target != 'cornell-current-page1-only' && inputs.preview_target != 'cornell-readiness-held-five' && inputs.preview_target != 'fixed51-readiness-held25' && inputs.preview_target != 'fixed51-decode-held17' && inputs.preview_target != 'fixed51-remaining70' && inputs.preview_target != 'tel-current-normal-ui-fresh' && (inputs.preview_target != 'cornell-current-page1-material' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true)) && inputs.preview_target != 'reviewed-original-resource-ir-code'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
@@ -1255,3 +1255,64 @@ jobs:
           path: ${{ runner.temp }}/tel-normal-body-first-proof.json
           retention-days: 1
           if-no-files-found: error
+
+  reviewed-original-resource-ir-code:
+    name: Exact authored original resource IR synthetic regression (no original manual)
+    if: inputs.preview_target == 'reviewed-original-resource-ir-code'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /manifest.json
+            /.github/workflows/current-product-qa.yml
+            /ci/current-product-qa-bootstrap.sh
+            /ci/current-product-qa-identity.mjs
+            /ci/current-product-qa-preview-package.mjs
+            /ci/current-product-qa-preview-product-pin.json
+            /ci/current-product-qa-producer.mjs
+            /ci/private-fixture-output-observation.mjs
+            /ci/private-fixture-output-observation.test.mjs
+            /ci/private-fixture-pdf-viewport.test.mjs
+            /ci/current-product-qa-preview-dispatch.test.mjs
+            /ci/current-product-qa-preview-repin.test.mjs
+            /ci/current-product-qa-shards.mjs
+            /ci/current-product-qa-run.mjs
+            /scripts/repin-manual-preview-product.mjs
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact existing dispatch and repin regressions
+        run: node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
+      - name: Exact code-only selector and immutable published candidate
+        env:
+          MODE: ${{ inputs.preview_mode }}
+          OBSERVE_TERMINAL: ${{ inputs.preview_observe_terminal }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1
+          test "$PUBLIC_BATCH_PREVIEW_TARGET" = reviewed-original-resource-ir-code
+          test "$MODE" = ordinary
+          test "$OBSERVE_TERMINAL" = false
+          test ! -d fixtures
+          bash ci/current-product-qa-bootstrap.sh
+      - name: Existing locked source test dependencies only
+        working-directory: harness
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Actual tiny synthetic PDF-lib/PDF.js original resource reuse and independent derivative regression
+        working-directory: harness
+        run: node --test test/native-adaptive-authored-font.test.mjs
+      - name: Exact shared selected source parser and prior reviewed context synthetic custody
+        working-directory: harness
+        run: |
+          node --input-type=module -e 'import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync("src/reviewed-public-contextual-seed.json","utf8"));if(p.schema!=="reviewed-public-contextual-seed-v1"||!Array.isArray(p.rows)||p.rows.length!==0)throw Error("Code-only candidate must not contain private reviewed target data");'
+          node --test test/adaptive-preview-source-session.test.mjs test/pdf-preview-session.test.mjs test/native-ordinary-primary-adaptive-source.test.mjs test/pdf-adaptive-disjoint-source-cohort.test.mjs test/private-contextual-reviewed-batch.test.mjs test/reviewed-pair-index.test.mjs test/reviewed-pair-app-bridge.test.mjs test/local-model-request-observation.test.mjs test/upload-coverage.test.mjs
+      - name: Controlled source regression first failure
+        if: failure()
+        run: echo 'Expected actual tiny source proof with one fewer original parse and identical independent derivative, exact foreign/stale/edition/owner rejection. Actual first named failing test above; no original manual or Preview/Save result.' >> "$GITHUB_STEP_SUMMARY"
