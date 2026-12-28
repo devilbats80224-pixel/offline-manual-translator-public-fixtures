@@ -15,6 +15,12 @@ export function observedNoRasterLedgerOnly(first,last,p,timing){
  try{return readinessPageDrift(first,last,p)==='figure-projection-changed'&&first.ocr?.[p]==null&&
  JSON.stringify(last.ocr?.[p])===JSON.stringify({source:['本頁無可確認的圖中文字。'],target:['本頁無可辨識的點陣圖片。']})&&timing?.page===p&&timing.scanPasses===0&&timing.recognizeCalls===0&&timing.dedupedLabelCount===0&&timing.dedupedWordCount===0&&timing.dedupedCharacterCount===0&&Number.isSafeInteger(timing.commitAt)&&timing.commitAt>=0;}catch{return false;}
 }
+// A passive read may itself settle at the deadline. Never begin the
+// next observation or credit an already expired selected proof.
+export async function reobserveBeforeReadinessDeadline({deadline,readBefore,readFrame,readAfter,clock=Date.now}){
+ try{if(!Number.isSafeInteger(deadline)||clock()>=deadline)return null;const before=await readBefore();if(!before||clock()>=deadline)return null;
+ const frame=await readFrame();if(!frame||clock()>=deadline)return null;const after=await readAfter();return after&&clock()<deadline?{before,frame,after}:null;}catch{return null;}
+}
 export function exactSameCurrentPreviewPixels(first,last){
  try{const fields=['route','width','height','originalSHA','targetSHA','changedPixels','adaptive','adaptiveGroups','damagedGroups'];
  return first?.schema==='actual-current-preview-canvas-v1'&&last?.schema===first.schema&&first.privateGenerationCurrent===true&&last.privateGenerationCurrent===true&&

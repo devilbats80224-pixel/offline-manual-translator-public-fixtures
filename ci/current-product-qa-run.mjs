@@ -8,7 +8,7 @@ import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
 import {fixedShards,fixedPreviewRows,CORNELL_PREVIEW_TARGET,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET,MIT_DECODE_DIAGNOSTIC,FO15_DECODE_DIAGNOSTIC,FIXED_REMAINING_TARGET,fixedRemainingPreviewPages,DECODE_HELD_TARGET,fixedDecodeHeldPreviewPages,READINESS_HELD_TARGET,CORNELL_HELD_FIVE_TARGET,CORNELL_CURRENT_P1_TARGET,fixedReadinessPreviewPages,SHARDS} from './current-product-qa-shards.mjs';
 import {installCornellUiPhaseObserver} from './current-product-qa-cornell-ui-phase.mjs';
-import {sameReadinessBody,sameReadinessPage,readinessPageSnapshot,readinessPassPages,projectReadinessPage,readinessPageDrift,observedNoRasterLedgerOnly,exactSameCurrentPreviewPixels} from './current-product-qa-readiness-pages.mjs';
+import {sameReadinessBody,sameReadinessPage,readinessPageSnapshot,readinessPassPages,projectReadinessPage,readinessPageDrift,observedNoRasterLedgerOnly,exactSameCurrentPreviewPixels,reobserveBeforeReadinessDeadline} from './current-product-qa-readiness-pages.mjs';
 import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox,exactNativeSpan,literalReason} from './private-fixture-output-observation.mjs';
@@ -189,7 +189,7 @@ try{
     const began=Date.now(),deadline=began+600000,attempted=new Set(),completed=new Set(),remaining=()=>Math.max(1,deadline-Date.now());
     const bounded=async(read,ms,terminal=false)=>{let timer;try{return await Promise.race([Promise.resolve().then(read).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),Math.max(1,terminal?ms:Math.min(ms,remaining()))))]);}finally{clearTimeout(timer);}};
     const boundedFrame=async(read,ms)=>{let timer;try{return await Promise.race([Promise.resolve().then(read).then(value=>({value,refusal:null}),()=>({value:null,refusal:'frame-observer-rejected'})),new Promise(resolve=>timer=setTimeout(()=>resolve({value:null,refusal:'frame-observer-timeout'}),Math.max(1,Math.min(ms,remaining()))))]);}finally{clearTimeout(timer);}};
-    const witness=async(terminal=false)=>{const v=await bounded(()=>readinessP1&&!terminal?page.evaluate(domWitness,{edition:row.sha256,page:1}):page.evaluate(domWitness),15000,terminal);return v&&validateNativeBodyProjectionWitness(v)?v:null;};
+    const witness=async(terminal=false,strict=false)=>{const v=await bounded(()=>strict&&Date.now()>=deadline?null:readinessP1&&!terminal?page.evaluate(domWitness,{edition:row.sha256,page:1}):page.evaluate(domWitness),15000,terminal);return v&&validateNativeBodyProjectionWitness(v)?v:null;};
     const terminalReady=()=>page.evaluate(edition=>{try{return JSON.parse(document.getElementById('progress')?.dataset.associationBatchTerminal??'null')?.edition===edition;}catch{return false;}},row.sha256);
     const visuals=(p,pair)=>{
      let visual={status:'independent-ocr-or-raster-held',rows:[]},visualSourceLines=[],graphicObservation=null,independentVisualRefusal='source-ocr-held';
@@ -288,8 +288,8 @@ try{
       // visual-observed, may re-read its actual pixels after a pure no-raster
       // ledger change. No renderer, selection, new OCR or other page.
       if(readinessP1&&process.env.PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL==='1'&&oldFrame?.independentVisualRefusal===null&&Date.now()<deadline&&observedNoRasterLedgerOnly(w,observation,p,readinessReadUiPhases?.figureTiming?.())){
-       const before=await witness(),sampled=await boundedFrame(()=>page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),30000),again=decodePreviewPair(sampled.value),after=await witness();
-       if(sameReadinessPage(observation,before,p)&&sameReadinessPage(before,after,p)&&exactSameCurrentPreviewPixels(oldFrame.receipt,again?.receipt)){same=true;entry.sameFrameReobserved=true;readinessWitnesses.set(p,readinessPageSnapshot(after,p));}
+       const recheck=await reobserveBeforeReadinessDeadline({deadline,readBefore:()=>witness(false,true),readFrame:async()=>{const sampled=await boundedFrame(()=>Date.now()<deadline?page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}):null,30000);return decodePreviewPair(sampled.value);},readAfter:()=>witness(false,true)});
+       if(recheck&&Date.now()<deadline&&sameReadinessPage(observation,recheck.before,p)&&sameReadinessPage(recheck.before,recheck.after,p)&&exactSameCurrentPreviewPixels(oldFrame.receipt,recheck.frame.receipt)&&Date.now()<deadline){same=true;entry.sameFrameReobserved=true;readinessWitnesses.set(p,readinessPageSnapshot(recheck.after,p));}
       }
       if(!same){previewFrames.delete(p);entry.stage=drift??'same-paint-reobserve-held';}
      }

@@ -25,3 +25,13 @@ test('terminal no-raster ledger requires unchanged body, zero actual scan and ex
  const first={schema:'actual-current-preview-canvas-v1',route:'direct',width:10,height:10,originalSHA:'a'.repeat(64),targetSHA:'b'.repeat(64),changedPixels:5,privateGenerationCurrent:true,adaptive:{rows:[{ordinal:0}]}};
  assert.equal(exactSameCurrentPreviewPixels(first,{...first}),true);for(const bad of [{...first,targetSHA:'c'.repeat(64)},{...first,originalSHA:'c'.repeat(64)},{...first,privateGenerationCurrent:false},{...first,adaptive:{rows:[]}}])assert.equal(exactSameCurrentPreviewPixels(first,bad),false);
 });
+
+test('terminal identical-frame readback never begins a later step or credits late result beyond same absolute deadline',async()=>{
+ const {reobserveBeforeReadinessDeadline}=await import('./current-product-qa-readiness-pages.mjs');
+ for(const expire of [0,1,2,3,4]){
+  let now=expire===0?100:0,calls=[];
+  const step=n=>async()=>{calls.push(n);if(expire===n)now=100;return {};};
+  const result=await reobserveBeforeReadinessDeadline({deadline:100,clock:()=>now,readBefore:step(1),readFrame:step(2),readAfter:step(3)});
+  assert.deepEqual(calls,Array.from({length:Math.min(expire,3)},(_,i)=>i+1));assert.equal(!!result,expire===4);
+ }
+});
