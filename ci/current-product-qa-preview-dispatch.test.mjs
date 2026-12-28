@@ -254,3 +254,8 @@ test('material-only terminal wait after selected frame does not select or render
  const b=runner.slice(i,end);assert.match(b,/completed.has\(1\)/u);assert.match(b,/Date.now\(\)<deadline/u);assert.match(b,/page.evaluate\(waitNaturalAssociationTerminal/u);assert.doesNotMatch(b,/selectOption|attemptPage|captureCurrentPreviewFrame|renderComparison/);
  assert.match(workflow,/node --test test\/source-graphic-inventory.test.mjs test\/pdf-preview-scope.test.mjs test\/native-adaptive-authored-font.test.mjs/u);
 });
+
+test('ordinary Direct Preview material path requires real locked browser synthetic parity before its sole actual p1',()=>{
+ const i=workflow.indexOf('      - name: Actual pinned synthetic ordinary direct glyph and full PDF parity'),j=workflow.indexOf('      - name: Actual fixed originals Preview only (independent observation)',i);assert.ok(i>=0&&j>i);
+ assert.match(workflow.slice(i,j),/inputs.preview_only == true && inputs.preview_target == 'cornell-current-page1-material' && matrix.shard == 4/u);assert.match(workflow.slice(i,j),/node test\/native-ordinary-direct-glyph-browser.mjs/u);
+});
