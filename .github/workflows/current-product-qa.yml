@@ -38,10 +38,10 @@ env:
   PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL: ${{ inputs.preview_target == 'cornell-current-page1-material' && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'cornell-current-page1-only' || inputs.preview_target == 'cornell-current-page1-material') && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-original-resource-ir-code' && 'reviewed-original-resource-ir-code' || inputs.preview_target == 'fo11-complete-current' && 'fo11-complete-current' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && '25978a500edabd721e23679474f6c641af6db10b' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '25978a500edabd721e23679474f6c641af6db10b' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && 'aa33f8beb04e4639964771c592adc95848973a89' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'aa33f8beb04e4639964771c592adc95848973a89' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && 'c298d9f0a33c7f572f2fb61c8ba35f61e6a8c610' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && '24af9fc7260d72ad001a937a2f47fb2a9d7ed690' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
@@ -1357,14 +1357,6 @@ jobs:
           grep -Fq 'decideIndependentDynamicPage' ci/current-product-qa-cold-known-acceptance.mjs
           node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
           bash ci/current-product-qa-bootstrap.sh
-      - name: Read exactly one existing authorized immutable original from library
-        run: |
-          set -euo pipefail
-          mkdir fixtures
-          curl --fail --silent --show-error --proto '=https' --max-time 45 --output fixtures/foamtec-11.pdf 'https://raw.githubusercontent.com/devilbats80224-pixel/offline-manual-translator-public-fixtures/d5af62049478e8d3cb33dbcf195a0f9455b3d547/fixtures/foamtec-11.pdf'
-          test "$(wc -c < fixtures/foamtec-11.pdf | tr -d ' ')" = 260725
-          test "$(sha256sum fixtures/foamtec-11.pdf | cut -d' ' -f1)" = 055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39
-          test "$(find fixtures -type f | wc -l)" -eq 1
       - name: Existing locked product local model and independent actual readers
         working-directory: harness
         run: |
@@ -1380,6 +1372,11 @@ jobs:
           test -n "$(fc-list ':lang=zh-tw' family)"
           cp ../ci/*.mjs ../ci/current-product-qa-preview-product-pin.json test/
           node --test test/current-product-qa-cold-known-acceptance.test.mjs
+      - name: Mandatory complete native source groups and context association regression before sole original
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          node --test test/native-run-in-celsius-source.test.mjs test/contextual-whole-source-policy.test.mjs test/figure-numeric-draft-policy.test.mjs test/native-raised-degree-groups.test.mjs test/public-reconstructed-body-reading.test.mjs test/reviewed-native-ocr-reading.test.mjs test/verified-contextual-memory.test.mjs test/verified-contextual-nonfigure-reading.test.mjs test/public-technical-phrases.test.mjs test/adaptive-preview-source-session.test.mjs
       - name: One exact current product distribution, verified in place
         working-directory: harness
         run: |
@@ -1399,6 +1396,14 @@ jobs:
           PUBLIC_BATCH_PACKAGE_SHA="$package_sha" node test/current-product-qa-preview-package.mjs verify "$RUNNER_TEMP/fo11-package"
           mv "$RUNNER_TEMP/fo11-package/維修手冊_離線翻譯.html" dist/
           echo "PUBLIC_BATCH_PACKAGE_SHA=$package_sha" >> "$GITHUB_ENV"
+      - name: Read exactly one existing authorized immutable original from library
+        run: |
+          set -euo pipefail
+          mkdir fixtures
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --output fixtures/foamtec-11.pdf 'https://raw.githubusercontent.com/devilbats80224-pixel/offline-manual-translator-public-fixtures/d5af62049478e8d3cb33dbcf195a0f9455b3d547/fixtures/foamtec-11.pdf'
+          test "$(wc -c < fixtures/foamtec-11.pdf | tr -d ' ')" = 260725
+          test "$(sha256sum fixtures/foamtec-11.pdf | cut -d' ' -f1)" = 055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39
+          test "$(find fixtures -type f | wc -l)" -eq 1
       - name: Actual complete Fo11 ordinary original and independently current translated Preview
         id: fo11
         working-directory: harness

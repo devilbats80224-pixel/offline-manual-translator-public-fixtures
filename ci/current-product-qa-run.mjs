@@ -108,10 +108,11 @@ async function inspect(input,{sourceGraph=false,edition=null,onlyPages=null}={})
    const page=await pdf.getPage(p);
    try{
     const t=await page.getTextContent(),viewport=page.getViewport({scale:2});need(t.items.length<=20000);
-    let graphicPlan=null,operatorList=null,nativeOnlyVisualSource=null;
+    let graphicPlan=null,fo11GraphicPlan=null,fo11GraphicSize=null,operatorList=null,nativeOnlyVisualSource=null;
     if(sourceGraph)try{
      const list=await page.getOperatorList();operatorList=list;const annotations=await page.getAnnotations({intent:'display'});
      graphicPlan=planSourceGraphics(list,OPS,viewport,annotations.length);
+     if(fo11Complete){const base=page.getViewport({scale:1}),actual=page.getViewport({scale:Math.min(1.8,1200/Math.max(base.width,base.height))});fo11GraphicPlan=planSourceGraphics(list,OPS,actual,annotations.length);fo11GraphicSize=[actual.width,actual.height];}
      // Exact selected original only, independently parsed native Unicode
      // and decoration classifier. Other originals retain source OCR.
      if(readinessP1&&p===1&&edition==='00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042'){
@@ -150,7 +151,7 @@ async function inspect(input,{sourceGraph=false,edition=null,onlyPages=null}={})
      // independent font read was incomplete. Do not retain a new PDF copy.
      if(operatorList&&potential.some(({ordinal,unit})=>unit.orig.includes('�')&&!logicalSourceProofs.some(q=>q.ordinal===ordinal)))splitCandidate=captureSplitClipNativePage({section,items:t.items,list:operatorList,OPS});
     }catch{}
-    pages.push({graphicPlan,nativeOnlyVisualSource,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection,logicalSourceProofs,logicalCandidateCount,...(sourceGraph?{sourceRaw:t,splitCandidate}:{})});
+    pages.push({graphicPlan,fo11GraphicPlan,fo11GraphicSize,nativeOnlyVisualSource,geometry,rasterSize:[viewport.width,viewport.height],items,readingGroups,sourceSection,logicalSourceProofs,logicalCandidateCount,...(sourceGraph?{sourceRaw:t,splitCandidate}:{})});
    }finally{page.cleanup();}
   }
   return pages;
@@ -424,7 +425,7 @@ try{
        fo11ClockReceipt=await fo11Clock.close();
       }catch{/* Independent clock/current frame held; ordinary translation and exact current observation continue. */}
      }
-     let visual={status:'independent-ocr-or-raster-held',rows:[]},visualSourceLines=[],graphicObservation=null,independentVisualRefusal='source-ocr-held';
+     let visual={status:'independent-ocr-or-raster-held',rows:[]},visualSourceLines=[],graphicObservation=null,independentVisualRefusal='source-ocr-held';let fo11GraphicStage='independent-source-held';
      try{
       visualSourceLines=visualOcr(previewPpm(pair.source),pair.source);
       independentVisualRefusal='target-ocr-held';const targetLines=visualOcr(previewPpm(pair.target),pair.target);
@@ -432,11 +433,11 @@ try{
       visual=visibleResiduals({sourceFrame:pair.source,targetFrame:pair.target,sourceLines:visualSourceLines,targetLines});
       // Graphic source plan is made at the source's independent scale=2.
       // Never use a differently sized actual Canvas as that crop geometry.
-      independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1];if(q.graphicPlan&&Math.abs(pair.source.width-q.rasterSize[0])<=1&&Math.abs(pair.source.height-q.rasterSize[1])<=1)
-       graphicObservation={...q.graphicPlan,regions:observeGraphicRegions(q.graphicPlan,pair.source,pair.target,visualOcr,visibleResiduals)};
+      independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1],plan=fo11Complete?q.fo11GraphicPlan:q.graphicPlan,size=fo11Complete?q.fo11GraphicSize:q.rasterSize;const match=plan&&size&&Math.abs(pair.source.width-size[0])<=1&&Math.abs(pair.source.height-size[1])<=1;if(fo11Complete)fo11GraphicStage=!plan?'source-plan-held':!match?'frame-viewport-held':'source-regions-current';if(match)
+       graphicObservation={...plan,regions:observeGraphicRegions(plan,pair.source,pair.target,visualOcr,visibleResiduals)};
      independentVisualRefusal=null;
      }catch{/* retain first closed stage only, never raw exception */}
-     previewFrames.set(p,{receipt:pair.receipt,visual,visualSourceLines,graphicObservation,independentVisualRefusal});
+     previewFrames.set(p,{receipt:pair.receipt,visual,visualSourceLines,graphicObservation,independentVisualRefusal,...(fo11Complete?{fo11GraphicStage:graphicObservation?'observed':fo11GraphicStage==='source-regions-current'?'region-observation-held':fo11GraphicStage}:{})});
     }
     const terminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
     const stores=await readStoreSnapshot(row.sha256,'after-preview'),terms=await page.evaluate(readAssociationTerms);
@@ -596,7 +597,7 @@ try{
     frame:previewFrames.get(p.page)?.receipt??{schema:'actual-current-preview-held-v1',stage:'not-observed',saveVerified:false},
     bodyPaired:p.bodyPaired??false,observedPairIdentityComplete:p.observedPairIdentityComplete??false,counts:p.counts??null,
     rows:(p.rows??[]).map(r=>({kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,sourceAnchorSHA:r.sourceAnchorSHA,visualAnchorSHA:r.visualAnchorSHA,category:r.category,qaFlags:r.qaFlags,placement:'preview-target-identity-unproved'})),
-    visualStatus:p.visualStatus??'not-observed',...(p.nativeOnlySourceProof?{nativeOnlySourceProof:p.nativeOnlySourceProof}:{}),independentVisualRefusal:previewFrames.get(p.page)?.independentVisualRefusal??null,independentVisualCounts:p.independentVisualCounts??null,visibleResiduals:p.visibleResiduals??[],sourceGraphicObservation:p.sourceGraphicObservation??null,semanticAcceptance:'unknown',saveVerified:false}));
+    visualStatus:p.visualStatus??'not-observed',...(p.nativeOnlySourceProof?{nativeOnlySourceProof:p.nativeOnlySourceProof}:{}),independentVisualRefusal:previewFrames.get(p.page)?.independentVisualRefusal??null,independentVisualCounts:p.independentVisualCounts??null,visibleResiduals:p.visibleResiduals??[],sourceGraphicObservation:p.sourceGraphicObservation??null,...(fo11Complete?{fo11GraphicStage:previewFrames.get(p.page)?.fo11GraphicStage??'not-observed'}:{}),semanticAcceptance:'unknown',saveVerified:false}));
    const fo11Acceptance=fo11Complete?projectIndependentDynamicStatus(decideIndependentDynamicPage({expected:{edition:row.sha256,page:1,pages:1,independentSourceComplete:false},execution:{generalDynamicPath:observation?.reviewedPack!=='atlas'&&observation?.reviewedPack!=='text',prebuiltResultUsed:observation?.reviewedPack==='text',atlasUsed:observation?.reviewedPack==='atlas',manualPatchUsed:false,unseenEdition:false},clock:fo11ClockReceipt,frame:fo11ActualFrame,packageSHA:packageSha,corpusSHA:sha(JSON.stringify(seedRows))})):null;
    const observationsComplete=stage==='preview-observed'&&outward===0&&previewPages.length===row.pages&&previewPages.every(p=>p.frame.schema==='actual-current-preview-canvas-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&previewIndependentVisualObserved(p));
    const requestedPreviewPages=decodeHeldRetry?fixedDecodeHeldPreviewPages(manifest,shard,row,decodeDoc):remainingRetry?fixedRemainingPreviewPages(manifest,shard,row):null;
