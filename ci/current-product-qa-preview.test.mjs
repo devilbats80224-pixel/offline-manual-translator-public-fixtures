@@ -248,5 +248,5 @@ test('typed native raster role omission and carrier first-refusals are closed ob
 
 test('exact reconstructed primary native proof closed first-stage vocabulary',async()=>{
  const {PREVIEW_PRIMARY_NATIVE_REPROOF_TRACE:v,projectPreviewAdaptiveTrace}=await import('./current-product-qa-preview.mjs');
- assert.equal(v.length,14);assert.ok(projectPreviewAdaptiveTrace(v));assert.ok(['scope','identity','quality','relation','terms','grammar','exception'].every(k=>v.includes('adaptive-primary-target-'+k+'-held')));assert.equal(projectPreviewAdaptiveTrace(['adaptive-cover-primary-untrusted-held']),null);
+ assert.equal(v.length,22);assert.ok(projectPreviewAdaptiveTrace(v));assert.equal(v.filter(t=>t.startsWith('ordinary-primary-authored-font-')).length,8);assert.equal(projectPreviewAdaptiveTrace(['ordinary-primary-authored-font-untrusted-held']),null);assert.ok(['scope','identity','quality','relation','terms','grammar','exception'].every(k=>v.includes('adaptive-primary-target-'+k+'-held')));assert.equal(projectPreviewAdaptiveTrace(['adaptive-cover-primary-untrusted-held']),null);
 });
