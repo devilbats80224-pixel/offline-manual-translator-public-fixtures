@@ -37,10 +37,10 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-native-two-editions' && 'reviewed-native-two-editions' || (inputs.preview_target == 'reviewed-native-lithius-only' || inputs.preview_target == 'reviewed-native-lithius-p2-only' || inputs.preview_target == 'reviewed-native-lithius-p2-replay') && 'reviewed-native-lithius-only' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && '439f9ada9e5e570be7fe15b800e5d5da3e120cd6' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '439f9ada9e5e570be7fe15b800e5d5da3e120cd6' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '9226a1c4b97614ac4a5233ce4c44a0c97ec4ee28' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '9226a1c4b97614ac4a5233ce4c44a0c97ec4ee28' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && 'b3193af1ca9ee5d4daf381853063c6b78749d7be' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && 'c1ffa722ddae3d6bbb526cff720de49fb0600b20' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   package:
