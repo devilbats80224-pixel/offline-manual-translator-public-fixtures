@@ -26,9 +26,10 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
     const a=JSON.parse(raw),numeric=["imageObserved","imageOwnerBound","imageSourceUnknown","imageUncertain","imageUntranslated","imageUnplaced","graphicSourceUnknown"];
     if(!numeric.every(k=>Number.isSafeInteger(a[k])&&a[k]>=0&&a[k]<=100000)||a.imageOwnerBound>a.imageObserved)return null;
     const allowed=new Set(["reading-only","retained-reference","unverified","anchor-blocked","budget-deferred","candidate","preview-draft-candidate","existing-wordmark-reading","printed-literal-preserved","unplaced","unknown"]),states=new Set(["source-unknown","missing-target","unresolved-target","quality-screen","exact-printed-literal","unchanged-needs-role-review","target-needs-role-review","reading-screen-clear"]);
+    const placementReasons=new Set(["low-confidence-observation","retained-reference","non-label-reading","untranslated-target","caution","no-trusted-label","confidence-below-placement","no-target-han","missing-source-anchor","source-label-length","target-label-length","candidate-budget","trusted-candidate","special-reading"]),previewReasons=new Set(["not-attempted","draft-role-held","draft-budget-held","draft-current-held","draft-semantic-held","draft-geometry-held","draft-candidate"]);
     const counts=(m,keys)=>m&&typeof m==="object"&&!Array.isArray(m)&&Object.keys(m).every(k=>keys.has(k)&&Number.isSafeInteger(m[k])&&m[k]>=0&&m[k]<=100000)&&Object.values(m).reduce((sum,n)=>sum+n,0)===a.imageObserved;
-    if(!counts(a.imagePlacementCounts,allowed)||!counts(a.imageCounts,states))return null;
-    return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:a.imagePlacementCounts,imageCounts:a.imageCounts};
+    if(!counts(a.imagePlacementCounts,allowed)||!counts(a.imageCounts,states)||!counts(a.imagePlacementReasonCounts,placementReasons)||!counts(a.imagePreviewReasonCounts,previewReasons))return null;
+    return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:a.imagePlacementCounts,imageCounts:a.imageCounts,imagePlacementReasonCounts:a.imagePlacementReasonCounts,imagePreviewReasonCounts:a.imagePreviewReasonCounts};
    }catch{return null;}
   };
   const projectOwners=r=>{
@@ -339,11 +340,12 @@ export const PREVIEW_ADAPTIVE_TRACE_VOCABULARY=Object.freeze([...traceStages,...
 export function projectCurrentGraphicCoverage(a){
  try{
  const numeric=["imageObserved","imageOwnerBound","imageSourceUnknown","imageUncertain","imageUntranslated","imageUnplaced","graphicSourceUnknown"];
- if(!a||Object.keys(a).length!==numeric.length+2||!numeric.every(k=>Number.isSafeInteger(a[k])&&a[k]>=0&&a[k]<=100000)||a.imageOwnerBound>a.imageObserved)return null;
+ if(!a||Object.keys(a).length!==numeric.length+4||!numeric.every(k=>Number.isSafeInteger(a[k])&&a[k]>=0&&a[k]<=100000)||a.imageOwnerBound>a.imageObserved)return null;
  const allowed=new Set(["reading-only","retained-reference","unverified","anchor-blocked","budget-deferred","candidate","preview-draft-candidate","existing-wordmark-reading","printed-literal-preserved","unplaced","unknown"]),states=new Set(["source-unknown","missing-target","unresolved-target","quality-screen","exact-printed-literal","unchanged-needs-role-review","target-needs-role-review","reading-screen-clear"]);
+    const placementReasons=new Set(["low-confidence-observation","retained-reference","non-label-reading","untranslated-target","caution","no-trusted-label","confidence-below-placement","no-target-han","missing-source-anchor","source-label-length","target-label-length","candidate-budget","trusted-candidate","special-reading"]),previewReasons=new Set(["not-attempted","draft-role-held","draft-budget-held","draft-current-held","draft-semantic-held","draft-geometry-held","draft-candidate"]);
  const counts=(m,keys)=>m&&typeof m==="object"&&!Array.isArray(m)&&Object.keys(m).every(k=>keys.has(k)&&Number.isSafeInteger(m[k])&&m[k]>=0&&m[k]<=100000)&&Object.values(m).reduce((sum,n)=>sum+n,0)===a.imageObserved;
- if(!counts(a.imagePlacementCounts,allowed)||!counts(a.imageCounts,states))return null;
- return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:{...a.imagePlacementCounts},imageCounts:{...a.imageCounts}};
+ if(!counts(a.imagePlacementCounts,allowed)||!counts(a.imageCounts,states)||!counts(a.imagePlacementReasonCounts,placementReasons)||!counts(a.imagePreviewReasonCounts,previewReasons))return null;
+ return {...Object.fromEntries(numeric.map(k=>[k,a[k]])),imagePlacementCounts:{...a.imagePlacementCounts},imageCounts:{...a.imageCounts},imagePlacementReasonCounts:{...a.imagePlacementReasonCounts},imagePreviewReasonCounts:{...a.imagePreviewReasonCounts}};
  }catch{return null;}
 }
 export function projectPreviewAdaptiveTrace(stages){

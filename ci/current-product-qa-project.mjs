@@ -1,3 +1,4 @@
+import {generatedImageStatusRows,generatedImageStatusFlags} from "./current-product-qa-generated-image-status.mjs";
 import {validCornellNativeOnlyVisualProof} from './current-product-qa-native-only-visual.mjs';
 // Counts/hash-only projection for the existing native/output observer. Run
 // inside its fixed fixture CI process with retained source/target DOM pairs.
@@ -118,7 +119,7 @@ function verifiedFilenameFooterContext({r,p,body,bodyRows,document,edition,page,
  }catch{return false;}
 }
 
-export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,sourceNative=null,outputNative=null,sourceGeometry=null,graphicObservation=null,body,ocr,layout=null,observation:p,nativeReadingOwnership=null}){
+export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA,sourceNativeSHA,outputNativeSHA,sourceGeometrySHA,outputGeometrySHA,sourceNative=null,outputNative=null,sourceGeometry=null,graphicObservation=null,body,ocr,layout=null,observation:p,nativeReadingOwnership=null,graphicStatusCoverage=null}){
  need(/^[a-z0-9][a-z0-9-]{0,100}$/.test(document)&&Number.isInteger(page)&&page>0&&hex(edition)&&hex(packageSHA)&&(outputSHA===null||hex(outputSHA))&&hex(sourceNativeSHA)&&hex(sourceGeometrySHA)&&(outputNativeSHA===null||hex(outputNativeSHA))&&(outputGeometrySHA===null||hex(outputGeometrySHA)),'invalid current fixture identity');
  need(p?.page===page&&p.sourceNativeItems===p.sourceNativeBoundItems+p.sourceNativeUnboundItems&&[p.sourceNativeItems,p.sourceNativeBoundItems,p.sourceNativeUnboundItems,p.omittedRows].every(int)&&Array.isArray(p.rows)&&p.rows.length<=2500&&p.counts&&counters.every(k=>int(p.counts[k])),'invalid observer page totals');
  need(p.bodyPaired===(pairValid(body)===true)&&p.ocrPaired===(pairValid(ocr)===true),'observer pair witness mismatch');
@@ -127,7 +128,7 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
  need(categories.reduce((n,k)=>n+p.counts[k],0)===total&&placements.reduce((n,k)=>n+p.counts[k],0)===total&&p.rows.length+p.omittedRows===total,'incomplete observer counts');
  const seen=new Set(),rows=[],count=countsOf(counters);
  const failureFor=placementFailureReader({layout,page,edition,body,ocr,omittedRows:p.omittedRows,sourceGeometrySHA,sourceRotation:sourceRotationProof(sourceGeometry,sourceGeometrySHA)});
- const delta=countsOf(categories),bodyRows=p.rows.filter(r=>r.kind==='body');
+ const delta=countsOf(categories),bodyRows=p.rows.filter(r=>r.kind==='body');const statusRows=p.ocrPaired&&p.omittedRows===0?generatedImageStatusRows(ocr,graphicStatusCoverage):null;
  const nativePageLines=p.bodyPaired&&p.omittedRows===0&&bodyRows.length===body.source.length&&bodyRows.every(r=>Number.isSafeInteger(r.ordinal)&&r.ordinal>0&&r.ordinal<=body.source.length&&sha(body.source[r.ordinal-1])===r.sourceSha&&!!r.nativeWitness&&sourceWitness(r,p))?body.source:null;
  const maintenance=!!nativePageLines&&maintenanceContext(nativePageLines);
  for(const r of p.rows){
@@ -138,7 +139,7 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
   // The original observer is a historical witness, not literal authority.
   // Both previously approved and definite unchanged rows must earn the exact
   // current shared role; normalized equality or incomplete table data cannot.
-  let category=r.category;const flags=screenPair(s,t,'actual-displayed-pair').flags;
+  let category=r.category;const statusRole=r.kind==='ocr'&&r.category==='other'&&!r.nativeWitness&&!r.visualWitness?statusRows?.get(r.ordinal):null;const flags=generatedImageStatusFlags(screenPair(s,t,'actual-displayed-pair').flags,statusRole);
   const exactBound=p.omittedRows===0&&sourceWitness(r,p)&&s===t;
   // Do not extend contextual table/maintenance authority. Only the shared,
   // exact edition-bound institution header role can use its three native
@@ -157,7 +158,7 @@ export function projectCurrentPageQA({document,page,edition,packageSHA,outputSHA
   else if(r.category==='definiteTextUntranslated'&&policy?.role==='part-number-form'){category='other';flags.push('printed-identity-role-review');}
   else if(r.category==='definiteTextUntranslated'&&policy?.role==='unscoped-symbol'){category='other';flags.push('printed-symbol-role-review');}
   if(category!==r.category){delta[r.category]--;delta[category]++;}
-  rows.push({kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSha,targetSHA:r.targetSha,sourceAnchorSHA:r.nativeWitness?sha(JSON.stringify(r.nativeWitness)):null,visualAnchorSHA:r.visualWitness?sha(JSON.stringify(r.visualWitness)):null,category,placement:r.placement,...failureFor({placement:r.placement,kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSha,targetSHA:r.targetSha,source:s,target:t,sourceAnchorSHA:r.nativeWitness?sha(JSON.stringify(r.nativeWitness)):null,visualAnchorSHA:r.visualWitness?sha(JSON.stringify(r.visualWitness)):null}),procedureRelation:r.procedureRelation,qaFlags:[...new Set(flags)].sort()});
+  rows.push({kind:r.kind,ordinal:r.ordinal,...(statusRole?{sourceRole:'generated-image-status',statusRole}:{}),sourceSHA:r.sourceSha,targetSHA:r.targetSha,sourceAnchorSHA:r.nativeWitness?sha(JSON.stringify(r.nativeWitness)):null,visualAnchorSHA:r.visualWitness?sha(JSON.stringify(r.visualWitness)):null,category,placement:r.placement,...failureFor({placement:r.placement,kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSha,targetSHA:r.targetSha,source:s,target:t,sourceAnchorSHA:r.nativeWitness?sha(JSON.stringify(r.nativeWitness)):null,visualAnchorSHA:r.visualWitness?sha(JSON.stringify(r.visualWitness)):null}),procedureRelation:r.procedureRelation,qaFlags:[...new Set(flags)].sort()});
  }
  for(const k of counters)need(count[k]<=p.counts[k]&&(p.omittedRows>0||count[k]===p.counts[k]),'observer row totals mismatch');
  const projectedCounts=Object.fromEntries(counters.map(k=>[k,p.counts[k]]));
