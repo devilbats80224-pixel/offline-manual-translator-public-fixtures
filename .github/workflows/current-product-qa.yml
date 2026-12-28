@@ -113,18 +113,18 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d ../fixtures
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 782448b627b76d00f374fd24a37983c6ceafc312
-          test "$(git rev-parse FETCH_HEAD)" = 782448b627b76d00f374fd24a37983c6ceafc312
-          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = 39fd6345de415877ddda29703538c5f42232a22b
-          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 2d5dff3ac3d40a946bacfaf378a9037b045d423d'
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 99ffaabadcda586dfceac4eecace74439966184b
+          test "$(git rev-parse FETCH_HEAD)" = 99ffaabadcda586dfceac4eecace74439966184b
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = 161c8c95a20b5c1772fb9e6d3fa4312e3d1f9fe8
+          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent e7c26cd9b99c2738859de222f38fb7e873898588'
           git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 782448b627b76d00f374fd24a37983c6ceafc312
+          test "$(git rev-parse HEAD)" = 99ffaabadcda586dfceac4eecace74439966184b
           test "$(sha256sum package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
           test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = 4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d
       - name: Actual native source shape and old owner compatibility
         working-directory: harness
-        run: node --test test/source-semantic-group.test.mjs
+        run: node --test test/native-authored-natural-draft.test.mjs
       - name: Actual fragmented old versus whole authored owner model correctness and throughput
         if: ${{ !cancelled() && steps.authored_source_ready.outcome == 'success' }}
         working-directory: harness
