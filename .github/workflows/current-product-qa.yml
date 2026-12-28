@@ -38,14 +38,14 @@ env:
   PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL: ${{ inputs.preview_target == 'cornell-current-page1-material' && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'cornell-current-page1-only' || inputs.preview_target == 'cornell-current-page1-material') && 'cornell-current-page1-only' || inputs.preview_target == 'cornell-readiness-held-five' && 'cornell-readiness-held-five' || inputs.preview_target == 'fixed51-readiness-held25' && 'fixed51-readiness-held25' || inputs.preview_target == 'fixed51-decode-held17' && 'fixed51-decode-held17' || inputs.preview_target == 'foamtec-15-page1-decode-diagnostic' && 'foamtec-15-page1-decode-diagnostic' || inputs.preview_target == 'fixed51-remaining70' && 'fixed51-remaining70' || inputs.preview_target == 'mit-lam-page1-decode-diagnostic' && 'mit-lam-page1-decode-diagnostic' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-original-resource-ir-code' && 'reviewed-original-resource-ir-code' || inputs.preview_target == 'fo11-complete-current' && 'fo11-complete-current' || inputs.preview_target == 'fo11-recorded-display-source-only' && 'fo11-recorded-display-source-only' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && 'c5eacd401488f5e726eb9bd8d76bb155d477e204' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'c5eacd401488f5e726eb9bd8d76bb155d477e204' || '4861796492389828846ab64b53cd3d65139ac92a' }}
-  PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && 'b7c3fbc4e1471c58cd746b4b8d8135a871433951' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '73c1f09c47f68b6e2dd7920ed5aa58767d45becb' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && 'cf40392c14ba2880d012fb4e942feb72a5a0ee5f' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && 'cf40392c14ba2880d012fb4e942feb72a5a0ee5f' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && 'c5eacd401488f5e726eb9bd8d76bb155d477e204' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && 'd0ab5b1a7545b0b9273d493c37bc529e4222ae57' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   fo11-recorded-display-source-only:
-    name: Exact original Fo11 recorded DISPLAY bounds only
+    name: Exact original Fo11 bounded graphic source pixels only
     if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'fo11-recorded-display-source-only' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -81,7 +81,7 @@ jobs:
           test "$(wc -c < fixtures/foamtec-11.pdf | tr -d ' ')" = 260725
           test "$(sha256sum fixtures/foamtec-11.pdf | cut -d' ' -f1)" = 055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39
           test "$(find fixtures -type f | wc -l)" -eq 1
-      - name: Genuine p1 native source recorded bounds only, one original renderer
+      - name: Genuine p1 existing graphic owner crop only, one bounded original renderer
         run: |
           set -euo pipefail
           cp ci/fo11-recorded-display-source-only.mjs harness/fo11-recorded-display-source-only.mjs
