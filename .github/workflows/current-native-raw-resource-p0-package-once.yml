@@ -17,7 +17,7 @@ env:
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-native-raw-resource-p0-package-20261229' && github.run_attempt == 1 && github.event.before == '19644d59e5677680303e1f5964d4e649dcedb3f2'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-native-raw-resource-p0-package-20261229' && github.run_attempt == 1 && github.event.before == 'd51f7adb4bf6c605c1eb53c47b9c4d8929305ba7'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -64,8 +64,10 @@ jobs:
           set -euo pipefail
           artifact="$RUNNER_TEMP/wsu-retained-mozilla-package"
           node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],expected="7cc7d0cc24ce42f24279ca793a0179e48d28493806787f02bf8225eaf468b91b",v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html"),sidecar=await readFile(root+"/sop-contextual-session-v1.mjs"),H=x=>createHash("sha256").update(x).digest("hex");if(v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!=="4b8bc928ef80098a7ab7fdbd014ab653d8329678"||v.tree!=="76012ae930e0c2d4185b3e8a2970922e0bd93a5b"||v.packageSHA!==expected||v.packageBytes!==76175616||v.sidecarSHA!=="9783c5673040466cd5e8f255ed7ccf51ba6462af549622839433441fdcc6977c"||v.sidecarBytes!==76540||v.run!=="52367286393"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||H(b)!==expected||sidecar.length!==v.sidecarBytes||H(sidecar)!==v.sidecarSHA)throw Error("retained Mozilla package identity");' "$artifact"
-      - name: Recover existing locked assets without downloading or another model
+      - name: Recover retained model and pinned official code via exact Git objects
         working-directory: harness
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test ! -d ../fixtures && test ! -d model-cache/onnx
@@ -81,6 +83,15 @@ jobs:
           trap - EXIT
           git diff --exit-code
           test "$MOZILLA_RETAINED_ASSETS_ONLY" = 1
+          # Original raw host refused only the pinned small worker. Fetch the
+          # same official immutable Git objects (not models) via GitHub API.
+          while read -r name blob; do
+            gh api "repos/mozilla-firefox/firefox/git/blobs/$blob" | node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import {createHash} from "node:crypto";const [name,blob]=process.argv.slice(1),pin=JSON.parse(readFileSync("src/mozilla-candidate-assets.json","utf8")).code[name],v=JSON.parse(readFileSync(0,"utf8")),b=Buffer.from(v.content,"base64"),sha=createHash("sha256").update(b).digest("hex"),git=createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");if(!pin||v.sha!==blob||v.encoding!=="base64"||v.size!==pin.bytes||b.length!==pin.bytes||sha!==pin.sha256||git!==blob)throw Error("official exact code pin "+name);writeFileSync("model-cache/mozilla-candidate/"+name,b,{flag:"wx",mode:0o600});console.log("verified official code",name,b.length);' "$name" "$blob"
+          done <<'OFFICIAL'
+          glue 640e215c9725e12fdcd77693e48e5055c235d309
+          worker 6f312e6116f20a3de5e299dc49663661391b32ee
+          license a612ad9813b006ce81d1ee438dd784da99a54007
+          OFFICIAL
           node scripts/fetch-mozilla-candidate.mjs
           test ! -d model-cache/onnx
       - name: One latest integrated package for exact affected P0 originals
