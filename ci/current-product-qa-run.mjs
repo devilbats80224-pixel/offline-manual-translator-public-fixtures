@@ -1,3 +1,4 @@
+import {projectNovelContextualEvidence} from './current-product-qa-novel-contextual.mjs';
 import {installIndependentColdSelectionClock,decideIndependentDynamicPage,projectIndependentDynamicStatus} from './current-product-qa-cold-known-acceptance.mjs';
 import {readFile,writeFile,mkdir,appendFile,lstat,realpath} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
@@ -72,12 +73,14 @@ const manifestBytes=await readFile(path.join(fixtureRoot,'manifest.json')),manif
 need(sha(manifestBytes)==='18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5'&&manifest.manifestSHA==='c541d06f9f639a0164397b11d2cb610c4b4939c925ad427cfaa6b44715c65168');
 const groups=fixedShards(manifest),byId=new Map(manifest.rows.map(x=>[x.id,x]));need(Number.isInteger(shard)&&shard>=0&&shard<SHARDS);
 const previewTarget=process.env.PUBLIC_BATCH_PREVIEW_TARGET??'fixed51';
-const fo11Complete=previewTarget==='fo11-complete-current';
+const fo11Complete=previewTarget==='fo11-complete-current',novelCurrent=previewTarget==='novel-three-roll-current';
+const novelRow=Object.freeze({id:'novel-three-roll',sha256:'1fa2461475b7ccfb717927efbf18e569fd69b7421f57b7339f24a192d568775b',bytes:205640,pages:4});
+if(novelCurrent){need(shard===8&&process.env.NOVEL_THREE_ROLL_CURRENT==='1'&&!manifest.rows.some(x=>x.sha256===novelRow.sha256||x.id===novelRow.id));byId.set(novelRow.id,novelRow);}
 const targetedPair=previewTarget===CORNELL_TEL_PREVIEW_TARGET,targetedCornell=previewTarget===CORNELL_PREVIEW_TARGET||targetedPair&&shard===4,targetedTel=(targetedPair||previewTarget===TEL_PREVIEW_TARGET)&&shard===5,targeted=targetedCornell||targetedTel;
 const decodeDiagnostic=previewTarget===MIT_DECODE_DIAGNOSTIC||previewTarget===FO15_DECODE_DIAGNOSTIC,remainingRetry=previewTarget===FIXED_REMAINING_TARGET,decodeHeldRetry=previewTarget===DECODE_HELD_TARGET,decodeDoc=process.env.PUBLIC_BATCH_DECODE_DOC,readinessFive=previewTarget===CORNELL_HELD_FIVE_TARGET,readinessP1=previewTarget===CORNELL_CURRENT_P1_TARGET,readinessRetry=previewTarget===READINESS_HELD_TARGET||readinessFive||readinessP1;
-need(!(targeted||fo11Complete||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry)||process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_MODE==='ordinary');
-need(previewTarget==='fixed51'||targeted||fo11Complete||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry);
-const selected=(targeted||fo11Complete||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry)?fixedPreviewRows(manifest,shard,previewTarget,decodeDoc):groups[shard].rows;
+need(!(targeted||fo11Complete||novelCurrent||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry)||process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_MODE==='ordinary');
+need(previewTarget==='fixed51'||targeted||fo11Complete||novelCurrent||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry);
+const selected=novelCurrent?[novelRow]:(targeted||fo11Complete||novelCurrent||decodeDiagnostic||remainingRetry||decodeHeldRetry||readinessRetry)?fixedPreviewRows(manifest,shard,previewTarget,decodeDoc):groups[shard].rows;
 if(fo11Complete)need(shard===8&&selected.length===1&&selected[0].id==='foamtec-11'&&selected[0].pages===1&&selected[0].sha256==='055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39');
 const root=await realpath(path.join(fixtureRoot,'fixtures'));
 async function readFixture(row){
@@ -112,7 +115,7 @@ async function inspect(input,{sourceGraph=false,edition=null,onlyPages=null}={})
     if(sourceGraph)try{
      const list=await page.getOperatorList();operatorList=list;const annotations=await page.getAnnotations({intent:'display'});
      graphicPlan=planSourceGraphics(list,OPS,viewport,annotations.length);
-     if(fo11Complete){const base=page.getViewport({scale:1}),actual=page.getViewport({scale:Math.min(1.8,1200/Math.max(base.width,base.height))});fo11GraphicPlan=planSourceGraphics(list,OPS,actual,annotations.length);fo11GraphicSize=[actual.width,actual.height];}
+     if(fo11Complete||novelCurrent){const base=page.getViewport({scale:1}),actual=page.getViewport({scale:Math.min(1.8,1200/Math.max(base.width,base.height))});fo11GraphicPlan=planSourceGraphics(list,OPS,actual,annotations.length);fo11GraphicSize=[actual.width,actual.height];}
      // Exact selected original only, independently parsed native Unicode
      // and decoration classifier. Other originals retain source OCR.
      if(readinessP1&&p===1&&edition==='00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042'){
@@ -172,7 +175,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const baseUrl='http://127.0.0.1:'+server.address().port,url=baseUrl+parentPath;
  browser=await chromium.launch();
  for(const row of selected){
-  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null;
+  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null;
   const readinessPages=readinessRetry?fixedReadinessPreviewPages(manifest,shard,row,previewTarget):null;
   let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map(),readinessTerminalBody=false,readinessReadUiPhases=null,readinessLastStage=null,readinessFigureTiming=null,readinessErrors=0;
   try{
@@ -190,7 +193,7 @@ try{
     console.log(JSON.stringify({id:row.id,stage:'association-storage-timing',phase,...metrics}));
     return snapshot;
    };
-   if(previewOnly&&previewMode==='ordinary'&&!fo11Complete)await page.waitForFunction(n=>{try{const d=JSON.parse(document.getElementById('progress')?.dataset.contextualMemory??'null');return d?.base?.eligible===n&&d.base.durableReadback===true;}catch{return false;}},seedRows.length,{timeout:45000});
+   if(previewOnly&&previewMode==='ordinary'&&!fo11Complete&&!novelCurrent)await page.waitForFunction(n=>{try{const d=JSON.parse(document.getElementById('progress')?.dataset.contextualMemory??'null');return d?.base?.eligible===n&&d.base.durableReadback===true;}catch{return false;}},seedRows.length,{timeout:45000});
    associationBefore=await readStoreSnapshot(null,'before-upload');
    stage='ordinary-upload';
    if(previewMode==='sop'){
@@ -389,6 +392,7 @@ try{
       associationTerminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
       associationTerms=await page.evaluate(readAssociationTerms);
       associationAfter=await readStoreSnapshot(row.sha256,'fresh-terminal');
+      if(novelCurrent)novelContextTerminal=await page.locator('#progress').evaluate(e=>{try{return JSON.parse(e.dataset.contextualMemory??'null');}catch{return null;}});
       break;
      }
      if(shown.error)throw Error('actual application reported error');
@@ -433,14 +437,15 @@ try{
       visual=visibleResiduals({sourceFrame:pair.source,targetFrame:pair.target,sourceLines:visualSourceLines,targetLines});
       // Graphic source plan is made at the source's independent scale=2.
       // Never use a differently sized actual Canvas as that crop geometry.
-      independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1],plan=fo11Complete?q.fo11GraphicPlan:q.graphicPlan,size=fo11Complete?q.fo11GraphicSize:q.rasterSize;const match=plan&&size&&Math.abs(pair.source.width-size[0])<=1&&Math.abs(pair.source.height-size[1])<=1;if(fo11Complete)fo11GraphicStage=!plan?'source-plan-held':!match?'frame-viewport-held':'source-regions-current';if(match)
+      independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1],plan=fo11Complete||novelCurrent?q.fo11GraphicPlan:q.graphicPlan,size=fo11Complete||novelCurrent?q.fo11GraphicSize:q.rasterSize;const match=plan&&size&&Math.abs(pair.source.width-size[0])<=1&&Math.abs(pair.source.height-size[1])<=1;if(fo11Complete||novelCurrent)fo11GraphicStage=!plan?'source-plan-held':!match?'frame-viewport-held':'source-regions-current';if(match)
        graphicObservation={...plan,regions:observeGraphicRegions(plan,pair.source,pair.target,visualOcr,visibleResiduals)};
      independentVisualRefusal=null;
      }catch{/* retain first closed stage only, never raw exception */}
-     previewFrames.set(p,{receipt:pair.receipt,visual,visualSourceLines,graphicObservation,independentVisualRefusal,...(fo11Complete?{fo11GraphicStage:graphicObservation?'observed':fo11GraphicStage==='source-regions-current'?'region-observation-held':fo11GraphicStage}:{})});
+     previewFrames.set(p,{receipt:pair.receipt,visual,visualSourceLines,graphicObservation,independentVisualRefusal,...(fo11Complete||novelCurrent?{fo11GraphicStage:graphicObservation?'observed':fo11GraphicStage==='source-regions-current'?'region-observation-held':fo11GraphicStage}:{})});
     }
     const terminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
     const stores=await readStoreSnapshot(row.sha256,'after-preview'),terms=await page.evaluate(readAssociationTerms);
+    if(novelCurrent)novelContextAfter=await page.locator('#progress').evaluate(e=>{try{return JSON.parse(e.dataset.contextualMemory??'null');}catch{return null;}});
     const observed=await page.evaluate(domWitness);need(validateNativeBodyProjectionWitness(observed)&&JSON.stringify(observed.body)===JSON.stringify(body)&&JSON.stringify(terminal)===JSON.stringify(associationTerminal)&&JSON.stringify(stores)===JSON.stringify(associationAfter)&&JSON.stringify(terms)===JSON.stringify(associationTerms));
     // This is actual post-Preview reading readback, NOT a Save result.
     savedParagraphDom=observed;stage='preview-observed';
@@ -597,7 +602,7 @@ try{
     frame:previewFrames.get(p.page)?.receipt??{schema:'actual-current-preview-held-v1',stage:'not-observed',saveVerified:false},
     bodyPaired:p.bodyPaired??false,observedPairIdentityComplete:p.observedPairIdentityComplete??false,counts:p.counts??null,
     rows:(p.rows??[]).map(r=>({kind:r.kind,ordinal:r.ordinal,sourceSHA:r.sourceSHA,targetSHA:r.targetSHA,sourceAnchorSHA:r.sourceAnchorSHA,visualAnchorSHA:r.visualAnchorSHA,category:r.category,qaFlags:r.qaFlags,placement:'preview-target-identity-unproved'})),
-    visualStatus:p.visualStatus??'not-observed',...(p.nativeOnlySourceProof?{nativeOnlySourceProof:p.nativeOnlySourceProof}:{}),independentVisualRefusal:previewFrames.get(p.page)?.independentVisualRefusal??null,independentVisualCounts:p.independentVisualCounts??null,visibleResiduals:p.visibleResiduals??[],sourceGraphicObservation:p.sourceGraphicObservation??null,...(fo11Complete?{fo11GraphicStage:previewFrames.get(p.page)?.fo11GraphicStage??'not-observed'}:{}),semanticAcceptance:'unknown',saveVerified:false}));
+    visualStatus:p.visualStatus??'not-observed',...(p.nativeOnlySourceProof?{nativeOnlySourceProof:p.nativeOnlySourceProof}:{}),independentVisualRefusal:previewFrames.get(p.page)?.independentVisualRefusal??null,independentVisualCounts:p.independentVisualCounts??null,visibleResiduals:p.visibleResiduals??[],sourceGraphicObservation:p.sourceGraphicObservation??null,...(fo11Complete||novelCurrent?{fo11GraphicStage:previewFrames.get(p.page)?.fo11GraphicStage??'not-observed'}:{}),semanticAcceptance:'unknown',saveVerified:false}));
    const fo11Acceptance=fo11Complete?projectIndependentDynamicStatus(decideIndependentDynamicPage({expected:{edition:row.sha256,page:1,pages:1,independentSourceComplete:false},execution:{generalDynamicPath:observation?.reviewedPack!=='atlas'&&observation?.reviewedPack!=='text',prebuiltResultUsed:observation?.reviewedPack==='text',atlasUsed:observation?.reviewedPack==='atlas',manualPatchUsed:false,unseenEdition:false},clock:fo11ClockReceipt,frame:fo11ActualFrame,packageSHA:packageSha,corpusSHA:sha(JSON.stringify(seedRows))})):null;
    const observationsComplete=stage==='preview-observed'&&outward===0&&previewPages.length===row.pages&&previewPages.every(p=>p.frame.schema==='actual-current-preview-canvas-v1'&&p.bodyPaired&&p.observedPairIdentityComplete&&previewIndependentVisualObserved(p));
    const requestedPreviewPages=decodeHeldRetry?fixedDecodeHeldPreviewPages(manifest,shard,row,decodeDoc):remainingRetry?fixedRemainingPreviewPages(manifest,shard,row):null;
@@ -609,7 +614,7 @@ try{
     receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:!readinessFive&&!readinessP1&&requestedObservationsComplete,associationTerminalCurrent:association!==null,finalDomObserved:readinessTerminalBody,finalBodyPages:readinessTerminalBody?Object.keys(body).length:null,...(readinessP1?{uiPhases:readinessReadUiPhases?.()??[],lastCurrentStage:readinessLastStage,selectedFigureTiming:readinessReadUiPhases?.figureTiming?.()??readinessFigureTiming,localModelRequestCounts:typedModelRequestObservation(observation?.localModelRequests),localModelPhaseCounts:readinessReadUiPhases?.modelPhases?.()??[],pageErrors:readinessErrors}:{}),outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
     console.log(JSON.stringify({id:row.id,stage,pagesObserved:compact.filter(p=>p.fullyObserved).length,earlyBodyObserved:compact.filter(p=>p.earlyBodyCurrent).length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));continue;
    }
-   receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),...(fo11Complete?{fo11IndependentCompleteAcceptance:fo11Acceptance}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+   receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),...(fo11Complete?{fo11IndependentCompleteAcceptance:fo11Acceptance}:{}),...(novelCurrent?{novelContextual:projectNovelContextualEvidence({terminal:novelContextTerminal,current:novelContextAfter,before:associationBefore,after:associationAfter,pages:previewPages})}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
    if(fo11Complete)console.log(JSON.stringify({id:row.id,...fo11Acceptance,saveVerified:false}));
    console.log(JSON.stringify({id:row.id,stage,failureReason,observationsComplete,pagesObserved:previewPages.length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));
    continue;
@@ -622,10 +627,11 @@ try{
 }finally{await browser?.close();if(server.listening)await new Promise(r=>server.close(r));}
 if(previewOnly){
  const targetEvidence=receipts.length===1?(targetedCornell?projectCornellReviewedTarget(receipts[0]):targetedTel?projectTelReviewedTarget(receipts[0]):null):null;
- const content=JSON.stringify({schema:fo11Complete?'fo11-general-dynamic-observation-v1':readinessP1?'cornell-current-page1-preview-observation-v1':readinessFive?'cornell-readiness-held-five-preview-observation-v1':readinessRetry?'fixed51-readiness-held25-preview-observation-v1':decodeHeldRetry?'fixed51-decode-held17-preview-observation-v1':remainingRetry?'fixed51-remaining70-preview-observation-v1':previewTarget===FO15_DECODE_DIAGNOSTIC?'foamtec-15-page1-decode-diagnostic-v1':decodeDiagnostic?'mit-lam-page1-decode-diagnostic-v1':targetedCornell?'cornell-reviewed-preview-observation-v1':targetedTel?'tel-reviewed-preview-observation-v1':'fixed51-preview-observation-v1',...(targeted?{targetEvidence}:{}),mode:previewMode,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),publicCommit:process.env.PUBLIC_COMMIT,fixtureCheckoutSHA:process.env.FIXTURE_CHECKOUT_SHA,receipts,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+ const content=JSON.stringify({schema:novelCurrent?'novel-three-roll-general-dynamic-material-observation-v1':fo11Complete?'fo11-general-dynamic-observation-v1':readinessP1?'cornell-current-page1-preview-observation-v1':readinessFive?'cornell-readiness-held-five-preview-observation-v1':readinessRetry?'fixed51-readiness-held25-preview-observation-v1':decodeHeldRetry?'fixed51-decode-held17-preview-observation-v1':remainingRetry?'fixed51-remaining70-preview-observation-v1':previewTarget===FO15_DECODE_DIAGNOSTIC?'foamtec-15-page1-decode-diagnostic-v1':decodeDiagnostic?'mit-lam-page1-decode-diagnostic-v1':targetedCornell?'cornell-reviewed-preview-observation-v1':targetedTel?'tel-reviewed-preview-observation-v1':'fixed51-preview-observation-v1',...(targeted?{targetEvidence}:{}),mode:previewMode,run,attempt,shard,packageSha,manifestSha:sha(manifestBytes),publicCommit:process.env.PUBLIC_COMMIT,fixtureCheckoutSHA:process.env.FIXTURE_CHECKOUT_SHA,receipts,saveVerified:false,wholeDocumentSemanticAcceptance:false});
  const output=path.join(directory,'preview-receipt.json');await writeFile(output,content,{flag:'wx',mode:0o600});const actual=await readFile(output);need(sha(actual)===sha(content));await writeFile(path.join(directory,'preview-receipt.sha256'),sha(actual)+'\n',{flag:'wx',mode:0o600});
  await appendFile(process.env.GITHUB_OUTPUT,`preview_receipt_ready=true\npreview_receipt_path=${directory}\n`);
  if(targeted)console.log(JSON.stringify({schema:targetedCornell?'cornell-reviewed-preview-target-v1':'tel-reviewed-preview-target-v1',targetEvidence,saveVerified:false,wholeDocumentSemanticAcceptance:false}));
+ if(novelCurrent)process.exitCode=1; // independent whole bilingual/context acceptance never inferred from compact observation.
  if(fo11Complete&&receipts.some(r=>r.fo11IndependentCompleteAcceptance?.status!=='accepted-dynamic-page'))process.exitCode=1;
  if(receipts.some(r=>!((remainingRetry||decodeHeldRetry||readinessRetry)?r.requestedObservationsComplete:r.observationsComplete)||(readinessRetry?r.associationTerminalCurrent!==true:r.association===null))||targetedCornell&&(targetEvidence?.semanticGroupsCurrent!==true||targetEvidence?.physicalGroupCurrent!==true||targetEvidence?.pagesCurrent!==true)||targetedTel&&(targetEvidence?.captionCurrent!==true||targetEvidence?.pagesCurrent!==true))process.exitCode=1;
 }else{
