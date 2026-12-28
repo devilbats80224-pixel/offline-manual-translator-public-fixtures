@@ -1,12 +1,71 @@
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
-import {getDocument,VerbosityLevel} from 'pdfjs-dist/legacy/build/pdf.mjs';
+import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {createCanvas} from '@napi-rs/canvas';
+import {extractNativePdfPageText} from './src/native-page-text.mjs';
+import {nativeRunInCelsiusSourceGroups,readNativeRunInCelsiusPhysicalGroup} from './src/native-run-in-celsius-source.mjs';
+import {captureBoundedNativeLogicalOmissionTranscript,reviewedSingletonSelectedRawSHAs} from './src/pdf-native-scoped-omission.mjs';
+import {matchRecoveredPhysicalLineShows} from './src/native-recovered-line-matching.mjs';
+import {captureRecoveredRecordedBBoxes,recoveredNativeDisplayTaskFinished,bindRecoveredNativeDisplayShows} from './src/native-recovered-display-binding.mjs';
+import {projectPdfjsDisplayPathFolds} from './src/native-pdfjs-display-path-fold.mjs';
+
 const H=x=>createHash('sha256').update(x).digest('hex'),edition='055856c92056b76851d49f2ca0d54e52104967bdfb3f41f4062098bb4cd91e39';
 const figure=[238.0800018,675.1199951,407.2420044,758.2799987999999],rows=[
  {ordinal:3,source:[240.4,675.6,402,690.4]},
  {ordinal:4,source:[290,708,406.4,725.2]}];
+// Same exact loaded source page, no model/translation/target or publication.
+async function assayNative(page,doc,createCanvas){
+ const receipt={sourceOnly:true,paintAuthority:false,renderCount:0,stage:'native-source-page'};
+ let c;
+ const held=(reason)=>({...receipt,reason});
+ try{
+  const raw=await page.getTextContent(),base=page.getViewport({scale:1}),extracted=await extractNativePdfPageText({pg:page,raw,view:base,p:1,OPS}),section=extracted?.section;
+  if(!section)return held('native-extraction-held');
+  const groups=nativeRunInCelsiusSourceGroups(section);
+  receipt.sourceGroups=groups.length;
+  if(groups.length!==1)return held('native-recovered-group-held');
+  const owner=readNativeRunInCelsiusPhysicalGroup(section,groups[0].memberOrdinals[0]);
+  if(!owner?.current())return held('native-physical-group-held');
+  receipt.sourceRows=owner.rows.length;receipt.selectedRawItems=owner.indices.length;
+  const list=extracted.operatorList??await page.getOperatorList(),transcript=captureBoundedNativeLogicalOmissionTranscript(page,list,OPS);
+  if(!transcript)return held('native-transcript-held');
+  receipt.sourceOperatorCount=list.fnArray.length;
+  const selected=owner.rows.map(row=>matchRecoveredPhysicalLineShows(transcript.out,row.scope,row.text,{microIdentity:true}));
+  if(selected.some(m=>m?.length!==1))return held('native-line-match-held');
+  const showGroups=selected.map(m=>m[0].map(i=>transcript.out[i].i)),hashes=reviewedSingletonSelectedRawSHAs(list,OPS,showGroups);
+  receipt.selectedShowCount=showGroups.flat().length;
+  if(!hashes||!owner.current())return held('native-source-show-held');
+  const flat=showGroups.flat();if(!flat.length||new Set(flat).size!==flat.length||flat.some((v,i)=>i&&v<=flat[i-1]))return held('native-source-show-order-held');
+  receipt.stage='native-before-record';
+  receipt.recordedBefore=page.recordedBBoxes!==null;if(receipt.recordedBefore)return held('native-existing-record');
+  const vp=page.getViewport({scale:Math.min(1.8,1200/Math.max(base.width,base.height))}),w=Math.ceil(vp.width),h=Math.ceil(vp.height);
+  if(w<=0||h<=0||w>1200||h>1200||w*h>1440000)return held('native-viewport-held');
+  c=createCanvas(w,h);receipt.stage='native-render';
+  const renderTask=page.render({canvas:c,viewport:vp,background:'white',recordOperations:true});await renderTask.promise;receipt.renderCount++;
+  const display=renderTask?._internalRenderTask?.operatorList,record=page.recordedBBoxes;
+  receipt.width=w;receipt.height=h;receipt.displayOperatorCount=display?.fnArray?.length??0;receipt.recordLength=record?.length??0;
+  const taskFinished=recoveredNativeDisplayTaskFinished(renderTask,page,c,vp,null,display),recordProof=captureRecoveredRecordedBBoxes(page,record,display?.fnArray?.length);
+  receipt.actualTaskFinished=taskFinished;receipt.recordProofCurrent=recordProof?.current()===true;
+  if(!taskFinished)return held('native-render-task-identity-held');
+  if(!receipt.recordProofCurrent)return held('native-record-proof-held');
+  receipt.stage='native-display-binding';
+  const binding=bindRecoveredNativeDisplayShows({sourceList:list,displayList:display,ops:OPS,groups:showGroups,hashes});
+  receipt.sourceFold=!!projectPdfjsDisplayPathFolds(list,OPS);receipt.displayFold=!!projectPdfjsDisplayPathFolds(display,OPS);
+  if(!binding?.current()||!recordProof.current()||!owner.current())return held('native-display-binding-held');
+  receipt.mappedShowCount=binding.groups.flat().length;
+  receipt.emptyRecordCount=binding.groups.flat().filter(i=>record.isEmpty(i)).length;
+  if(receipt.emptyRecordCount)return held('native-record-empty-held');
+  receipt.stage='native-recorded-bounds';
+  let valid=true;for(const i of binding.groups.flat()){
+   const b=[record.minX(i),record.minY(i),record.maxX(i),record.maxY(i)];
+   if(!b.every(Number.isFinite)||b[0]<0||b[1]<0||b[2]>1||b[3]>1||b[0]>=b[2]||b[1]>=b[3]||b[0]===0&&b[1]===0&&b[2]===1&&b[3]===1)valid=false;
+  }
+  return {...receipt,reason:valid&&binding.current()&&recordProof.current()?'native-source-recorded-current':'native-record-bounds-held'};
+ }catch{return held('native-source-assay-exception');}
+ finally{if(c)c.width=c.height=1;}
+}
+
 let task,canvas,phase='source-identity';const result={sourceOnly:true,paintAuthority:false,previewAccepted:false,renderCount:0};
 const need=(v,s)=>{if(!v)throw Error(s);};
 try{
@@ -14,6 +73,7 @@ try{
  task=getDocument({data:new Uint8Array(bytes),disableFontFace:false,fontExtraProperties:true,isEvalSupported:false,useSystemFonts:false,useWorkerFetch:false,standardFontDataUrl:fileURLToPath(new URL('./node_modules/pdfjs-dist/standard_fonts/',import.meta.url)),wasmUrl:fileURLToPath(new URL('./node_modules/pdfjs-dist/wasm/',import.meta.url)),verbosity:VerbosityLevel.ERRORS});
  const doc=await task.promise,page=await doc.getPage(1),view=page.getViewport({scale:2.7}),base=page.getViewport({scale:1}),host=page.getViewport({scale:Math.min(1.8,1200/Math.max(base.width,base.height))});
  need(doc.numPages===1&&page.rotate===0,'page-identity');
+ result.native=await assayNative(page,doc,createCanvas);result.renderCount+=result.native.renderCount;
  const scope=(v,q,inward=false)=>{const a=v.convertToViewportPoint(q[0],q[3]),z=v.convertToViewportPoint(q[2],q[1]);return inward?[Math.ceil(a[0]),Math.ceil(a[1]),Math.floor(z[0]),Math.floor(z[1])]:[Math.floor(a[0]),Math.floor(a[1]),Math.ceil(z[0]),Math.ceil(z[1])];};
  const crop=scope(view,figure),W=crop[2]-crop[0],H0=crop[3]-crop[1];need(W*H0<110000&&W>0&&H0>0,'bounded-owner-region');
  phase='one-bounded-owner-render';canvas=createCanvas(W,H0);await page.render({canvas,viewport:view,transform:[1,0,0,1,-crop[0],-crop[1]],background:'white'}).promise;result.renderCount++;
