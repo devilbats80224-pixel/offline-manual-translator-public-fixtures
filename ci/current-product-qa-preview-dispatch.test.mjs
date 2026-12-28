@@ -185,3 +185,14 @@ test('new material TEL Lithius p2 only one build and one selected page, no repla
  assert.match(block,/current-product-qa-reviewed-native-targets\.mjs/u);assert.doesNotMatch(block,/TEL_DIRECT_SAVE_PROOF|current-product-qa-preview-replay\.mjs/u);
  assert.match(workflow,/inputs.preview_only && \(inputs.preview_target == 'reviewed-native-lithius-only' \|\| inputs.preview_target == 'reviewed-native-lithius-p2-only'\) && '\[\{"shard":0\},\{"shard":1\},\{"shard":3\},/u);
 });
+
+test('actual fresh vs replay selected native runner cannot select p3 or an unrelated package',()=>{
+ const source=readFileSync(new URL('./current-product-qa-reviewed-native-targets.mjs',import.meta.url),'utf8'),start=source.indexOf('  const p2Replay='),end=source.indexOf('  const manifest=',start);
+ assert.ok(start>=0&&end>start);
+ const select=new Function('process','shard','packageSHA','target','need','let selectedPages;'+source.slice(start,end)+'return selectedPages.map(x=>x.page)');
+ const need=(v,s)=>{if(!v)throw Error(s)},target={selected:[{page:2},{page:3}]},prior='f92965d751284ba21073ff5494ba8f982796310a4835954e58fa6cbb209e11a5';
+ const run=(env={},shard=2,sha='b'.repeat(64))=>select({env:{PUBLIC_BATCH_PREVIEW_TARGET:'reviewed-native-lithius-only',...env}},shard,sha,target,need);
+ assert.deepEqual(run(),[2,3]);const fresh={PUBLIC_BATCH_TEL_LITHIUS_P2_ONLY:'1'},replay={PUBLIC_BATCH_TEL_LITHIUS_P2_REPLAY:'1'};
+ assert.deepEqual(run(fresh),[2]);assert.deepEqual(run(replay,2,prior),[2]);
+ assert.throws(()=>run(replay));assert.throws(()=>run({...fresh,...replay},2,prior));assert.throws(()=>run(fresh,5));assert.throws(()=>run({...fresh,PUBLIC_BATCH_PREVIEW_TARGET:'reviewed-native-two-editions'}));
+});
