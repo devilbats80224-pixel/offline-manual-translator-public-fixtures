@@ -264,7 +264,7 @@ test('actual current frame observer accepts exact full closed stage vocabulary, 
   const frame=await captureCurrentPreviewFrame(args);assert.deepEqual(frame.adaptiveTrace,[trusted]);assert.ok(decodePreviewPair(frame)?.receipt.privateGenerationCurrent);
   stage.dataset.adaptivePreviewTracePage='3';assert.equal((await captureCurrentPreviewFrame(args)).adaptiveTrace,undefined);
   stage.dataset.adaptivePreviewTracePage='2';
-  const oversized=Array.from({length:624},()=>trusted);assert.equal((await captureCurrentPreviewFrame({...args,traceVocabulary:oversized})).adaptiveTrace,undefined);
+  const oversized=Array.from({length:630},()=>trusted);assert.equal((await captureCurrentPreviewFrame({...args,traceVocabulary:oversized})).adaptiveTrace,undefined);
   proof.current=false;assert.equal(await captureCurrentPreviewFrame(args),null);
  }finally{globalThis.document=old;}
 });
