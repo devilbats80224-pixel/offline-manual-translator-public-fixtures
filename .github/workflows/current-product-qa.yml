@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, reviewed-native-kla-resource-owner, reviewed-native-foamtec-04-rotation, reviewed-native-lithius-only, reviewed-native-two-editions, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
+        options: [fixed51, reviewed-native-kla-typed-vector-control, reviewed-native-kla-resource-owner, reviewed-native-foamtec-04-rotation, reviewed-native-lithius-only, reviewed-native-two-editions, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -37,14 +37,52 @@ env:
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
   PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-native-two-editions' && 'reviewed-native-two-editions' || inputs.preview_target == 'reviewed-native-lithius-only' && 'reviewed-native-lithius-only' || inputs.preview_target == 'reviewed-native-foamtec-04-rotation' && 'reviewed-native-foamtec-04-rotation' || inputs.preview_target == 'reviewed-native-kla-resource-owner' && 'reviewed-native-kla-resource-owner' || 'fixed51' }}
-  PUBLIC_COMMIT: ${{ inputs.preview_only && '9357d7bc0d22fe9a11de1d47e31542e479a8b1cc' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
-  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '9357d7bc0d22fe9a11de1d47e31542e479a8b1cc' || '4861796492389828846ab64b53cd3d65139ac92a' }}
+  PUBLIC_COMMIT: ${{ inputs.preview_only && '902b248a27dafe10ebb051c8f24d3dfb58b1b354' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
+  PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '902b248a27dafe10ebb051c8f24d3dfb58b1b354' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
-  PUBLIC_TREE: ${{ inputs.preview_only && '659983b3cdccac5f77d2d7986bbb7a0fc2576144' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
+  PUBLIC_TREE: ${{ inputs.preview_only && '060a3b36cc64e64ef7bce3f193fbb3384be52a40' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
+  kla-typed-vector-control:
+    name: Exact synthetic typed retained vector and prior owner controls (no original)
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-typed-vector-control'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+            /.github/workflows/current-product-qa.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact source-free synthetic control admission
+        env:
+          CONTROL_MODE: ${{ inputs.preview_mode }}
+          CONTROL_TERMINAL: ${{ inputs.preview_observe_terminal }}
+        run: |
+          set -euo pipefail
+          test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "$CONTROL_MODE" = ordinary && test "$CONTROL_TERMINAL" = false
+          node --test ci/current-product-qa-preview-dispatch.test.mjs
+          test ! -d fixtures
+          bash ci/current-product-qa-bootstrap.sh
+          test ! -d fixtures
+      - name: Exact synthetic source/host and actual Chromium typed retained vector reproof
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          node --test test/native-retained-raster-label-graphic.test.mjs test/native-vector-optical-protection.test.mjs
+          node --test --test-name-pattern="actual host merge reads fresh host|exact typed host context reasons" test/pdf-adaptive-paragraph-carrier.test.mjs
+          npx playwright install --with-deps chromium
+          node test/native-adaptive-initial-host-browser.mjs
+
   package:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'reviewed-native-kla-typed-vector-control'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -156,7 +194,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'tel-current-normal-ui-fresh'
+    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'reviewed-native-kla-typed-vector-control' && inputs.preview_target != 'tel-current-normal-ui-fresh'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04

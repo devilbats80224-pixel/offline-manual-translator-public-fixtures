@@ -185,3 +185,14 @@ test('KLA material retained raw resource candidate one exact selected owner shar
  assert.ok(workflow.includes("inputs.preview_target != '"+t+"'"));
  assert.ok(workflow.includes(t+") test"));
 });
+
+test('typed vector controlled browser mode is manual source-free, no package or selected original',()=>{
+ const target='reviewed-native-kla-typed-vector-control',job=workflow.slice(workflow.indexOf('  kla-typed-vector-control:'),workflow.indexOf('  package:'));assert.ok(job);
+ assert.ok(workflow.includes('options: [fixed51, '+target+','));
+ assert.equal(workflow.split('\n').filter(l=>l.includes("if: inputs.preview_target !=")&&l.includes("inputs.preview_target != '"+target+"'")).length,2);
+ assert.match(job,/github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-typed-vector-control'/u);
+ assert.match(job,/test "\$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "\$CONTROL_MODE" = ordinary && test "\$CONTROL_TERMINAL" = false/u);
+ assert.equal((job.match(/test ! -d fixtures/gu)??[]).length,2);
+ assert.match(job,/node test\/native-adaptive-initial-host-browser\.mjs/u);
+ assert.doesNotMatch(job,/\/fixtures\/|npm run build|current-product-preview-package|id-token: write/u);
+});
