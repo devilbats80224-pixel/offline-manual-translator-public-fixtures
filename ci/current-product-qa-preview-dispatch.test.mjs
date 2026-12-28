@@ -330,7 +330,7 @@ test('actual WSU latest integrated Mozilla reuses exact retained assets, seals s
  assert.ok(order.every((x,i)=>job.includes(x)&&(!i||job.indexOf(x)>job.indexOf(order[i-1]))));
  assert.match(job,/MOZILLA_RETAINED_ASSETS_ONLY: '1'/u);assert.match(job,/node scripts\/recover-mozilla-candidate-assets\.mjs/u);assert.match(job,/node build\.mjs --mozilla-candidate/u);
  assert.match(job,/33394eb525789f904f3a31a84da64577f03bd0775cf01f4b080026a3ca3efe0a/u);
- assert.match(job,/node test\/current-synthetic-raster-preview.mjs/u);assert.match(job,/node test\/local-backup-packaged-browser.mjs/u);
+ assert.match(job,/node test\/taiwan-verified-technical-label-browser\.mjs/u);assert.match(job,/NOVEL_WSU_ONLINE: '1'/u);
  assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact[\s\S]*?wsu-retained-mozilla-package/u);
 });
 
