@@ -187,7 +187,7 @@ test('KLA material retained raw resource candidate one exact selected owner shar
 });
 
 test('selected KLA independent source optical dispatch skips all product preview/Save producers and permits only the exact existing original',()=>{
- const packageJob=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:')),output=workflow.slice(workflow.indexOf('  output:'),workflow.indexOf('  aggregate:')),assay=workflow.slice(workflow.indexOf('  kla-source-optical:'));
+ const packageJob=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:')),output=workflow.slice(workflow.indexOf('  output:'),workflow.indexOf('  aggregate:')),assay=workflow.slice(workflow.indexOf('  kla-source-optical:'),workflow.indexOf('  kla-source-boot:'));
  assert.match(packageJob,/if: [^\n]+inputs.preview_target != 'reviewed-native-kla-source-optical'/u);assert.match(output,/if: [^\n]+inputs.preview_target != 'reviewed-native-kla-source-optical'/u);
  assert.match(assay,/if: github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-source-optical'/u);
  assert.match(assay,/test "\$PUBLIC_BATCH_PREVIEW_ONLY" = 1 && test "\$OPTICAL_MODE" = ordinary && test "\$OPTICAL_TERMINAL" = false/u);
@@ -201,4 +201,11 @@ test('source optical harness permits only exact local paths, reports closed admi
  const {sourceOpticalRequestKind:kind,sourceOpticalAdmission:admit}=new Function(code.slice(start,end)+';return {sourceOpticalRequestKind,sourceOpticalAdmission};')();
  const origin='http://127.0.0.1:1234';assert.equal(kind(origin+'/favicon.ico',origin),'allowed');assert.equal(kind(origin+'/source',origin),'allowed');assert.equal(kind(origin+'/extra',origin),'local-unexpected');assert.equal(kind('https://example.invalid/source',origin),'outside');
  const receipt={schema:'selected-native-source-optical-reason-v1',foreignRender:false};assert.equal(admit({receipt,sourceReads:1,outward:0,localUnexpected:0}),null);assert.equal(admit({receipt,sourceReads:2,outward:0,localUnexpected:0}),'source-read-count-held');assert.equal(admit({receipt,sourceReads:1,outward:1,localUnexpected:0}),'external-request-blocked');assert.equal(admit({receipt,sourceReads:1,outward:0,localUnexpected:1}),'unexpected-local-request-blocked');assert.equal(admit({receipt:{...receipt,foreignRender:true},sourceReads:1,outward:0,localUnexpected:0}),'foreign-render-held');
+});
+
+test('synthetic source-module startup dispatch has no original checkout/input or producer',()=>{
+ const packageJob=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:')),output=workflow.slice(workflow.indexOf('  output:'),workflow.indexOf('  aggregate:')),boot=workflow.slice(workflow.indexOf('  kla-source-boot:'));
+ assert.match(packageJob,/if: [^\n]+inputs.preview_target != 'reviewed-native-kla-source-boot'/u);assert.match(output,/if: [^\n]+inputs.preview_target != 'reviewed-native-kla-source-boot'/u);
+ assert.match(boot,/if: github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-kla-source-boot'/u);assert.doesNotMatch(boot,/^\s+\/fixtures\//mu);assert.match(boot,/KLA_OPTICAL_BOOT: '1'/u);
+ const code=readFileSync(new URL('./current-product-qa-kla-source-optical.mjs',import.meta.url),'utf8');assert.match(code,/source=bootOnly\?null:await readFile/u);assert.match(code,/req.url==='\/source'&&!bootOnly/u);
 });
