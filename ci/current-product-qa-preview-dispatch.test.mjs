@@ -165,7 +165,7 @@ test('TEL Lithius-only selector cannot select KLA or fixed corpus or Save',()=>{
  const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),t='reviewed-native-lithius-only';
  assert.deepEqual(fixedPreviewRows(m,2,t).map(x=>[x.id,x.pages]),[['tel-lithius-pm',17]]);
  for(let i=0;i<SHARDS;i++)if(i!==2)assert.throws(()=>fixedPreviewRows(m,i,t));
- assert.match(workflow,/Actual exact TEL Lithius selected whole native owners only\s+if: inputs.preview_only == true && inputs.preview_target == 'reviewed-native-lithius-only' && matrix.shard == 2/u);
+ assert.match(workflow,/Actual exact TEL Lithius selected whole native owners only\s+if: inputs.preview_only == true && \(inputs.preview_target == 'reviewed-native-lithius-only' \|\| inputs.preview_target == 'reviewed-native-lithius-p2-only'\) && matrix.shard == 2/u);
  assert.match(workflow,/Actual fixed originals Preview only \(independent observation\)[\s\S]*?inputs.preview_target != 'reviewed-native-lithius-only'/u);
 });
 
@@ -175,4 +175,13 @@ test('TEL Lithius p2 replay is an explicit no-build one-page same-package observ
  assert.match(p,/permissions:\s+contents: read\s+actions: read/u);assert.match(p,/\/fixtures\/tel-lithius-pm.pdf/u);assert.match(p,/node test\/current-product-qa-preview-replay.mjs/u);assert.match(p,/node test\/current-product-qa-reviewed-native-targets.mjs/u);
  assert.doesNotMatch(p,/npm run build|id-token: write|TEL_DIRECT_SAVE_PROOF/u);
  assert.equal((workflow.match(/inputs\.preview_target != 'reviewed-native-lithius-p2-replay'/gu)??[]).length,2);
+});
+
+test('new material TEL Lithius p2 only one build and one selected page, no replay or Save',()=>{
+ const target='reviewed-native-lithius-p2-only';
+ const block=workflow.slice(workflow.indexOf('      - name: Actual exact TEL Lithius selected whole native owners only'),workflow.indexOf('      - name:',workflow.indexOf('      - name: Actual exact TEL Lithius selected whole native owners only')+5));
+ assert.ok(workflow.includes("inputs.preview_target != '"+target+"'"));
+ assert.ok(block.includes("inputs.preview_target == '"+target+"'"));assert.match(block,/PUBLIC_BATCH_TEL_LITHIUS_P2_REPLAY: \$\{\{ inputs.preview_target == 'reviewed-native-lithius-p2-only' && '1' \|\| '0' \}\}/u);
+ assert.match(block,/current-product-qa-reviewed-native-targets\.mjs/u);assert.doesNotMatch(block,/TEL_DIRECT_SAVE_PROOF|current-product-qa-preview-replay\.mjs/u);
+ assert.match(workflow,/inputs.preview_only && \(inputs.preview_target == 'reviewed-native-lithius-only' \|\| inputs.preview_target == 'reviewed-native-lithius-p2-only'\) && '\[\{"shard":0\},\{"shard":1\},\{"shard":3\},/u);
 });
