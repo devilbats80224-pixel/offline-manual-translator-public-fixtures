@@ -633,7 +633,8 @@ if(previewOnly){
  const output=path.join(directory,'preview-receipt.json');await writeFile(output,content,{flag:'wx',mode:0o600});const actual=await readFile(output);need(sha(actual)===sha(content));await writeFile(path.join(directory,'preview-receipt.sha256'),sha(actual)+'\n',{flag:'wx',mode:0o600});
  await appendFile(process.env.GITHUB_OUTPUT,`preview_receipt_ready=true\npreview_receipt_path=${directory}\n`);
  if(targeted)console.log(JSON.stringify({schema:targetedCornell?'cornell-reviewed-preview-target-v1':'tel-reviewed-preview-target-v1',targetEvidence,saveVerified:false,wholeDocumentSemanticAcceptance:false}));
- if(novelCurrent)process.exitCode=1; // Observation only; never infer semantic approval from compact data.
+ if(novelCurrent&&!novelWsu)process.exitCode=1; // Historical Three Roll observation only.
+ if(novelWsu&&(!receipts.length||receipts.some(r=>r.ordinaryControls?.status!=='observed'||['atlas','text'].includes(r.novelReviewPack))))process.exitCode=1; // Actual control/path outcome only; semantic and Save stay explicitly unapproved.
  if(fo11Complete&&receipts.some(r=>r.fo11IndependentCompleteAcceptance?.status!=='accepted-dynamic-page'))process.exitCode=1;
  if(receipts.some(r=>!((remainingRetry||decodeHeldRetry||readinessRetry)?r.requestedObservationsComplete:r.observationsComplete)||(readinessRetry?r.associationTerminalCurrent!==true:r.association===null))||targetedCornell&&(targetEvidence?.semanticGroupsCurrent!==true||targetEvidence?.physicalGroupCurrent!==true||targetEvidence?.pagesCurrent!==true)||targetedTel&&(targetEvidence?.captionCurrent!==true||targetEvidence?.pagesCurrent!==true))process.exitCode=1;
 }else{

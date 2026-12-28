@@ -11,7 +11,7 @@ try{
  const b=await readFile(p);need(b.length===st.size&&b.subarray(0,5).toString()==='%PDF-','exact-pdf-held');const sha=digest(b);
  const pdfinfo=spawnSync('pdfinfo',[p],{encoding:'utf8',timeout:10000,maxBuffer:65536}),text=spawnSync('pdftotext',['-f','1','-l','1',p,'-'],{encoding:'utf8',timeout:10000,maxBuffer:262144});
  need(pdfinfo.status===0&&/^Pages:\s+2\s*$/mu.test(pdfinfo.stdout),'exact-two-pages-held');
- need(text.status===0&&/Washington State University Vancouver Cleanroom/u.test(text.stdout)&&/Brewer Science CEE-200 Spin Coater/u.test(text.stdout)&&/Revision Number:\s*1/u.test(text.stdout)&&/8\/25\/2023/u.test(text.stdout),'exact-official-revision-held');
+ const title=text.stdout?.replace(/\s+/gu,' ');need(text.status===0&&/Washington State University Vancouver Cleanroom/u.test(title)&&/Brewer Science CEE-200 Spin Coater/u.test(title)&&/Revision Number:\s*1(?:\s|$)/u.test(title)&&/8\/25\/2023/u.test(title),'exact-official-revision-held');
  const m=JSON.parse(await readFile('../manifest.json','utf8')),known=JSON.parse(await readFile('src/public-manual-source-manifest.json','utf8')),seeds=JSON.parse(await readFile('src/reviewed-public-contextual-seed.json','utf8')),backfill=JSON.parse(await readFile('src/verified-contextual-backfill.json','utf8'));
  need(m.rows.length===51&&known.rows.length===51&&!m.rows.some(r=>r.sha256===sha)&&!known.rows.some(r=>r.sha256===sha)&&!seeds.rows.some(r=>r.edition===sha)&&!backfill.rows.some(r=>r.edition===sha),'known-corpus-or-seed-held');
  // Check every current product source identity catalogue (not source PDFs).
