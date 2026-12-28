@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: 9fce7a78015c3bfe003f32f7a2a0ad71ac10e3d0
-  PUBLIC_TREE: 887460bb184c93b4b99e9514d5ac0249a945a79d
-  PUBLIC_BASE_COMMIT: ddfca3c45779cacab4716c3e81eeea11ea42a43c
+  PUBLIC_COMMIT: dc6c374c9dac755e2fe45d7c63eef2cd8fa48067
+  PUBLIC_TREE: 80e691646e19bde78af7e5dbde74acbe77e6244b
+  PUBLIC_BASE_COMMIT: e73ee7aad890d9094af7769747b8b9cb5a187f9d
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-ordinary-continuation-p1-package-20261229' && github.run_attempt == 1 && github.event.before == '7e7a4bc0a0af06a7fbd47fbceb66a3e18eae169b'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-ordinary-continuation-p1-package-20261229' && github.run_attempt == 1 && github.event.before == '7208a2f2580dea44de3fec6ee6b0c73e39bcea63'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -86,7 +86,7 @@ jobs:
           # Original raw host refused only the pinned small worker. Fetch the
           # same official immutable Git objects (not models) via GitHub API.
           while read -r name blob; do
-            gh api "repos/mozilla-firefox/firefox/git/blobs/$blob" | node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import {createHash} from "node:crypto";const [name,blob]=process.argv.slice(1),pin=JSON.parse(readFileSync("src/mozilla-candidate-assets.json","utf8")).code[name],v=JSON.parse(readFileSync(0,"utf8")),b=Buffer.from(v.content,"base64"),sha=createHash("sha256").update(b).digest("hex"),git=createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");if(!pin||v.sha!==blob||v.encoding!=="base64"||v.size!==pin.bytes||b.length!==pin.bytes||sha!==pin.sha256||git!==blob)throw Error("official exact code pin "+name);writeFileSync("model-cache/mozilla-candidate/"+name,b,{flag:"wx",mode:0o600});console.log("verified official code",name,b.length);' "$name" "$blob"
+            gh api "repos/mozilla-firefox/firefox/git/blobs/$blob" | python -c 'import sys,json,base64,hashlib,pathlib; name,blob=sys.argv[1:]; pin=json.load(open("src/mozilla-candidate-assets.json",encoding="utf-8"))["code"][name]; v=json.load(sys.stdin); b=base64.b64decode("".join(v["content"].split()),validate=True); assert v["sha"]==blob and v["encoding"]=="base64" and v["size"]==pin["bytes"] and len(b)==pin["bytes"] and hashlib.sha256(b).hexdigest()==pin["sha256"] and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==blob, "official exact code pin "+name; p=pathlib.Path("model-cache/mozilla-candidate")/name; f=p.open("xb"); f.write(b); f.close(); p.chmod(0o600); print("verified official code",name,len(b))' "$name" "$blob"
           done <<'OFFICIAL'
           glue 640e215c9725e12fdcd77693e48e5055c235d309
           worker 6f312e6116f20a3de5e299dc49663661391b32ee
