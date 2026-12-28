@@ -10,3 +10,8 @@ test('one page only, retain first and current latest actual tickets; late middle
  r.push(v,1);r.push({...v,ticket:2},2);r.push({...v,ticket:3},3);r.push({...v,ticket:2,phase:'ui-finished'},4);r.push({...v,page:2,ticket:4},5);r.push({...v,ticket:3,phase:'ui-direct-enter'},6);
  assert.deepEqual(r.read().map(x=>[x.ticket,x.phase]),[[1,'ui-selected'],[3,'ui-selected'],[3,'ui-direct-enter']]);
 });
+
+test('material phase projection admits only the finite existing adaptive boundaries',()=>{
+ for(const phase of ['ui-layout-adaptive-source-readback','ui-layout-adaptive-filtered-source-cohort-render','ui-layout-adaptive-preview-resource-current'])assert.ok(projectNativeUiPreviewPhase({page:1,ticket:1,phase,at:3},14));
+ assert.equal(projectNativeUiPreviewPhase({page:1,ticket:1,phase:'ui-layout-adaptive-source-raw-payload',at:3},14),null);
+});

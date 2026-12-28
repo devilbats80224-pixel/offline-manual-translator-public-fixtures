@@ -226,3 +226,16 @@ test('latest Cornell only p1 existing newer product package no producer or other
  for(const k of ['  package:','  output:'])assert.match(workflow.slice(workflow.indexOf(k),workflow.indexOf(k)+1200),/preview_target != 'cornell-current-page1-only'/u);
  const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');assert.match(runner,/if\(!readinessP1\)for\(const p of readinessPassPages\(readinessPages,completed,attempted,2\)\)/u);
 });
+
+test('fresh material Cornell p1 actual ordinary only and one shard, prior no-build replay unchanged',()=>{
+ const w=readFileSync(new URL('../.github/workflows/current-product-qa.yml',import.meta.url),'utf8');
+ assert.match(w,/\(inputs.preview_target == 'cornell-current-page1-only' \|\| inputs.preview_target == 'cornell-current-page1-material'\) && 'cornell-current-page1-only'/u);
+ const guards=w.split('
+').filter(x=>x.includes("if: (inputs.preview_target != 'cornell-current-page1-material'"));
+ assert.equal(guards.length,2);for(const l of guards)assert.match(l,/github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true/u);
+ const m=w.match(/preview_target == 'cornell-current-page1-material' && '(\[[^']+\])'/u);assert.ok(m);assert.deepEqual(JSON.parse(m[1]).map(x=>x.shard),[0,1,2,3,5,6,7,8,9,10,11]);
+ assert.match(w,/cornell-current-page1-replay:
+[^
+]*
+    if: inputs.preview_target == 'cornell-current-page1-only'/u);
+});
