@@ -46,6 +46,6 @@ export async function observeExactMixedHost({doc,section,row,source,before,after
   result.sourceOpaque=opaque(pixels);result.samePixels=equalReviewedFixedBytes(pixels,original);
   phase=!result.sameGeometry?'host-geometry-held':!result.beforeSrgb||!result.afterSrgb||!result.beforeAlphaEnabled&&!result.beforeAlphaDisabled||!result.afterAlphaEnabled&&!result.afterAlphaDisabled?'host-context-held':!result.sourceOpaque?'source-alpha-held':!result.originalOpaque?'original-alpha-held':!result.afterOpaque?'after-alpha-held':!result.samePixels?'host-source-byte-mismatch':'same-host-source-current';
   if(!currentSource()||!seal()||!equalReviewedFixedBytes(copyReviewedFixedBytes(frame.pixels,true),pixels)){result.retainedOriginalCurrent=false;result.samePixels=false;if(!currentSource())result.selectedSourceCurrent=false;phase='host-drift-held';return;}
- }catch{if(!reasons.includes(phase))phase='host-drift-held';}
+ }catch{if(result.retainedOriginalCurrent||!reasons.includes(phase))phase='host-drift-held';result.retainedOriginalCurrent=false;result.samePixels=false;}
  finally{if(retained)try{await releaseRetainedAdaptiveAuthoredReadback(retained);}catch{result.retainedOriginalCurrent=false;result.samePixels=false;phase='host-drift-held';}finish();}
 }
