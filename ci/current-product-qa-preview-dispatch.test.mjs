@@ -196,6 +196,7 @@ test('actual fresh vs replay selected native runner cannot select p3 or an unrel
  const select=new Function('process','shard','packageSHA','target','need','let selectedPages;'+source.slice(start,end)+'return selectedPages.map(x=>x.page)');
  const need=(v,s)=>{if(!v)throw Error(s)},target={selected:[{page:2},{page:3}]},prior='f92965d751284ba21073ff5494ba8f982796310a4835954e58fa6cbb209e11a5';
  const run=(env={},shard=2,sha='b'.repeat(64))=>select({env:{PUBLIC_BATCH_PREVIEW_TARGET:'reviewed-native-lithius-only',...env}},shard,sha,target,need);
+ assert.deepEqual(run({PUBLIC_BATCH_TEL_LITHIUS_P2_ONLY:'1',PUBLIC_BATCH_TEL_LITHIUS_P2_MATERIAL_STREAM:'1'}),[2]);assert.throws(()=>run({PUBLIC_BATCH_TEL_LITHIUS_P2_MATERIAL_STREAM:'1'}));assert.throws(()=>run({PUBLIC_BATCH_TEL_LITHIUS_P2_ONLY:'1',PUBLIC_BATCH_TEL_LITHIUS_P2_MATERIAL_STREAM:'1'},5));
  assert.deepEqual(run(),[2,3]);const fresh={PUBLIC_BATCH_TEL_LITHIUS_P2_ONLY:'1'},replay={PUBLIC_BATCH_TEL_LITHIUS_P2_REPLAY:'1'};
  assert.deepEqual(run(fresh),[2]);assert.deepEqual(run(replay,2,prior),[2]);
  assert.throws(()=>run(replay));assert.throws(()=>run({...fresh,...replay},2,prior));assert.throws(()=>run(fresh,5));assert.throws(()=>run({...fresh,PUBLIC_BATCH_PREVIEW_TARGET:'reviewed-native-two-editions'}));

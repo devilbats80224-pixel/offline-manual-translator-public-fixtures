@@ -62,7 +62,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  try{
   need(target&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&(process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-two-editions'||process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&shard===2)&&path.isAbsolute(root??'')&&path.isAbsolute(output??'')&&/^[a-f0-9]{64}$/u.test(packageSHA??''),'closed inputs');
   const p2Replay=process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_REPLAY==='1',p2Only=process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_ONLY==='1';
-  need(!(p2Replay&&p2Only)&&(!materialStream||p2Only&&!p2Replay&&shard===2),'exclusive TEL Lithius selected p2 mode');
+  need(!(p2Replay&&p2Only)&&(process.env.PUBLIC_BATCH_TEL_LITHIUS_P2_MATERIAL_STREAM!=='1'||p2Only&&!p2Replay&&shard===2),'exclusive TEL Lithius selected p2 mode');
   if(p2Only)need(shard===2&&process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only','exact TEL Lithius fresh p2 scope');
   if(p2Replay)need(shard===2&&process.env.PUBLIC_BATCH_PREVIEW_TARGET==='reviewed-native-lithius-only'&&packageSHA==='f92965d751284ba21073ff5494ba8f982796310a4835954e58fa6cbb209e11a5','exact TEL Lithius p2 replay scope');
   selectedPages=(p2Replay||p2Only)?target.selected.filter(p=>p.page===2):target.selected;
