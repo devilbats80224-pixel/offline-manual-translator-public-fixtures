@@ -177,11 +177,11 @@ test('Fo04 exact Preview-only dispatch uses one existing original shard and pres
  assert.match(workflow,/reviewed-native-two-editions\|reviewed-native-lithius-only\|reviewed-native-foamtec-04-rotation\)/u);
  assert.match(workflow,/inputs\.preview_target == 'reviewed-native-foamtec-04-rotation' && '\[\{"shard":0\},\{"shard":1\},\{"shard":2\},\{"shard":3\},\{"shard":4\},\{"shard":5\},\{"shard":7\},\{"shard":8\},\{"shard":9\},\{"shard":10\},\{"shard":11\}\]'/u);
 });
-test('shared native true vector preview one producer two exact owner shards, no Save or full preview',()=>{
- const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),t='reviewed-native-vector-two-editions';
- assert.deepEqual(fixedPreviewRows(m,5,t).map(r=>r.id),['kla-arizona-p15']);assert.deepEqual(fixedPreviewRows(m,6,t).map(r=>r.id),['foamtec-04']);
- for(const shard of [0,1,2,3,4,7,8,9,10,11])assert.throws(()=>fixedPreviewRows(m,shard,t));
- assert.ok(workflow.includes("inputs.preview_target == '"+t+"' && (matrix.shard == 5 || matrix.shard == 6)"));
+test('KLA material retained raw resource candidate one exact selected owner shard, no Save or Fo04',()=>{
+ const m=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8')),t='reviewed-native-kla-resource-owner';
+ assert.deepEqual(fixedPreviewRows(m,5,t).map(r=>r.id),['kla-arizona-p15']);
+ for(const shard of [0,1,2,3,4,6,7,8,9,10,11])assert.throws(()=>fixedPreviewRows(m,shard,t));
+ assert.ok(workflow.includes("inputs.preview_target == '"+t+"' && matrix.shard == 5"));
  assert.ok(workflow.includes("inputs.preview_target != '"+t+"'"));
  assert.ok(workflow.includes(t+") test"));
 });
