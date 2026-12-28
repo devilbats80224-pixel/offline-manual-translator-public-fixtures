@@ -1,0 +1,76 @@
+name: Exact retained source-free model-vector OCR direct UI differential once
+on:
+  push:
+    branches:
+      - qa/current-packed-ordinary-reference-differential-20261229
+    paths:
+      - '.github/workflows/current-packed-ordinary-reference-differential-once.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  PUBLIC_COMMIT: b76e2b9a9a7587b1332081f11eb82b9c0405c400
+  PUBLIC_TREE: 9aee9ecbd34864f409ffd9974dbe59adcb1ab493
+jobs:
+  synthetic:
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-packed-ordinary-reference-differential-20261229' && github.run_attempt == 1 && github.event.before == '3dc3159e5b9f103b8d4efa8de47182ceae374e8a'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/current-packed-ordinary-reference-differential.mjs
+            /.github/workflows/current-packed-ordinary-reference-differential-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact actual prior product source lock, no original
+        run: |
+          set -euo pipefail
+          test ! -d fixtures
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent a2dff99a1b9f3e16ef34d436a1ffcf0b2ad076ee'
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+      - name: Existing locked Chromium and source-free synthetic raster writer
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq; sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          cp ../ci/current-packed-ordinary-reference-differential.mjs test/
+      - name: Verify exact producer artifact metadata before single download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/devilbats80224-pixel/offline-manual-translator-public-fixtures/actions/artifacts/18086149101 | node --input-type=module -e 'import {readFileSync} from "node:fs";const v=JSON.parse(readFileSync(0));if(v.id!==18086149101||v.name!=="current-product-integrated-mozilla-candidate-package"||v.size_in_bytes!==49075819||v.digest!=="sha256:65960fcea9129d9fe0c9fb05d1cf14d7b4a9c9c90fb0d0a0a3e2534c155c531e"||v.expired!==false||v.workflow_run?.id!==52385596567||v.workflow_run?.head_sha!=="61a5d265d8f95a13fea5fe202733f281dd97db82")throw Error("exact retained artifact provenance");'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52385596567
+          artifact-ids: 18086149101
+          path: ${{ runner.temp }}/fo11-retained-mozilla-package
+          merge-multiple: true
+      - name: Verify and activate existing package from immutable producer manifest
+        id: integrated_activation
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          artifact="$RUNNER_TEMP/fo11-retained-mozilla-package"
+          mkdir -p dist
+          node --input-type=module -e 'import {readFile,readdir,lstat,rename,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],files=["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"],fields=["schema","source","tree","retainedModelPackageSHA","packageSHA","packageBytes","sidecarSHA","sidecarBytes","assets","license","run","attempt"],H=x=>createHash("sha256").update(x).digest("hex"),hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);if(JSON.stringify((await readdir(root)).sort())!==JSON.stringify(files.sort()))throw Error("artifact member scope");for(const f of files){const s=await lstat(root+"/"+f);if(!s.isFile()||s.isSymbolicLink())throw Error("artifact regular file");}const v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html"),sidecar=await readFile(root+"/sop-contextual-session-v1.mjs");if(Object.keys(v).sort().join("|")!==fields.sort().join("|")||v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!==process.env.PUBLIC_COMMIT||v.tree!==process.env.PUBLIC_TREE||v.retainedModelPackageSHA!=="d0bd8aa8d8b1a147fb630984fc5132ac0e7f2c7deeaa3a1bf80426f207e23ee4"||v.packageSHA!=="efce6693a20cd17a2d2eaa3bb4384a38fc00abfec8b86aea43aa39ecdd76b3ea"||v.packageBytes!==76393886||v.sidecarSHA!=="2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1"||v.sidecarBytes!==76814||!hex(v.packageSHA)||!hex(v.sidecarSHA)||!Number.isSafeInteger(v.packageBytes)||v.packageBytes<50000000||v.packageBytes>100000000||!Number.isSafeInteger(v.sidecarBytes)||v.sidecarBytes<=0||v.sidecarBytes>1000000||v.run!=="52385596567"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||H(b)!==v.packageSHA||sidecar.length!==v.sidecarBytes||H(sidecar)!==v.sidecarSHA)throw Error("retained package identity");await rename(root+"/維修手冊_離線翻譯.html","dist/維修手冊_離線翻譯.html");await rename(root+"/sop-contextual-session-v1.mjs","dist/sop-contextual-session-v1.mjs");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\n");console.log(JSON.stringify({schema:v.schema,source:v.source,tree:v.tree,packageSHA:v.packageSHA,packageBytes:v.packageBytes,sidecarSHA:v.sidecarSHA,sidecarBytes:v.sidecarBytes}));' "$artifact"
+      - name: Actual invented packed model-vector OCR and direct UI
+        working-directory: harness
+        run: node test/current-packed-ordinary-reference-differential.mjs
+      - name: Closed first failure
+        if: failure()
+        run: echo 'Expected exact source-free packed direct route and closed actual exception observation; no original/build/Save or public model.' >> "$GITHUB_STEP_SUMMARY"
