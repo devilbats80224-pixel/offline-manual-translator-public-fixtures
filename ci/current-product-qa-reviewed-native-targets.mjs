@@ -5,7 +5,7 @@ import {readFile,writeFile,lstat,realpath} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {captureCurrentPreviewFrame,decodePreviewPair,projectAdaptiveOwnerFrame,readRotatedNativeFrame,ROTATED_DIRECT_TRACE,previewFrameRefusal,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,readProgressivePreviewStage,projectProgressivePreviewStage} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,projectAdaptiveOwnerFrame,readRotatedNativeFrame,ROTATED_DIRECT_TRACE,previewFrameRefusal,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,KLA_SELECTED_CARRIER_TRACE,readProgressivePreviewStage,projectProgressivePreviewStage} from './current-product-qa-preview.mjs';
 import {domWitness} from './current-product-qa-dom-witness.mjs';
 import {fixedPreviewRows} from './current-product-qa-shards.mjs';
 const H=x=>createHash('sha256').update(x).digest('hex');
@@ -46,15 +46,16 @@ export function projectSelectedNativeOwners({target,selected,dom,pair,bodyOnly=f
 // memory as above, then persist only the selected owner identity and closed
 // observational stage names. Never publish frame, region, anchor, graphic
 // graph or geometry digests, dimensions, or any other same-page owner.
-const klaStages=value=>Array.isArray(value?.stages)?value.stages.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x)).slice(0,48):[];
+const klaStages=value=>Array.isArray(value?.stages)?value.stages.filter(x=>PREVIEW_ADAPTIVE_TRACE_VOCABULARY.includes(x)&&!KLA_SELECTED_CARRIER_TRACE.includes(x)).slice(0,48):[];
+const klaCarrierReason=value=>{const selected=Array.isArray(value?.stages)?value.stages.filter(x=>KLA_SELECTED_CARRIER_TRACE.includes(x)):[];return selected.length===1?{reason:selected[0].slice('native-raster-label-owner-4-'.length),count:1}:{reason:null,count:0};};
 export function projectKlaDiagnosticResult(result){
  const expected=singleKlaNativeTarget.selected[0].owners[0],owner=result?.owners?.[0];
  if(result?.page!==6||result.edition!==singleKlaNativeTarget.edition||result.owners?.length!==1||owner?.ordinal!==expected.ordinal||owner.sourceSHA!==expected.sourceSHA||owner.targetSHA!==expected.targetSHA)return null;
- return {page:6,current:true,bodyOnly:result.bodyOnly===true,owners:[{...expected,body:owner.body===true,physical:owner.physical===true,changedPixels:Number.isSafeInteger(owner.changedPixels)&&owner.changedPixels>=0?owner.changedPixels:0}],adaptiveTrace:{stages:klaStages(result.adaptiveTrace),scope:'page-only-not-owner-attributed'},physicalAcceptance:result.physicalAcceptance==='verified-selected-owners'&&owner.body===true&&owner.physical===true?'verified-selected-owners':'held'};
+ return {page:6,current:true,bodyOnly:result.bodyOnly===true,owners:[{...expected,body:owner.body===true,physical:owner.physical===true,changedPixels:Number.isSafeInteger(owner.changedPixels)&&owner.changedPixels>=0?owner.changedPixels:0}],adaptiveTrace:{stages:klaStages(result.adaptiveTrace),scope:'page-only-not-owner-attributed'},selectedCarrierRefusal:owner.body===true&&owner.physical===false?klaCarrierReason(result.adaptiveTrace):{reason:null,count:0},physicalAcceptance:result.physicalAcceptance==='verified-selected-owners'&&owner.body===true&&owner.physical===true?'verified-selected-owners':'held'};
 }
 export function projectKlaDiagnosticStage(last,tracePage){
  if(last?.page!==6)return null;
- return {page:6,current:last.committedPage===6&&last.ready===true&&last.updating===false,ready:last.ready===true,imagesReady:last.imagesReady===true,updating:last.updating===true,adaptiveTrace:{stages:tracePage===6?klaStages(last.adaptiveTrace):[],scope:'page-only-not-owner-attributed'}};
+ return {page:6,current:last.committedPage===6&&last.ready===true&&last.updating===false,ready:last.ready===true,imagesReady:last.imagesReady===true,updating:last.updating===true,adaptiveTrace:{stages:tracePage===6?klaStages(last.adaptiveTrace):[],scope:'page-only-not-owner-attributed'},selectedCarrierRefusal:tracePage===6&&last.committedPage===6&&last.ready===true&&last.updating===false?klaCarrierReason(last.adaptiveTrace):{reason:null,count:0}};
 }
 // Preserve the existing one-second passive progress observation bound.
 // A closed or stalled browser cannot hide the already acquired main result.
