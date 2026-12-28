@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {closedPhaseMessage,traceObserver} from './current-product-qa-lithius-phase-stream.mjs';
+import {closedPhaseMessage,traceObserver,cdpObserver} from './current-product-qa-lithius-phase-stream.mjs';
 test('closed stream denies wrong source page and unknown data, emits no raw value',()=>{
  const out=[],o=traceObserver(x=>out.push(x));o.attribute('data-adaptive-preview-trace-page','2');o.attribute('data-adaptive-preview-trace','["adaptive-target-fit"]');assert.deepEqual(out,[]);
  o.arm();o.attribute('data-adaptive-preview-trace','["adaptive-target-fit","private-raw-unknown"]');o.attribute('data-adaptive-preview-trace-page','1');assert.deepEqual(out,[]);
@@ -13,4 +13,12 @@ test('full ready requires actual selected confirmation and current committed pag
  o.attribute('data-page','1');o.attribute('data-ready','true');assert.equal(o.attribute('data-images-ready','true'),false);assert.equal(o.confirmSelected(),false);
  o.attribute('data-adaptive-preview-trace-page','1');assert.equal(o.attribute('data-page','2'),false);o.attribute('data-adaptive-preview-trace','["adaptive-owner-accepted"]');assert.equal(o.attribute('data-adaptive-preview-trace-page','2'),true);
  const b=traceObserver(()=>{});b.arm();b.attribute('data-adaptive-preview-trace','["adaptive-owner-accepted"]');b.attribute('data-adaptive-preview-trace-page','2');b.attribute('data-page','2');b.attribute('data-ready','true');assert.equal(b.attribute('data-images-ready','true'),false);assert.equal(b.confirmSelected(),true);assert.equal(b.attribute('data-native-body-only','true'),false);
+});
+
+test('last actual updating attribute removal independently delivers ready',async()=>{
+ const handlers={},session={send:async(name)=>name==='DOM.getDocument'?{root:{nodeId:1}}:name==='DOM.querySelector'?{nodeId:2}:{},on:(name,cb)=>handlers[name]=cb};
+ let ready=0;const o=await cdpObserver({newCDPSession:async()=>session},{},()=>{},()=>ready++);o.arm();o.confirmSelected();
+ const put=(name,value)=>handlers['DOM.attributeModified']({nodeId:2,name,value});
+ put('data-adaptive-preview-trace','["adaptive-owner-accepted"]');put('data-adaptive-preview-trace-page','2');put('data-page','2');put('data-updating','true');put('data-ready','true');put('data-images-ready','true');assert.equal(ready,0);
+ handlers['DOM.attributeRemoved']({nodeId:2,name:'data-updating'});assert.equal(ready,1);
 });

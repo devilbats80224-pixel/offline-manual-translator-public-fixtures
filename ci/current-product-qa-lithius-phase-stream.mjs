@@ -30,13 +30,13 @@ export function traceObserver(send){
   }};
 }
 const phase=(name)=>process.send?.({kind:'host',phase:name});
-async function cdpObserver(ctx,page,send,onReady){
+export async function cdpObserver(ctx,page,send,onReady){
  const session=await ctx.newCDPSession(page);await session.send('DOM.enable');
  const {root}=await session.send('DOM.getDocument',{depth:0});
  const {nodeId}=await session.send('DOM.querySelector',{nodeId:root.nodeId,selector:'#pdf-compare-stage'});need(nodeId>0);
  const obs=traceObserver(send);
  session.on('DOM.attributeModified',m=>{if(m.nodeId===nodeId&&obs.attribute(m.name,m.value))onReady();});
- session.on('DOM.attributeRemoved',m=>{if(m.nodeId===nodeId)obs.attribute(m.name,null);});
+ session.on('DOM.attributeRemoved',m=>{if(m.nodeId===nodeId&&obs.attribute(m.name,null))onReady();});
  return {arm:()=>obs.arm(),confirmSelected:()=>{if(obs.confirmSelected())onReady();}};
 }
 async function launch(){
