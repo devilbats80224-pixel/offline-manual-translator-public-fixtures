@@ -188,8 +188,7 @@ try{
    const approvedQueries=new Set();
    const continueApprovedPublic=async(r,q)=>{
     if(!knownOnline)return r.continue();
-    const h=r.request().headers();if(h.authorization||h.cookie||h['proxy-authorization']||h.referer){novelPublicLookups.providerRejected++;return r.abort();}
-    try{const response=await r.fetch({maxRedirects:0,timeout:5000});if(response.url()!==q.href||response.status()<200||response.status()>=300||response.headers()['location']){novelPublicLookups.providerRejected++;return r.abort();}return await r.fulfill({response});}
+    try{const h=await r.request().allHeaders();if(h.authorization||h.cookie||h['proxy-authorization']||h.referer){novelPublicLookups.providerRejected++;return r.abort();}const response=await r.fetch({maxRedirects:0,timeout:5000});if(response.url()!==q.href||response.status()<200||response.status()>=300||response.headers()['location']){novelPublicLookups.providerRejected++;return r.abort();}return await r.fulfill({response});}
     catch{novelPublicLookups.providerRejected++;return r.abort();}
    };
    await context.route(/^https?:/u,r=>{const req=r.request();
