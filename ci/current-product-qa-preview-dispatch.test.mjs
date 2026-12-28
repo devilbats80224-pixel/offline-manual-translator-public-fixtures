@@ -332,7 +332,7 @@ test('isolated Mozilla candidate reuses exact OCR only, builds distinct package 
  const job=workflow.slice(workflow.indexOf('  native-authored-prose-code:'),workflow.indexOf('  novel-wsu-cee200-current:'));
  assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'native-authored-prose-code'/u);
  assert.match(job,/run-id: 52300932159[\s\S]*?artifact-ids: 18051978338/u);
- assert.match(job,/3f0e1501d2c8c25d43fc58ac75c61db9970f8818/u);assert.match(job,/3eada261f220841848c53543b336a5b2bbfa3fb5/u);
+ assert.match(job,/6f65863cc3af5c7a90d940f4740b46dbb4b7bc25/u);assert.match(job,/c0bd06818f53c155b0226516196ae8ce74748b78/u);
  const ordered=['Verify exact existing common product artifact for OCR only','Verify exact candidate source','Exact source role and literal correction regression','Reuse verified existing OCR','Build once isolated actual Mozilla product','Actual candidate Chromium','Actual candidate WebKit'];assert.ok(ordered.every((x,i)=>job.includes(x)&&(!i||job.indexOf(x)>job.indexOf(ordered[i-1]))));
  assert.match(job,/node scripts\/recover-mozilla-candidate-ocr\.mjs/u);assert.match(job,/node scripts\/fetch-mozilla-candidate\.mjs/u);assert.match(job,/node build\.mjs --mozilla-candidate/u);
  assert.equal((job.match(/node test\/mozilla-candidate-browser\.mjs/gu)??[]).length,2);assert.match(job,/MOZILLA_BROWSER: webkit/u);
