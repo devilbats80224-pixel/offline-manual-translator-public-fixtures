@@ -19,7 +19,7 @@ on:
       preview_target:
         description: Full fixed51 observation or exact Fo10 page 5 diagnostic (proof-observe never passes)
         type: choice
-        options: [fixed51, reviewed-native-lithius-only, reviewed-native-lithius-p2-only, reviewed-native-lithius-p2-replay, reviewed-native-lithius-p2-stream, reviewed-native-two-editions, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
+        options: [fixed51, reviewed-native-lithius-source-filter, reviewed-native-lithius-only, reviewed-native-lithius-p2-only, reviewed-native-lithius-p2-replay, reviewed-native-lithius-p2-stream, reviewed-native-two-editions, foamtec-10-p5, foamtec-10-p5-proof-observe, cornell-stepper-reviewed, cornell-tel-reviewed, tel-current-main-reviewed, tel-current-page2-direct, tel-current-page2-direct-save, tel-current-page2-normal-ui, tel-current-page2-direct-save-replay, tel-current-reviewed-six-pages-with-selected-save, tel-current-reviewed-held-five-with-selected-save, tel-current-reviewed-page5-and-normal-ui, tel-current-normal-ui-fresh]
         default: fixed51
       preview_observe_terminal:
         description: Nonpassing exact Fo10 terminal correctness observation after strict 75s cutoff
@@ -36,15 +36,64 @@ env:
   PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
   PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   PUBLIC_BATCH_PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-  PUBLIC_BATCH_PREVIEW_TARGET: ${{ (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-native-two-editions' && 'reviewed-native-two-editions' || (inputs.preview_target == 'reviewed-native-lithius-only' || inputs.preview_target == 'reviewed-native-lithius-p2-only' || inputs.preview_target == 'reviewed-native-lithius-p2-replay' || inputs.preview_target == 'reviewed-native-lithius-p2-stream') && 'reviewed-native-lithius-only' || 'fixed51' }}
+  PUBLIC_BATCH_PREVIEW_TARGET: ${{ inputs.preview_target == 'reviewed-native-lithius-source-filter' && 'reviewed-native-lithius-source-filter' || (inputs.preview_target == 'foamtec-10-p5' || inputs.preview_target == 'foamtec-10-p5-proof-observe') && 'foamtec-10-p5' || inputs.preview_target == 'cornell-stepper-reviewed' && 'cornell-stepper-reviewed' || inputs.preview_target == 'cornell-tel-reviewed' && 'cornell-tel-reviewed' || (inputs.preview_target == 'tel-current-main-reviewed' || (inputs.preview_target == 'tel-current-page2-direct' || inputs.preview_target == 'tel-current-page2-direct-save' || inputs.preview_target == 'tel-current-page2-normal-ui' || inputs.preview_target == 'tel-current-page2-direct-save-replay' || inputs.preview_target == 'tel-current-reviewed-six-pages-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-held-five-with-selected-save' || inputs.preview_target == 'tel-current-reviewed-page5-and-normal-ui' || inputs.preview_target == 'tel-current-normal-ui-fresh')) && 'tel-current-main-reviewed' || inputs.preview_target == 'reviewed-native-two-editions' && 'reviewed-native-two-editions' || (inputs.preview_target == 'reviewed-native-lithius-only' || inputs.preview_target == 'reviewed-native-lithius-p2-only' || inputs.preview_target == 'reviewed-native-lithius-p2-replay' || inputs.preview_target == 'reviewed-native-lithius-p2-stream') && 'reviewed-native-lithius-only' || 'fixed51' }}
   PUBLIC_COMMIT: ${{ inputs.preview_only && '9b7c8447bd19df6241d860bbb8482b8b73702e8a' || '6812999e4ad682b44b92d8cf2e7f9ed8092e0808' }}
   PUBLIC_BRANCH_HEAD: ${{ inputs.preview_only && '9b7c8447bd19df6241d860bbb8482b8b73702e8a' || '4861796492389828846ab64b53cd3d65139ac92a' }}
   PUBLIC_BASE_COMMIT: ${{ inputs.preview_only && '4861796492389828846ab64b53cd3d65139ac92a' || '58e5d4a32ffdad385015d7143e3fc9f6ec4f54c1' }}
   PUBLIC_TREE: ${{ inputs.preview_only && '72214a388d271d61cfca2e570cd98b24bddc3d5b' || 'cb239a0190233ba95c31e04d8bf1c7b09acbd88e' }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
+  tel-lithius-source-filter:
+    name: Exact TEL p2 source-only filter duration observation (no target/Save)
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_target == 'reviewed-native-lithius-source-filter'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+            /fixtures/tel-lithius-pm.pdf
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact selected source and previously verified immutable product
+        env:
+          MODE: ${{ inputs.preview_mode }}
+          OBSERVE_TERMINAL: ${{ inputs.preview_observe_terminal }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$PUBLIC_BATCH_PREVIEW_ONLY" = 1
+          test "$PUBLIC_BATCH_PREVIEW_TARGET" = reviewed-native-lithius-source-filter
+          test "$MODE" = ordinary
+          test "$OBSERVE_TERMINAL" = false
+          test "$(git rev-parse HEAD:fixtures/tel-lithius-pm.pdf)" = 87f70b316c9ba952376bb1398a4e7cdb2d36b816
+          test "$(find fixtures -maxdepth 1 -type f -name '*.pdf' | wc -l | tr -d ' ')" = 1
+          bash ci/current-product-qa-bootstrap.sh
+      - name: Existing locked browser dependencies, no model or product build
+        working-directory: harness
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          cp ../ci/current-product-qa-tel-lithius-source-filter.mjs test/
+      - name: One actual source-only filter duration and exact raw exterior
+        working-directory: harness
+        run: node test/current-product-qa-tel-lithius-source-filter.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tel-p2-source-filter-duration-only
+          path: harness/tel-p2-source-filter-reason.json
+          retention-days: 1
+          if-no-files-found: ignore
   package:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'reviewed-native-lithius-p2-replay' && inputs.preview_target != 'reviewed-native-lithius-p2-stream'
+    if: inputs.preview_target != 'reviewed-native-lithius-source-filter' && inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'reviewed-native-lithius-p2-replay' && inputs.preview_target != 'reviewed-native-lithius-p2-stream'
     name: One exact current candidate build and QA regressions
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -163,7 +212,7 @@ jobs:
         run: |
           echo 'Expected exact owner-public fixture identity, pinned product tree/lock/assets, unchanged observer regressions, and official full-only distribution verification. Actual: first failed named step above; no fixture content logged.' >> "$GITHUB_STEP_SUMMARY"
   output:
-    if: inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'tel-current-normal-ui-fresh' && inputs.preview_target != 'reviewed-native-lithius-p2-replay' && inputs.preview_target != 'reviewed-native-lithius-p2-stream'
+    if: inputs.preview_target != 'reviewed-native-lithius-source-filter' && inputs.preview_target != 'foamtec-10-p5-proof-observe' && inputs.preview_target != 'tel-current-page2-normal-ui' && inputs.preview_target != 'tel-current-page2-direct-save-replay' && inputs.preview_target != 'tel-current-normal-ui-fresh' && inputs.preview_target != 'reviewed-native-lithius-p2-replay' && inputs.preview_target != 'reviewed-native-lithius-p2-stream'
     name: ${{ inputs.preview_only && format('Actual Preview only shard {0}', matrix.shard) || format('Actual chooser, body, Save and independent reopen shard {0}', matrix.shard) }}
     needs: package
     runs-on: ubuntu-24.04
