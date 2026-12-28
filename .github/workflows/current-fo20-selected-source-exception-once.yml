@@ -1,0 +1,67 @@
+name: Exact selected Fo20 p1 source-only exception once
+on:
+  push:
+    branches:
+      - qa/current-fo20-selected-source-exception-20261229
+    paths:
+      - '.github/workflows/current-fo20-selected-source-exception-once.yml'
+permissions:
+  contents: read
+jobs:
+  source-diagnostic:
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-fo20-selected-source-exception-20261229' && github.run_attempt == 1 && github.event.before == '61badf9b167bad9b9e68b28e9cd073ec23034bef'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /manifest.json
+            /ci/current-fo20-selected-source-exception.mjs
+            /.github/workflows/current-fo20-selected-source-exception-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact old actual product source code, no input yet
+        run: |
+          set -euo pipefail
+          test ! -d fixtures
+          test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git b76e2b9a9a7587b1332081f11eb82b9c0405c400
+          test "$(git -C harness rev-parse FETCH_HEAD)" = b76e2b9a9a7587b1332081f11eb82b9c0405c400
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = 9aee9ecbd34864f409ffd9974dbe59adcb1ab493
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent a2dff99a1b9f3e16ef34d436a1ffcf0b2ad076ee'
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
+      - name: Existing locked Chromium, no model or product package
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq; sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          cp ../ci/current-fo20-selected-source-exception.mjs test/
+      - name: Sole existing immutable Fo20 selected source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";const m=JSON.parse(await readFile("manifest.json")),r=m.rows.filter(x=>x.id==="foamtec-20");if(r.length!==1||r[0].bytes!==2072797||r[0].pages!==7||r[0].sha256!=="d91b449cd105527989b10349ce1ebc5486de0777a5581ad6c44d63d6eb163286")throw Error("Fo20 exact manifest");'
+          mkdir fixtures
+          gh api repos/devilbats80224-pixel/offline-manual-translator-public-fixtures/git/blobs/e756f10b10fb81a579e885aab0a17e2829324580 | python -c 'import sys,json,base64,hashlib,pathlib;v=json.load(sys.stdin);b=base64.b64decode("".join(v["content"].split()),validate=True);assert v["sha"]=="e756f10b10fb81a579e885aab0a17e2829324580" and v["size"]==len(b)==2072797 and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==v["sha"] and hashlib.sha256(b).hexdigest()=="d91b449cd105527989b10349ce1ebc5486de0777a5581ad6c44d63d6eb163286";p=pathlib.Path("fixtures/foamtec-20.pdf");f=p.open("xb");f.write(b);f.close();p.chmod(0o600)'
+          test "$(find fixtures -type f | wc -l)" -eq 1
+      - name: Actual selected p1 direct source-only body-only route and caught exception
+        working-directory: harness
+        run: node test/current-fo20-selected-source-exception.mjs
+      - name: Remove sole temporary original
+        if: always()
+        run: |
+          if test -f fixtures/foamtec-20.pdf; then test "$(sha256sum fixtures/foamtec-20.pdf | cut -d' ' -f1)" = d91b449cd105527989b10349ce1ebc5486de0777a5581ad6c44d63d6eb163286 && rm -f fixtures/foamtec-20.pdf && rmdir fixtures; fi
+      - name: Closed first failure
+        if: failure()
+        run: echo 'Expected actual selected p1 source-only direct Preview or concrete typed ReferenceError; first stage above; no model/Save/raw output.' >> "$GITHUB_STEP_SUMMARY"
