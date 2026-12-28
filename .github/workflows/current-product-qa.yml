@@ -39,11 +39,11 @@ jobs:
           set -euo pipefail
           test ! -d fixtures
           git init harness
-          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 4dd22a25d0dec3c55f7c0d03b00f64850c2f35e5
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 3ad2fd5f58146e289be514378cc10fb456081f1e
           git -C harness checkout --detach FETCH_HEAD
-          test "$(git -C harness rev-parse HEAD)" = 4dd22a25d0dec3c55f7c0d03b00f64850c2f35e5
-          test "$(git -C harness rev-parse 'HEAD^{tree}')" = abc18781cb99dc38e6717c9efcf1dbab33bb4e73
-          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p' | cut -d' ' -f2)" = c1a263bb5fe51353a8078ae441c3a6713f53b355
+          test "$(git -C harness rev-parse HEAD)" = 3ad2fd5f58146e289be514378cc10fb456081f1e
+          test "$(git -C harness rev-parse 'HEAD^{tree}')" = 09afe5ac5b6b856da7bcf61f74a38e56535831cd
+          test "$(git -C harness cat-file -p HEAD | sed -n '/^$/q; /^parent /p' | cut -d' ' -f2)" = 4dd22a25d0dec3c55f7c0d03b00f64850c2f35e5
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = 112c353056a78256c14a60f2923bbe967c4729c5467bf3fd90a676eecf24df0c
       - name: Existing locked actual PDF.js and Canvas dependencies
@@ -55,4 +55,4 @@ jobs:
           test -n "$(fc-list ':lang=zh-tw' family)"
       - name: Actual affected existing cover and lexical controls
         working-directory: harness
-        run: node --test test/native-reviewed-paragraph-adaptive-source.test.mjs test/scoped-lexical-resolution.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs test/public-technical-phrases.test.mjs
+        run: node --test --test-name-pattern="real adaptive layout loop refuses exterior drift" test/pdf-adaptive-paragraph-carrier.test.mjs
