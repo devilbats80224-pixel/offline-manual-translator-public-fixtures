@@ -1,0 +1,51 @@
+{
+  "schema": "graphic-uncovered-current-scope-v1",
+  "acceptance": false,
+  "run": "51851633659",
+  "attempt": "1",
+  "manifestSHA": "18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5",
+  "packageSHA": "098f28c512f43b602c10c10049b9092e59c0cdb50010b759e0f38523c47586ca",
+  "publicCommit": "f5fd06e34709b34a02ab482c8296ab4f85daf7ea",
+  "publicTree": "dafdf717da63d1aeaf18b80596088b8b02380aa8",
+  "fixtureCheckoutSHA": "e2f5aebacd6089f57443f94709cb5c077a71a449",
+  "prHeadSHA": "02d80c0ca862d91a74877228dc4376638c1b29d6",
+  "prBaseSHA": "3bdffd957a410f88d8bb595646aa34c7101bd2dd",
+  "shards": [
+    {
+      "shard": 1,
+      "artifactId": 17874691983,
+      "archiveSHA": "e45740df40cf4fef08ee67fef63eeb9f8fa5ed9f62f3f3da51f7a189e061ab2a",
+      "receiptSHA": "9b948e91fc9ebd1ec96acd0b08567cffe04457ca8eb349868ae18dfde6b8e47e",
+      "selectedCount": 28,
+      "selectionSHA": "2dd98cc68038d551c0fd965cc205add9e7a26f1e8f40aa193bf94023e4cdd6a2",
+      "pages": 1
+    },
+    {
+      "shard": 5,
+      "artifactId": 17873539617,
+      "archiveSHA": "d345a42b0c6d4fb606ad5b303b68a1e9d39de7608d202c6893f10c4dbf7d13a6",
+      "receiptSHA": "bf55ea5de85535efd69f3e3095ef5bd21a316f4d1845a83955768362a27fa488",
+      "selectedCount": 2,
+      "selectionSHA": "3d463f74e9c2d4a54cae349eeca11d07e58323c69482d4ade73cedc2f56c4331",
+      "pages": 1
+    },
+    {
+      "shard": 6,
+      "artifactId": 17874317763,
+      "archiveSHA": "f7b9d0bc6ba068b0faba4282c7c1bde80dc1e6010fab82bbde9f8ccb7b3bb392",
+      "receiptSHA": "24eb6a485862065cfcb8bb7bd9f783009267d6b957a577fe2aa8b7bc1e9f398e",
+      "selectedCount": 7,
+      "selectionSHA": "d5c5ea347e728af62ccda0b546e9d5dafe5738424945c12db84605af48c37393",
+      "pages": 1
+    },
+    {
+      "shard": 10,
+      "artifactId": 17875132000,
+      "archiveSHA": "ace256f1aa128deff38804e5cd6d04a45064ffec75684cc6f710f7d56a319245",
+      "receiptSHA": "476fb6f968f34001dcc7f10aac5c4029620b0141943ee4803cab316d69145145",
+      "selectedCount": 7,
+      "selectionSHA": "b47dbaacdcfd44965a6a4e409221ec5046384a7e28b7d6f3f3902f89254be6f8",
+      "pages": 2
+    }
+  ]
+}
