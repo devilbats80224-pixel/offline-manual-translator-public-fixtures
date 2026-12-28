@@ -1,0 +1,105 @@
+name: Exact current ready-owner consume material package once
+on:
+  push:
+    branches:
+      - qa/current-ready-owner-consume-package-20261229
+    paths:
+      - '.github/workflows/current-ready-owner-consume-package-once.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  PUBLIC_COMMIT: 4b8bc928ef80098a7ab7fdbd014ab653d8329678
+  PUBLIC_TREE: 76012ae930e0c2d4185b3e8a2970922e0bd93a5b
+  PUBLIC_BASE_COMMIT: df6dbd4b32a20987fe8ac98f12b8ad730503a071
+  MOZILLA_CANDIDATE: '1'
+  MOZILLA_RETAINED_ASSETS_ONLY: '1'
+jobs:
+  package:
+    name: One exact current package, no original and no model download
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-ready-owner-consume-package-20261229' && github.run_attempt == 1 && github.event.before == '1c104573d7674150b8e89b4f47c338ff8e5eaf3c'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/current-ready-owner-consume-package-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact source tree and locked dependencies, no input PDFs
+        run: |
+          set -euxo pipefail
+          test ! -d fixtures
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
+      - name: Install existing lock only
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52361067312
+          artifact-ids: 18078785037
+          path: ${{ runner.temp }}/wsu-retained-mozilla-package
+          merge-multiple: true
+      - name: Verify exact prior retained model and OCR carrier
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          artifact="$RUNNER_TEMP/wsu-retained-mozilla-package"
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],expected="ebb6c6ea0934cdd1fd7cd0b9bad6144c840fc791946ccf273b7ac2da5f8e88b7",v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html"),sidecar=await readFile(root+"/sop-contextual-session-v1.mjs"),H=x=>createHash("sha256").update(x).digest("hex");if(v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!=="820175dd80bdd09cce82ac162e2e60dd00c65548"||v.tree!=="ed57935052aff7f1dae969fc88dff4e809785ea3"||v.packageSHA!==expected||v.packageBytes!==76173768||v.sidecarSHA!=="9783c5673040466cd5e8f255ed7ccf51ba6462af549622839433441fdcc6977c"||v.sidecarBytes!==76540||v.run!=="52361067312"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||H(b)!==expected||sidecar.length!==v.sidecarBytes||H(sidecar)!==v.sidecarSHA)throw Error("retained Mozilla package identity");' "$artifact"
+      - name: Recover existing locked assets without downloading or another model
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          test ! -d ../fixtures && test ! -d model-cache/onnx
+          package="$RUNNER_TEMP/wsu-retained-mozilla-package/維修手冊_離線翻譯.html"
+          # Fixture-only exact pin addition: the immutable 820 carrier has
+          # already passed SHA/size/manifest above. Reuse existing source
+          # scripts and independent individual model/OCR asset pins unchanged.
+          node --input-type=module -e 'import {readFile,writeFile} from "node:fs/promises";const old="[76067982,\x277f701a89e0bdc6437d7c8d2cb611617e29e464637147e96e981870753cbce2ef\x27]",next=old+",[76173768,\x27ebb6c6ea0934cdd1fd7cd0b9bad6144c840fc791946ccf273b7ac2da5f8e88b7\x27]";for(const name of ["recover-mozilla-candidate-assets","recover-mozilla-candidate-ocr"]){const p="scripts/"+name+".mjs",source=await readFile(p,"utf8");if(source.split(old).length!==2)throw Error("retained recovery exact pin seam");await writeFile("scripts/.qa-retained-"+name+".mjs",source.replace(old,next),{flag:"wx",mode:0o600});}'
+          trap 'rm -f scripts/.qa-retained-recover-mozilla-candidate-assets.mjs scripts/.qa-retained-recover-mozilla-candidate-ocr.mjs' EXIT
+          node scripts/.qa-retained-recover-mozilla-candidate-assets.mjs "$package"
+          node scripts/.qa-retained-recover-mozilla-candidate-ocr.mjs "$package"
+          rm -f scripts/.qa-retained-recover-mozilla-candidate-assets.mjs scripts/.qa-retained-recover-mozilla-candidate-ocr.mjs
+          trap - EXIT
+          git diff --exit-code
+          test "$MOZILLA_RETAINED_ASSETS_ONLY" = 1
+          node scripts/fetch-mozilla-candidate.mjs
+          test ! -d model-cache/onnx
+      - name: One latest integrated package for exact two changed-path originals
+        id: integrated_package
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          node build.mjs --mozilla-candidate
+          node --input-type=module -e 'import {readFile,writeFile,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const p="dist/mozilla-candidate/維修手冊_離線翻譯.html",b=await readFile(p),sidecar=await readFile("dist/mozilla-candidate/sop-contextual-session-v1.mjs"),s=b.toString(),assets=[...new Set([...s.matchAll(/<script type="application\/octet-stream" data-resource="([^"]+)"/g)].map(m=>m[1]))].sort();if(JSON.stringify(assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||!s.includes("paperflow-engine-candidate")||!s.includes("data-license=\"mozilla-candidate\"")||!s.includes("data-translation-assets-ready")||!s.includes("data-ocr-assets-ready"))throw Error("integrated candidate package closure");const v={schema:"mozilla-integrated-candidate-package-v1",source:process.env.PUBLIC_COMMIT,tree:process.env.PUBLIC_TREE,retainedModelPackageSHA:"ebb6c6ea0934cdd1fd7cd0b9bad6144c840fc791946ccf273b7ac2da5f8e88b7",packageSHA:createHash("sha256").update(b).digest("hex"),packageBytes:b.length,sidecarSHA:createHash("sha256").update(sidecar).digest("hex"),sidecarBytes:sidecar.length,assets,license:"MPL-2.0",run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT};await writeFile("dist/mozilla-candidate/package.json",JSON.stringify(v)+"\n");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\nPUBLIC_COMMIT="+v.source+"\nPUBLIC_BRANCH_HEAD="+v.source+"\nPUBLIC_TREE="+v.tree+"\nPUBLIC_BASE_COMMIT="+process.env.PUBLIC_BASE_COMMIT+"\n");console.log(JSON.stringify(v));'
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.integrated_package.outcome == 'success' }}
+        with:
+          name: current-product-integrated-mozilla-candidate-package
+          path: |
+            harness/dist/mozilla-candidate/維修手冊_離線翻譯.html
+            harness/dist/mozilla-candidate/package.json
+            harness/dist/mozilla-candidate/sop-contextual-session-v1.mjs
+          retention-days: 7
+          if-no-files-found: error
+      - name: Actual directly changed ready-owner and reviewed role source regressions
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          node --test test/image-prefetch.test.mjs test/reviewed-authored-paragraph-role.test.mjs
+          node --test --test-name-pattern='actual retained BODY-only committed witness|actual in-place raster branch routes wide current labels' test/current-render-generation.test.mjs test/graphic-draft-preview.test.mjs
+      - name: Failure detail, no source or deployment
+        if: failure()
+        run: echo 'Expected one immutable candidate package and exact affected regression, first failed named step above. No original, Save, release or model acquisition.' >> "$GITHUB_STEP_SUMMARY"
