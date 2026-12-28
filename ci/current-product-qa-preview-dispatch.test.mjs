@@ -233,9 +233,9 @@ test('Cornell p1 captures at actual mounted event and requires matching first pa
  assert.match(runner,/deadlineForPage=Date.now\(\)\+Math.min\(120000,remaining\(\)\)/u);assert.match(runner,/validateNativeBodyProjectionWitness\(event.before\)&&validateNativeBodyProjectionWitness\(event.after\)&&sameReadinessPage/u);
 });
 
-test('authored original IR source-only regression cannot enter source/package/output paths',()=>{
- const packageJob=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:')),output=workflow.slice(workflow.indexOf('  output:'),workflow.indexOf('  aggregate:')),code=workflow.slice(workflow.indexOf('  reviewed-original-resource-ir-code:'));
- assert.match(packageJob,/inputs.preview_target != 'reviewed-original-resource-ir-code'/u);assert.match(output,/inputs.preview_target != 'reviewed-original-resource-ir-code'/u);
- assert.match(code,/if: inputs.preview_target == 'reviewed-original-resource-ir-code'/u);assert.match(code,/test "\$GITHUB_EVENT_NAME" = workflow_dispatch/u);assert.match(code,/test ! -d fixtures/u);
- assert.doesNotMatch(code,/\/fixtures\/|npm run build|upload-artifact|actions: write|contents: write/u);assert.match(code,/node --test test\/native-adaptive-authored-font.test.mjs/u);
+test('retained native neighbor source-only regression cannot enter source/package/output paths',()=>{
+ const packageJob=workflow.slice(workflow.indexOf('  package:'),workflow.indexOf('  output:')),output=workflow.slice(workflow.indexOf('  output:'),workflow.indexOf('  aggregate:')),code=workflow.slice(workflow.indexOf('  reviewed-native-neighbor-code:'));
+ assert.match(packageJob,/inputs.preview_target != 'reviewed-native-neighbor-code'/u);assert.match(output,/inputs.preview_target != 'reviewed-native-neighbor-code'/u);
+ assert.match(code,/if: inputs.preview_target == 'reviewed-native-neighbor-code'/u);assert.match(code,/test "\$GITHUB_EVENT_NAME" = workflow_dispatch/u);assert.match(code,/test ! -d fixtures/u);
+ assert.doesNotMatch(code,/\/fixtures\/|npm run build|upload-artifact|actions: write|contents: write/u);assert.match(code,/node --test test\/native-recovered-neighbor-actual.test.mjs/u);
 });
