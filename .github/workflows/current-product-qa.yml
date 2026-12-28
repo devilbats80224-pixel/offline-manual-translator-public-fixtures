@@ -51,7 +51,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      actions: read
     env:
       PUBLIC_BATCH_PREVIEW_MODE: ordinary
       NATIVE_AUTHORED_PROSE_CODE: '1'

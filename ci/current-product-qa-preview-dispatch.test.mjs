@@ -41,8 +41,8 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
  assert.equal((replay.match(/actions: read/gu)??[]).length,1);
  const readJobs=[...workflow.matchAll(/^  ([a-z][a-z0-9-]+):\n([\s\S]*?)(?=^  [a-z][a-z0-9-]+:\n|(?![\s\S]))/gmu)].filter(m=>/actions: read/u.test(m[2]));
- assert.deepEqual(readJobs.map(m=>m[1]),['native-authored-prose-code','novel-wsu-cee200-current','cornell-current-page1-replay','cornell-held-five-replay','readiness-held25-replay','decode-held17-replay','fo15-decode-replay','remaining70-replay','mit-decode-replay','preview-replay','tel-normal-replay','tel-direct-setup-replay']);
- assert.equal((workflow.match(/actions: read/gu)??[]).length,12);for(const m of readJobs){assert.equal((m[2].match(/actions: read/gu)??[]).length,1);assert.match(m[2],/permissions:\s+contents: read\s+actions: read/u);}
+ assert.deepEqual(readJobs.map(m=>m[1]),['novel-wsu-cee200-current','cornell-current-page1-replay','cornell-held-five-replay','readiness-held25-replay','decode-held17-replay','fo15-decode-replay','remaining70-replay','mit-decode-replay','preview-replay','tel-normal-replay','tel-direct-setup-replay']);
+ assert.equal((workflow.match(/actions: read/gu)??[]).length,11);for(const m of readJobs){assert.equal((m[2].match(/actions: read/gu)??[]).length,1);assert.match(m[2],/permissions:\s+contents: read\s+actions: read/u);}
  assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
  assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
  assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);assert.match(replay,/PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'/u);
