@@ -22,16 +22,18 @@ export function projectNativeUiOmissionPhaseBatch(value,pages){
 // app may automatically upgrade BODY-only to full. A middle ticket or late
 // event cannot hide the latest first refused stage; each ticket is bounded.
 export function createCornellUiPhaseReceipt(){
- const byTicket=new Map();let first=null,latest=null;
+ const byTicket=new Map();let first=null,latest=null,firstMount=null,firstActualPaint=null;
  return Object.freeze({
   push(value,receivedMs){const event=projectNativeUiPreviewPhase(value,14);if(!event||event.page!==1||!Number.isSafeInteger(receivedMs)||receivedMs<0||receivedMs>3600000)return;
+   if(!firstActualPaint&&(latest===null||event.ticket>=latest)&&event.phase==='ui-frame-mounted'&&(!firstMount||event.ticket>=firstMount.ticket))firstMount={...event,receivedMs};
+   if(!firstActualPaint&&(latest===null||event.ticket>=latest)&&event.phase==='ui-first-paint'&&firstMount?.ticket===event.ticket&&event.at>=firstMount.at)firstActualPaint={mount:{...firstMount},paint:{...event,receivedMs}};
    if(first===null)first=event.ticket;
    if(latest===null||event.ticket>latest){if(latest!==null&&latest!==first)byTicket.delete(latest);latest=event.ticket;}
    if(event.ticket!==first&&event.ticket!==latest)return;
    const rows=byTicket.get(event.ticket)??new Map();if(rows.has(event.phase)||rows.size>=NATIVE_UI_PREVIEW_PHASES.length)return;
    rows.set(event.phase,{...event,receivedMs});byTicket.set(event.ticket,rows);
   },
-  read(){return [...byTicket.entries()].sort((a,b)=>a[0]-b[0]).flatMap(([,rows])=>[...rows.values()].map(r=>({...r})));}});
+  read(){return [...byTicket.entries()].sort((a,b)=>a[0]-b[0]).flatMap(([,rows])=>[...rows.values()].map(r=>({...r})));},firstPaint(){return firstActualPaint?{mount:{...firstActualPaint.mount},paint:{...firstActualPaint.paint}}:null;}});
 }
 // A first-paint notification schedules observation only; exact current
 // frame/body/visual proof must still independently pass afterwards.
@@ -101,5 +103,5 @@ export async function installCornellUiPhaseObserver(page,edition){
    // Only selected page closed numeric DTO leaves this callback.
    console.debug('PAPERFLOW_NATIVE_FIGURE_TIMING:'+JSON.stringify({schema:d.timing.schema,rows:[Object.fromEntries(keys.map(k=>[k,r[k]]))]}));
   }catch{}},true);},{phases:NATIVE_UI_PREVIEW_PHASES,edition,modelPhases:MODEL_PHASES});
- const read=()=>receipt.read();read.waitForFirstPaint=paint.wait;read.figureTiming=()=>figureTiming;read.modelPhases=()=>model.read();read.waitForFigureCommit=figureCommit.wait;return read;
+ const read=()=>receipt.read();read.firstPaint=()=>receipt.firstPaint();read.waitForFirstPaint=paint.wait;read.figureTiming=()=>figureTiming;read.modelPhases=()=>model.read();read.waitForFigureCommit=figureCommit.wait;return read;
 }

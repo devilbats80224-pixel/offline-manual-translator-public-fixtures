@@ -11,10 +11,12 @@ import {getDocument,VerbosityLevel,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {sha} from './private-fixture-output-observation.mjs';
 import {fixedShards,fixedPreviewRows,CORNELL_PREVIEW_TARGET,CORNELL_TEL_PREVIEW_TARGET,TEL_PREVIEW_TARGET,MIT_DECODE_DIAGNOSTIC,FO15_DECODE_DIAGNOSTIC,FIXED_REMAINING_TARGET,fixedRemainingPreviewPages,DECODE_HELD_TARGET,fixedDecodeHeldPreviewPages,READINESS_HELD_TARGET,CORNELL_HELD_FIVE_TARGET,CORNELL_CURRENT_P1_TARGET,fixedReadinessPreviewPages,SHARDS} from './current-product-qa-shards.mjs';
 import {installCornellUiPhaseObserver} from './current-product-qa-cornell-ui-phase.mjs';
+import {observeCurrentPreviewSettlement} from './current-product-qa-frame-settlement.mjs';
+import {projectCurrentPreviewHistoryAssociation} from './current-product-qa-history-association.mjs';
 import {sourceGraphicInventory,isNativeDecorationOnlyInventory} from '../src/source-graphic-inventory.mjs';
 import {captureNativeOnlyVisualSource,observeNativeOnlyVisualSource} from './current-product-qa-native-only-visual.mjs';
 import {sameReadinessBody,sameReadinessPage,readinessPageSnapshot,readinessPassPages,projectReadinessPage,readinessPageDrift,observedNoRasterLedgerOnly,exactSameCurrentPreviewPixels,reobserveBeforeReadinessDeadline,retireReadinessFrame} from './current-product-qa-readiness-pages.mjs';
-import {planSourceGraphics,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
+import {planSourceGraphics,selectPreviewGraphicSourcePlan,observeGraphicRegions,observeGraphicGroupContextFields,observeGraphicRegionsWithContinuation,projectGraphicObservation} from './current-product-qa-graphics.mjs';
 import {projectCurrentPageQA} from './current-product-qa-project.mjs';
 import {observePrivatePage,parsePpm,ocrLines,visibleResiduals,viewportPixelBox,exactNativeSpan,literalReason} from './private-fixture-output-observation.mjs';
 import {installPublisherInferenceWitness} from './publisher-inference-witness.mjs';
@@ -120,7 +122,7 @@ async function inspect(input,{sourceGraph=false,edition=null,onlyPages=null}={})
     if(sourceGraph)try{
      const list=await page.getOperatorList();operatorList=list;const annotations=await page.getAnnotations({intent:'display'});
      graphicPlan=planSourceGraphics(list,OPS,viewport,annotations.length);
-     if(fo11Complete||novelCurrent){const base=page.getViewport({scale:1}),actual=page.getViewport({scale:Math.min(1.8,1200/Math.max(base.width,base.height))});fo11GraphicPlan=planSourceGraphics(list,OPS,actual,annotations.length);fo11GraphicSize=[actual.width,actual.height];}
+     if(process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'){const base=page.getViewport({scale:1}),actual=page.getViewport({scale:Math.min(1.8,1200/Math.max(base.width,base.height))});fo11GraphicPlan=planSourceGraphics(list,OPS,actual,annotations.length);fo11GraphicSize=[actual.width,actual.height];}
      // Exact selected original only, independently parsed native Unicode
      // and decoration classifier. Other originals retain source OCR.
      if(readinessP1&&p===1&&edition==='00f31ba740ad48291f44630b04535e649f3be106ac801ed7151176736abeb042'){
@@ -180,7 +182,7 @@ try{
  server.listen(0,'127.0.0.1');await once(server,'listening');const baseUrl='http://127.0.0.1:'+server.address().port,url=baseUrl+parentPath;
  browser=await chromium.launch();
  for(const row of selected){
-  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null,novelControls=null,novelStarted=null,novelModelPhases=[],novelPublicLookups={term:0,shortSentence:0,publicOwnerCharacters:0,publicOwnerUTF8Bytes:0,blockedAuxiliary:0,providerRejected:0,providerElapsedMs:0,providerMaxMs:0},firstAppError=null,localModelBatchObservation=null,knownPreviewUiState=null;
+  let fo11Clock=null,fo11ClockReceipt=null,fo11ActualFrame=null,novelContextTerminal=null,novelContextAfter=null,novelControls=null,novelStarted=null,novelModelPhases=[],novelPublicLookups={term:0,shortSentence:0,publicOwnerCharacters:0,publicOwnerUTF8Bytes:0,blockedAuxiliary:0,providerRejected:0,providerElapsedMs:0,providerMaxMs:0},firstAppError=null,localModelBatchObservation=null,knownPreviewUiState=null,knownSettlement=null;
   const readinessPages=readinessRetry?fixedReadinessPreviewPages(manifest,shard,row,previewTarget):null;
   let context,stage='exact-fixed-fixture',sourcePages=[],body={},ocr={},layout=[],outPages=[],outputSha=null,observation=null,outward=0,inputBytes=null,outputBytes=null,failureReason=null,progressSnapshots=[],associationBefore=null,associationAfter=null,associationTerminal=null,associationTerms=null,savedParagraphDom=null,previewFrames=new Map(),progressivePreview=null,progressiveAttempted=false,bodyOnlyPreview=null,bodyOnlyAttempted=false,provisionalPreview=null,provisionalAttempted=false,ocrPipelineTiming=null,previewPageAttempts=[],readinessEarly=new Set(),readinessAttempts=new Map(),readinessWitnesses=new Map(),readinessTerminalBody=false,readinessReadUiPhases=null,readinessLastStage=null,readinessFigureTiming=null,readinessErrors=0;
   try{
@@ -263,10 +265,10 @@ try{
       independentVisualRefusal='raster-comparison-held';
       visual=visibleResiduals({sourceFrame:pair.source,targetFrame:pair.target,sourceLines:nativeOnly?.lines??visualSourceLines,targetLines});
       if(nativeOnly)visual={...visual,status:'independent-native-source-and-ocr-target-raster-observed',nativeOnlySourceProof:nativeOnly.proof};
-      // Graphic source plan is made at the source's independent scale=2.
-      // Never use a differently sized actual Canvas as that crop geometry.
-      independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1];if(q.graphicPlan&&Math.abs(pair.source.width-q.rasterSize[0])<=1&&Math.abs(pair.source.height-q.rasterSize[1])<=1)
-       graphicObservation={...q.graphicPlan,regions:observeGraphicRegions(q.graphicPlan,pair.source,pair.target,visualOcr,visibleResiduals)};
+      // Use the already independently computed source plan at the exact actual Preview viewport.
+      // Never rescale a differently sized source plan into mounted frame geometry.
+      independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1],graphicSource=selectPreviewGraphicSourcePlan(q,pair.source);if(graphicSource)
+       graphicObservation={...graphicSource.plan,regions:observeGraphicRegions(graphicSource.plan,pair.source,pair.target,visualOcr,visibleResiduals)};
      independentVisualRefusal=null;
      }catch{/* retain first closed stage only, never raw exception */}
      return {receipt:pair.receipt,visual,visualSourceLines,graphicObservation,independentVisualRefusal};
@@ -436,7 +438,7 @@ try{
       associationTerminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
       associationTerms=await page.evaluate(readAssociationTerms);
       associationAfter=await readStoreSnapshot(row.sha256,'fresh-terminal');
-      if(novelCurrent)novelContextTerminal=await page.locator('#progress').evaluate(e=>{try{return JSON.parse(e.dataset.contextualMemory??'null');}catch{return null;}});
+      if(previewOnly&&previewMode==='ordinary')novelContextTerminal=await page.locator('#progress').evaluate(e=>{try{return JSON.parse(e.dataset.contextualMemory??'null');}catch{return null;}});
       break;
      }
      if(novelWsu)await noteNovelModel(ready?'body-image-terminal-observed':'reading-progress',progressiveStage?.page??null);
@@ -450,7 +452,7 @@ try{
     await noteNovelModel('body-image-terminal');
     stage='preview-open';if(!(knownOnline||knownMaterial)||await page.locator('#pdf-compare').getAttribute('hidden')!==null)await page.locator('#pdf-compare-open').click({timeout:15000});
     for(const p of decodeHeldRetry?fixedDecodeHeldPreviewPages(manifest,shard,row,decodeDoc):remainingRetry?fixedRemainingPreviewPages(manifest,shard,row):Array.from({length:decodeDiagnostic?1:row.pages},(_,i)=>i+1)){
-     const selectedAt=Date.now();let selectedReady=false;
+     const selectedAt=Date.now(),selectedDeadline=selectedAt+120000;let selectedReady=false;
      const select=page.locator('#pdf-compare-page');
      try{
       stage='preview-page-current';if(await select.inputValue()!==String(p))await select.selectOption(String(p),{timeout:15000});
@@ -462,8 +464,11 @@ try{
       const value=await Promise.race([page.evaluate(readProgressivePreviewStage).catch(()=>null),new Promise(resolve=>timer=setTimeout(()=>resolve(null),1000))]).finally(()=>clearTimeout(timer));
       const attempt=projectSelectedPreviewAttempt({page:p,pages:row.pages,elapsedMs,completed:selectedReady,value});if(attempt)previewPageAttempts.push(attempt);
      }
-     let decodeReason;const captured=await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,graphicCoverage:fo11Complete||novelCurrent,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),pair=decodePreviewPair(captured,r=>decodeReason=r,{allowGraphicCoverage:fo11Complete||novelCurrent});
-     if(!pair){previewFrames.set(p,{receipt:{schema:'actual-current-preview-held-v1',stage:previewFrameRefusal(captured,decodeReason),saveVerified:false}});continue;}
+     const capture=async()=>{let decodeReason;const captured=await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,graphicCoverage:fo11Complete||novelCurrent,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}),pair=decodePreviewPair(captured,r=>decodeReason=r,{allowGraphicCoverage:fo11Complete||novelCurrent});return {captured,pair,refusal:pair?null:previewFrameRefusal(captured,decodeReason)};};
+     const settled=knownMaterial?await observeCurrentPreviewSettlement({capture,deadline:selectedDeadline,waitCurrent:async timeout=>{try{await page.waitForFunction(n=>{const s=document.getElementById('pdf-compare-stage')?.dataset;return s?.page===String(n)&&s.ready==='true'&&s.imagesReady==='true'&&s.updating!=='true';},p,{timeout});return true;}catch{return false;}}}):null;
+     if(knownMaterial&&settled)knownSettlement={initialRefusal:settled.initialRefusal,reobserved:settled.reobserved,readElapsedMs:settled.readElapsedMs};
+     const result=settled?.result??await capture(),pair=result.pair;
+     if(!pair){previewFrames.set(p,{receipt:{schema:'actual-current-preview-held-v1',stage:result.refusal,saveVerified:false}});continue;}
      await noteNovelModel('preview-page-current',p);
      if(novelCurrent&&!novelControls&&pair.receipt.changedPixels>0){await noteNovelModel('controls-before',p);const started=Date.now();novelControls=await observeNovelOrdinaryControls({page,p,pair,read:async()=>decodePreviewPair(await page.evaluate(captureCurrentPreviewFrame,{edition:row.sha256,page:p,diagnostic:true,traceVocabulary:PREVIEW_ADAPTIVE_TRACE_VOCABULARY}))});novelControls={...novelControls,page:p,firstFullCanvasMs:started-novelStarted,controlElapsedMs:Date.now()-started};await noteNovelModel('controls-after',p);}
      if(fo11Complete){
@@ -486,17 +491,17 @@ try{
       independentVisualRefusal='target-ocr-held';const targetLines=visualOcr(previewPpm(pair.target),pair.target);
       independentVisualRefusal='raster-comparison-held';
       visual=visibleResiduals({sourceFrame:pair.source,targetFrame:pair.target,sourceLines:visualSourceLines,targetLines});
-      // Graphic source plan is made at the source's independent scale=2.
-      // Never use a differently sized actual Canvas as that crop geometry.
-      independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1],plan=fo11Complete||novelCurrent?q.fo11GraphicPlan:q.graphicPlan,size=fo11Complete||novelCurrent?q.fo11GraphicSize:q.rasterSize;const match=plan&&size&&Math.abs(pair.source.width-size[0])<=1&&Math.abs(pair.source.height-size[1])<=1;if(fo11Complete||novelCurrent)fo11GraphicStage=!plan?'source-plan-held':!match?'frame-viewport-held':'source-regions-current';if(match)
-       graphicObservation={...plan,regions:observeGraphicRegions(plan,pair.source,pair.target,visualOcr,visibleResiduals)};
+      // Use the already independently computed source plan at the exact actual Preview viewport.
+      // Never rescale a differently sized source plan into mounted frame geometry.
+      independentVisualRefusal='graphic-observation-held';const q=sourcePages[p-1],graphicSource=selectPreviewGraphicSourcePlan(q,pair.source);if(fo11Complete||novelCurrent)fo11GraphicStage=!q.fo11GraphicPlan&&!q.graphicPlan?'source-plan-held':!graphicSource?'frame-viewport-held':'source-regions-current';if(graphicSource)
+       graphicObservation={...graphicSource.plan,regions:observeGraphicRegions(graphicSource.plan,pair.source,pair.target,visualOcr,visibleResiduals)};
      independentVisualRefusal=null;
      }catch{/* retain first closed stage only, never raw exception */}
      previewFrames.set(p,{receipt:pair.receipt,visual,visualSourceLines,graphicObservation,independentVisualRefusal,...(fo11Complete||novelCurrent?{fo11GraphicStage:graphicObservation?'observed':fo11GraphicStage==='source-regions-current'?'region-observation-held':fo11GraphicStage}:{})});
     }
     const terminal=await page.locator('#progress').evaluate(e=>{e.dispatchEvent(new Event('paperflow-association-terminal-observe'));return JSON.parse(e.dataset.associationBatchTerminal??'null');});
     const stores=await readStoreSnapshot(row.sha256,'after-preview'),terms=await page.evaluate(readAssociationTerms);
-    if(novelCurrent)novelContextAfter=await page.locator('#progress').evaluate(e=>{try{return JSON.parse(e.dataset.contextualMemory??'null');}catch{return null;}});
+    if(previewOnly&&previewMode==='ordinary')novelContextAfter=await page.locator('#progress').evaluate(e=>{try{return JSON.parse(e.dataset.contextualMemory??'null');}catch{return null;}});
     const observed=await page.evaluate(domWitness);need(validateNativeBodyProjectionWitness(observed)&&JSON.stringify(observed.body)===JSON.stringify(body)&&JSON.stringify(terminal)===JSON.stringify(associationTerminal)&&JSON.stringify(stores)===JSON.stringify(associationAfter)&&JSON.stringify(terms)===JSON.stringify(associationTerms));
     // This is actual post-Preview reading readback, NOT a Save result.
     savedParagraphDom=observed;await noteNovelModel('preview-terminal');stage='preview-observed';
@@ -676,7 +681,7 @@ try{
     receipts.push({schema:'actual-current-readiness-page-observation-v1',id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,requestedPreviewPages,previewPages:compact,requestedObservationsComplete,observationsComplete:!readinessFive&&!readinessP1&&requestedObservationsComplete,associationTerminalCurrent:association!==null,finalDomObserved:readinessTerminalBody,finalBodyPages:readinessTerminalBody?Object.keys(body).length:null,...(readinessP1?{uiPhases:readinessReadUiPhases?.()??[],lastCurrentStage:readinessLastStage,selectedFigureTiming:readinessReadUiPhases?.figureTiming?.()??readinessFigureTiming,localModelRequestCounts:typedModelRequestObservation(observation?.localModelRequests),localModelPhaseCounts:readinessReadUiPhases?.modelPhases?.()??[],pageErrors:readinessErrors}:{}),outward,modelRequests,saveVerified:false,wholeDocumentSemanticAcceptance:false});
     console.log(JSON.stringify({id:row.id,stage,pagesObserved:compact.filter(p=>p.fullyObserved).length,earlyBodyObserved:compact.filter(p=>p.earlyBodyCurrent).length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));continue;
    }
-   receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),...(fo11Complete?{fo11IndependentCompleteAcceptance:fo11Acceptance,...((knownOnline||knownMaterial)?{authorizedPublicLookups:novelPublicLookups,firstAppError,localModelBatchObservation,knownPreviewUiState,knownUiPhases:readinessReadUiPhases?.()??[],knownModelPhases:readinessReadUiPhases?.modelPhases?.()??[],knownFigureTiming:readinessReadUiPhases?.figureTiming?.()??null,knownPageErrors:readinessErrors}:{})}:{}),...(novelCurrent?{novelContextual:projectNovelContextualEvidence({terminal:novelContextTerminal,current:novelContextAfter,before:associationBefore,after:associationAfter,pages:previewPages}),ordinaryControls:novelControls,novelReviewPack:observation?.reviewedPack??'unknown',...(novelWsu?{authorizedPublicLookups:novelPublicLookups,firstAppError,bodyFailureEvidence,localModelPhaseCounts:novelModelPhases,localModelRequestCounts:novelModelPhases.at(-1)?.counts??typedModelRequestObservation(observation?.localModelRequests)}:{})}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
+   receipts.push({...((remainingRetry||decodeHeldRetry)?{requestedPreviewPages,requestedObservationsComplete}:{}),...(fo11Complete?{fo11IndependentCompleteAcceptance:fo11Acceptance,...((knownOnline||knownMaterial)?{authorizedPublicLookups:novelPublicLookups,firstAppError,localModelBatchObservation,knownPreviewUiState,knownSettlement,knownFirstPaint:readinessReadUiPhases?.firstPaint?.()??null,knownUiPhases:readinessReadUiPhases?.()??[],knownModelPhases:readinessReadUiPhases?.modelPhases?.()??[],knownFigureTiming:readinessReadUiPhases?.figureTiming?.()??null,knownPageErrors:readinessErrors}:{})}:{}),...(novelCurrent?{novelContextual:projectNovelContextualEvidence({terminal:novelContextTerminal,current:novelContextAfter,before:associationBefore,after:associationAfter,pages:previewPages}),ordinaryControls:novelControls,novelReviewPack:observation?.reviewedPack??'unknown',...(novelWsu?{authorizedPublicLookups:novelPublicLookups,firstAppError,bodyFailureEvidence,localModelPhaseCounts:novelModelPhases,localModelRequestCounts:novelModelPhases.at(-1)?.counts??typedModelRequestObservation(observation?.localModelRequests)}:{})}:{}),schema:'actual-current-document-preview-v1',mode:previewMode,id:row.id,sourceSha:row.sha256,packageSha,pages:row.pages,stage,failureReason,observationsComplete,outward,previewPages,association,currentHistoryAssociation:projectCurrentPreviewHistoryAssociation({edition:row.sha256,terminal:associationTerminal,after:associationAfter,pages:previewPages}),currentContextualEvidence:projectNovelContextualEvidence({terminal:novelContextTerminal,current:novelContextAfter,before:associationBefore,after:associationAfter,pages:previewPages}),associationObservation:associationBefore&&associationAfter&&associationTerminal?{beforeSHA:sha(JSON.stringify(associationBefore)),afterSHA:sha(JSON.stringify(associationAfter)),beforeMemory:associationBefore.memoryRows.length,afterMemory:associationAfter.memoryRows.length,terminal:associationTerminal}:null,nativeParagraphs,nativeLogical,previewMainRelations,modelRequests,progressSnapshots,ocrPipelineTiming,previewPageAttempts,progressivePreview,bodyOnlyPreview,provisionalPreview,saveVerified:false,wholeDocumentSemanticAcceptance:false});
    if(fo11Complete)console.log(JSON.stringify({id:row.id,...fo11Acceptance,saveVerified:false}));
    console.log(JSON.stringify({id:row.id,stage,failureReason,observationsComplete,pagesObserved:previewPages.length,expectedPages:row.pages,outward,modelRequests,saveVerified:false}));
    continue;

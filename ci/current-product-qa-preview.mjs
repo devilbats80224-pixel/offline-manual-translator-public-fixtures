@@ -176,10 +176,11 @@ export function projectPreviewAssociation({mode,edition,seeds,before,after,termi
   if(!['ordinary','sop'].includes(mode)||!hex(edition)||terminal?.edition!==edition||typeof terminal.historySaved!=='boolean'||before?.records!==0||!Array.isArray(seeds))return null;
   const prior=rows(before.memoryRows),next=rows(after?.memoryRows);if(!prior||!next)return null;
   if(mode==='sop')return seeds.length===0&&prior.size===0&&next.size===0&&after.records===0&&terminal.historySaved===false?{schema:'actual-preview-association-v1',mode,expectedSeedCount:0,seedReadbackCount:0,newUnverifiedCount:0,historyReadback:false,automaticPromotion:false,saveVerified:false}:null;
-  if(seeds.length!==418||new Set(seeds.map(r=>r.key)).size!==418||seeds.some(r=>!hex(r.key)||!hex(r.targetSHA)||typeof r.translation!=='string'||sha(Buffer.from(r.translation))!==r.targetSHA)||prior.size!==418||
+  const expectedSeedCount=seeds.length;
+ if(!Number.isSafeInteger(expectedSeedCount)||expectedSeedCount<1||expectedSeedCount>5000||new Set(seeds.map(r=>r.key)).size!==expectedSeedCount||seeds.some(r=>!hex(r.key)||!hex(r.targetSHA)||typeof r.translation!=='string'||sha(Buffer.from(r.translation))!==r.targetSHA)||prior.size!==expectedSeedCount||
    seeds.some(r=>prior.get(r.key)!==r.targetSHA||next.get(r.key)!==r.targetSHA)||!Number.isSafeInteger(before.revision)||before.revision<1||!Number.isSafeInteger(after.revision)||after.revision<before.revision||
    terminal.historySaved!==(after.records===1)||after.records>1||next.size>prior.size&&after.revision===before.revision)return null;
-  return {schema:'actual-preview-association-v1',mode,expectedSeedCount:418,seedReadbackCount:418,newUnverifiedCount:next.size-418,
+  return {schema:'actual-preview-association-v1',mode,expectedSeedCount,seedReadbackCount:expectedSeedCount,newUnverifiedCount:next.size-expectedSeedCount,
    baselineSHA:sha(JSON.stringify([...prior].sort())),finalSHA:sha(JSON.stringify([...next].sort())),beforeRevision:before.revision,afterRevision:after.revision,historyReadback:terminal.historySaved,automaticPromotion:false,saveVerified:false};
  }catch{return null;}
 }
@@ -396,7 +397,13 @@ export function projectCurrentGraphicDraftPhysical(a,coverage){
  const backdrop=new Set(['alpha','dark-background','detached-ink','dimensions','edge','ink-density-or-contrast','lighter-pigment','mixed-pigment','foreign-background','background-unresolved','foreign-ink','ink-unresolved','connected-foreign','unowned-component','word-ink-unresolved']),outer=new Set(['committed','held','stale','invalid','cancelled']);
  if(!a||Object.keys(a).length!==5||a.observationalOnly!==true||!['bound','held'].includes(a.binding)||!['current','not-current'].includes(a.lease)||a.binding==='held'&&a.lease==='current'||!Array.isArray(coverage?.imageReasonRows)||!Array.isArray(a.ordinals)||!a.ordinals.length||a.ordinals.length>24||new Set(a.ordinals).size!==a.ordinals.length||a.ordinals.some(n=>!Number.isSafeInteger(n)||n<1||coverage.imageReasonRows[n-1]?.ordinal!==n||coverage.imageReasonRows[n-1]?.placement!=='preview-draft-candidate'||coverage.imageReasonRows[n-1]?.previewReason!=='draft-candidate')||!Array.isArray(a.attempts)||a.attempts.length>a.ordinals.length||a.lease!=='current'&&a.attempts.length)return null;
  const seen=new Set();
- for(const r of a.attempts){if(!r||Object.keys(r).length!==5||!a.ordinals.includes(r.ordinal)||seen.has(r.ordinal)||!reasons.has(r.reason)||r.backdrop!==null&&!backdrop.has(r.backdrop)||r.outer!==null&&!outer.has(r.outer)||typeof r.conflictingStamp!=='boolean')return null;seen.add(r.ordinal);}
+ for(const r of a.attempts){
+  const fields=['ordinal','reason','backdrop','outer','conflictingStamp'];
+  if(r?.sourceMask!==undefined)fields.push('sourceMask');
+  if(!r||Object.keys(r).sort().join('|')!==fields.sort().join('|')||!a.ordinals.includes(r.ordinal)||seen.has(r.ordinal)||!reasons.has(r.reason)||r.backdrop!==null&&!backdrop.has(r.backdrop)||r.outer!==null&&!outer.has(r.outer)||typeof r.conflictingStamp!=='boolean')return null;
+  if(r.sourceMask!==undefined&&(!(r.reason==='placed'&&r.sourceMask&&Object.keys(r.sourceMask).sort().join('|')==='kind|mode|pixels'&&['raster','vector'].includes(r.sourceMask.kind)&&['tight','varied'].includes(r.sourceMask.mode)&&Number.isSafeInteger(r.sourceMask.pixels)&&r.sourceMask.pixels>0&&r.sourceMask.pixels<=350000)))return null;
+  seen.add(r.ordinal);
+ }
  return {ordinals:a.ordinals.slice(),binding:a.binding,lease:a.lease,attempts:a.attempts.map(r=>({...r})),observationalOnly:true};
  }catch{return null;}
 }

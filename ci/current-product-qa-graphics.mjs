@@ -336,3 +336,14 @@ export function projectGraphicObservation(g,rows=null,context=null){
  need(g.noGraphicPaintObserved===(!g.needsGraphicScan&&g.rasterOperatorCount===0&&!g.vectorPaint&&!g.unboundRaster&&g.annotationCount===0),'invalid no-graphic-source claim');
  return {operatorSequenceSHA:g.operatorSequenceSHA,operatorCount:g.operatorCount,rasterOperatorCount:g.rasterOperatorCount,rasterRegionCount:g.rasterRegionCount,annotationCount:g.annotationCount,vectorPaint:g.vectorPaint,unboundRaster:g.unboundRaster,needsGraphicScan:g.needsGraphicScan,noGraphicPaintObserved:g.noGraphicPaintObserved,operatorReceipts:operators,regions,sourceCoverageAcceptance:'unknown',...(!Object.hasOwn(g,'sourceGroupContexts')&&regions.some(r=>r.cropLineEvidence)?{sourceWidth:own(g,'sourceWidth'),sourceHeight:own(g,'sourceHeight')}:{ }),...(Object.hasOwn(g,'sourceGroupContexts')?{sourceWidth:own(g,'sourceWidth'),sourceHeight:own(g,'sourceHeight'),sourceGroupContexts:projectGroupContexts({operatorSequenceSHA:g.operatorSequenceSHA,unboundRaster:g.unboundRaster,annotationCount:g.annotationCount,operatorReceipts:operators,regions,sourceWidth:own(g,'sourceWidth'),sourceHeight:own(g,'sourceHeight')},own(g,'sourceGroupContexts'))}:{})};
 }
+
+// Select only an independently computed source graphic plan whose actual
+// PDF.js viewport matches the mounted Preview frame (existing rounding),
+// preferring the exact normal Preview-scale plan. Never rescale regions.
+export function selectPreviewGraphicSourcePlan(source,frame){
+ if(!Number.isSafeInteger(frame?.width)||!Number.isSafeInteger(frame?.height)||frame.width<1||frame.height<1)return null;
+ const match=(plan,size)=>plan&&Array.isArray(size)&&size.length===2&&size.every(Number.isFinite)&&Math.abs(frame.width-size[0])<=1&&Math.abs(frame.height-size[1])<=1;
+ if(match(source?.fo11GraphicPlan,source.fo11GraphicSize))return {plan:source.fo11GraphicPlan,plane:'preview-plane'};
+ if(match(source?.graphicPlan,source.rasterSize))return {plan:source.graphicPlan,plane:'source-plane'};
+ return null;
+}
