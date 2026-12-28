@@ -1,4 +1,4 @@
-name: Actual changed translator guide controls (no manual or model)
+name: Exact current guide 320px overflow red and green
 on:
   push:
     branches:
@@ -8,15 +8,16 @@ on:
 permissions:
   contents: read
 env:
-  PUBLIC_COMMIT: 39660e5c6d5741a1f22bc221bc7022cd98574e8c
-  PUBLIC_TREE: bb89b364a1e2aa66c78659f62974b0cb1de6c947
-  PUBLIC_PARENT: 5fd81d05e47dd4bbb4b2a172ef8079e31509a1b9
+  RED_COMMIT: e8bffc866a731d8ca48fa8826a9e75b9347959bf
+  RED_TREE: 06725b1198eff0198d79dca0bc7ec319aeb3ca51
+  PUBLIC_COMMIT: 34cfdaecca8078704d3e57e2f98824708fd0f934
+  PUBLIC_TREE: 0fc19a73f52b766741b9db6f6070b2a395c843df
   PUBLIC_LOCK: ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
 jobs:
   utility:
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/translator-utility-source-ui-20261229' && github.run_attempt == 1 && github.event.before == 'bc79c8118dd41c73520505193686f64ef7032f26'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/translator-utility-source-ui-20261229' && github.run_attempt == 1 && github.event.before == 'da110f25c38e105a73c5804feb4994bbf9cc3f49'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
         with:
@@ -24,37 +25,33 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/translator-utility-source-ui-once.yml
-            /ci/current-utility-guide-capture.mjs
+            /ci/current-guide-overflow-control.mjs
       - uses: actions/setup-node@v5
         with:
           node-version: '24.22.3'
-      - name: Verify exact public code and locked dependency
+      - name: Exact old/new guide source, no originals or model
         run: |
           set -euxo pipefail
           test ! -d fixtures
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
-          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
-          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
-          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_PARENT"
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$RED_COMMIT" "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse "$RED_COMMIT^{tree}")" = "$RED_TREE"
+          test "$(git -C harness rev-parse "$PUBLIC_COMMIT^{tree}")" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p "$PUBLIC_COMMIT" | sed -n '/^$/q; /^parent /p')" = "parent $RED_COMMIT"
           git -C harness sparse-checkout init --no-cone
-          git -C harness sparse-checkout set /src/ /scripts/ensure-ubuntu-zh-tw-font.sh /package.json /package-lock.json
-          git -C harness checkout --detach FETCH_HEAD
+          git -C harness sparse-checkout set /illustrated-sop/ /test/current-utility-guide-viewport.mjs /scripts/current-utility-guide-manifest.mjs /scripts/ensure-ubuntu-zh-tw-font.sh /package.json /package-lock.json
+          git -C harness checkout --detach "$PUBLIC_COMMIT"
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = "$PUBLIC_LOCK"
           test ! -d harness/fixtures
-          cp ci/current-utility-guide-capture.mjs harness/current-utility-guide-capture.mjs
-      - name: Existing locked browser test dependencies
+          test ! -d harness/src
+          git -C harness show "$RED_COMMIT:illustrated-sop/current-ui.html" > harness/illustrated-sop/current-ui-before.html
+          cp ci/current-guide-overflow-control.mjs harness/current-guide-overflow-control.mjs
+      - name: Existing locked browser and actual CJK font
         working-directory: harness
         run: |
           npm ci --ignore-scripts
-          npx playwright install --with-deps chromium webkit
+          npx playwright install --with-deps chromium
           bash scripts/ensure-ubuntu-zh-tw-font.sh
-      - name: Actual current application desktop and mobile guide controls, no manuals or model
+      - name: Real old 320px overflow and exact new 320px visible guide
         working-directory: harness
-        run: node current-utility-guide-capture.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: current-utility-guide-source-only
-          path: harness/guide-current-ui/
-          if-no-files-found: error
-          retention-days: 3
+        run: node current-guide-overflow-control.mjs
