@@ -45,7 +45,7 @@ env:
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
 jobs:
   native-authored-prose-code:
-    name: Isolated Mozilla offline Traditional Chinese candidate, exact packed browser
+    name: Actual retained Mozilla ordinary two-page synthetic lifecycle and graphic
     if: github.event_name == 'workflow_dispatch' && inputs.preview_only == true && inputs.preview_target == 'native-authored-prose-code' && inputs.preview_mode == 'ordinary' && inputs.preview_observe_terminal != true
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -83,92 +83,50 @@ jobs:
           test ! -d fixtures
           node --test ci/current-product-qa-preview-dispatch.test.mjs ci/current-product-qa-preview-repin.test.mjs
           bash ci/current-product-qa-bootstrap.sh
-      - name: Locked candidate browser dependencies
-        working-directory: harness
-        run: |
-          set -euo pipefail
-          npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright install --with-deps chromium webkit
-          cp ../ci/current-product-qa-{preview-package,producer}.mjs ../ci/current-product-qa-preview-product-pin.json test/
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52300932159
-          artifact-ids: 18051978338
-          path: ${{ runner.temp }}/authored-prose-existing-package
-          merge-multiple: true
-      - name: Verify exact existing common product artifact for OCR only
-        working-directory: harness
-        run: |
-          set -euo pipefail
-          artifact="$RUNNER_TEMP/authored-prose-existing-package"
-          test -d "$artifact" && test ! -L "$artifact"
-          node --input-type=module -e 'import {previewSourceIdentity,previewPackageCustody} from "./test/current-product-qa-preview-package.mjs";const q=previewSourceIdentity(process.env),sha="4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d";if(q.publicCommit!=="cf40392c14ba2880d012fb4e942feb72a5a0ee5f"||q.publicTree!=="d0ab5b1a7545b0b9273d493c37bc529e4222ae57"||process.env.NATIVE_AUTHORED_PROSE_CODE!=="1"||process.env.PUBLIC_BATCH_PREVIEW_TARGET!=="native-authored-prose-code")throw Error("exact synthetic authored prose replay identity");const expected={...q,fixtureCheckoutSHA:"dc09ab41ece8551566660bba632bdd26bbebbc36",run:"52300932159",attempt:"1"};await previewPackageCustody({mode:"verify",root:process.argv[1],cwd:process.cwd(),expected,packageShaEnv:sha});' "$artifact"
-          test "$(sha256sum "$artifact/維修手冊_離線翻譯.html" | cut -d' ' -f1)" = 4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d
-          echo 'PUBLIC_BATCH_PACKAGE_SHA=4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d' >> "$GITHUB_ENV"
-      - name: Verify exact candidate source and unchanged lock provenance
-        id: authored_source_ready
+      - name: Existing exact integrated product source and locked browser
         working-directory: harness
         run: |
           set -euo pipefail
           test ! -d ../fixtures
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 6f65863cc3af5c7a90d940f4740b46dbb4b7bc25
-          test "$(git rev-parse FETCH_HEAD)" = 6f65863cc3af5c7a90d940f4740b46dbb4b7bc25
-          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = c0bd06818f53c155b0226516196ae8ce74748b78
-          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 3f0e1501d2c8c25d43fc58ac75c61db9970f8818'
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git e23554c2f80f16202150cfba584c1931a687dae7
+          test "$(git rev-parse FETCH_HEAD)" = e23554c2f80f16202150cfba584c1931a687dae7
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = dd5723a0f261ea28c7e69e4b2d3e9c0a975ef666
+          test "$(git cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent c0e1da7c7d79714088c8b8a23da1417583682649'
           git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = 6f65863cc3af5c7a90d940f4740b46dbb4b7bc25
           test "$(sha256sum package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
-          test "$(sha256sum assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
-          test "$(sha256sum "$RUNNER_TEMP/authored-prose-existing-package/維修手冊_離線翻譯.html" | cut -d' ' -f1)" = 4c1da5c26aaa03788916e533fa5d402e329958b663e821b560e93be46356e97d
-      - name: Exact source role and literal correction regression before model acquisition
-        working-directory: harness
-        run: node --test test/native-authored-operational-roles.test.mjs test/native-authored-natural-draft.test.mjs test/mozilla-literal-rebind.test.mjs test/mozilla-ocr-frontend.test.mjs
-      - name: Reuse verified existing OCR, acquire only official bounded Mozilla candidate assets
-        id: mozilla_assets
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq; sudo apt-get install -y fonts-noto-cjk; fi
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52329305463
+          artifact-ids: 18063917567
+          path: ${{ runner.temp }}/retained-integrated-mozilla
+          merge-multiple: true
+      - name: Verify and activate same exact integrated model package, one small sidecar only
+        id: same_package
         working-directory: harness
         run: |
           set -euo pipefail
-          test ! -d ../fixtures && test ! -d model-cache/onnx
-          node scripts/recover-mozilla-candidate-ocr.mjs "$RUNNER_TEMP/authored-prose-existing-package/維修手冊_離線翻譯.html"
-          node scripts/fetch-mozilla-candidate.mjs
-          test ! -d model-cache/onnx
-      - name: Build once isolated actual Mozilla product; verify no legacy translation assets
-        id: mozilla_package
+          test ! -d ../fixtures
+          artifact="$RUNNER_TEMP/retained-integrated-mozilla"
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html");if(v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!=="e23554c2f80f16202150cfba584c1931a687dae7"||v.tree!=="dd5723a0f261ea28c7e69e4b2d3e9c0a975ef666"||v.packageSHA!=="7efad8aee862a6701271dfdebb52c9972325dc5df9cbe9eda919952087877da0"||v.packageBytes!==76043620||v.run!=="52329305463"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||createHash("sha256").update(b).digest("hex")!==v.packageSHA)throw Error("retained integrated artifact identity");' "$artifact"
+          mkdir -p dist
+          cp "$artifact/維修手冊_離線翻譯.html" dist/
+          node --input-type=module -e 'import {build} from "esbuild";import {writeFile} from "node:fs/promises";const x=await build({entryPoints:["src/sop-contextual-session.mjs"],bundle:true,write:false,minify:true,format:"esm",platform:"browser",target:"chrome138",legalComments:"inline"});if(x.outputFiles.length!==1)throw Error("exact sidecar output");await writeFile("dist/sop-contextual-session-v1.mjs",x.outputFiles[0].contents,{flag:"wx"});'
+          test "$(sha256sum dist/維修手冊_離線翻譯.html | cut -d' ' -f1)" = 7efad8aee862a6701271dfdebb52c9972325dc5df9cbe9eda919952087877da0
+          cp ../ci/current-product-qa-mozilla-lifecycle.mjs test/
+      - name: Actual ordinary two-page fictional source first closed error and lifecycle
         working-directory: harness
-        run: |
-          set -euo pipefail
-          node build.mjs --mozilla-candidate
-          node --input-type=module -e 'import {readFile,writeFile} from "node:fs/promises";import {createHash} from "node:crypto";const p="dist/mozilla-candidate/維修手冊_離線翻譯.html",b=await readFile(p),s=b.toString(),assets=[...new Set([...s.matchAll(/data-resource="([^"]+)"/g)].map(m=>m[1]))].sort();if(JSON.stringify(assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||!s.includes("paperflow-engine-candidate")||!s.includes("data-license=\"mozilla-candidate\"")||!s.includes("data-translation-assets-ready")||!s.includes("data-ocr-assets-ready"))throw Error("candidate package closure");const v={schema:"mozilla-candidate-package-v1",source:"6f65863cc3af5c7a90d940f4740b46dbb4b7bc25",tree:"c0bd06818f53c155b0226516196ae8ce74748b78",packageSHA:createHash("sha256").update(b).digest("hex"),packageBytes:b.length,assets,license:"MPL-2.0",run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT};await writeFile("dist/mozilla-candidate/package.json",JSON.stringify(v)+"\n");console.log(JSON.stringify(v));'
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && steps.mozilla_package.outcome == 'success' }}
-        with:
-          name: mozilla-candidate-package
-          path: |
-            harness/dist/mozilla-candidate/維修手冊_離線翻譯.html
-            harness/dist/mozilla-candidate/package.json
-          retention-days: 7
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && steps.mozilla_assets.outcome == 'success' && steps.mozilla_package.outcome == 'failure' }}
-        with:
-          name: mozilla-candidate-official-assets-retry
-          path: harness/model-cache/mozilla-candidate/
-          retention-days: 3
-          if-no-files-found: error
-      - name: Actual candidate Chromium same full packaged worker, two distinct technical readings
-        id: mozilla_chromium
+        run: node test/current-product-qa-mozilla-lifecycle.mjs
+      - name: Actual unchanged retained package graphic source-free
+        if: ${{ !cancelled() && steps.same_package.outcome == 'success' }}
         working-directory: harness
-        run: node test/mozilla-candidate-browser.mjs
-      - name: Actual candidate WebKit same immutable package and independent browser engine
-        if: ${{ !cancelled() && steps.mozilla_package.outcome == 'success' }}
-        working-directory: harness
-        env:
-          MOZILLA_BROWSER: webkit
-        run: node test/mozilla-candidate-browser.mjs
-      - name: First candidate model quality/packaging failure
+        run: node test/current-synthetic-raster-preview.mjs
+      - name: First exact source-free runtime error
         if: failure()
-        run: echo 'Expected isolated exact Mozilla assets, no dual loaded model, and actual packed browser technical readings with exact units/conditions. Actual first named failing step above. No original, Save, deployment, or release acceptance.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected actual two-page ordinary synthetic lifecycle and physical graphic preview on identical retained package. First failed named stage above; no original, model download, package rebuild, Save, or deployment.' >> "$GITHUB_STEP_SUMMARY"
 
   novel-wsu-cee200-current:
     name: One actual WSU two-page ordinary full Mozilla candidate Preview and interactions

@@ -334,17 +334,15 @@ test('actual WSU latest integrated Mozilla reuses exact retained assets, seals s
  assert.equal((job.match(/curl --fail/gu)??[]).length,1);assert.doesNotMatch(job,/npm run build|fetch-model|ordinarySaveDownload|id-token: write|upload-artifact[\s\S]*?wsu-retained-mozilla-package/u);
 });
 
-test('isolated Mozilla candidate reuses exact OCR only, builds distinct package and real browsers, no originals',()=>{
+test('retained Mozilla candidate runtime diagnostic uses one exact package, synthetic-only and small sidecar',()=>{
  const job=workflow.slice(workflow.indexOf('  native-authored-prose-code:'),workflow.indexOf('  novel-wsu-cee200-current:'));
  assert.match(job,/inputs.preview_only == true && inputs.preview_target == 'native-authored-prose-code'/u);
- assert.match(job,/run-id: 52300932159[\s\S]*?artifact-ids: 18051978338/u);
- assert.match(job,/6f65863cc3af5c7a90d940f4740b46dbb4b7bc25/u);assert.match(job,/c0bd06818f53c155b0226516196ae8ce74748b78/u);
- const ordered=['Verify exact existing common product artifact for OCR only','Verify exact candidate source','Exact source role and literal correction regression','Reuse verified existing OCR','Build once isolated actual Mozilla product','Actual candidate Chromium','Actual candidate WebKit'];assert.ok(ordered.every((x,i)=>job.includes(x)&&(!i||job.indexOf(x)>job.indexOf(ordered[i-1]))));
- assert.match(job,/node scripts\/recover-mozilla-candidate-ocr\.mjs/u);assert.match(job,/node scripts\/fetch-mozilla-candidate\.mjs/u);assert.match(job,/node build\.mjs --mozilla-candidate/u);
- assert.equal((job.match(/node test\/mozilla-candidate-browser\.mjs/gu)??[]).length,2);assert.match(job,/MOZILLA_BROWSER: webkit/u);
- assert.match(job,/name: mozilla-candidate-package/u);assert.match(job,/harness\/dist\/mozilla-candidate\/維修手冊_離線翻譯\.html/u);
- assert.match(job,/name: mozilla-candidate-official-assets-retry/u);assert.match(job,/steps\.mozilla_assets\.outcome == 'success' && steps\.mozilla_package\.outcome == 'failure'/u);
- assert.doesNotMatch(job,/curl --fail|npm run build|fetch-model|ordinarySaveDownload|id-token: write|\/fixtures\//u);
+ assert.match(job,/run-id: 52329305463[\s\S]*?artifact-ids: 18063917567/u);
+ assert.match(job,/e23554c2f80f16202150cfba584c1931a687dae7/u);assert.match(job,/dd5723a0f261ea28c7e69e4b2d3e9c0a975ef666/u);
+ assert.match(job,/7efad8aee862a6701271dfdebb52c9972325dc5df9cbe9eda919952087877da0/u);
+ assert.match(job,/src\/sop-contextual-session\.mjs/u);assert.match(job,/node test\/current-product-qa-mozilla-lifecycle\.mjs/u);assert.match(job,/node test\/current-synthetic-raster-preview\.mjs/u);
+ assert.match(job,/steps\.same_package\.outcome == 'success'/u);
+ assert.doesNotMatch(job,/curl --fail|npm run build|node build\.mjs|fetch-model|recover-mozilla|ordinarySaveDownload|id-token: write|\/fixtures\//u);
 });
 
 test('new ordinary draft owner receipt mirrors actual frame pixel bounds and closed probe identifiers only',()=>{
