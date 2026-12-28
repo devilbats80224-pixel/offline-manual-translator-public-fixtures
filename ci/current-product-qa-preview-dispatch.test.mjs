@@ -244,3 +244,12 @@ test('current Cornell material package requires exact affected decoration and no
  assert.ok(block.includes("if: inputs.preview_only == true && inputs.preview_target == 'cornell-current-page1-material'"));
  assert.ok(block.includes('node --test test/source-graphic-inventory.test.mjs test/pdf-preview-scope.test.mjs'));
 });
+
+test('material-only terminal wait after selected frame does not select or render another page',()=>{
+ const runner=readFileSync(new URL('./current-product-qa-run.mjs',import.meta.url),'utf8');
+ assert.match(workflow,/PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL: \$\{\{ inputs.preview_target == 'cornell-current-page1-material' && '1' \|\| '0' \}\}/u);
+ const i=runner.indexOf("if(readinessP1&&process.env.PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL==='1'"),end=runner.indexOf('observation=await witness(true)',i);
+ assert.ok(i>runner.indexOf('await attemptPage(p,1)')&&end>i);
+ const b=runner.slice(i,end);assert.match(b,/completed.has\(1\)/u);assert.match(b,/Date.now\(\)<deadline/u);assert.match(b,/page.evaluate\(waitNaturalAssociationTerminal/u);assert.doesNotMatch(b,/selectOption|attemptPage|captureCurrentPreviewFrame|renderComparison/);
+ assert.match(workflow,/node --test test\/source-graphic-inventory.test.mjs test\/pdf-preview-scope.test.mjs test\/native-adaptive-authored-font.test.mjs/u);
+});

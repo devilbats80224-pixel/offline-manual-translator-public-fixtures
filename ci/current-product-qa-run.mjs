@@ -41,7 +41,7 @@ import {cassetteFeedProcedureContext} from '../src/procedure-zh.mjs';
 import {identifyReviewedPdf,normalizeSourcePage,canIdentifyReviewedPdf} from '../src/public-reviewed-identification.mjs';
 import {publisherDomWitness} from './publisher-stage-witness.mjs';
 import {ordinarySaveDownload} from './current-product-qa-save-action.mjs';
-import {captureCurrentPreviewFrame,decodePreviewPair,previewFrameRefusal,projectBodyOnlyPreview,observeBodyOnlyPreviewBestEffort,previewIndependentVisualObserved,projectCornellReviewedTarget,projectTelReviewedTarget,projectPreviewMainRelations,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,projectPreviewNativeSourceEvidence,readProgressivePreviewStage,projectProgressivePreviewStage,projectSelectedPreviewAttempt,captureCurrentProvisionalPreview,projectProvisionalPreview,readOcrPipelineObservation,projectSelectedFigureTiming} from './current-product-qa-preview.mjs';
+import {captureCurrentPreviewFrame,decodePreviewPair,previewFrameRefusal,projectBodyOnlyPreview,observeBodyOnlyPreviewBestEffort,previewIndependentVisualObserved,projectCornellReviewedTarget,projectTelReviewedTarget,projectPreviewMainRelations,PREVIEW_ADAPTIVE_TRACE_VOCABULARY,previewPpm,projectPreviewAssociation,paragraphObserverMemoryPolicy,projectPreviewNativeSourceEvidence,readProgressivePreviewStage,projectProgressivePreviewStage,projectSelectedPreviewAttempt,captureCurrentProvisionalPreview,projectProvisionalPreview,readOcrPipelineObservation,projectSelectedFigureTiming,waitNaturalAssociationTerminal} from './current-product-qa-preview.mjs';
 import {projectNativeParagraphs} from './current-product-qa-native-paragraph.mjs';
 import {nativeSemanticGroupsForPage,screenNativeSemanticGroup} from '../src/source-semantic-group.mjs';
 import {projectNativeLogical} from './current-product-qa-native-logical.mjs';
@@ -271,6 +271,12 @@ try{
      // Reuse existing bounded numeric pipeline timing, project only the
      // requested page and never any graphic text, region or whole source.
      readinessFigureTiming=readinessReadUiPhases?.figureTiming?.()??readinessFigureTiming;
+    }
+    // The newly material selected-page run may finish the already running
+    // body ledger after its independent selected frame. Never request another
+    // page or redraw. The existing absolute readiness budget is unchanged.
+    if(readinessP1&&process.env.PUBLIC_BATCH_CORNELL_WAIT_NATURAL_TERMINAL==='1'&&completed.has(1)&&!previewFrames.get(1)?.independentVisualRefusal&&Date.now()<deadline){
+     const ms=remaining();await bounded(()=>page.evaluate(waitNaturalAssociationTerminal,{edition:row.sha256,ms}),ms);
     }
     observation=await witness(true);readinessTerminalBody=!!observation;
     if(observation){({body,ocr}=observation);savedParagraphDom=observation;}

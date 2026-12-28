@@ -263,3 +263,14 @@ test('closed current selected figure timing v2 reports only actual numeric OCR/b
 test('stable body reuse stage vocabulary is exact bounded and never raw detail',()=>{
  assert.equal(PREVIEW_STABLE_BODY_CARRY_TRACE.length,10);assert.equal(new Set(PREVIEW_STABLE_BODY_CARRY_TRACE).size,10);assert.ok(projectPreviewAdaptiveTrace(PREVIEW_STABLE_BODY_CARRY_TRACE));assert.equal(projectPreviewAdaptiveTrace(['adaptive-owner-body-carry-private-unknown-held']),null);
 });
+
+test('natural terminal observation is passive and bounded, rejects wrong edition and detached progress',async()=>{
+ const {waitNaturalAssociationTerminal}=await import('./current-product-qa-preview.mjs'),edition='a'.repeat(64);
+ const oldDoc=globalThis.document,oldObserver=globalThis.MutationObserver;let current={dataset:{}},notify,disconnected=0,observed=0;
+ try{
+  globalThis.document={getElementById:id=>id==='progress'?current:null};globalThis.MutationObserver=class{constructor(cb){notify=cb;}observe(el,opts){assert.equal(el,current);assert.deepEqual(opts,{attributes:true,attributeFilter:['data-association-batch-terminal']});observed++;}disconnect(){disconnected++;}};
+  let p=waitNaturalAssociationTerminal({edition,ms:500});current.dataset.associationBatchTerminal=JSON.stringify({edition:'b'.repeat(64)});notify();current.dataset.associationBatchTerminal=JSON.stringify({edition});notify();assert.equal(await p,true);
+  current={dataset:{}};p=waitNaturalAssociationTerminal({edition,ms:500});current={dataset:{associationBatchTerminal:JSON.stringify({edition})}};notify();assert.equal(await p,false);
+  current={dataset:{}};assert.equal(await waitNaturalAssociationTerminal({edition,ms:5}),false);assert.equal(observed,3);assert.equal(disconnected,3);
+ }finally{if(oldDoc===undefined)delete globalThis.document;else globalThis.document=oldDoc;if(oldObserver===undefined)delete globalThis.MutationObserver;else globalThis.MutationObserver=oldObserver;}
+});

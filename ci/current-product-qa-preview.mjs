@@ -501,3 +501,18 @@ export function projectSelectedFigureTiming({raw,pages,page}={}){
  return r?{page,scanPasses:r.scanPasses,sourceReadyAt:r.sourceReadyAt,consumeAt:r.consumeAt,consumeDoneAt:r.consumeDoneAt,readingMs:r.readingMs,commitAt:r.commitAt,commitMs:r.commitMs,recognizeCalls:r.recognizeCalls,previewAttempts:r.previewAttempts,observationalOnly:true,
  ...(ob.timing.schema==='ocr-pipeline-timing-v2'?Object.fromEntries(['sourceOpenAt','scanAt','pageOpenMs','workerBootAt','workerBootDoneAt','workerBootCalls','workerBootCompleted','workerBootMs','renderMs','cropRenderMs','recognizeAt','recognizeDoneAt','recognizeCompleted','recognizeMs','ownerCheckMs','consumeMs','previewAt','previewDoneAt','previewMs','dedupedLabelCount','dedupedWordCount','dedupedCharacterCount'].map(k=>[k,r[k]])):{} )}:null;
 }
+
+
+// Browser-only passive wait, after the selected frame has already been
+// independently captured. Observe the natural existing ledger publication,
+// not the frame or another page. Finite original observation deadline.
+export async function waitNaturalAssociationTerminal({edition,ms}){
+ if(typeof edition!=='string'||!/^[a-f0-9]{64}$/u.test(edition)||!Number.isSafeInteger(ms)||ms<1||ms>600000)return false;
+ const progress=document.getElementById('progress');if(!progress)return false;
+ return await new Promise(resolve=>{
+  let timer,observer,done=false;
+  const finish=ok=>{if(done)return;done=true;clearTimeout(timer);observer?.disconnect();resolve(ok);};
+  const check=()=>{try{if(document.getElementById('progress')!==progress){finish(false);return;}if(JSON.parse(progress.dataset.associationBatchTerminal??'null')?.edition===edition)finish(true);}catch{/* held until natural valid publication */}};
+  try{observer=new MutationObserver(check);observer.observe(progress,{attributes:true,attributeFilter:['data-association-batch-terminal']});timer=setTimeout(()=>finish(false),ms);check();}catch{finish(false);}
+ });
+}
