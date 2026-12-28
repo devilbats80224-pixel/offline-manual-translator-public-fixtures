@@ -284,7 +284,7 @@ test("actual browser trace gate admits complete current frozen vocabulary but re
  const start=preview.indexOf("const traceStages=new Set("),end=preview.indexOf("export function projectCurrentGraphicCoverage",start);
  assert.ok(start>=0&&end>start);
  const vocabulary=new Function(preview.slice(start,end).replaceAll("export const ","const ")+"return PREVIEW_ADAPTIVE_TRACE_VOCABULARY;")();
- assert.equal(vocabulary.length,600);assert.equal(new Set(vocabulary).size,600);
+ assert.equal(vocabulary.length,605);assert.equal(new Set(vocabulary).size,605);assert.ok(["direct-cache-hit","direct-export-enter","direct-adaptive-cover-rebound","direct-adaptive-cover-current-held","direct-adaptive-cover-delivered"].every(x=>vocabulary.includes(x)));
  const r=preview.indexOf("const readTrace=()=>{"),last=preview.indexOf("const projectOwners=",r);assert.ok(r>0&&last>r);
  const stages=["cover-selected","direct-other-committed","foreign-trace-not-in-vocabulary"],stage={dataset:{adaptivePreviewTrace:JSON.stringify(stages)}};
  const read=new Function("stage","traceVocabulary",preview.slice(r,last)+"return readTrace();");

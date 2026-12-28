@@ -12,7 +12,7 @@ export async function captureCurrentPreviewFrame({edition,page,diagnostic=false,
   const w=before.width,h=before.height;if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w*h>1440000||after.width!==w||after.height!==h)return held('frame-geometry-held');
   let groupSignature,adaptive=null,adaptiveGroups=null,damagedGroups=null,traceFirst=null,traceStable=true;
   const readTrace=()=>{
-   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>600||stage.dataset.adaptivePreviewTrace===undefined)return null;
+   if(!Array.isArray(traceVocabulary)||traceVocabulary.length>600+5||stage.dataset.adaptivePreviewTrace===undefined)return null;
    const raw=stage.dataset.adaptivePreviewTrace;if(typeof raw!=='string'||raw.length>8192)return null;
    try{const trace=JSON.parse(raw);if(!Array.isArray(trace)||trace.length>48||trace.some(x=>typeof x!=='string'))return null;
     const allowed=new Set(traceVocabulary);return trace.filter(s=>allowed.has(s)||(()=>{const m=/^ordinary-primary-resource-graph-count-(0|[1-9][0-9]{0,3})-ms-(0|[1-9][0-9]{0,5})$/u.exec(s);return m&&Number(m[1])<=1024&&Number(m[2])<=300000;})()||/^asp-[a-f0-9]{64}$/u.test(s)||(()=>{const m=/^asp-delta-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})-(0|[1-9][0-9]{0,6})$/u.exec(s);return m&&m.slice(1).every(v=>Number(v)<=1440000);})());
@@ -333,6 +333,8 @@ function measuredSupportCode(s){
 }
 export const PREVIEW_STABLE_BODY_CARRY_TRACE=Object.freeze(['adaptive-owner-body-carry-prior-frame-held', 'adaptive-owner-body-carry-owner-held', 'adaptive-owner-body-carry-artifact-held', 'adaptive-owner-body-carry-source-current-held', 'adaptive-owner-body-carry-protected-delta-held', 'adaptive-owner-body-carry-region-held', 'adaptive-owner-body-carry-prior-token-held', 'adaptive-owner-body-carry-current', 'body-only-verified-no-figure-paint', 'body-only-figure-source-held']);
 for(const phase of PREVIEW_STABLE_BODY_CARRY_TRACE)traceStages.add(phase);
+const selectedCoverDeliveryStages=Object.freeze(["direct-cache-hit","direct-export-enter","direct-adaptive-cover-rebound","direct-adaptive-cover-current-held","direct-adaptive-cover-delivered"]);
+for(const phase of selectedCoverDeliveryStages)traceStages.add(phase);
 export const PREVIEW_ADAPTIVE_TRACE_VOCABULARY=Object.freeze([...traceStages,...graphCodes.keys()]);
 export function projectCurrentGraphicCoverage(a){
  try{
