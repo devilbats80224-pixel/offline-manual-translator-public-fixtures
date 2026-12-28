@@ -39,7 +39,11 @@ test('manual prior artifact replay has one scoped read job, no rebuild/default g
  const start=workflow.indexOf('  preview-replay:');assert.ok(start>0);const replay=workflow.slice(start,workflow.indexOf('  tel-normal-replay:'));
  assert.match(replay,/if: inputs.preview_target == 'foamtec-10-p5-proof-observe'/u);
  assert.match(replay,/permissions:\s+contents: read\s+actions: read/u);
- assert.equal((replay.match(/actions: read/gu)??[]).length,1);assert.equal((workflow.match(/actions: read/gu)??[]).length,3);
+ assert.equal((replay.match(/actions: read/gu)??[]).length,1);
+ const readers=[...workflow.matchAll(/^  ([a-z0-9-]+):\s*\n([\s\S]*?)(?=^  [a-z0-9-]+:\s*$|$(?![\s\S]))/gmu)].filter(m=>/actions: read/u.test(m[2]));
+ assert.deepEqual(readers.map(m=>m[1]),['preview-replay','tel-normal-replay','tel-direct-setup-replay','lithius-p2-replay']);
+ assert.equal((workflow.match(/actions: read/gu)??[]).length,readers.length);
+ for(const [,name,body] of readers){assert.match(body,/permissions:\s+contents: read\s+actions: read/u,name);assert.doesNotMatch(body,/id-token: write|actions: write|contents: write/u,name);assert.match(body,/node test\/current-product-qa-(?:preview-replay|tel-direct-setup-replay)\.mjs/u,name);}
  assert.doesNotMatch(replay,/npm run build|fetch-model|node test\/current-product-qa-run\.mjs/u);
  assert.match(replay,/\/fixtures\/foamtec-10\.pdf/u);
  assert.match(replay,/node test\/current-product-qa-preview-replay\.mjs/u);assert.match(replay,/PUBLIC_BATCH_PREVIEW_OBSERVE_ONLY: '1'/u);
