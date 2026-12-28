@@ -178,6 +178,24 @@ export function domWitness(mode='reading'){
  result.memoryHits=bounded(progress?.dataset.memoryHits);result.procedureHits=bounded(progress?.dataset.procedureHits);
  result.reviewedPack=['text','partial','miss','atlas'].includes(queue?.reviewedPackCheck)?queue.reviewedPackCheck:'unknown';
  result.inference=globalThis.__publisherInferenceWitness?.()??[];
+ // The opt-in selected-material run reads this existing in-memory counter
+ // at the already-required terminal DOM snapshot, not another task/poll.
+ if(globalThis.__observeLocalModelRequests===true){
+  result.localModelRequests=null;
+  try{
+   const read=Object.getOwnPropertyDescriptor(globalThis,'__readLocalModelRequests')?.value,v=typeof read==='function'?read():null;
+   const own=(x,k)=>Object.getOwnPropertyDescriptor(x??{},k)?.value;
+   const fields=['workerRequests','nativeAlternateRequests','localFallbackRequests','unknownProvenance','unboundSourceRequests','untrackedRequests','duplicateInputRequests','sameCapturedContextDuplicates','sameSourceContextDuplicates','sameReasonSourceContextDuplicates','differentCapturedContextOnly','sourceGroups','rawFigureMemoHits','rawFigureMemoStores'];
+   const areas=['body','body-conflict','figure','figure-uncertain','figure-conflict','region','restore','late-retry','health','other'],reasons=['primary','compact-retry','case-retry','anchor-retry','sentence-retry','instruction-retry','native-alternate','health','other'];
+   const numeric=n=>Number.isSafeInteger(n)&&n>=0,counts={};
+   for(const k of fields){const n=own(v,k);if(!numeric(n))throw Error('counter-held');counts[k]=n;}
+   for(const [k,allowed] of [['areas',areas],['reasons',reasons],['nativeAreas',areas],['localFallbackAreas',areas]]){
+    const x=own(v,k);if(!x||Object.getPrototypeOf(x)!==Object.prototype||Reflect.ownKeys(x).some(a=>!allowed.includes(a)||!numeric(own(x,a))))throw Error('counter-held');
+    counts[k]=Object.fromEntries(Object.keys(x).map(a=>[a,own(x,a)]));
+   }
+   result.localModelRequests=counts;
+  }catch{}
+ }
  // No new page/worker action; take this optional passive snapshot only
  // from the already-current reading DOM. Unrecognized data is discarded.
  result.localBodyFailures=null;

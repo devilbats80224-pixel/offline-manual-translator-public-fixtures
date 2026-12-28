@@ -55,3 +55,9 @@ test('selected completed ordered figure event schedules one passive wait, noncom
  const pending=w.wait(100);w.push({page:1,commitAt:null});w.push({page:2,commitAt:1});const valid={page:1,commitAt:12};w.push(valid);assert.equal(await pending,valid);assert.equal(await w.wait(20),valid);
  const late=createCornellFigureCommitWaiter(),expired=late.wait(5);assert.equal(await expired,null);late.push(valid);assert.equal(await expired,null);assert.equal(await late.wait(0),null);
 });
+
+test('partial source joint and exact whole-owner refusal subtype are closed observations only',()=>{
+ const phases=['ui-layout-adaptive-filtered-source-whole-owner-page-held','ui-layout-adaptive-filtered-source-whole-owner-opacity-held','ui-layout-adaptive-filtered-source-whole-owner-protected-held','ui-layout-adaptive-filtered-source-whole-owner-unowned-held','ui-layout-adaptive-filtered-source-whole-owner-ambiguous-held','ui-layout-adaptive-filtered-source-whole-owner-outside-own-held','ui-layout-adaptive-filtered-source-whole-owner-blank-held','ui-layout-adaptive-filtered-source-partial-owner-render','ui-layout-adaptive-filtered-source-partial-owner-current','ui-layout-adaptive-filtered-source-partial-owner-row-current'];
+ for(const phase of phases)assert.deepEqual(projectNativeUiPreviewPhase({page:1,ticket:1,phase,at:1},14),{page:1,ticket:1,phase,at:1});
+ assert.equal(projectNativeUiPreviewPhase({page:1,ticket:1,phase:'ui-layout-adaptive-filtered-source-whole-owner-private-held',at:1},14),null);
+});

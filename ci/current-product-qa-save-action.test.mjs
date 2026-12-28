@@ -144,3 +144,21 @@ test('actual serialized DOM snapshot reads only closed local body diagnostic rec
   returned={...base,rows:[row,row]};assert.equal(run().localBodyFailures,null);assert.equal(getter,0);
  }finally{if(doc)Object.defineProperty(globalThis,'document',doc);else delete globalThis.document;if(old)Object.defineProperty(globalThis,'__readLocalBodyFailureRows',old);else delete globalThis.__readLocalBodyFailureRows;}
 });
+
+test('terminal DOM observation projects only finite exact local model counters; scoped and Save reads omit it',()=>{
+ const names=['document','__observeLocalModelRequests','__readLocalModelRequests'],old=new Map(names.map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ const fields=['workerRequests','nativeAlternateRequests','localFallbackRequests','unknownProvenance','unboundSourceRequests','untrackedRequests','duplicateInputRequests','sameCapturedContextDuplicates','sameSourceContextDuplicates','sameReasonSourceContextDuplicates','differentCapturedContextOnly','sourceGroups','rawFigureMemoHits','rawFigureMemoStores'];
+ const base={...Object.fromEntries(fields.map(k=>[k,0])),areas:{},reasons:{},nativeAreas:{},localFallbackAreas:{}};
+ let reads=0,returned={...base,raw:'private'};
+ try{
+  Object.defineProperty(globalThis,'document',{value:{querySelectorAll:()=>[],querySelector:()=>null,getElementById:()=>null},configurable:true});
+  Object.defineProperty(globalThis,'__observeLocalModelRequests',{value:true,configurable:true});
+  Object.defineProperty(globalThis,'__readLocalModelRequests',{value:()=>{reads++;return returned;},configurable:true});
+  const run=new Function('return ('+domWitness.toString()+')')();
+  run('save-only');assert.equal(reads,0);
+  assert.deepEqual(run().localModelRequests,base);assert.equal(reads,1);
+  returned={...base,areas:{privateRaw:1}};assert.equal(run().localModelRequests,null);
+  returned={...base,workerRequests:NaN};assert.equal(run().localModelRequests,null);
+  returned={...base};Object.defineProperty(returned,'workerRequests',{get(){throw Error('never');}});assert.equal(run().localModelRequests,null);
+ }finally{for(const [k,d] of old){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}
+});
