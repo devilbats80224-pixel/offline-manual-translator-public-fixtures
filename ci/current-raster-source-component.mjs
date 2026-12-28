@@ -14,7 +14,8 @@ assert.equal(H(await readFile(packagePath)),'7f701a89e0bdc6437d7c8d2cb611617e29e
 const module=await build({stdin:{resolveDir:process.cwd(),contents:`
  import {openLayout,pipePDF} from './src/layout.mjs';
  import {pdfjs} from './src/read.mjs';
- import {openOCR,waitForPackedOCR} from './src/ocr-engine.mjs';
+ import {openOCR} from './src/ocr-engine.mjs';
+ import {waitForPackedOCR} from './src/embedded-ocr-package.mjs';
  import {prepareGraphicDraftPreviewWithReason,graphicDraftInwardHostFrame} from './src/graphic-draft-preview.mjs';
  import {proveOwnedTightGraphicMask,proveOwnedVariedGraphicMask} from './src/ocr-flat-label-layout.mjs';
  const b64=a=>{let s='';for(let i=0;i<a.length;i+=16384)s+=String.fromCharCode(...a.subarray(i,i+16384));return btoa(s);};
