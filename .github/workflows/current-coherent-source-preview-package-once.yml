@@ -17,7 +17,7 @@ env:
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '7c87cd60633664b6e1d0b72e60d9fdea8639def1'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '5f5643a6300a65653a7aacc8ffc80048a9bae67d'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -103,9 +103,12 @@ jobs:
           test "$(git hash-object test/bundled-public-seed-association.test.mjs)" = d49796f19046d2889cd6a3658232f9757dc4f6a8
           cp src/pdf-native-scoped-omission.mjs "$RUNNER_TEMP/numeric-green.mjs"
           git show "$PUBLIC_BASE_COMMIT:src/pdf-native-scoped-omission.mjs" > src/pdf-native-scoped-omission.mjs
+          cp src/native-ordinary-primary-adaptive-source.mjs "$RUNNER_TEMP/ordinary-physical-green.mjs"
+          git show "$PUBLIC_BASE_COMMIT:src/native-ordinary-primary-adaptive-source.mjs" > src/native-ordinary-primary-adaptive-source.mjs
           if node --test --test-name-pattern='ordinary adaptive exact decimal retry' test/pdf-native-scoped-omission.test.mjs > "$RUNNER_TEMP/decimal-red.txt" 2>&1; then cat "$RUNNER_TEMP/decimal-red.txt"; exit 1; fi
-          grep -F 'undefined' "$RUNNER_TEMP/decimal-red.txt"
+          grep -F 'undefined' "$RUNNER_TEMP/decimal-red.txt" || { cat "$RUNNER_TEMP/decimal-red.txt"; exit 1; }
           cp "$RUNNER_TEMP/numeric-green.mjs" src/pdf-native-scoped-omission.mjs
+          cp "$RUNNER_TEMP/ordinary-physical-green.mjs" src/native-ordinary-primary-adaptive-source.mjs
           node --test test/pdf-native-scoped-omission.test.mjs test/native-recovered-line-matching-actual.test.mjs test/ordinary-native-draft-owner.test.mjs test/document-history.test.mjs
           git diff --exit-code
       - name: Verify exact prior retained artifact metadata
