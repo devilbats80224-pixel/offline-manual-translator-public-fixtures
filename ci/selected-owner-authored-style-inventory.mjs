@@ -28,7 +28,7 @@ const file=new URL('../src/ordinary-native-draft-owner.mjs',import.meta.url),clo
 const before=await readFile(file,'utf8');
 const styleAdapter=new URL('../src/native-ordinary-primary-adaptive-source.mjs',import.meta.url),styleClone=new URL('../src/.qa-fo16-style-adapter.mjs',import.meta.url),styleBefore=await readFile(styleAdapter,'utf8'),styleSeam="  const semanticRuns=selectedRows[0].physical?projectNativeRunInCelsiusStyleRuns(selectedRows[0].physical,sourceRuns):sourceRuns;";
 assert.equal(styleBefore.split(styleSeam).length,2);
-const styleObserved=styleBefore.replace(styleSeam,"  try{globalThis[Symbol.for('qa.closed.fo16-style-observation')]?.({sourceRunsByLine,sourceScopes,marksCount:marks.length,overlapCrossed:overlapPlan.crossed,selectedShowCount:usedShows.size});}catch{}\n"+styleSeam);
+const styleObserved=styleBefore.replace(styleSeam,"  try{globalThis[Symbol.for('qa.closed.fo16-style-observation')]?.({sourceRunsByLine,sourceScopes,protectedScopes,marksCount:marks.length,overlapCrossed:overlapPlan.crossed,selectedShowCount:usedShows.size});}catch{}\n"+styleSeam);
 await writeFile(styleClone,styleObserved,{flag:'wx',mode:0o600});
 const {prepareOrdinaryDraftNativeParagraphAdaptiveSource:observeStyleAdapter}=await import(styleClone);
 const styleKey=Symbol.for('qa.closed.fo16-style-observation');
@@ -83,7 +83,7 @@ async function sourceRaster(f,bytes,pageNumber,scale){
  }finally{globalThis.ImageData=previous;await task.destroy();}
 }
 function scopeMask(frame,scopes){
- const m=new Uint8Array(frame.width*frame.height);for(const q of scopes){const a=frame.view.convertToViewportRectangle(q),x0=Math.max(0,Math.floor(Math.min(a[0],a[2]))),x1=Math.min(frame.width,Math.ceil(Math.max(a[0],a[2]))),y0=Math.max(0,Math.floor(Math.min(a[1],a[3]))),y1=Math.min(frame.height,Math.ceil(Math.max(a[1],a[3])));for(let y=y0;y<y1;y++)m.fill(1,y*frame.width+x0,y*frame.width+x1);}return m;
+ const m=new Uint8Array(frame.width*frame.height);for(const q of scopes){const points=[[q[0],q[1]],[q[0],q[3]],[q[2],q[1]],[q[2],q[3]]].map(([x,y])=>frame.view.convertToViewportPoint(x,y));assert.ok(points.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)));const xs=points.map(x=>x[0]),ys=points.map(x=>x[1]),x0=Math.max(0,Math.floor(Math.min(...xs))),x1=Math.min(frame.width,Math.ceil(Math.max(...xs))),y0=Math.max(0,Math.floor(Math.min(...ys))),y1=Math.min(frame.height,Math.ceil(Math.max(...ys)));for(let y=y0;y<y1;y++)m.fill(1,y*frame.width+x0,y*frame.width+x1);}return m;
 }
 function rasterCensus(before,after,sourceScopes,protectedScopes){
  assert.equal(before.width,after.width);assert.equal(before.height,after.height);assert.equal(JSON.stringify(before.view.transform),JSON.stringify(after.view.transform));
@@ -108,19 +108,20 @@ function styleSummary(v){
 }
 async function roleInventory(f,v){
  const info=styleSummary(v),base=f.doc.sections[f.page-1].view,scale=Math.min(1.8,1200/Math.max(base.width,base.height)),frame=await sourceRaster(f,f.source,f.page,scale);
- const maskRows=v.sourceScopes.map((q,i)=>{const region=scopeMask(frame,[q]),colors=info.palette.map(ink=>{const rgb=[1,3,5].map(a=>parseInt(ink.slice(a,a+2),16)),mask=new Uint8Array(region.length);let exact=0;for(let n=0;n<region.length;n++)if(region[n]){const k=n*4;if(frame.rgba[k]===rgb[0]&&frame.rgba[k+1]===rgb[1]&&frame.rgba[k+2]===rgb[2]&&frame.rgba[k+3]===255){mask[n]=1;exact++;}}return {ink,exactRGBPixels:exact,maskSHA:H(mask)};});return {row:i+1,scopeMaskSHA:H(region),colors};});
- return {...info,sourceRaster:{width:frame.width,height:frame.height,scale,frameSHA:H(frame.rgba),maskRows,alphaCoverage:'not-proven-without-clean-source',physicalAcceptance:false}};
+ const maskRows=v.sourceScopes.map((q,i)=>{const region=scopeMask(frame,[q]),colors=info.palette.map(ink=>{const rgb=[1,3,5].map(a=>parseInt(ink.slice(a,a+2),16)),mask=new Uint8Array(region.length);let exact=0;for(let n=0;n<region.length;n++)if(region[n]){const k=n*4;if(frame.rgba[k]===rgb[0]&&frame.rgba[k+1]===rgb[1]&&frame.rgba[k+2]===rgb[2]&&frame.rgba[k+3]===255){mask[n]=1;exact++;}}return {ink,exactRGBPixels:exact,maskSHA:H(mask)};});return {row:i+1,scopeMaskSHA:H(region),scopePixels:region.reduce((a,b)=>a+b,0),colors};});
+ const protect=scopeMask(frame,v.protectedScopes),owner=scopeMask(frame,v.sourceScopes);let overlap=0,protectedPixels=0;for(let i=0;i<protect.length;i++){protectedPixels+=protect[i];if(protect[i]&&owner[i])overlap++;}
+ return {...info,sourceRaster:{width:frame.width,height:frame.height,scale,frameSHA:H(frame.rgba),maskRows,protectedMaskSHA:H(protect),protectedPixels,ownerProtectedOverlapPixels:overlap,alphaCoverage:'not-proven-without-clean-source',physicalAcceptance:false}};
 }
 async function syntheticStyle(){
  const path=new URL('./.qa-fo16-style-synthetic.mjs',import.meta.url),testSource=await readFile(new URL('./ordinary-native-draft-physical.test.mjs',import.meta.url),'utf8'),end=testSource.indexOf("test('actual ordinary embedded native source");
  assert.ok(end>0);await writeFile(path,testSource.slice(0,end)+'\nexport {actualOwner};\n',{flag:'wx',mode:0o600});
  try{const {actualOwner}=await import(path);for(const colored of [false,true]){
-   const f=await actualOwner(false,false,false,colored),beforeStages=[],afterStages=[],seen=[];
-   try{const a=await prepareOrdinaryDraftNativeParagraphAdaptiveSource({...f,onStage:s=>beforeStages.push(s)});globalThis[styleKey]=x=>seen.push(styleSummary(x));
-    const b=await observeStyleAdapter({...f,onStage:s=>afterStages.push(s)});assert.equal(!!a,!!b);assert.deepEqual(afterStages,beforeStages);assert.equal(seen.length,1);assert.equal(seen[0].nonblack,colored);
+   const f=await actualOwner(false,false,false,colored),beforeStages=[],afterStages=[],seen=[],actualRoles=[];
+   try{const a=await prepareOrdinaryDraftNativeParagraphAdaptiveSource({...f,onStage:s=>beforeStages.push(s)});globalThis[styleKey]=x=>{seen.push(styleSummary(x));actualRoles.push(x);};
+    const b=await observeStyleAdapter({...f,onStage:s=>afterStages.push(s)});assert.equal(!!a,!!b);assert.deepEqual(afterStages,beforeStages);assert.equal(seen.length,1);assert.equal(seen[0].nonblack,colored);const inventory=await roleInventory({...f,page:1},actualRoles[0]);assert.ok(inventory.sourceRaster.maskRows.length&&inventory.sourceRaster.maskRows.every(q=>hex(q.scopeMaskSHA)&&q.scopePixels>0&&q.colors.every(r=>hex(r.maskSHA))));
     if(colored){assert.ok(beforeStages.some(x=>x.includes('asp-p5')));assert.equal(seen[0].uniformRole,true);} 
    }finally{delete globalThis[styleKey];await f.task.destroy();}
-  }console.log(JSON.stringify({schema:'source-authored-style-observer-parity-v1',syntheticNeutral:true,syntheticNonblackHeld:true,admissionParity:2,stageParity:2}));
+  }console.log(JSON.stringify({schema:'source-authored-style-observer-parity-v1',syntheticNeutral:true,syntheticNonblackHeld:true,admissionParity:2,stageParity:2,sourceMaskParity:true}));
  }finally{await unlink(path);}
 }
 const pins=[{page:1,ordinal:19,sourceSHA:'2228c3de8235d52fba433b550192a60ff98146242ee5cd3b01a7f5f67290fa18',targetSHA:'088e1839f805941b9aad7ef760a9dd0649189a6b0ebf4a044c580aab5bb3283a',pageSHA:'07b3d735a02555b4d1439406813cdbef6c3ce7af1f68ee0e0b458ace770004b1',reviewSHA:'498f5c18d9cbf1f5a61e15282e9bb672c8127c9148b091589684eadc98b360c4',geometrySHA:'d6524c7d39c39f1e3fd9195f37af763c0fc1a305f6e32d288e60742a7d1e9849',boxes:1},{page:2,ordinal:6,sourceSHA:'f2782fffb6c97d1cdf0364dc9eb7723c98824afad3935a50631e82ea18ca9605',targetSHA:'7b32a10a328cee2327f646caa511ab8ba3404974392619b1fc2555f4fe611141',pageSHA:'f7603e32f4fd75587917901add3a5818994659d4ed78368efea0723f07193c9e',reviewSHA:'4dfe49d72e09e7cba3d834c3525ded2c3cbb918524dc5a3130840e43e177c63a',geometrySHA:'cb39192a449812539a4e56be2aafe20caa6912a4a56dc8e11d5f41ca52dd6d93',boxes:2}];
