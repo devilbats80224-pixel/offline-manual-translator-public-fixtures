@@ -1,0 +1,56 @@
+name: Exact current independently reprove approved typed reading once
+on:
+  push:
+    branches:
+      - qa/current-independent-typed-main-proof-20261229
+    paths:
+      - '.github/workflows/current-typed-main-proof-regression-once.yml'
+permissions:
+  contents: read
+env:
+  PUBLIC_COMMIT: 4718791a848c0b7907e8d3e4f63ab8613493f405
+  PUBLIC_TREE: 6121f2d377197024bf02b9c4059c5ec1014b19c7
+  PUBLIC_BASE_COMMIT: 9934e5b7d80c7ed862330a0829b87e4c703a5620
+jobs:
+  typed-proof:
+    name: Real approved typed source and committed reading prior RED current GREEN
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-independent-typed-main-proof-20261229' && github.run_attempt == 1 && github.event.before == '7df97dbd7af70544b0dc835a04215c5e8b492782'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/current-product-qa-main-reviewed-roles.mjs
+            /ci/current-product-qa-main-reviewed-typed-role.test.mjs
+            /.github/workflows/current-typed-main-proof-regression-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact current and prior helper, no fixture PDFs
+        run: |
+          set -euo pipefail
+          test ! -d fixtures
+          test "$(git rev-parse HEAD^)" = 7df97dbd7af70544b0dc835a04215c5e8b492782
+          test "$(git rev-parse HEAD^:ci/current-product-qa-main-reviewed-roles.mjs)" = 2e7e9c79e6e9224b46b18ffcc65c4bb22ffd5f8c
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          git show HEAD^:ci/current-product-qa-main-reviewed-roles.mjs > harness/test/current-product-qa-main-reviewed-roles-prior.mjs
+          cp ci/current-product-qa-main-reviewed-roles.mjs ci/current-product-qa-main-reviewed-typed-role.test.mjs harness/test/
+      - name: Existing lock dependencies only no model assets
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Actual approved native source, target and current commit marker regression
+        working-directory: harness
+        run: node --test test/current-product-qa-main-reviewed-typed-role.test.mjs
+      - name: First failure no original or product build
+        if: failure()
+        run: echo 'Expected real approved typed source/target current commit, old observer rejection/new observer approval and rejected wrong role/hash/foreign/stale cases. No original, model, rendering, Save or build.' >> "$GITHUB_STEP_SUMMARY"

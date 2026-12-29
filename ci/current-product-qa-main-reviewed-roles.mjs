@@ -3,7 +3,7 @@
 // grants source, semantic, physical or durable authority.
 import {createHash} from 'node:crypto';
 const sha=x=>createHash('sha256').update(x).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const roles=new Set(['closed-paragraph-v1','closed-standalone-v1','numbered-complete-v1','numbered-colon-v1','numbered-batch-field-v1','reviewed-native-singleton-v1']);
+const roles=new Set(['closed-paragraph-v1','closed-standalone-v1','numbered-complete-v1','numbered-colon-v1','numbered-batch-field-v1','reviewed-native-singleton-v1','reviewed-typed-label-v1']);
 const hex=v=>typeof v==='string'&&/^[a-f0-9]{64}$/u.test(v);
 const ownData=(v,keys)=>v&&Object.getPrototypeOf(v)===Object.prototype&&Reflect.ownKeys(v).length===keys.length&&keys.every(k=>Object.hasOwn(Object.getOwnPropertyDescriptor(v,k)??{},'value'));
 function markerSnapshot(marker,page){
