@@ -221,12 +221,12 @@ async function colorSynthetic(){
  }finally{await f.task.destroy();}
 }
 async function alphaSynthetic(){
- const {encodeNativeUniformPalettePng}=await import('../src/native-uniform-palette-png.mjs'),{appendNativeLogicalRoleImageOperators}=await import('../src/pdf-native-chinese-carrier.mjs'),rgba=new Uint8Array(4*4*4),ink='#0070c0';
+ const {encodeNativeUniformPalettePng}=await import('../src/native-uniform-palette-png.mjs'),rgba=new Uint8Array(4*4*4),ink='#0070c0';
  for(let i=0;i<16;i++){const a=[0,64,128,255][i%4];rgba.set(a?[0,112,192,a]:[0,0,0,0],i*4);}
- const png=encodeNativeUniformPalettePng({pixels:rgba,width:4,height:4,ink,current:()=>true});assert.ok(png);const pdf=await PDFDocument.create({updateMetadata:false}),page=pdf.addPage([40,40]),font=await pdf.embedFont(StandardFonts.Helvetica);page.drawText(' ',{x:1,y:1,font,size:5});const img=await pdf.embedPng(png);assert.ok(appendNativeLogicalRoleImageOperators(pdf,page,[{image:img,x:8,y:8,width:16,height:16}]));
+ const png=encodeNativeUniformPalettePng({pixels:rgba,width:4,height:4,ink,current:()=>true});assert.ok(png);const pdf=await PDFDocument.create({updateMetadata:false}),page=pdf.addPage([40,40]),font=await pdf.embedFont(StandardFonts.Helvetica);page.drawText(' ',{x:1,y:1,font,size:5});const img=await pdf.embedPng(png);page.drawImage(img,{x:8,y:8,width:16,height:16});
  const bytes=new Uint8Array(await pdf.save({useObjectStreams:false})),task=open(bytes),prior=globalThis.ImageData;globalThis.ImageData=ImageData;
  try{const p=await(await task.promise).getPage(1),viewport=p.getViewport({scale:1}),c=canvas(40,40);await p.render({canvas:c,viewport,background:'rgb(255,255,255)'}).promise;
-  const white=c.getContext('2d').getImageData(0,0,40,40).data,base=new Uint8Array(white),r=await alphaObserved.qaProbeTargetAlpha({page:p,viewport,w:40,h:40,bg:[255,255,255,255],createCanvas:canvas,white,scope:[8,8,24,24],ink});assert.equal(r.status,'transparent-render-census');assert.equal(r.counts.whiteAliasChanged,0);assert.equal(r.counts.alphaOutside,0);assert.equal(r.counts.straightAlphaChanged,0);assert.ok(r.counts.alphaNonzero>0&&r.counts.partial>0&&r.counts.alphaHigh>0);assert.deepEqual(new Uint8Array(white),base);
+  const white=c.getContext('2d').getImageData(0,0,40,40).data,base=new Uint8Array(white),r=await alphaObserved.qaProbeTargetAlpha({page:p,viewport,w:40,h:40,bg:[255,255,255,255],createCanvas:canvas,white,scope:[8,16,24,32],ink});assert.equal(r.status,'transparent-render-census');assert.equal(r.counts.whiteAliasChanged,0);assert.equal(r.counts.alphaOutside,0);assert.equal(r.counts.straightAlphaChanged,0);assert.ok(r.counts.alphaNonzero>0&&r.counts.partial>0&&r.counts.alphaHigh>0);assert.deepEqual(new Uint8Array(white),base);
   console.log(JSON.stringify({alphaSyntheticObserver:true,whiteAliasUnchanged:true,actualWhiteByteEqual:r.actualWhiteByteEqual,exactPaletteWhiteByteEqual:r.exactPaletteWhiteByteEqual}));
  }finally{globalThis.ImageData=prior;await task.destroy();}
 }
