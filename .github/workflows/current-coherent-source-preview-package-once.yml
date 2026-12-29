@@ -1,4 +1,4 @@
-name: Frozen exact corpus package for required vocabulary, echo protection and read-only approvals
+name: Exact bundled prior seed semantic handoff preview candidate
 on:
   push:
     branches:
@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: b6bfed77b062b6b75706e2b30061171efd03b7aa
-  PUBLIC_TREE: 14e106c71134ef1cc5d0477aff2f1a64d5b7e292
-  PUBLIC_BASE_COMMIT: b991d68f50a55cca8a55e879da792dba03a8f011
+  PUBLIC_COMMIT: 1e5a3c095b9f0c7be46560f12e454c6d52d3006c
+  PUBLIC_TREE: a27f106e55b48b37f339173d7eabde4bf668a69c
+  PUBLIC_BASE_COMMIT: ae5977212bcb33042881fee7c2eb6a9d0fd4b04c
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '2a2c2cb773730133648046525ed2b1cf996f5ae2'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '7c7abccc0cf77ab6d26ec4b10f258863c93c8988'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -41,12 +41,12 @@ jobs:
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
-          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/core.mjs "
+          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "test/bundled-prior-seed-memory-independent.test.mjs "
 
 
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
           test "$(git -C harness rev-parse HEAD:test/canonical-public-source-and-reviewed-seed.test.mjs)" = 6efedd601e85d34f52e6146dfd86735c86ea0fca
-          test "$(git -C harness rev-parse HEAD:src/app.mjs)" = d9b3ae686495aa5ecd832ae923e0837be4382561
+          test "$(git -C harness rev-parse HEAD:src/app.mjs)" = 8e5c6393c6ab918c4a2234c0dac264e96524fc4b
           test "$(git -C harness rev-parse HEAD:src/ordinary-native-draft-owner.mjs)" = 41443d7df5979775aca3221c3d83ef4ac3440d2d
           test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-owner.test.mjs)" = 9806a65ecc6b3187ba1b43eac3c5f876fe05a733
           test "$(git -C harness rev-parse HEAD:src/immutable-adaptive-resource-catalog.mjs)" = b0ab13572e487c617f9a4c60b4340cd2e8e25abe
@@ -74,24 +74,25 @@ jobs:
       - name: Install existing lock only
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Historical mixed terminology RED, current exact source-proof GREEN
+      - name: Exact one-use semantic seed RED GREEN and no learning or physical authority
         working-directory: harness
         run: |
           set -euxo pipefail
-          cp src/core.mjs "$RUNNER_TEMP/chamber-core-green.mjs"
-          git show "be7dc80ec3124846fe3a8c5cd8bce5e1a40a9da1:src/core.mjs" > src/core.mjs
-          if node --test --test-name-pattern='actual retained Fo16' test/required-chamber-terminology.test.mjs > "$RUNNER_TEMP/prior-red.txt" 2>&1; then cat "$RUNNER_TEMP/prior-red.txt"; exit 1; fi
-          grep -F 'current deterministic relation can reprove the approved lexical correction without mutating its historical target' "$RUNNER_TEMP/prior-red.txt"
-          git show "$PUBLIC_BASE_COMMIT:src/core.mjs" > src/core.mjs
-          if node --test --test-name-pattern='first mixed equipment prose inference' test/domain-active-sense.test.mjs > "$RUNNER_TEMP/echo-red.txt" 2>&1; then cat "$RUNNER_TEMP/echo-red.txt"; exit 1; fi
-          grep -F 'first mixed equipment prose inference protects exact model' "$RUNNER_TEMP/echo-red.txt"
-          grep -F 'actual: undefined' "$RUNNER_TEMP/echo-red.txt"
-          cp "$RUNNER_TEMP/chamber-core-green.mjs" src/core.mjs
+          cp src/reviewed-public-contextual-seed.mjs "$RUNNER_TEMP/seed-green.mjs"
+          cp src/translation-time-association.mjs "$RUNNER_TEMP/association-green.mjs"
+          git show "b6bfed77b062b6b75706e2b30061171efd03b7aa:src/reviewed-public-contextual-seed.mjs" > src/reviewed-public-contextual-seed.mjs
+          git show "b6bfed77b062b6b75706e2b30061171efd03b7aa:src/translation-time-association.mjs" > src/translation-time-association.mjs
+          if node --test --test-name-pattern='seed one-use target transition' test/bundled-public-seed-association.test.mjs > "$RUNNER_TEMP/prior-red.txt" 2>&1; then cat "$RUNNER_TEMP/prior-red.txt"; exit 1; fi
+          grep -F 'actual reviewed target commit must retain a current source-bound lease, not invalidate it' "$RUNNER_TEMP/prior-red.txt"
+          cp "$RUNNER_TEMP/seed-green.mjs" src/reviewed-public-contextual-seed.mjs
+          cp "$RUNNER_TEMP/association-green.mjs" src/translation-time-association.mjs
+          test "$(git hash-object src/reviewed-public-contextual-seed.mjs)" = 9491a8b94e977b44acc11567860f04bd9fe86838
+          test "$(git hash-object src/translation-time-association.mjs)" = 58635627ea68c2874f297808cd46bcad37d83346
+          test "$(git hash-object src/current-page-completion.mjs)" = 1b611e8735c90545d7ad4d8faf73d3c364419bc5
+          test "$(git hash-object src/app.mjs)" = 8e5c6393c6ab918c4a2234c0dac264e96524fc4b
           test "$(git hash-object src/core.mjs)" = f51ede6d78310cb9ec61882b2ef9beac06d92686
-          test "$(git hash-object src/required-chamber-terminology.mjs)" = 241e6f0ba360b08d21726a49423c74d5ddb92990
-          test "$(git hash-object src/app.mjs)" = d9b3ae686495aa5ecd832ae923e0837be4382561
           node --check src/app.mjs
-          node --test test/required-chamber-terminology.test.mjs test/domain-active-sense.test.mjs test/approved-domain-relations.test.mjs test/reviewed-generic-chamber-terminology.test.mjs test/bundled-contextual-backfill-read-only.test.mjs test/bundled-prior-seed-memory-independent.test.mjs test/verified-contextual-backfill.test.mjs test/verified-contextual-memory.test.mjs test/canonical-public-source-and-reviewed-seed.test.mjs test/translation-time-association.test.mjs
+          node --test test/bundled-public-seed-association.test.mjs test/bundled-prior-seed-memory-independent.test.mjs test/canonical-public-source-and-reviewed-seed.test.mjs test/bundled-contextual-backfill-read-only.test.mjs test/translation-time-association.test.mjs test/current-page-completion.test.mjs test/verified-contextual-memory.test.mjs
       - name: Verify exact prior retained artifact metadata
         env:
           GH_TOKEN: ${{ github.token }}
