@@ -11,7 +11,7 @@ env:
   BASELINE: 3852be1897916e54a4f9def6def0622cb79a9b0e
 jobs:
   synthetic:
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '1f693ca2ec5c6be630a8c6992acd46b86ea7eb2d'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'e19e106a6a1498d64cf29de8f8f7ba31f1d4a4cf'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/ordinary-uniform-transparent-receipt-diagnostic.mjs)" = f393b57eec1f846423b87a2fcf770cfdccaa8b7a
+          test "$(git rev-parse HEAD:ci/ordinary-uniform-transparent-receipt-diagnostic.mjs)" = cbdeda7a451f5cea2d1b5382fca74ba74b7a0b8c
           test "$(git rev-parse HEAD:ci/ordinary-uniform-transparent-receipt-synthetic.mjs)" = 155b230338725810e1be324ab54debbafccbc92c
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$CANDIDATE"
