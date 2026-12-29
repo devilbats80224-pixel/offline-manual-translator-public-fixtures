@@ -1,7 +1,7 @@
 // One actual ordinary full-document upload per canonical fixture, 12 fixed shards.
 // Output has no PDF, raster, source text, translated text, model requests or URLs.
 import assert from 'node:assert/strict';
-import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
@@ -24,7 +24,7 @@ const server=createServer((q,r)=>q.method==='GET'&&q.url==='/index.html'?r.write
 const allowedString=s=>typeof s==='string'&&/^[a-z0-9-]{1,100}$/.test(s)?s:'unknown';
 const aggregate=(values,key)=>{const out={};for(const r of values){const t=allowedString(r[key]);out[t]=(out[t]??0)+1;}return out;};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
-const reports=[];
+const reports=[];let smokeWritten=false;
 const langs=spawnSync('tesseract',['--list-langs'],{encoding:'utf8',timeout:1000});const independentOcrLang=langs.status===0&&/\bchi_tra\b/.test(langs.stdout)?'chi_tra+eng':null;
 async function sourcePlans(bytes,row){
  const task=getDocument({data:new Uint8Array(bytes),disableFontFace:true,useSystemFonts:false,verbosity:VerbosityLevel.ERRORS});
@@ -81,6 +81,7 @@ try{
    await p.locator('#go').click({timeout:15000});
    try{
     await p.waitForFunction(()=>document.querySelectorAll('#results > section').length>0,null,{timeout:300000});record.firstBodyMs=Date.now()-bodyAt;
+    if(!smokeWritten&&process.env.BATCH_SMOKE_MARKER){await writeFile(process.env.BATCH_SMOKE_MARKER+'.tmp',JSON.stringify({schema:'exact-ordinary-first-body-smoke-v1',id:row.id,sourceSHA:row.sha256,packageSHA:expected,firstBodyMs:record.firstBodyMs,modelOrApprovedBodyStarted:true,externalRequests:record.externalRequests,downloads:record.downloads})+'\n',{flag:'wx',mode:0o600});await rename(process.env.BATCH_SMOKE_MARKER+'.tmp',process.env.BATCH_SMOKE_MARKER);smokeWritten=true;}
     await p.waitForFunction(n=>document.querySelectorAll('#results > section').length===n&&!document.getElementById('go')?.disabled,row.pages,{timeout:Math.max(1,300000-(Date.now()-bodyAt))});record.bodyTerminalMs=Date.now()-bodyAt;
    }catch(e){if(e?.name!=='TimeoutError')throw e;record.firstFailure='whole-document-body-deadline';}
    poll=false;await pollTask;record.workerWindow=workerWindow;
