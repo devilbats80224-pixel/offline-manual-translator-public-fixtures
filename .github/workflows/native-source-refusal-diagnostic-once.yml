@@ -1,4 +1,4 @@
-name: Classify exact synthetic transparent receipt first refusal
+name: Exact transparent receipt synthetic red green and regression
 on:
   push:
     branches: [qa/native-source-refusal-diagnostic-fixture-20261229]
@@ -6,12 +6,12 @@ on:
 permissions:
   contents: read
 env:
-  CANDIDATE: bb6223ae2e845739aca97b3220710151fe65a630
-  CANDIDATE_TREE: 617540a2691a04699a4c4f99ba53796f41e4ccd4
+  CANDIDATE: 24979736edc98010541a786481868166d6dd5ae0
+  CANDIDATE_TREE: 11718e86a5a5bffc70eff751306133a4a4babb80
   BASELINE: 3852be1897916e54a4f9def6def0622cb79a9b0e
 jobs:
   synthetic:
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'e19e106a6a1498d64cf29de8f8f7ba31f1d4a4cf'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'def6463627fb88f5366be8a2ee601c46d5fa2625'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -22,7 +22,6 @@ jobs:
           sparse-checkout: |
             /.github/workflows/native-source-refusal-diagnostic-once.yml
             /ci/ordinary-uniform-transparent-receipt-synthetic.mjs
-            /ci/ordinary-uniform-transparent-receipt-diagnostic.mjs
       - uses: actions/setup-node@v5
         with:
           node-version: '24.22.3'
@@ -30,24 +29,26 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/ordinary-uniform-transparent-receipt-diagnostic.mjs)" = cbdeda7a451f5cea2d1b5382fca74ba74b7a0b8c
           test "$(git rev-parse HEAD:ci/ordinary-uniform-transparent-receipt-synthetic.mjs)" = 155b230338725810e1be324ab54debbafccbc92c
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$CANDIDATE"
           test "$(git -C harness rev-parse FETCH_HEAD)" = "$CANDIDATE"
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$CANDIDATE_TREE"
           test "$(git -C harness show -s --format=%P FETCH_HEAD)" = "$BASELINE"
-          git -C harness checkout --detach "$CANDIDATE"
+          git -C harness checkout --detach "$BASELINE"
           cd harness
           npm ci --ignore-scripts
           if [[ -z "$(fc-list ':lang=zh' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk; fi
           cp ../ci/ordinary-uniform-transparent-receipt-synthetic.mjs test/.qa-transparent-receipt-synthetic.mjs
-      - name: First exact synthetic gate only, no source acquisition
+      - name: Exact candidate negative and unchanged classifier regression
         working-directory: harness
         run: |
           set -euo pipefail
-          node ../ci/ordinary-uniform-transparent-receipt-diagnostic.mjs
-          node test/.qa-transparent-receipt-synthetic.mjs new
+          git checkout --detach "$CANDIDATE"
+          node --test test/adaptive-transparent-renderer-receipts.test.mjs test/pdf-paragraph-reflow.test.mjs test/native-uniform-palette-png.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs
+      - name: New actual synthetic renderer and genuine receipt consumption
+        working-directory: harness
+        run: node test/.qa-transparent-receipt-synthetic.mjs new
       - if: failure()
         name: First exact failed step
         run: echo 'Expected old/new genuine synthetic renderer and strict unchanged source/target/exterior tests. First actual failed named step above. No original, provider, model, Save or release proceeded.' >> "$GITHUB_STEP_SUMMARY"
