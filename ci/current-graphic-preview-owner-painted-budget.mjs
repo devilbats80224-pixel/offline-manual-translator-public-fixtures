@@ -44,9 +44,19 @@ const probe=`
    const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
    if(regions.some((r,i)=>!r||r[0]<0||r[1]<0||r[2]>W||r[3]>H||regions.some((q,j)=>i!==j&&q&&overlap(r,q))))throw Error('independent exact host regions must not overlap');
    const a=before.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,b=after.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data;
-   const owners=regions.map((r,i)=>({ordinal:i+1,sourceInk:0,removed:0,added:0,changed:0,reason:null,mask:null}));let exteriorChanged=0;
+   // An actual same-phase control, not a predicted optical success:
+   // compare paired left/right source ROI bytes and exact host displacement.
+   const paired=[];
+   for(let j=1;j<regions.length;j+=2){
+    const p=regions[j-1],q=regions[j],delta=q.map((x,i)=>x-p[i]),rw=p[2]-p[0],rh=p[3]-p[1];
+    if(delta.some((x,i)=>x!==(i%2?60:600)))throw Error('paired actual host ROI transform mismatch '+JSON.stringify({pair:j,delta}));
+    let exact=true;for(let yy=0;yy<rh&&exact;yy++){const S=((p[1]+yy)*W+p[0])*4,T=((q[1]+yy)*W+q[0])*4;if(!a.subarray(S,S+rw*4).every((x,i)=>x===a[T+i]))exact=false;}
+    if(!exact)throw Error('paired actual host ROI source bytes differ '+j);
+    paired.push({left:j,right:j+1,dx:600,dy:60,pixels:rw*rh,equal:true});
+   }
+   const owners=regions.map((r,i)=>({ordinal:i+1,sourceInk:0,removed:0,added:0,changed:0,reason:null,mask:null,backdrop:null}));let exteriorChanged=0;
    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,n=regions.findIndex(r=>x>=r[0]&&x<r[2]&&y>=r[1]&&y<r[3]),diff=[0,1,2,3].some(k=>a[i+k]!==b[i+k]);if(n<0){exteriorChanged+=Number(diff);continue;}const old=a[i]+a[i+1]+a[i+2]<510,now=b[i]+b[i+1]+b[i+2]<510,o=owners[n];o.sourceInk+=Number(old);o.removed+=Number(old&&!now);o.added+=Number(!old&&now);o.changed+=Number(diff);}
-   for(const o of owners){const at=boundary.attempts.filter(x=>x.ordinal===o.ordinal);if(at.length!==1)throw Error('each current ordinal independent receipt');o.reason=at[0].reason;o.mask=at[0].sourceMask?.pixels??null;
+   for(const o of owners){const at=boundary.attempts.filter(x=>x.ordinal===o.ordinal);if(at.length!==1)throw Error('each current ordinal independent receipt');o.reason=at[0].reason;o.backdrop=at[0].backdrop??null;o.mask=at[0].sourceMask?.pixels??null;
     const placements=output.layout.filter(r=>r.state==='ocr-image-text-replaced'&&r.previewDraft===true&&r.source===found[o.ordinal-1].text&&r.translation===target&&Array.isArray(r.sourceBox)&&r.sourceBox.length===4&&r.sourceBox.every((v,k)=>v===tokens[o.ordinal-1].box[k]));
     if(o.reason==='placed'&&(placements.length!==1||placements[0].semanticApproved!==false||placements[0].saveVerified!==false||o.sourceInk<=0||o.removed<=0||o.added<=0||o.changed<=0))throw Error('independent owner pixel/receipt mismatch '+o.ordinal);
     if(o.reason!=='placed'&&(placements.length||o.changed!==0))throw Error('held owner pixels changed '+o.ordinal);
@@ -55,7 +65,7 @@ const probe=`
    const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
    // Mount the actual product generated pair, not a recreated screenshot.
    const pane=document.createElement('div');pane.style.display='flex';pane.append(before,after);document.body.replaceChildren(pane);
-   return {width:W,height:H,beforeSHA:await hash(a),afterSHA:await hash(b),ownerCount:owners.length,owners,exteriorChanged,actualMounted:true,lease:'current',saveVerified:false,semanticApproved:false};
+   return {width:W,height:H,beforeSHA:await hash(a),afterSHA:await hash(b),ownerCount:owners.length,paired,owners,exteriorChanged,actualMounted:true,lease:'current',saveVerified:false,semanticApproved:false};
   }finally{await ocr?.close();await doc.closeComparison?.();}
  };
  `;
@@ -76,12 +86,12 @@ try{
     const images=await page.evaluate(()=>Array.from({length:13},(_,i)=>{const c=document.createElement('canvas');c.width=1000;c.height=180;const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.fillStyle='black';g.font='64px sans-serif';g.fillText('DEGAS HEATER',45,104);g.fillStyle='rgb('+String(240+i)+','+String(240+i)+','+String(240+i)+')';g.fillRect(990,170,2,2);return c.toDataURL('image/png').split(',')[1];}));
     const pdf=await PDFDocument.create(),font=await pdf.embedFont(StandardFonts.Helvetica),pg=pdf.addPage([760,720]);
     pg.drawText('Synthetic independent graphic labels',{x:30,y:700,size:10,font});pg.drawText('End of invented source page',{x:30,y:16,size:10,font});
-    for(const [i,bmp] of images.entries()){const x=i<7?30:390,y=i<7?600-i*90:555-(i-7)*90,image=await pdf.embedPng(Buffer.from(bmp,'base64'));pg.drawImage(image,{x,y,width:340,height:61.2});}
+    for(const [i,bmp] of images.entries()){const x=i<7?30:410,y=i<7?600-i*90:562-(i-7)*90,image=await pdf.embedPng(Buffer.from(bmp,'base64'));pg.drawImage(image,{x,y,width:340,height:61.2});}
     generated=Buffer.from(await pdf.save());
    }
    await page.addScriptTag({content:await moduleFor(old)});
    const result=await page.evaluate(b=>globalThis.__currentGraphicBudgetProbe(b),generated.toString('base64'));
-   assert.equal(outward,0);assert.equal(pageErrors,0);assert.equal(result.ownerCount,13);assert.equal(result.actualMounted,true);assert.equal(result.exteriorChanged,0);
+   assert.equal(outward,0);assert.equal(pageErrors,0);assert.equal(result.ownerCount,13);assert.equal(result.actualMounted,true);assert.equal(result.exteriorChanged,0);assert.equal(result.paired.length,6);assert.ok(result.paired.every(x=>x.equal===true));
    return {...result,outward,pageErrors};
   }finally{await context.close();}
  };

@@ -15,7 +15,7 @@ env:
 jobs:
   graphic-budget:
     name: Actual source-free prior 12 painted current 13 protected owners on one retained packed OCR source
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-graphic-preview-owner-painted-budget-test-20261229' && github.run_attempt == 1 && github.event.before == '29ef3a51e409fd19dc7aad4ad321ea5312c86fb0'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-graphic-preview-owner-painted-budget-test-20261229' && github.run_attempt == 1 && github.event.before == '83f8a6fbb12a62d9844c12cafdeaad16ee882168'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
