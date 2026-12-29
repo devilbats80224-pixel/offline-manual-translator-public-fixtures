@@ -14,7 +14,7 @@ env:
 jobs:
   route:
     name: Synthetic preservation parity then one exact selected p2 source derivative
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '89ddb144e68f773a901135509cbec7d96b3ac815'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '3eaedf89767eb17a5cb028e085811cccedc818ec'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/selected-source-preservation-first-refusal.mjs)" = d1133418fa3f0ddb025f443565b128f7732a9a33
+          test "$(git rev-parse HEAD:ci/selected-source-preservation-first-refusal.mjs)" = 3e6a205529002af0da2502ca4c05cd07f3b92e78
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
