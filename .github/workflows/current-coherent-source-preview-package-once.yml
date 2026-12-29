@@ -1,4 +1,4 @@
-name: Exact coherent current ordinary source optical proof package once
+name: Exact authored backdrop token RED GREEN and coherent candidate package once
 on:
   push:
     branches:
@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: b992b046bc4ba60d86432ff6bd52224154c2d452
-  PUBLIC_TREE: 9c8daa5ad0bf81c79c41f1877555ddfdb7131e1f
-  PUBLIC_BASE_COMMIT: 97ff2f465b1c0a5f11e9d94ddd4a973cbe80db2f
+  PUBLIC_COMMIT: 45d14f6dd31faf783d7a0a9e7a71fad5ceea5068
+  PUBLIC_TREE: 90b38cc34e676f9b0ed4b9e9ffbfeac260a66e4d
+  PUBLIC_BASE_COMMIT: b992b046bc4ba60d86432ff6bd52224154c2d452
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == 'def7d40033c3deb269e34a92758e51f8d7039cbb'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '0240dc418990bce282f6cc3cd8167ff2a00adb90'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -35,15 +35,15 @@ jobs:
           set -euxo pipefail
           test ! -d fixtures
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=5 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=6 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
-          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/native-ordinary-primary-adaptive-source.mjs src/pdf-native-display-replacement.mjs test/ordinary-native-draft-physical.test.mjs "
-          test "$(git -C harness rev-parse HEAD^^^^)" = fe660660c4068dcde8e13cc891cc1ea3db2eaab6
-          test "$(git -C harness diff --name-only HEAD^^^^ HEAD | sort | tr '\n' ' ')" = "src/immutable-adaptive-resource-catalog.mjs src/immutable-original-preservation-catalog.mjs src/native-adaptive-authored-font.mjs src/native-ordinary-primary-adaptive-source.mjs src/native-original-resource-preservation.mjs src/pdf-adaptive-paragraph-style.mjs src/pdf-native-display-replacement.mjs src/pdf-native-resource-witness.mjs test/immutable-adaptive-resource-catalog.test.mjs test/immutable-original-preservation-catalog.test.mjs test/ordinary-native-draft-physical.test.mjs "
+          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/pdf-adaptive-paragraph-carrier.mjs src/pdf-paragraph-reflow.mjs test/ordinary-native-draft-physical.test.mjs "
+          test "$(git -C harness rev-parse HEAD^^^^^)" = fe660660c4068dcde8e13cc891cc1ea3db2eaab6
+          test "$(git -C harness diff --name-only HEAD^^^^^ HEAD | sort | tr '\n' ' ')" = "src/immutable-adaptive-resource-catalog.mjs src/immutable-original-preservation-catalog.mjs src/native-adaptive-authored-font.mjs src/native-ordinary-primary-adaptive-source.mjs src/native-original-resource-preservation.mjs src/pdf-adaptive-paragraph-carrier.mjs src/pdf-adaptive-paragraph-style.mjs src/pdf-native-display-replacement.mjs src/pdf-native-resource-witness.mjs src/pdf-paragraph-reflow.mjs test/immutable-adaptive-resource-catalog.test.mjs test/immutable-original-preservation-catalog.test.mjs test/ordinary-native-draft-physical.test.mjs "
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
           test "$(git -C harness rev-parse HEAD:test/canonical-public-source-and-reviewed-seed.test.mjs)" = 6efedd601e85d34f52e6146dfd86735c86ea0fca
           test "$(git -C harness rev-parse HEAD:src/app.mjs)" = 2165a5e721d2aeac9328083b0278b6671b078954
@@ -54,18 +54,37 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/native-adaptive-authored-font.mjs)" = 9b2b951124869374b1464e95a4006299089c0c80
           test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = d86df2ddaa138fd9364499ff84d3b56cf2bc7912
           test "$(git -C harness rev-parse HEAD:src/native-original-resource-preservation.mjs)" = def28df0963196e3002bd59093c0c0f20ca4d329
+          test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-carrier.mjs)" = 3ac6d3b3812f92d511d98c135ce9d8f1b796f88a
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-style.mjs)" = 97dc3e7a58ff9c5d5de971ae4f040f662743dd60
           test "$(git -C harness rev-parse HEAD:src/pdf-native-display-replacement.mjs)" = 1a627d4947d1a23d2a5b996a78e6cb192c2f0e2a
           test "$(git -C harness rev-parse HEAD:src/pdf-native-resource-witness.mjs)" = 91ed90d0bbbc544ac9ac54d3491d1f5c85589df1
+          test "$(git -C harness rev-parse HEAD:src/pdf-paragraph-reflow.mjs)" = 04d5ecd7dd53a60b29ac1077d37848fc3727c865
           test "$(git -C harness rev-parse HEAD:test/immutable-adaptive-resource-catalog.test.mjs)" = c940ff3e970dcd27dc2e91b3405529fd2297a0a1
           test "$(git -C harness rev-parse HEAD:test/immutable-original-preservation-catalog.test.mjs)" = 7b767a647b41efb4c97172c75683bc749c726e39
-          test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = 8ce9bd90c5cdc3d1971a4c25f9531fdb46763eb7
+          test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = bceb133987f77e526366ca8b120fb1902e1bfa55
           test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = 3a543c9df3cee6d391685c6e7691797c8bdf8bf220933e1cde62eba4318e6609
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
       - name: Install existing lock only
         working-directory: harness
         run: npm ci --ignore-scripts
+      - name: Exact authentic ordinary token omission RED and retained negatives GREEN
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git checkout --detach "$PUBLIC_BASE_COMMIT"
+          git show "$PUBLIC_COMMIT:test/ordinary-native-draft-physical.test.mjs" > test/ordinary-native-draft-physical.test.mjs
+          set +e
+          node --test --test-name-pattern='ordinary uniform authored backdrop requires exact authentic source token' test/ordinary-native-draft-physical.test.mjs > "$RUNNER_TEMP/backdrop-old.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/backdrop-old.log"
+          test "$rc" -ne 0
+          grep -F 'exact ordinary authored backdrop token must pass' "$RUNNER_TEMP/backdrop-old.log"
+          git restore -- test/ordinary-native-draft-physical.test.mjs
+          git checkout --detach "$PUBLIC_COMMIT"
+          node --test --test-name-pattern='ordinary uniform authored backdrop requires exact authentic source token' test/ordinary-native-draft-physical.test.mjs
+          git diff --exit-code
       - name: Verify exact prior retained artifact metadata
         env:
           GH_TOKEN: ${{ github.token }}
