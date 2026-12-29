@@ -1,4 +1,4 @@
-name: Frozen ordinary full-corpus preview smoke shard 11
+name: Frozen ordinary corpus remaining 11 shards and full aggregation
 on:
   push:
     branches:
@@ -18,14 +18,14 @@ env:
   PACKAGE_ZIP_SHA: c11d38773622a90db3ad63d9d1e034b70fcadc533664d31d15806730d43b7383
 jobs:
   shard:
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/fixed51-current-bundled-preview-20261229' && github.run_attempt == 1 && github.event.before == 'ef4f08ad9331a07300581c0d89fe11e3716c934a'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/fixed51-current-bundled-preview-20261229' && github.run_attempt == 1 && github.event.before == 'e036c46f2998d16f8306b9e05c46b27f2df99e08'
     name: Actual offline ordinary preview, shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [11]
+        shard: [0,1,2,3,4,5,6,7,8,9,10]
     env:
       PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
       PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
@@ -122,47 +122,10 @@ jobs:
            os.chmod(p,0o600)
            print(row['id']+' exact retained source verified')
           PY
-      - name: Smoke first genuinely rendered ordinary body on frozen package
-        id: actual_smoke
-        working-directory: harness
-        timeout-minutes: 7
-        run: |
-          set -euo pipefail
-          export BATCH_SMOKE_MARKER="$RUNNER_TEMP/actual-first-body.json"
-          export BATCH_SMOKE_LOG="$RUNNER_TEMP/actual-smoke-shard.log"
-          export BATCH_SMOKE_STATUS="$RUNNER_TEMP/actual-smoke-shard.status"
-          nohup setsid bash -c 'set +e; node test/current-bundled-readonly-fixed51-preview.mjs > "$BATCH_SMOKE_LOG" 2>&1; status=$?; printf "%s\n" "$status" > "$BATCH_SMOKE_STATUS.tmp"; mv "$BATCH_SMOKE_STATUS.tmp" "$BATCH_SMOKE_STATUS"' </dev/null >/dev/null 2>&1 &
-          pid=$!
-          printf '%s\n' "$pid" > "$RUNNER_TEMP/actual-smoke-shard.pid"
-          for tick in $(seq 1 360); do
-            if test -s "$BATCH_SMOKE_MARKER"; then
-              python - <<'PY'
-          import json,os
-          x=json.load(open(os.environ['BATCH_SMOKE_MARKER']))
-          assert x['schema']=='exact-ordinary-first-body-smoke-v1' and x['packageSHA']==os.environ['PUBLIC_BATCH_PACKAGE_SHA'] and x['modelOrApprovedBodyStarted'] is True and x['externalRequests']==0 and x['downloads']==0
-          print(json.dumps(x))
-          PY
-              exit 0
-            fi
-            if test -s "$BATCH_SMOKE_STATUS"; then tail -n 20 "$BATCH_SMOKE_LOG"; echo 'No actual first body before exact shard exited.'; exit 1; fi
-            sleep 1
-          done
-          kill -- "-$pid" 2>/dev/null || true
-          echo 'First body not observed in the bounded smoke window.'
-          exit 1
-      - name: Complete exactly the same running shard, no restart or new translation
+      - name: One normal full-document translation per retained edition, no Save
         id: actual
         working-directory: harness
-        run: |
-          set -euo pipefail
-          status="$RUNNER_TEMP/actual-smoke-shard.status"
-          pid=$(cat "$RUNNER_TEMP/actual-smoke-shard.pid")
-          while ! test -s "$status"; do
-            if ! kill -0 "$pid" 2>/dev/null; then echo 'Same actual shard process exited without receipt.'; exit 1; fi
-            sleep 2
-          done
-          cat "$RUNNER_TEMP/actual-smoke-shard.log"
-          test "$(cat "$status")" = 0
+        run: node test/current-bundled-readonly-fixed51-preview.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -185,3 +148,91 @@ jobs:
             echo 'Missing exact observation; first failed setup/body stage is shown above.' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+  aggregate:
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/qa/fixed51-current-bundled-preview-20261229' && github.run_attempt == 1
+    needs: [shard]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /manifest.json
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: readonly-fixed51-aggregate-shard-*
+          path: out
+          merge-multiple: true
+      - name: Observe already-running shard 11 receipt without restarting it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SMOKE_RUN: '52489630985'
+          SMOKE_HEAD: e036c46f2998d16f8306b9e05c46b27f2df99e08
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 180); do
+            result=$(gh api repos/"$GITHUB_REPOSITORY"/actions/runs/"$SMOKE_RUN"/artifacts)
+            a=$(printf '%s' "$result" | jq -r --arg head "$SMOKE_HEAD" '[.artifacts[]|select(.name=="readonly-fixed51-aggregate-shard-11" and .workflow_run.head_sha==$head and .expired==false)]|if length==1 then .[0].id else empty end')
+            if test -n "$a"; then echo "SMOKE_ARTIFACT_ID=$a" >> "$GITHUB_ENV"; exit 0; fi
+            state=$(gh api repos/"$GITHUB_REPOSITORY"/actions/runs/"$SMOKE_RUN" --jq .status)
+            if test "$state" = completed; then echo 'Actual smoke shard ended without a compact receipt.'; exit 1; fi
+            sleep 5
+          done
+          echo 'Timed out waiting for the still-running original smoke shard receipt.'; exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ env.SMOKE_ARTIFACT_ID }}
+          run-id: '52489630985'
+          github-token: ${{ github.token }}
+          path: out
+          merge-multiple: true
+      - name: Single fixed51 digest and first-failure family aggregation
+        run: |
+          python - <<'PY'
+          import collections,hashlib,json,pathlib,statistics
+          docs=[];shards=set();packages=set();source_manifest=json.loads(pathlib.Path('manifest.json').read_text());wanted={r['id']:r for r in source_manifest['rows']};owners=collections.Counter();completion=collections.Counter();fail=collections.Counter();times=collections.defaultdict(list);terms=collections.Counter();current=0;sourceMatches=0;targetMatches=0;projectedMatches=0;geometryMismatch=0;pages=0;han=0;bodyRows=0;seen=set();book=[]
+          for p in sorted(pathlib.Path('out').glob('shard-*.json')):
+           x=json.loads(p.read_text());assert x['schema']=='ordinary-fixed51-preview-observation-v1' and x['saveVerified']==False and x['semanticAcceptance']==False
+           assert x['shard'] not in shards;shards.add(x['shard']);packages.add(x['packageSHA']);docs.extend(x['reports'])
+          for r in docs:
+           ident=r['id'];assert ident in wanted and ident not in seen and r['edition']==wanted[ident]['sha256'] and r['expectedPages']==wanted[ident]['pages'];seen.add(ident)
+           if r['firstFailure']:fail[r['firstFailure']]+=1
+           for k in ['packageLoadMs','uploadMs','firstBodyMs','bodyTerminalMs','totalMs']:
+            if isinstance(r.get(k),int):times[k].append(r[k])
+           if r.get('workerWindow'):
+            w=r['workerWindow']
+            if isinstance(w.get('firstObservedRequestMs'),int) and isinstance(w.get('lastObservedReplyMs'),int):times['observedModelWindowMs'].append(max(0,w['lastObservedReplyMs']-w['firstObservedRequestMs']))
+           docpages=set()
+           for p in r['pages']:
+            n=p['page'];assert n not in docpages and 1<=n<=r['expectedPages'];docpages.add(n);pages+=1
+            if p['firstFailure']:fail[p['firstFailure']]+=1
+            f=p.get('frame',{});b=p.get('body',{});current+=int(f.get('state')=='observed-current');owners.update(f.get('ownerStates',{}));completion[f.get('completion','missing')]+=1;terms.update(b.get('terms',{}));sourceMatches+=b.get('matchedKnownSourceHashes',0);targetMatches+=b.get('exactKnownTargetHashes',0);projectedMatches+=b.get('projectedKnownTargetHashes',0);geometryMismatch+=int(f.get('sameGeometry') is False);han+=b.get('hanRows',0);bodyRows+=b.get('sourceRows',0)
+            for k in ['previewFirstMs','previewObserveMs']:
+             if isinstance(p.get(k),int):times[k].append(p[k])
+           book.append({'id':ident,'expectedPages':r['expectedPages'],'seenPages':len(docpages),'currentFrames':sum(p.get('frame',{}).get('state')=='observed-current' for p in r['pages']),'firstFailure':r['firstFailure']})
+          for missing in sorted(set(wanted)-seen):fail['document-unobserved']+=1
+          for r in docs:
+           if len(r['pages'])!=r['expectedPages']:fail['page-unobserved']+=r['expectedPages']-len(r['pages'])
+          timing={k:{'n':len(a),'median':round(statistics.median(a)),'p95':sorted(a)[max(0,(len(a)*95+99)//100-1)],'max':max(a)} for k,a in times.items() if a}
+          report={'schema':'ordinary-fixed51-preview-aggregate-v1','shards':sorted(shards),'packages':sorted(packages),'expectedDocuments':51,'observedDocuments':len(seen),'expectedPages':384,'observedPageAttempts':pages,'currentFrames':current,'exactKnownSourceHashes':sourceMatches,'exactKnownTargetHashes':targetMatches,'projectedKnownTargetHashes':projectedMatches,'independentGeometryMismatch':geometryMismatch,'nativeBodyRows':bodyRows,'hanTargetRows':han,'ownerStates':dict(owners),'nativePageCompletionStates':dict(completion),'firstFailureFamilies':dict(fail),'residualTerminologyRows':dict(terms),'timeMs':timing,'documents':book,'semanticAcceptance':False,'saveVerified':False,'externalRequests':sum(r['externalRequests'] for r in docs),'downloads':sum(r['downloads'] for r in docs),'pageErrors':sum(r['pageErrors'] for r in docs)}
+          pathlib.Path('aggregate.json').write_text(json.dumps(report,ensure_ascii=False)+'\n')
+          print(json.dumps({k:v for k,v in report.items() if k!='documents'},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: readonly-fixed51-aggregate-only
+          path: aggregate.json
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Report missing or non-current observations without false GREEN
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('aggregate.json'))
+          if r['observedDocuments']!=51 or r['observedPageAttempts']!=384 or r['currentFrames']!=384 or len(r['shards'])!=12 or r['firstFailureFamilies']: raise SystemExit(1)
+          print('All current frames observed. Semantic completeness and Save remain unaccepted.')
+          PY
