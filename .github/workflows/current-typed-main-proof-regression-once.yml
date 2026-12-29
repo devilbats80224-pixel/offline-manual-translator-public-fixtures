@@ -14,14 +14,14 @@ env:
 jobs:
   typed-proof:
     name: Real approved typed source and committed reading prior RED current GREEN
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-independent-typed-main-proof-20261229' && github.run_attempt == 1 && github.event.before == '7df97dbd7af70544b0dc835a04215c5e8b492782'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-independent-typed-main-proof-20261229' && github.run_attempt == 1 && github.event.before == 'dfa482a026ab9b12536e88aff7df7e6fc84c7469'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /ci/current-product-qa-main-reviewed-roles.mjs
@@ -34,8 +34,9 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD^)" = 7df97dbd7af70544b0dc835a04215c5e8b492782
-          test "$(git rev-parse HEAD^:ci/current-product-qa-main-reviewed-roles.mjs)" = 2e7e9c79e6e9224b46b18ffcc65c4bb22ffd5f8c
+          test "$(git rev-parse HEAD^)" = dfa482a026ab9b12536e88aff7df7e6fc84c7469
+          test "$(git rev-parse HEAD^^)" = 7df97dbd7af70544b0dc835a04215c5e8b492782
+          test "$(git rev-parse HEAD^^:ci/current-product-qa-main-reviewed-roles.mjs)" = 2e7e9c79e6e9224b46b18ffcc65c4bb22ffd5f8c
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
@@ -43,7 +44,7 @@ jobs:
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
-          git show HEAD^:ci/current-product-qa-main-reviewed-roles.mjs > harness/test/current-product-qa-main-reviewed-roles-prior.mjs
+          git show HEAD^^:ci/current-product-qa-main-reviewed-roles.mjs > harness/test/current-product-qa-main-reviewed-roles-prior.mjs
           cp ci/current-product-qa-main-reviewed-roles.mjs ci/current-product-qa-main-reviewed-typed-role.test.mjs harness/test/
       - name: Existing lock dependencies only no model assets
         working-directory: harness

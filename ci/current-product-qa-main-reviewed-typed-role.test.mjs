@@ -14,8 +14,6 @@ test('reviewed typed label independent marker reproof: actual prior fails and cu
  try{
   const {recordNativeItemOwnership,nativeLineSourceProjection,bindNativeItemOwnershipDocument,nativeItemOwnershipForPage}=await import('../src/native-item-ownership.mjs');
   const {detectDocumentProfile}=await import('../src/document-profile.mjs');
-  const {detectAutomaticMemoryScopeForDocument,automaticRenderingScope}=await import('../src/automatic-translation-memory.mjs');
-  const {parseGlossary}=await import('../src/core.mjs'),{defaultTerms}=await import('../src/glossary.mjs'),{maintenanceContext}=await import('../src/translation-quality.mjs');
   const makeNative=()=>{
    const items=lines.map((str,i)=>({str,dir:'ltr',transform:[10,0,0,10,40,700-i*25],width:Math.min(500,str.length*5),height:10,hasEOL:true,fontName:'F1'})),raw={items};
    const boxes=items.map(item=>({...nativeLineSourceProjection([item]),noOverlay:false})),units=boxes.map((b,i)=>({text:lines[i],orig:lines[i],boxes:[b],tr:null,put(v){this.tr=v;}}));
@@ -31,6 +29,8 @@ test('reviewed typed label independent marker reproof: actual prior fails and cu
   reviewed={ownerProofVersion:2,pages:[{edition,page:1,pageCount:1,rotation:0,rawCount:rawRows.length,rawSHA:H(JSON.stringify(rawRows)),nativeSHA:H(JSON.stringify([1,0,nativeRows])),fontPartitionSHA:H(JSON.stringify([0,0,0])),
    groups:[{sourceSHA:H(source),targetSHA:H(target),target,previousSHA:H(lines[0]),nextSHA:H(lines[2]),rows:[{index:1,sourceSHA:H(source),ownerSHA:H(JSON.stringify([owner.ordinal,owner.sourceSHA,owner.geometrySHA,owner.indices,owner.role,[1]]))}],singleMemberMainRole:role}]}],crossPageGroups:[]};
   const {preparePublicReconstructedBodyReading,readPublicReconstructedBodyReading}=await import('../src/public-reconstructed-body-reading.mjs');
+  const {detectAutomaticMemoryScopeForDocument,automaticRenderingScope}=await import('../src/automatic-translation-memory.mjs');
+  const {parseGlossary}=await import('../src/core.mjs'),{defaultTerms}=await import('../src/glossary.mjs'),{maintenanceContext}=await import('../src/translation-quality.mjs');
   const semantic=await import('../src/source-semantic-group.mjs');
   const {acceptsApprovedEtchText}=await import('../src/etch-equipment-terms.mjs'),{acceptsApprovedBrandText}=await import('../src/approved-consumable-brands.mjs');
   const readers={...semantic,acceptsApprovedEtchText,acceptsApprovedBrandText};
