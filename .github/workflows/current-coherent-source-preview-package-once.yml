@@ -1,4 +1,4 @@
-name: Exact memory-independent approved translation package once
+name: Exact shared read-only contextual backfill package once
 on:
   push:
     branches:
@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: d25388d05b21d90a22adfb1c86e4e983e197e911
-  PUBLIC_TREE: 1ca1b727b4f1e438c92f480c54624efddaf2524c
-  PUBLIC_BASE_COMMIT: 24979736edc98010541a786481868166d6dd5ae0
+  PUBLIC_COMMIT: be7dc80ec3124846fe3a8c5cd8bce5e1a40a9da1
+  PUBLIC_TREE: af1065874dfc51753218c7ba430ca8d9e9682cf0
+  PUBLIC_BASE_COMMIT: 8c96e79b99b389fe6ff0003184b195472c54db40
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '8116df09be8b01e569f5a24e47eb1d5342ad8dd8'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '1f30220531c907ed12050e29c0b20ec75bacbe2b'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -41,12 +41,12 @@ jobs:
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
-          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/app.mjs test/bundled-prior-seed-memory-independent.test.mjs "
+          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/app.mjs test/bundled-contextual-backfill-read-only.test.mjs test/bundled-prior-seed-memory-independent.test.mjs "
 
 
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
           test "$(git -C harness rev-parse HEAD:test/canonical-public-source-and-reviewed-seed.test.mjs)" = 6efedd601e85d34f52e6146dfd86735c86ea0fca
-          test "$(git -C harness rev-parse HEAD:src/app.mjs)" = 9e6913e4cb3f61eb82a0b5e23a5a5ffb2ff8e46c
+          test "$(git -C harness rev-parse HEAD:src/app.mjs)" = 7e67d3ca9a331260943504ca581f674135afa9d5
           test "$(git -C harness rev-parse HEAD:src/ordinary-native-draft-owner.mjs)" = 41443d7df5979775aca3221c3d83ef4ac3440d2d
           test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-owner.test.mjs)" = 9806a65ecc6b3187ba1b43eac3c5f876fe05a733
           test "$(git -C harness rev-parse HEAD:src/immutable-adaptive-resource-catalog.mjs)" = b0ab13572e487c617f9a4c60b4340cd2e8e25abe
@@ -74,18 +74,19 @@ jobs:
       - name: Install existing lock only
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Bundled approved target RED and GREEN without browser-local memory
+      - name: Exact 421-entry read-only route RED and GREEN, preserved context gates
         working-directory: harness
         run: |
           set -euxo pipefail
-          cp src/app.mjs "$RUNNER_TEMP/approved-seed-app-green.mjs"
-          git show "$PUBLIC_BASE_COMMIT:src/app.mjs" > src/app.mjs
-          if node --test test/bundled-prior-seed-memory-independent.test.mjs > "$RUNNER_TEMP/prior-red.txt" 2>&1; then cat "$RUNNER_TEMP/prior-red.txt"; exit 1; fi
-          grep -F 'memory-off browser must receive the exact approved target' "$RUNNER_TEMP/prior-red.txt"
-          cp "$RUNNER_TEMP/approved-seed-app-green.mjs" src/app.mjs
-          test "$(git hash-object src/app.mjs)" = 9e6913e4cb3f61eb82a0b5e23a5a5ffb2ff8e46c
+          cp src/verified-contextual-backfill.mjs "$RUNNER_TEMP/backfill-green.mjs"
+          git show "d25388d05b21d90a22adfb1c86e4e983e197e911:src/verified-contextual-backfill.mjs" > src/verified-contextual-backfill.mjs
+          if node --test --test-name-pattern='all 421' test/bundled-contextual-backfill-read-only.test.mjs > "$RUNNER_TEMP/prior-red.txt" 2>&1; then cat "$RUNNER_TEMP/prior-red.txt"; exit 1; fi
+          grep -F 'approved packaged data must be directly readable without browser-local memory' "$RUNNER_TEMP/prior-red.txt"
+          cp "$RUNNER_TEMP/backfill-green.mjs" src/verified-contextual-backfill.mjs
+          test "$(git hash-object src/verified-contextual-backfill.mjs)" = 4de3bffb29fe90d28eaafcec37f7d20e87e729d4
+          test "$(git hash-object src/app.mjs)" = 7e67d3ca9a331260943504ca581f674135afa9d5
           node --check src/app.mjs
-          node --test test/bundled-prior-seed-memory-independent.test.mjs test/canonical-public-source-and-reviewed-seed.test.mjs
+          node --test test/bundled-contextual-backfill-read-only.test.mjs test/bundled-prior-seed-memory-independent.test.mjs test/verified-contextual-backfill.test.mjs test/verified-contextual-memory.test.mjs test/canonical-public-source-and-reviewed-seed.test.mjs
       - name: Verify exact prior retained artifact metadata
         env:
           GH_TOKEN: ${{ github.token }}
