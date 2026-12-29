@@ -13,6 +13,7 @@ import {createCanvas,loadImage} from '@napi-rs/canvas';
 import {rasterBounds} from '../src/pdf-image-bounds.mjs';
 import {installPublisherInferenceWitness} from './publisher-inference-witness.mjs';
 import {fixedShards} from './current-product-qa-shards.mjs';
+import {projectRequiredChamberTerminology} from '../src/required-chamber-terminology.mjs';
 const H=b=>createHash('sha256').update(b).digest('hex');
 const root=process.env.PRIVATE_FIXTURE_ROOT,shard=Number(process.env.PUBLIC_BATCH_SHARD),out=process.env.BATCH_OUTPUT,expected=process.env.PUBLIC_BATCH_PACKAGE_SHA;
 assert.ok(path.isAbsolute(root)&&path.isAbsolute(out)&&Number.isInteger(shard)&&shard>=0&&shard<12&&/^[a-f0-9]{64}$/.test(expected));
@@ -91,11 +92,11 @@ try{
     const info={page:n,firstFailure:null};record.pages.push(info);if(!readyPages.includes(n)){info.firstFailure='body-page-not-ready';continue;}const at=Date.now();
     try{
      const raw=await p.evaluate(n=>{const card=[...document.querySelectorAll('#results > section')].find(x=>x.querySelector('h3')?.textContent==='PDF 第 '+n+' 頁'),s=card?.querySelector(':scope > pre[data-side=source]'),t=card?.querySelector(':scope > pre[data-side=translation]');return {source:s?.textContent?.split('\n')??[],target:t?.textContent?.split('\n')??[]};},n);
-     const known=[...seeds.filter(r=>r.edition===row.sha256&&r.page===n).map(r=>[r.unitSha,r.targetSha]),...backs.filter(r=>r.edition===row.sha256&&r.page===n).map(r=>[r.sourceSHA,r.targetSHA])],seen=new Map();
-     for(const [s,t] of known){const a=seen.get(s)??new Set();a.add(t);seen.set(s,a);}
-     let matchedSources=0,exactKnownTargets=0;
-     for(let i=0;i<raw.source.length;i++){const hit=seen.get(H(raw.source[i]));if(hit){matchedSources++;if(typeof raw.target[i]==='string'&&hit.has(H(raw.target[i])))exactKnownTargets++;}}
-     info.body={sourceRows:raw.source.length,targetRows:raw.target.length,aligned:raw.source.length===raw.target.length,changed:raw.source.filter((s,i)=>typeof raw.target[i]==='string'&&s!==raw.target[i]).length,hanRows:raw.target.filter(s=>/\p{Script=Han}/u.test(s)).length,matchedKnownSourceHashes:matchedSources,exactKnownTargetHashes:exactKnownTargets,terms:{chamber:raw.target.filter(s=>/\bChamber\b/i.test(s)).length,wafer:raw.target.filter(s=>/\bWafer\b/i.test(s)).length,cassette:raw.target.filter(s=>/\bCassette\b/i.test(s)).length}};
+     const known=[...seeds.filter(r=>r.edition===row.sha256&&r.page===n).map(r=>[r.unitSha,r.targetSha,r.translation]),...backs.filter(r=>r.edition===row.sha256&&r.page===n).map(r=>[r.sourceSHA,r.targetSHA,r.translation])],seen=new Map();
+     for(const [sourceSHA,targetSHA,translation] of known){const a=seen.get(sourceSHA)??[];a.push({targetSHA,translation});seen.set(sourceSHA,a);}
+     let matchedSources=0,exactKnownTargets=0,projectedKnownTargets=0;
+     for(let i=0;i<raw.source.length;i++){const hit=seen.get(H(raw.source[i]));if(hit){matchedSources++;if(typeof raw.target[i]==='string'){const actual=H(raw.target[i]);if(hit.some(v=>v.targetSHA===actual))exactKnownTargets++;else if(hit.some(v=>{const t=projectRequiredChamberTerminology(raw.source[i],v.translation);return t!==v.translation&&H(t)===actual;}))projectedKnownTargets++;}}}
+     info.body={sourceRows:raw.source.length,targetRows:raw.target.length,aligned:raw.source.length===raw.target.length,changed:raw.source.filter((s,i)=>typeof raw.target[i]==='string'&&s!==raw.target[i]).length,hanRows:raw.target.filter(s=>/\p{Script=Han}/u.test(s)).length,matchedKnownSourceHashes:matchedSources,exactKnownTargetHashes:exactKnownTargets,projectedKnownTargetHashes:projectedKnownTargets,terms:{chamber:raw.target.filter(s=>/\bChamber\b/i.test(s)).length,wafer:raw.target.filter(s=>/\bWafer\b/i.test(s)).length,cassette:raw.target.filter(s=>/\bCassette\b/i.test(s)).length}};
      if(await select.inputValue()!==String(n))await select.selectOption(String(n),{timeout:15000});
      await p.waitForFunction(n=>{const e=document.getElementById('pdf-compare-stage');return e?.dataset.page===String(n)&&e.dataset.ready==='true';},n,{timeout:75000});info.previewFirstMs=Date.now()-at;
      try{await p.waitForFunction(n=>{const e=document.getElementById('pdf-compare-stage');if(e?.dataset.page!==String(n)||e.dataset.ready!=='true'||e.dataset.updating==='true'||e.dataset.imagesReady!=='true')return false;e.dispatchEvent(new Event('paperflow-preview-frame-observe'));return !!(e.dataset.bodyPreviewFrameObservation||e.dataset.previewFrameObservation);},n,{timeout:75000,polling:250});}catch(e){if(e.name!=='TimeoutError')throw e;}
