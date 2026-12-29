@@ -4,7 +4,7 @@ import {readFile,writeFile,unlink} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {createCanvas,ImageData} from '@napi-rs/canvas';
-import {PDFDocument,StandardFonts} from 'pdf-lib';
+import {PDFDocument,PDFName,StandardFonts} from 'pdf-lib';
 import {getDocument,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {extractNativePdfPageText} from '../src/native-page-text.mjs';
 import {bindNativeItemOwnershipDocument,nativeOwnedOrdinaryLineIndicesForDocument,readNativeOwnedMultilineLineIndicesAndOwner} from '../src/native-item-ownership.mjs';
