@@ -1,4 +1,4 @@
-name: Exact current Chamber terminology and shared-corpus package once
+name: Frozen exact corpus package: required vocabulary, echo protection and read-only approvals
 on:
   push:
     branches:
@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: b991d68f50a55cca8a55e879da792dba03a8f011
-  PUBLIC_TREE: b6894b0b3c3fbf49d6f728ce221f12346bf8afc8
-  PUBLIC_BASE_COMMIT: 8eb8d46d1674e22082139ed4fff9b5f773b75e60
+  PUBLIC_COMMIT: b6bfed77b062b6b75706e2b30061171efd03b7aa
+  PUBLIC_TREE: 14e106c71134ef1cc5d0477aff2f1a64d5b7e292
+  PUBLIC_BASE_COMMIT: b991d68f50a55cca8a55e879da792dba03a8f011
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '835c41a76d88a89e6fefaacf96eb2828d91962a5'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '70f84973f98704d2cc911d1830fe7596fdff6f9c'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -41,7 +41,7 @@ jobs:
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
-          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "test/approved-domain-relations.test.mjs test/domain-active-sense.test.mjs "
+          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/core.mjs "
 
 
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
@@ -82,8 +82,12 @@ jobs:
           git show "be7dc80ec3124846fe3a8c5cd8bce5e1a40a9da1:src/core.mjs" > src/core.mjs
           if node --test --test-name-pattern='actual retained Fo16' test/required-chamber-terminology.test.mjs > "$RUNNER_TEMP/prior-red.txt" 2>&1; then cat "$RUNNER_TEMP/prior-red.txt"; exit 1; fi
           grep -F 'current deterministic relation can reprove the approved lexical correction without mutating its historical target' "$RUNNER_TEMP/prior-red.txt"
+          git show "$PUBLIC_BASE_COMMIT:src/core.mjs" > src/core.mjs
+          if node --test --test-name-pattern='first mixed equipment prose inference' test/domain-active-sense.test.mjs > "$RUNNER_TEMP/echo-red.txt" 2>&1; then cat "$RUNNER_TEMP/echo-red.txt"; exit 1; fi
+          grep -F 'first mixed equipment prose inference protects exact model' "$RUNNER_TEMP/echo-red.txt"
+          grep -F 'actual: undefined' "$RUNNER_TEMP/echo-red.txt"
           cp "$RUNNER_TEMP/chamber-core-green.mjs" src/core.mjs
-          test "$(git hash-object src/core.mjs)" = eeb2d3a8b453cb96c1590e23f40a4d6f062e6eb9
+          test "$(git hash-object src/core.mjs)" = f51ede6d78310cb9ec61882b2ef9beac06d92686
           test "$(git hash-object src/required-chamber-terminology.mjs)" = 241e6f0ba360b08d21726a49423c74d5ddb92990
           test "$(git hash-object src/app.mjs)" = d9b3ae686495aa5ecd832ae923e0837be4382561
           node --check src/app.mjs
