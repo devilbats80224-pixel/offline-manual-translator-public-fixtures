@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: 13c459879e44847c10f96c1f9a971477a0e14bd6
-  PUBLIC_TREE: b06c2f85ef7f6fe233675a1596f23c4b773c7e9f
-  PUBLIC_BASE_COMMIT: a4a754bcb8b9b61e96d53762b3969f45294aa25f
+  PUBLIC_COMMIT: b91defe97543635db8533c9340cdab3a20b8d66b
+  PUBLIC_TREE: 6e03b5175d5bd3e8a05594337d5da5e952ef9456
+  PUBLIC_BASE_COMMIT: 66ec8cdf3cf4131e390eb8e4638dd07e37e00deb
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == 'bdceb56267b9d8d314f1b60a2eb03548c1c1e7b4'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == 'd1126a66078b49cceb7fc9d6b7b4c6a05c905ac7'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -41,7 +41,7 @@ jobs:
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
-          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/layout.mjs src/native-ordinary-phase-carry.mjs test/native-ordinary-phase-carry.test.mjs "
+          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/native-adaptive-authored-font.mjs src/native-ordinary-primary-adaptive-source.mjs src/pdf-native-atomic-removal-proof.mjs src/pdf-native-resource-witness.mjs src/pdf-native-scoped-omission.mjs test/sole-overprint-closed-source.test.mjs "
 
 
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
@@ -51,14 +51,14 @@ jobs:
           test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-owner.test.mjs)" = 9806a65ecc6b3187ba1b43eac3c5f876fe05a733
           test "$(git -C harness rev-parse HEAD:src/immutable-adaptive-resource-catalog.mjs)" = b0ab13572e487c617f9a4c60b4340cd2e8e25abe
           test "$(git -C harness rev-parse HEAD:src/immutable-original-preservation-catalog.mjs)" = 160c5826610af142e48ae2555dd3e8ee1d84bf99
-          test "$(git -C harness rev-parse HEAD:src/native-adaptive-authored-font.mjs)" = 9b2b951124869374b1464e95a4006299089c0c80
-          test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = 32b225b1234762e0caf6083042d9d4ed59058c1c
+          test "$(git -C harness rev-parse HEAD:src/native-adaptive-authored-font.mjs)" = 1a4d62f54d0f546800eb724f925216f72b916ba1
+          test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = 78bbd3cddae2701041f13552c4330d8019cf6657
           test "$(git -C harness rev-parse HEAD:src/native-original-resource-preservation.mjs)" = aa89cf48a074c601bb7be9f68a5a7d17e3cbd462
           test "$(git -C harness rev-parse HEAD:src/native-uniform-palette-png.mjs)" = 12591e84e6027964b7718da86f09a1386cb13a75
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-carrier.mjs)" = 5d8431e299029bc97821354f9cc0f10d38b2261f
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-style.mjs)" = 97dc3e7a58ff9c5d5de971ae4f040f662743dd60
           test "$(git -C harness rev-parse HEAD:src/pdf-native-display-replacement.mjs)" = 30329e7f4a3ba207bf96307caba8dde7bd9339d1
-          test "$(git -C harness rev-parse HEAD:src/pdf-native-resource-witness.mjs)" = 91ed90d0bbbc544ac9ac54d3491d1f5c85589df1
+          test "$(git -C harness rev-parse HEAD:src/pdf-native-resource-witness.mjs)" = 81026260a2d754b7223c01d41e19316d779c83d3
           test "$(git -C harness rev-parse HEAD:src/pdf-paragraph-reflow.mjs)" = 7835607d43bae123ab0a6578a307e663e73ae8ab
           test "$(git -C harness rev-parse HEAD:test/authentic-clean-optical-graph-witness.test.mjs)" = 3b40dac3429a5ee5ee49f34ea4fd164a1d6e95db
           test "$(git -C harness rev-parse HEAD:test/immutable-adaptive-resource-catalog.test.mjs)" = c940ff3e970dcd27dc2e91b3405529fd2297a0a1
@@ -83,7 +83,7 @@ jobs:
         working-directory: harness
         run: |
           set -euxo pipefail
-          test "$(git hash-object src/pdf-native-scoped-omission.mjs)" = b041ed199f07816db72004ce322e32e9f3fbd809
+          test "$(git hash-object src/pdf-native-scoped-omission.mjs)" = ca8e2080ead4836650557f24a351e0b6a05569d8
           test "$(git hash-object src/publisher-liquid-warning-relations.mjs)" = 4f7c2a53b9a425b15ff4327fbbd8d55f60d77669
           test "$(git hash-object src/approved-consumable-brands.mjs)" = be296cceccf70855d93bf0e2107bf7e1295a2669
           test "$(git hash-object src/domain-candidate-admission.mjs)" = d0f9316895946eb6e2edc5da6636fc3b3ef20e2f
@@ -91,19 +91,44 @@ jobs:
           test "$(git hash-object src/translation-time-association.mjs)" = dba12f58b33a08069ffb99cb9e9aa1611c55b76e
           test "$(git hash-object test/publisher-liquid-warning-relations.test.mjs)" = ed9c78d87447d61b0ff7c70a68fda0578e8bb42e
           test "$(git hash-object src/layout.mjs)" = d1fa170b9dc33adb43dd4ee2df231add6def1df6
-          test "$(git hash-object src/native-ordinary-phase-carry.mjs)" = 1a2682c8887b41ebbaf56801a03f59badd482e6a
-          test "$(git hash-object test/native-ordinary-phase-carry.test.mjs)" = 88bc62f7d7322f96782fc30c1f05289a7868ff57
+          test "$(git hash-object src/native-ordinary-phase-carry.mjs)" = 959a7df9f76f42b9e57627624185b9526c729309
+          test "$(git hash-object test/native-ordinary-phase-carry.test.mjs)" = 18d79913eb161fe14feed5ac7c1594a090b76f27
           cp src/layout.mjs "$RUNNER_TEMP/carry-green.mjs"
           git show "a4a754bcb8b9b61e96d53762b3969f45294aa25f:src/layout.mjs" > src/layout.mjs
           if node --test --test-name-pattern='an actual current ordinary adaptive owner pending' test/native-ordinary-phase-carry.test.mjs > "$RUNNER_TEMP/carry-red.txt" 2>&1; then cat "$RUNNER_TEMP/carry-red.txt"; exit 1; fi
           grep -F "state: 'current'" "$RUNNER_TEMP/carry-red.txt" || { cat "$RUNNER_TEMP/carry-red.txt"; exit 1; }
           cp "$RUNNER_TEMP/carry-green.mjs" src/layout.mjs
+          cp src/native-ordinary-phase-carry.mjs "$RUNNER_TEMP/group-carry-green.mjs"
+          git show "13c459879e44847c10f96c1f9a971477a0e14bd6:src/native-ordinary-phase-carry.mjs" > src/native-ordinary-phase-carry.mjs
+          if node --test --test-name-pattern='an actual current ordinary adaptive owner pending' test/native-ordinary-phase-carry.test.mjs > "$RUNNER_TEMP/group-carry-red.txt" 2>&1; then cat "$RUNNER_TEMP/group-carry-red.txt"; exit 1; fi
+          grep -F 'an actual pending reviewed group must not use the incompatible optional carry' "$RUNNER_TEMP/group-carry-red.txt" || { cat "$RUNNER_TEMP/group-carry-red.txt"; exit 1; }
+          cp "$RUNNER_TEMP/group-carry-green.mjs" src/native-ordinary-phase-carry.mjs
+          test "$(git hash-object src/pdf-native-resource-witness.mjs)" = 81026260a2d754b7223c01d41e19316d779c83d3
+          test "$(git hash-object src/pdf-native-atomic-removal-proof.mjs)" = 4285a507035141996b67d54523f712040181cb49
+          test "$(git hash-object test/sole-overprint-closed-source.test.mjs)" = a69e3218392527a55e32a57662b62a9723eedeac
+          cp src/pdf-native-resource-witness.mjs "$RUNNER_TEMP/sole-green.mjs"
+          git show "$PUBLIC_BASE_COMMIT:src/pdf-native-resource-witness.mjs" > src/pdf-native-resource-witness.mjs
+          if node --test --test-name-pattern='sole OPM direct path fill' test/sole-overprint-closed-source.test.mjs > "$RUNNER_TEMP/sole-red.txt" 2>&1; then cat "$RUNNER_TEMP/sole-red.txt"; exit 1; fi
+          grep -F 'soleOverprintModeResourceClosure' "$RUNNER_TEMP/sole-red.txt" || { cat "$RUNNER_TEMP/sole-red.txt"; exit 1; }
+          cp "$RUNNER_TEMP/sole-green.mjs" src/pdf-native-resource-witness.mjs
+          cp src/pdf-native-atomic-removal-proof.mjs "$RUNNER_TEMP/ortho-green.mjs"
+          git show "$PUBLIC_BASE_COMMIT:src/pdf-native-atomic-removal-proof.mjs" > src/pdf-native-atomic-removal-proof.mjs
+          if node --test --test-name-pattern='adaptive-only enclosed orthogonal retained label' test/sole-overprint-closed-source.test.mjs > "$RUNNER_TEMP/ortho-red.txt" 2>&1; then cat "$RUNNER_TEMP/ortho-red.txt"; exit 1; fi
+          grep -F 'assert.ok(got)' "$RUNNER_TEMP/ortho-red.txt" || { cat "$RUNNER_TEMP/ortho-red.txt"; exit 1; }
+          cp "$RUNNER_TEMP/ortho-green.mjs" src/pdf-native-atomic-removal-proof.mjs
+          cp src/native-adaptive-authored-font.mjs "$RUNNER_TEMP/authored-green.mjs"
+          git show "$PUBLIC_BASE_COMMIT:src/native-adaptive-authored-font.mjs" > "$RUNNER_TEMP/authored-old.mjs"
+          node --input-type=module -e 'import {readFile,writeFile} from "node:fs/promises";const p="src/native-adaptive-authored-font.mjs",a=await readFile(p,"utf8"),b=await readFile(process.env.RUNNER_TEMP+"/authored-old.mjs","utf8"),start="export function adaptiveRawFontShows(",end="// Nonembedded TrueType";const ai=a.indexOf(start),aj=a.indexOf(end,ai),bi=b.indexOf(start),bj=b.indexOf(end,bi);if(ai<0||aj<ai||bi<0||bj<bi)throw Error("raw lexical seam");await writeFile(p,a.slice(0,ai)+b.slice(bi,bj)+a.slice(aj));'
+          if node --test --test-name-pattern='sole OPM direct path fill' test/sole-overprint-closed-source.test.mjs > "$RUNNER_TEMP/blank-red.txt" 2>&1; then cat "$RUNNER_TEMP/blank-red.txt"; exit 1; fi
+          grep -F 'null' "$RUNNER_TEMP/blank-red.txt" || { cat "$RUNNER_TEMP/blank-red.txt"; exit 1; }
+          cp "$RUNNER_TEMP/authored-green.mjs" src/native-adaptive-authored-font.mjs
+
           cp src/native-original-resource-preservation.mjs "$RUNNER_TEMP/canonical-green.mjs"
           git show "4b51359ea8a024672767d6b523901dc135ef98e0:src/native-original-resource-preservation.mjs" > src/native-original-resource-preservation.mjs
           if node --test --test-name-pattern='canonical graph identities ignore' test/immutable-original-preservation-catalog.test.mjs > "$RUNNER_TEMP/canonical-red.txt" 2>&1; then cat "$RUNNER_TEMP/canonical-red.txt"; exit 1; fi
           grep -F 'same object graph must retain one exact canonical SHA across bundle class renaming' "$RUNNER_TEMP/canonical-red.txt" || { cat "$RUNNER_TEMP/canonical-red.txt"; exit 1; }
           cp "$RUNNER_TEMP/canonical-green.mjs" src/native-original-resource-preservation.mjs
-          node --test test/immutable-original-preservation-catalog.test.mjs test/authentic-clean-optical-graph-witness.test.mjs test/ordinary-native-draft-physical.test.mjs test/publisher-liquid-warning-relations.test.mjs test/publisher-liquid-warning-grit.test.mjs test/translation-time-association.test.mjs test/native-ordinary-phase-carry.test.mjs
+          node --test test/immutable-original-preservation-catalog.test.mjs test/authentic-clean-optical-graph-witness.test.mjs test/ordinary-native-draft-physical.test.mjs test/publisher-liquid-warning-relations.test.mjs test/publisher-liquid-warning-grit.test.mjs test/translation-time-association.test.mjs test/native-ordinary-phase-carry.test.mjs test/sole-overprint-closed-source.test.mjs test/native-adaptive-authored-font.test.mjs test/pdf-native-resource-witness.test.mjs
           git diff --exit-code
       - name: Verify exact prior retained artifact metadata
         env:
