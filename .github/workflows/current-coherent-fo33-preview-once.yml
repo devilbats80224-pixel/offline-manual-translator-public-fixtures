@@ -1,0 +1,160 @@
+name: Exact retained coherent current Fo33 pages one and eight actual preview
+on:
+  push:
+    branches:
+      - qa/current-coherent-fo33-preview-20261229
+    paths:
+      - '.github/workflows/current-coherent-fo33-preview-once.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
+  PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
+  PUBLIC_BATCH_PREVIEW_ONLY: '1'
+  PUBLIC_COMMIT: 3163e3e2fdc0a60cb5eec2283f4974cf7a375f3d
+  PUBLIC_BRANCH_HEAD: 3163e3e2fdc0a60cb5eec2283f4974cf7a375f3d
+  PUBLIC_BASE_COMMIT: babe5d1c8a20a3ed1f3b03b9623984da97cf3439
+  PUBLIC_TREE: 987feb318584e17fa49f51d2895a24b96c58e007
+  FO11_RETAINED_PUSH_ONLY: '1'
+jobs:
+  actual-p1:
+    name: Actual current material ${{ matrix.id }} current Preview
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-fo33-preview-20261229' && github.run_attempt == 1 && github.event.before == 'b3366017ea8578d7588f16f41fae572eedad1ce6'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - id: foamtec-33
+            shard: '5'
+            target: known-readiness-ocr-current
+            bytes: '776523'
+            sha: 59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a
+            git: c5324d09c7e606d33d922b81705e9d00872b0530
+            fo11: '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
+      PUBLIC_BATCH_PREVIEW_TARGET: ${{ matrix.target }}
+      PUBLIC_BATCH_PREVIEW_MODE: ordinary
+      FO11_COMPLETE_ACCEPTANCE: ${{ matrix.fo11 }}
+      KNOWN_FO11_MATERIAL_OBSERVE: ${{ matrix.fo11 }}
+      KNOWN_READY_OCR_ID: ${{ matrix.id }}
+      KNOWN_READY_OCR_OBSERVE: '1'
+      KNOWN_P1_MATERIAL_OBSERVE: '1'
+      CURRENT_ORIGINAL_ID: ${{ matrix.id }}
+      CURRENT_ORIGINAL_BYTES: ${{ matrix.bytes }}
+      CURRENT_ORIGINAL_SHA: ${{ matrix.sha }}
+      CURRENT_ORIGINAL_GIT: ${{ matrix.git }}
+      MOZILLA_CANDIDATE: '1'
+      MOZILLA_RETAINED_ASSETS_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /manifest.json
+            /.github/workflows/current-product-qa.yml
+            /scripts/repin-manual-preview-product.mjs
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact one-shot branch, immutable candidate and prior verified fixture custody
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push || { echo "identity event"; exit 1; }
+          test "$GITHUB_REF" = refs/heads/qa/current-coherent-fo33-preview-20261229 || { echo "identity branch"; exit 1; }
+          test "${GITHUB_REPOSITORY,,}" = devilbats80224-pixel/offline-manual-translator-public-fixtures || { echo "identity repository"; exit 1; }
+          test "$GITHUB_RUN_ATTEMPT" = 1 || { echo "identity attempt"; exit 1; }
+          if test -d fixtures; then test -z "$(find fixtures -mindepth 1 -print -quit)" || { echo "identity unexpected populated source directory"; exit 1; }; rmdir fixtures; fi
+          test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5 || { echo "identity manifest bytes"; exit 1; }
+          test "$(sha256sum ci/private-fixture-output-observation.mjs | cut -d' ' -f1)" = 140603533b0db12cf71b7cebb7613c036a76854864bf1f2134a59d5c3539acda || { echo "identity observer bytes"; exit 1; }
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent babe5d1c8a20a3ed1f3b03b9623984da97cf3439'
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
+      - name: Existing locked product local model and independent actual readers
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          if ! command -v pdftoppm >/dev/null || ! command -v tesseract >/dev/null || [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng fonts-noto-cjk
+          fi
+          command -v pdftoppm >/dev/null
+          tesseract --list-langs | grep -Fx eng
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          cp ../ci/*.mjs ../ci/current-product-qa-preview-product-pin.json test/
+
+      - name: Verify exact producer artifact metadata before single download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/devilbats80224-pixel/offline-manual-translator-public-fixtures/actions/artifacts/18110038095 | node --input-type=module -e 'import {readFileSync} from "node:fs";const v=JSON.parse(readFileSync(0));if(v.id!==18110038095||v.name!=="current-product-integrated-mozilla-candidate-package"||v.size_in_bytes!==49088119||v.digest!=="sha256:62142fc8aac92ef9e04423edbb36e86a7b2f23703864d28a5341b572b860587b"||v.expired!==false||v.workflow_run?.id!==52439888683||v.workflow_run?.head_sha!=="b3366017ea8578d7588f16f41fae572eedad1ce6")throw Error("exact retained artifact provenance");'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52439888683
+          artifact-ids: 18110038095
+          path: ${{ runner.temp }}/fo11-retained-mozilla-package
+          merge-multiple: true
+      - name: Verify and activate existing package from immutable producer manifest
+        id: integrated_activation
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          artifact="$RUNNER_TEMP/fo11-retained-mozilla-package"
+          mkdir -p dist
+          node --input-type=module -e 'import {readFile,readdir,lstat,rename,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],files=["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"],fields=["schema","source","tree","retainedModelPackageSHA","packageSHA","packageBytes","sidecarSHA","sidecarBytes","assets","license","run","attempt"],H=x=>createHash("sha256").update(x).digest("hex"),hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);if(JSON.stringify((await readdir(root)).sort())!==JSON.stringify(files.sort()))throw Error("artifact member scope");for(const f of files){const s=await lstat(root+"/"+f);if(!s.isFile()||s.isSymbolicLink())throw Error("artifact regular file");}const v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html"),sidecar=await readFile(root+"/sop-contextual-session-v1.mjs");if(Object.keys(v).sort().join("|")!==fields.sort().join("|")||v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!==process.env.PUBLIC_COMMIT||v.tree!==process.env.PUBLIC_TREE||v.retainedModelPackageSHA!=="a29819748a8e82741d9887dc0aa9b90a66c51ae232969cec62dcd48eb8b14d01"||v.packageSHA!=="10e20e20a668e602687d751e7043881cbe8c70ac01e3923c646ea9b01dce33e7"||v.packageBytes!==76435043||v.sidecarSHA!=="2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1"||v.sidecarBytes!==76814||!hex(v.packageSHA)||!hex(v.sidecarSHA)||!Number.isSafeInteger(v.packageBytes)||v.packageBytes<50000000||v.packageBytes>100000000||!Number.isSafeInteger(v.sidecarBytes)||v.sidecarBytes<=0||v.sidecarBytes>1000000||v.run!=="52439888683"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||H(b)!==v.packageSHA||sidecar.length!==v.sidecarBytes||H(sidecar)!==v.sidecarSHA)throw Error("retained package identity");await rename(root+"/維修手冊_離線翻譯.html","dist/維修手冊_離線翻譯.html");await rename(root+"/sop-contextual-session-v1.mjs","dist/sop-contextual-session-v1.mjs");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\n");console.log(JSON.stringify({schema:v.schema,source:v.source,tree:v.tree,packageSHA:v.packageSHA,packageBytes:v.packageBytes,sidecarSHA:v.sidecarSHA,sidecarBytes:v.sidecarBytes}));' "$artifact"
+      - name: Closed source refusal projection prerequisite
+        id: closed_fixture
+        working-directory: harness
+        run: node --test test/current-product-qa-native-source-diagnostic.test.mjs
+      - name: Sole selected immutable known original from exact retained Git blob
+        id: fo11_source
+        if: ${{ !cancelled() && steps.integrated_activation.outcome == 'success' && steps.closed_fixture.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$CURRENT_ORIGINAL_ID" in
+            foamtec-33) ;;
+            *) echo 'unexpected original'; exit 1;;
+          esac
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";const m=JSON.parse(await readFile("manifest.json")),rows=m.rows.filter(r=>r.id===process.env.CURRENT_ORIGINAL_ID);if(rows.length!==1||rows[0].sha256!==process.env.CURRENT_ORIGINAL_SHA||String(rows[0].bytes)!==process.env.CURRENT_ORIGINAL_BYTES)throw Error("exact selected original manifest");'
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/a69f722fc60a72f970c6cce2cb35b994348a7ff8" | jq -e '.sha=="a69f722fc60a72f970c6cce2cb35b994348a7ff8" and .tree.sha=="1995ffb65595143356697d576106b9c06a191463"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/1995ffb65595143356697d576106b9c06a191463?recursive=1" | jq -e --arg git "$CURRENT_ORIGINAL_GIT" '[.tree[]|select(.path=="fixtures/foamtec-33.pdf" and .type=="blob" and .sha==$git and .size==776523)]|length==1' >/dev/null
+          mkdir fixtures
+          gh api "repos/devilbats80224-pixel/offline-manual-translator-public-fixtures/git/blobs/$CURRENT_ORIGINAL_GIT" | python -c 'import os,sys,json,base64,hashlib,pathlib; name=os.environ["CURRENT_ORIGINAL_ID"]; expected=os.environ["CURRENT_ORIGINAL_GIT"]; size=int(os.environ["CURRENT_ORIGINAL_BYTES"]); v=json.load(sys.stdin); b=base64.b64decode("".join(v["content"].split()),validate=True); assert v["encoding"]=="base64" and v["sha"]==expected and v["size"]==size and len(b)==size and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==expected and hashlib.sha256(b).hexdigest()==os.environ["CURRENT_ORIGINAL_SHA"], "exact retained source object"; p=pathlib.Path("fixtures")/(name+".pdf"); f=p.open("xb"); f.write(b); f.close(); p.chmod(0o600)'
+          test "$(find fixtures -type f | wc -l)" -eq 1
+          test "$(wc -c < "fixtures/$CURRENT_ORIGINAL_ID.pdf" | tr -d ' ')" = "$CURRENT_ORIGINAL_BYTES"
+          test "$(sha256sum "fixtures/$CURRENT_ORIGINAL_ID.pdf" | cut -d' ' -f1)" = "$CURRENT_ORIGINAL_SHA"
+      - name: Actual selected full ordinary current layout, translation and placement
+        if: ${{ !cancelled() && steps.integrated_activation.outcome == 'success' && steps.fo11_source.outcome == 'success' }}
+        id: fo11
+        working-directory: harness
+        run: node test/current-product-qa-run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.fo11.outputs.preview_receipt_ready == 'true'
+        with:
+          name: current-product-coherent-${{ matrix.id }}-receipt
+          path: ${{ steps.fo11.outputs.preview_receipt_path }}
+          retention-days: 1
+          if-no-files-found: error
+      - name: Actual first refusal summary
+        if: failure()
+        run: echo 'Expected exact selected known canonical source, actual current full visible body/image/Preview and local-only changed-path preview; online deliberately not repeated in these local changed-path diagnostics. Actual first failure above, no source publication or Save claim.' >> "$GITHUB_STEP_SUMMARY"
