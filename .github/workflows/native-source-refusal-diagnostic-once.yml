@@ -6,12 +6,12 @@ on:
 permissions:
   contents: read
 env:
-  CANDIDATE: 714fc1c1cef14eb1b2fa3ba9603ef0c79b9f4ab9
-  CANDIDATE_TREE: a5433f057b30ea9ae832233573e2213b801056c1
+  CANDIDATE: bb6223ae2e845739aca97b3220710151fe65a630
+  CANDIDATE_TREE: 617540a2691a04699a4c4f99ba53796f41e4ccd4
   BASELINE: 3852be1897916e54a4f9def6def0622cb79a9b0e
 jobs:
   synthetic:
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'b041283fce48ea502efd04913a6939bad9138f5d'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'b5064339252024639202d6a87e5879381373a7ab'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -40,9 +40,13 @@ jobs:
           npm ci --ignore-scripts
           if [[ -z "$(fc-list ':lang=zh' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk; fi
           cp ../ci/ordinary-uniform-transparent-receipt-synthetic.mjs test/.qa-transparent-receipt-synthetic.mjs
-      - name: Old actual synthetic renderer and original gate
+      - name: Baseline same unchanged host assertion RED, prior old actual fixture receipt already retained
         working-directory: harness
-        run: node test/.qa-transparent-receipt-synthetic.mjs old
+        run: |
+          set -euo pipefail
+          if node --test --test-name-pattern='selected actual ordinary direct branch initializes' test/pdf-adaptive-paragraph-carrier.test.mjs > "$RUNNER_TEMP/old-anchor-test.log" 2>&1; then echo 'unexpected old pass'; exit 1; fi
+          grep -F 'selected ordinary host context must precede first PDF.js render' "$RUNNER_TEMP/old-anchor-test.log"
+          test "$(git rev-parse HEAD:src/layout.mjs)" = a03e9fb58ca4d7d81cc849dabe4b9ed8c528de7f
       - name: Exact candidate negative and unchanged classifier regression
         working-directory: harness
         run: |
