@@ -1,4 +1,4 @@
-name: Exact ordinary uniform finished display RED GREEN and source-only optical
+name: Exact approved owner product Preview kernel no model
 on:
   push:
     branches:
@@ -7,14 +7,15 @@ on:
       - '.github/workflows/native-source-refusal-diagnostic-once.yml'
 permissions:
   contents: read
+  actions: read
 env:
   PUBLIC_COMMIT: b992b046bc4ba60d86432ff6bd52224154c2d452
   PUBLIC_TREE: 9c8daa5ad0bf81c79c41f1877555ddfdb7131e1f
   PUBLIC_BASE_COMMIT: 97ff2f465b1c0a5f11e9d94ddd4a973cbe80db2f
 jobs:
   route:
-    name: Synthetic wrong ordinal RED GREEN then selected source optical
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '964bc759f0c5d865295ed0c7c16a5f4bb9ead3b7'
+    name: Verify exact package then one retained p2 owner Preview kernel
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '409d6566bc1b40718a90d51971c7353121a88b91'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -24,7 +25,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/native-source-refusal-diagnostic-once.yml
-            /ci/selected-ordinary-finished-display-optical.mjs
+            /ci/selected-fo16-approved-kernel-preview.mjs
             /manifest.json
       - uses: actions/setup-node@v5
         with:
@@ -33,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/selected-ordinary-finished-display-optical.mjs)" = 0ba384398c3fb1adf0dc020ff5c8deee0885e461
+          test "$(git rev-parse HEAD:ci/selected-fo16-approved-kernel-preview.mjs)" = 116f0f00a4545fba1bfd16407c7f20d0a956a788
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
@@ -55,34 +56,34 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/native-original-resource-preservation.mjs)" = def28df0963196e3002bd59093c0c0f20ca4d329
           test "$(git -C harness rev-parse HEAD:test/immutable-original-preservation-catalog.test.mjs)" = 7b767a647b41efb4c97172c75683bc749c726e39
           test "$(git -C harness rev-parse HEAD:src/pdf-native-display-replacement.mjs)" = 1a627d4947d1a23d2a5b996a78e6cb192c2f0e2a
-          cp ci/selected-ordinary-finished-display-optical.mjs harness/test/.qa-selected-ordinary-finished-display-optical.mjs
+          cp ci/selected-fo16-approved-kernel-preview.mjs harness/test/.qa-selected-fo16-approved-kernel-preview.mjs
       - name: Existing exact dependencies only, no model
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Synthetic actual wrong ordinal RED and complete rebound GREEN
+      - name: Verify exact already-produced package metadata before one retained artifact download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/18121498686 | jq -e '.id==18121498686 and .size_in_bytes==49094935 and .digest=="sha256:052a807a04f9cba7a1433e87fcd18e0bedef41a22cddd533b213a48ee3a20e3e" and .workflow_run.id==52466403524 and .workflow_run.head_sha=="0240dc418990bce282f6cc3cd8167ff2a00adb90" and .expired==false' >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52466403524
+          artifact-ids: 18121498686
+          path: ${{ runner.temp }}/exact-coherent-package
+          merge-multiple: true
+      - name: Exact package manifest, source and real fonts; no model execution
         id: synthetic
         working-directory: harness
         run: |
           set -euo pipefail
-          node --check test/.qa-selected-ordinary-finished-display-optical.mjs
-          git checkout --detach "$PUBLIC_BASE_COMMIT"
-          git show "$PUBLIC_COMMIT:test/ordinary-native-draft-physical.test.mjs" > test/ordinary-native-draft-physical.test.mjs
-          set +e
-          node --test --test-name-pattern='actual ordinary uniform source recorded display rebind' test/ordinary-native-draft-physical.test.mjs > "$RUNNER_TEMP/recorder-old.log" 2>&1
-          rc=$?
-          set -e
-          cat "$RUNNER_TEMP/recorder-old.log"
-          test "$rc" -ne 0
-          grep -F 'actual ordinary uniform source renderer recorded binding must pass' "$RUNNER_TEMP/recorder-old.log"
-          git restore -- test/ordinary-native-draft-physical.test.mjs
-          git checkout --detach "$PUBLIC_COMMIT"
-          node --test --test-name-pattern='actual ordinary uniform source recorded display rebind' test/ordinary-native-draft-physical.test.mjs
-          node --test test/immutable-original-preservation-catalog.test.mjs
-          node --test --test-name-pattern='actual ordinary mixed authored color refusal|actual uniform authored color owner source-only' test/ordinary-native-draft-physical.test.mjs
-          node --test test/ordinary-native-draft-owner.test.mjs
-          node test/.qa-selected-ordinary-finished-display-optical.mjs
+          node --input-type=module -e 'import {readFile,readdir} from "node:fs/promises";import {createHash} from "node:crypto";const p=process.argv[1],m=JSON.parse(await readFile(p+"/package.json")),H=b=>createHash("sha256").update(b).digest("hex"),expect={"schema":"mozilla-integrated-candidate-package-v1","source":"b992b046bc4ba60d86432ff6bd52224154c2d452","tree":"9c8daa5ad0bf81c79c41f1877555ddfdb7131e1f","retainedModelPackageSHA":"57e64791dd994fe21930a5dc9ad4cbcedd94fac54dbc2402a236205d42681b7c","packageSHA":"9970c3cb0c58513c72c031767b912f044ceec1642fb42e9363d12209bc687f55","packageBytes":76450990,"sidecarSHA":"2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1","sidecarBytes":76814,"assets":["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"],"license":"MPL-2.0","run":"52466403524","attempt":"1"},b=await readFile(p+"/維修手冊_離線翻譯.html"),c=await readFile(p+"/sop-contextual-session-v1.mjs");if(JSON.stringify(m)!==JSON.stringify(expect)||H(b)!==m.packageSHA||b.length!==m.packageBytes||H(c)!==m.sidecarSHA||c.length!==m.sidecarBytes||JSON.stringify((await readdir(p)).sort())!==JSON.stringify(["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"].sort()))throw Error("exact coherent package");' "$RUNNER_TEMP/exact-coherent-package"
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          node --check test/.qa-selected-fo16-approved-kernel-preview.mjs
+          node test/.qa-selected-fo16-approved-kernel-preview.mjs
           git diff --exit-code
-          test ! -e src/.qa-fo16-owner-route.mjs
       - name: Reuse only exact retained known Fo16 input already tested
         id: source
         if: ${{ !cancelled() && steps.synthetic.outcome == 'success' }}
@@ -96,25 +97,25 @@ jobs:
           mkdir fixtures
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/668d98a34a36fe7940dfcc4e5d5088f3f86b055e" | python -c 'import sys,json,base64,hashlib,pathlib;v=json.load(sys.stdin);b=base64.b64decode("".join(v["content"].split()),validate=True);assert v["encoding"]=="base64" and v["sha"]=="668d98a34a36fe7940dfcc4e5d5088f3f86b055e" and v["size"]==len(b)==5440848 and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==v["sha"] and hashlib.sha256(b).hexdigest()=="9cc7212b1dedfa326e8af25b61a2944b3e675587e27ac4bf5da8cdf9694a41ac";p=pathlib.Path("fixtures/foamtec-16.pdf");f=p.open("xb");f.write(b);f.close();p.chmod(0o600)'
           test "$(find fixtures -type f | wc -l)" -eq 1
-      - name: Exact p2 source-only rebound display and optical protected source
+      - name: Exact p2 approved target actual product Preview kernel and independent host pixels
         id: owner
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         working-directory: harness
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fo16-route"
-          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-selected-ordinary-finished-display-optical.mjs ' EXIT
-          node test/.qa-selected-ordinary-finished-display-optical.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
+          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-selected-fo16-approved-kernel-preview.mjs ' EXIT
+          node test/.qa-selected-fo16-approved-kernel-preview.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
           sha256sum "$RUNNER_TEMP/fo16-route/owner-route.json" | cut -d' ' -f1 > "$RUNNER_TEMP/fo16-route/owner-route.sha256"
           git diff --exit-code
           test ! -e src/.qa-fo16-owner-route.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.owner.outcome == 'success' }}
         with:
-          name: exact-selected-ordinary-finished-display-optical
+          name: exact-selected-fo16-approved-kernel-preview
           path: ${{ runner.temp }}/fo16-route/
           if-no-files-found: error
           retention-days: 1
       - name: First failed stage, no source publication or paint claim
         if: failure()
-        run: echo 'Expected synthetic wrong source ordinal RED and exact display rebound GREEN then same retained p2 source-only optical. First failed named step above; no target paint. First failed named step above; no model, new original, paint, Save or release.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected exact coherent package custody and same retained approved p2 product kernel, independent actual host pixels, no model or normal UI claim. First failed named step above; no model, new original, paint, Save or release.' >> "$GITHUB_STEP_SUMMARY"
