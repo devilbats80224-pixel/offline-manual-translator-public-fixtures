@@ -1,4 +1,4 @@
-name: Exact retained coherent current Fo33 pages one and eight actual preview
+name: Exact retained current Fo14 pages two and eight source context
 on:
   push:
     branches:
@@ -20,18 +20,18 @@ env:
 jobs:
   actual-p1:
     name: Actual current material ${{ matrix.id }} current Preview
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-fo33-preview-20261229' && github.run_attempt == 1 && github.event.before == '780b9443503c0651fa63f78c2043d477fcb78639'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-fo33-preview-20261229' && github.run_attempt == 1 && github.event.before == 'ad2a9b9bd161b807e63256ec2e2feb8043cdd20a'
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
         include:
-          - id: foamtec-33
-            shard: '5'
+          - id: foamtec-14
+            shard: '9'
             target: known-readiness-ocr-current
-            bytes: '776523'
-            sha: 59d42b5af1b75860e635233d988bef6182cba92b07302a07b9a68f3d7009244a
-            git: c5324d09c7e606d33d922b81705e9d00872b0530
+            bytes: '14780934'
+            sha: 6b257c08507a149d252142216543f372a3c835b7af2f9fb9fba6625834a596e7
+            git: f9807728ff90f58218a0b556c3de313ae9e8afac
             fo11: '0'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -132,12 +132,12 @@ jobs:
         run: |
           set -euo pipefail
           case "$CURRENT_ORIGINAL_ID" in
-            foamtec-33) ;;
+            foamtec-14) ;;
             *) echo 'unexpected original'; exit 1;;
           esac
           node --input-type=module -e 'import {readFile} from "node:fs/promises";const m=JSON.parse(await readFile("manifest.json")),rows=m.rows.filter(r=>r.id===process.env.CURRENT_ORIGINAL_ID);if(rows.length!==1||rows[0].sha256!==process.env.CURRENT_ORIGINAL_SHA||String(rows[0].bytes)!==process.env.CURRENT_ORIGINAL_BYTES)throw Error("exact selected original manifest");'
           gh api "repos/$GITHUB_REPOSITORY/git/commits/a69f722fc60a72f970c6cce2cb35b994348a7ff8" | jq -e '.sha=="a69f722fc60a72f970c6cce2cb35b994348a7ff8" and .tree.sha=="1995ffb65595143356697d576106b9c06a191463"' >/dev/null
-          gh api "repos/$GITHUB_REPOSITORY/git/trees/1995ffb65595143356697d576106b9c06a191463?recursive=1" | jq -e --arg git "$CURRENT_ORIGINAL_GIT" '[.tree[]|select(.path=="fixtures/foamtec-33.pdf" and .type=="blob" and .sha==$git and .size==776523)]|length==1' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/1995ffb65595143356697d576106b9c06a191463?recursive=1" | jq -e --arg git "$CURRENT_ORIGINAL_GIT" '[.tree[]|select(.path=="fixtures/foamtec-14.pdf" and .type=="blob" and .sha==$git and .size==14780934)]|length==1' >/dev/null
           mkdir fixtures
           gh api "repos/devilbats80224-pixel/offline-manual-translator-public-fixtures/git/blobs/$CURRENT_ORIGINAL_GIT" | python -c 'import os,sys,json,base64,hashlib,pathlib; name=os.environ["CURRENT_ORIGINAL_ID"]; expected=os.environ["CURRENT_ORIGINAL_GIT"]; size=int(os.environ["CURRENT_ORIGINAL_BYTES"]); v=json.load(sys.stdin); b=base64.b64decode("".join(v["content"].split()),validate=True); assert v["encoding"]=="base64" and v["sha"]==expected and v["size"]==size and len(b)==size and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==expected and hashlib.sha256(b).hexdigest()==os.environ["CURRENT_ORIGINAL_SHA"], "exact retained source object"; p=pathlib.Path("fixtures")/(name+".pdf"); f=p.open("xb"); f.write(b); f.close(); p.chmod(0o600)'
           test "$(find fixtures -type f | wc -l)" -eq 1
