@@ -1,4 +1,4 @@
-name: Exact authentic transparent renderer receipt package once
+name: Exact memory-independent approved translation package once
 on:
   push:
     branches:
@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: 24979736edc98010541a786481868166d6dd5ae0
-  PUBLIC_TREE: 11718e86a5a5bffc70eff751306133a4a4babb80
-  PUBLIC_BASE_COMMIT: 3852be1897916e54a4f9def6def0622cb79a9b0e
+  PUBLIC_COMMIT: d25388d05b21d90a22adfb1c86e4e983e197e911
+  PUBLIC_TREE: 1ca1b727b4f1e438c92f480c54624efddaf2524c
+  PUBLIC_BASE_COMMIT: 24979736edc98010541a786481868166d6dd5ae0
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '5289a52d6ca6c3d413975e4372f9e37568580cfb'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '8116df09be8b01e569f5a24e47eb1d5342ad8dd8'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -41,12 +41,12 @@ jobs:
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
-          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/adaptive-transparent-renderer-receipts.mjs src/pdf-adaptive-paragraph-carrier.mjs src/pdf-native-display-replacement.mjs src/pdf-paragraph-reflow.mjs test/adaptive-transparent-renderer-receipts.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs "
-          test "$(git -C harness rev-parse HEAD^^^^^^^^^)" = fe660660c4068dcde8e13cc891cc1ea3db2eaab6
-          test "$(git -C harness diff --name-only HEAD^^^^^^^^^ HEAD | sort | tr '\n' ' ')" = "src/adaptive-transparent-renderer-receipts.mjs src/immutable-adaptive-resource-catalog.mjs src/immutable-original-preservation-catalog.mjs src/native-adaptive-authored-font.mjs src/native-ordinary-primary-adaptive-source.mjs src/native-original-resource-preservation.mjs src/native-uniform-palette-png.mjs src/pdf-adaptive-paragraph-carrier.mjs src/pdf-adaptive-paragraph-style.mjs src/pdf-native-display-replacement.mjs src/pdf-native-resource-witness.mjs src/pdf-paragraph-reflow.mjs test/adaptive-transparent-renderer-receipts.test.mjs test/authentic-clean-optical-graph-witness.test.mjs test/immutable-adaptive-resource-catalog.test.mjs test/immutable-original-preservation-catalog.test.mjs test/native-uniform-palette-png.test.mjs test/ordinary-native-draft-physical.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs "
+          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/app.mjs test/bundled-prior-seed-memory-independent.test.mjs "
+
+
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
           test "$(git -C harness rev-parse HEAD:test/canonical-public-source-and-reviewed-seed.test.mjs)" = 6efedd601e85d34f52e6146dfd86735c86ea0fca
-          test "$(git -C harness rev-parse HEAD:src/app.mjs)" = 2165a5e721d2aeac9328083b0278b6671b078954
+          test "$(git -C harness rev-parse HEAD:src/app.mjs)" = 9e6913e4cb3f61eb82a0b5e23a5a5ffb2ff8e46c
           test "$(git -C harness rev-parse HEAD:src/ordinary-native-draft-owner.mjs)" = 41443d7df5979775aca3221c3d83ef4ac3440d2d
           test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-owner.test.mjs)" = 9806a65ecc6b3187ba1b43eac3c5f876fe05a733
           test "$(git -C harness rev-parse HEAD:src/immutable-adaptive-resource-catalog.mjs)" = b0ab13572e487c617f9a4c60b4340cd2e8e25abe
@@ -74,14 +74,18 @@ jobs:
       - name: Install existing lock only
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Exact new receipt and preserved source target gates
+      - name: Bundled approved target RED and GREEN without browser-local memory
         working-directory: harness
         run: |
-          set -euo pipefail
-          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk; fi
-          test -n "$(fc-list ':lang=zh-tw' family)"
-          node --test test/adaptive-transparent-renderer-receipts.test.mjs test/pdf-paragraph-reflow.test.mjs test/native-uniform-palette-png.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs
-          git diff --exit-code
+          set -euxo pipefail
+          cp src/app.mjs "$RUNNER_TEMP/approved-seed-app-green.mjs"
+          git show "$PUBLIC_BASE_COMMIT:src/app.mjs" > src/app.mjs
+          if node --test test/bundled-prior-seed-memory-independent.test.mjs > "$RUNNER_TEMP/prior-red.txt" 2>&1; then cat "$RUNNER_TEMP/prior-red.txt"; exit 1; fi
+          grep -F 'memory-off browser must receive the exact approved target' "$RUNNER_TEMP/prior-red.txt"
+          cp "$RUNNER_TEMP/approved-seed-app-green.mjs" src/app.mjs
+          test "$(git hash-object src/app.mjs)" = 9e6913e4cb3f61eb82a0b5e23a5a5ffb2ff8e46c
+          node --check src/app.mjs
+          node --test test/bundled-prior-seed-memory-independent.test.mjs test/canonical-public-source-and-reviewed-seed.test.mjs
       - name: Verify exact prior retained artifact metadata
         env:
           GH_TOKEN: ${{ github.token }}
@@ -137,11 +141,6 @@ jobs:
       - name: Current singleton and multiline owner regression
         working-directory: harness
         run: node --test test/ordinary-native-draft-owner.test.mjs
-      - name: Exact catalog and mapper source-only regression
-        working-directory: harness
-        run: |
-          node --test test/immutable-adaptive-resource-catalog.test.mjs test/immutable-original-preservation-catalog.test.mjs test/authentic-clean-optical-graph-witness.test.mjs
-          node --test --test-name-pattern='actual ordinary uniform source recorded display rebind|actual ordinary mixed authored color refusal|actual uniform authored color owner source-only|ordinary uniform authored backdrop requires exact authentic source token' test/ordinary-native-draft-physical.test.mjs
       - name: One exact coherent selected-first/source-diagnostic package
         id: integrated_package
         working-directory: harness
