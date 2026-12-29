@@ -1,4 +1,4 @@
-name: Exact uniform authored native foreground actual synthetic regression
+name: Exact same-scale authored native source-only RGB observation
 on:
   push:
     branches:
@@ -8,13 +8,13 @@ on:
 permissions:
   contents: read
 env:
-  PUBLIC_COMMIT: aa235a8eda6197ad29b60baa119c8e53b01d58e7
-  PUBLIC_TREE: 0d3903513e1d2f2b04beebcd71112007d16b33d4
-  PUBLIC_BASE_COMMIT: 190e1624389a40dc23b89e6072dbc8c6a31f9450
+  PUBLIC_COMMIT: 8e2f5f6d1e03a6f838b457d938f485b626429cc3
+  PUBLIC_TREE: 0e7b5119bd92ca611e041e84c7fb67561b6de9ec
+  PUBLIC_BASE_COMMIT: aa235a8eda6197ad29b60baa119c8e53b01d58e7
 jobs:
   package:
-    name: One exact current uniform optical refusal, no original
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '9ffa181e30d5540da5d156a7d5e067fe9a117578'
+    name: One exact current authored RGB source-only assay, no original
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '7bddd87df85faedd32e2fadad980a92c8777794e'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -37,27 +37,17 @@ jobs:
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
-          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 190e1624389a40dc23b89e6072dbc8c6a31f9450
-          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = 3ae6ecbc5e0bea22d1d4eeb4279b79076e9db954
-          test "$(git -C harness diff --name-only FETCH_HEAD HEAD | sort | tr '\n' ' ')" = 'src/pdf-adaptive-paragraph-carrier.mjs '
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git aa235a8eda6197ad29b60baa119c8e53b01d58e7
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = 0d3903513e1d2f2b04beebcd71112007d16b33d4
+          test "$(git -C harness diff --name-only FETCH_HEAD HEAD | sort | tr '\n' ' ')" = 'test/ordinary-native-draft-physical.test.mjs '
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
       - name: Install existing lock only
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Existing actual CJK Canvas prerequisite (same prior hosted package)
+      - name: Actual source-only exact same-scale RGB and independent numeric coverage
         working-directory: harness
-        run: |
-          set -euo pipefail
-          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y fonts-noto-cjk
-          fi
-          test -n "$(fc-list ':lang=zh-tw' family)"
-          node --input-type=module -e 'import {createCanvas} from "@napi-rs/canvas";import {scopedCjkGlyphCoverage} from "./src/pdf-native-chinese-carrier.mjs";if(!scopedCjkGlyphCoverage(createCanvas))throw Error("actual CJK glyph prerequisite");'
-      - name: Actual same uniform authored source optical first refusal only
-        working-directory: harness
-        run: node --test --test-name-pattern='actual uniform authored nonblack owner retains exact ink' test/ordinary-native-draft-physical.test.mjs
+        run: node --test --test-name-pattern='same-scale actual authored source-only RGB' test/ordinary-native-draft-physical.test.mjs
       - name: First failed named stage, no original or release
         if: failure()
-        run: echo 'Expected actual same generated native source and finite optical refusal or full mounted proof. First failed named step above. No original/model/build/Save/release.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected actual same generated native source, exact isolated source-only RGB interval/coverage numeric observation; no target render or acceptance claim. First failed named step above. No original/model/build/Save/release.' >> "$GITHUB_STEP_SUMMARY"
