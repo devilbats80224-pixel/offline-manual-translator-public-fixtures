@@ -9,13 +9,13 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: b992b046bc4ba60d86432ff6bd52224154c2d452
-  PUBLIC_TREE: 9c8daa5ad0bf81c79c41f1877555ddfdb7131e1f
-  PUBLIC_BASE_COMMIT: 97ff2f465b1c0a5f11e9d94ddd4a973cbe80db2f
+  PUBLIC_COMMIT: 45d14f6dd31faf783d7a0a9e7a71fad5ceea5068
+  PUBLIC_TREE: 90b38cc34e676f9b0ed4b9e9ffbfeac260a66e4d
+  PUBLIC_BASE_COMMIT: b992b046bc4ba60d86432ff6bd52224154c2d452
 jobs:
   route:
     name: Verify exact package then one retained p2 owner Preview kernel
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '409d6566bc1b40718a90d51971c7353121a88b91'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '8e002d2fcb69f8ad00c829d3485e8e5fac398a6c'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -51,11 +51,13 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/native-adaptive-authored-font.mjs)" = 9b2b951124869374b1464e95a4006299089c0c80
           test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = d86df2ddaa138fd9364499ff84d3b56cf2bc7912
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-style.mjs)" = 97dc3e7a58ff9c5d5de971ae4f040f662743dd60
-          test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = 8ce9bd90c5cdc3d1971a4c25f9531fdb46763eb7
+          test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = bceb133987f77e526366ca8b120fb1902e1bfa55
           test "$(git -C harness rev-parse HEAD:src/immutable-original-preservation-catalog.mjs)" = 160c5826610af142e48ae2555dd3e8ee1d84bf99
           test "$(git -C harness rev-parse HEAD:src/native-original-resource-preservation.mjs)" = def28df0963196e3002bd59093c0c0f20ca4d329
           test "$(git -C harness rev-parse HEAD:test/immutable-original-preservation-catalog.test.mjs)" = 7b767a647b41efb4c97172c75683bc749c726e39
           test "$(git -C harness rev-parse HEAD:src/pdf-native-display-replacement.mjs)" = 1a627d4947d1a23d2a5b996a78e6cb192c2f0e2a
+          test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-carrier.mjs)" = 3ac6d3b3812f92d511d98c135ce9d8f1b796f88a
+          test "$(git -C harness rev-parse HEAD:src/pdf-paragraph-reflow.mjs)" = 04d5ecd7dd53a60b29ac1077d37848fc3727c865
           cp ci/selected-fo16-approved-kernel-preview.mjs harness/test/.qa-selected-fo16-approved-kernel-preview.mjs
       - name: Existing exact dependencies only, no model
         working-directory: harness
@@ -65,12 +67,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/18121498686 | jq -e '.id==18121498686 and .size_in_bytes==49094935 and .digest=="sha256:052a807a04f9cba7a1433e87fcd18e0bedef41a22cddd533b213a48ee3a20e3e" and .workflow_run.id==52466403524 and .workflow_run.head_sha=="0240dc418990bce282f6cc3cd8167ff2a00adb90" and .expired==false' >/dev/null
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/18121533556 | jq -e '.id==18121533556 and .size_in_bytes==49094888 and .digest=="sha256:4d19882492367b115ea1ef09ee4caf271af55383070f5e8de356e65db42e687d" and .workflow_run.id==52467498196 and .workflow_run.head_sha=="65c5e449e361f13a230debd7dd4095e3510d6ce9" and .expired==false' >/dev/null
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52466403524
-          artifact-ids: 18121498686
+          run-id: 52467498196
+          artifact-ids: 18121533556
           path: ${{ runner.temp }}/exact-coherent-package
           merge-multiple: true
       - name: Exact package manifest, source and real fonts; no model execution
@@ -78,7 +80,7 @@ jobs:
         working-directory: harness
         run: |
           set -euo pipefail
-          node --input-type=module -e 'import {readFile,readdir} from "node:fs/promises";import {createHash} from "node:crypto";const p=process.argv[1],m=JSON.parse(await readFile(p+"/package.json")),H=b=>createHash("sha256").update(b).digest("hex"),expect={"schema":"mozilla-integrated-candidate-package-v1","source":"b992b046bc4ba60d86432ff6bd52224154c2d452","tree":"9c8daa5ad0bf81c79c41f1877555ddfdb7131e1f","retainedModelPackageSHA":"57e64791dd994fe21930a5dc9ad4cbcedd94fac54dbc2402a236205d42681b7c","packageSHA":"9970c3cb0c58513c72c031767b912f044ceec1642fb42e9363d12209bc687f55","packageBytes":76450990,"sidecarSHA":"2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1","sidecarBytes":76814,"assets":["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"],"license":"MPL-2.0","run":"52466403524","attempt":"1"},b=await readFile(p+"/維修手冊_離線翻譯.html"),c=await readFile(p+"/sop-contextual-session-v1.mjs");if(JSON.stringify(m)!==JSON.stringify(expect)||H(b)!==m.packageSHA||b.length!==m.packageBytes||H(c)!==m.sidecarSHA||c.length!==m.sidecarBytes||JSON.stringify((await readdir(p)).sort())!==JSON.stringify(["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"].sort()))throw Error("exact coherent package");' "$RUNNER_TEMP/exact-coherent-package"
+          node --input-type=module -e 'import {readFile,readdir} from "node:fs/promises";import {createHash} from "node:crypto";const p=process.argv[1],m=JSON.parse(await readFile(p+"/package.json")),H=b=>createHash("sha256").update(b).digest("hex"),expect={"schema":"mozilla-integrated-candidate-package-v1","source":"45d14f6dd31faf783d7a0a9e7a71fad5ceea5068","tree":"90b38cc34e676f9b0ed4b9e9ffbfeac260a66e4d","retainedModelPackageSHA":"57e64791dd994fe21930a5dc9ad4cbcedd94fac54dbc2402a236205d42681b7c","packageSHA":"b1c12417a15f3a08e6f899988b9747db3d7e0d535b5e5b8bf4e7f2cf2018928e","packageBytes":76451182,"sidecarSHA":"2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1","sidecarBytes":76814,"assets":["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"],"license":"MPL-2.0","run":"52467498196","attempt":"1"},b=await readFile(p+"/維修手冊_離線翻譯.html"),c=await readFile(p+"/sop-contextual-session-v1.mjs");if(JSON.stringify(m)!==JSON.stringify(expect)||H(b)!==m.packageSHA||b.length!==m.packageBytes||H(c)!==m.sidecarSHA||c.length!==m.sidecarBytes||JSON.stringify((await readdir(p)).sort())!==JSON.stringify(["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"].sort()))throw Error("exact coherent package");' "$RUNNER_TEMP/exact-coherent-package"
           if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk; fi
           test -n "$(fc-list ':lang=zh-tw' family)"
           node --check test/.qa-selected-fo16-approved-kernel-preview.mjs
