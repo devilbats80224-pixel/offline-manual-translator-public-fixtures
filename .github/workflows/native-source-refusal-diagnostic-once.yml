@@ -1,4 +1,4 @@
-name: Exact current Fo16 selected owner source-only route witness
+name: Exact retained Fo16 renderer-free raw resource refusal
 on:
   push:
     branches:
@@ -13,8 +13,8 @@ env:
   PUBLIC_BASE_COMMIT: b1705681735254bb84a0bf502c98a4e1a4b8819d
 jobs:
   route:
-    name: Synthetic observer RED/GREEN then one retained two-owner source-only diagnostic
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '347afb3556191855534c9eeeb3e68eabfe2ab351'
+    name: Synthetic parity then exact two-page renderer-free resource witness
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '40d434dd63866d8ddecde97309786eb41450a8a5'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -24,7 +24,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/native-source-refusal-diagnostic-once.yml
-            /ci/fo16-selected-owner-route-only.mjs
+            /ci/fo16-raw-resource-first-refusal.mjs
             /manifest.json
       - uses: actions/setup-node@v5
         with:
@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/fo16-selected-owner-route-only.mjs)" = b5831a53d291a99da1eaa4daa1e8193f11bba6fb
+          test "$(git rev-parse HEAD:ci/fo16-raw-resource-first-refusal.mjs)" = 230e2bbc5101cb3eb8486fd61aac049d2f18473c
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
@@ -42,21 +42,21 @@ jobs:
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
-          test "$(git -C harness rev-parse HEAD:src/ordinary-native-draft-owner.mjs)" = 41443d7df5979775aca3221c3d83ef4ac3440d2d
+          test "$(git -C harness rev-parse HEAD:src/pdf-native-resource-witness.mjs)" = 3769ea0da45032b649b265f2c0d160ab6cc7eded
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
-          cp ci/fo16-selected-owner-route-only.mjs harness/test/.qa-fo16-selected-owner-route-only.mjs
+          cp ci/fo16-raw-resource-first-refusal.mjs harness/test/.qa-fo16-raw-resource-first-refusal.mjs
       - name: Existing exact dependencies only, no model
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Synthetic Buffer custody RED, fixed bytes physical entry GREEN and admission parity
+      - name: Synthetic witness parity positive and closed negatives
         id: synthetic
         working-directory: harness
         run: |
           set -euo pipefail
-          node --check test/.qa-fo16-selected-owner-route-only.mjs
-          node test/.qa-fo16-selected-owner-route-only.mjs
+          node --check test/.qa-fo16-raw-resource-first-refusal.mjs
+          node test/.qa-fo16-raw-resource-first-refusal.mjs
           git diff --exit-code
-          test ! -e src/.qa-fo16-owner-route.mjs
+          test ! -e src/.qa-fo16-resource-witness.mjs
       - name: Reuse only exact retained known Fo16 input already tested
         id: source
         if: ${{ !cancelled() && steps.synthetic.outcome == 'success' }}
@@ -70,25 +70,25 @@ jobs:
           mkdir fixtures
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/668d98a34a36fe7940dfcc4e5d5088f3f86b055e" | python -c 'import sys,json,base64,hashlib,pathlib;v=json.load(sys.stdin);b=base64.b64decode("".join(v["content"].split()),validate=True);assert v["encoding"]=="base64" and v["sha"]=="668d98a34a36fe7940dfcc4e5d5088f3f86b055e" and v["size"]==len(b)==5440848 and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==v["sha"] and hashlib.sha256(b).hexdigest()=="9cc7212b1dedfa326e8af25b61a2944b3e675587e27ac4bf5da8cdf9694a41ac";p=pathlib.Path("fixtures/foamtec-16.pdf");f=p.open("xb");f.write(b);f.close();p.chmod(0o600)'
           test "$(find fixtures -type f | wc -l)" -eq 1
-      - name: Exactly two current source and seed owners, no model or paint
+      - name: Exactly two retained pages raw resource refusal, no renderer or paint
         id: owner
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         working-directory: harness
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fo16-route"
-          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-fo16-selected-owner-route-only.mjs' EXIT
-          node test/.qa-fo16-selected-owner-route-only.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
-          sha256sum "$RUNNER_TEMP/fo16-route/owner-route.json" | cut -d' ' -f1 > "$RUNNER_TEMP/fo16-route/owner-route.sha256"
+          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-fo16-raw-resource-first-refusal.mjs' EXIT
+          node test/.qa-fo16-raw-resource-first-refusal.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/resource-refusal.json"
+          sha256sum "$RUNNER_TEMP/fo16-route/resource-refusal.json" | cut -d' ' -f1 > "$RUNNER_TEMP/fo16-route/resource-refusal.sha256"
           git diff --exit-code
-          test ! -e src/.qa-fo16-owner-route.mjs
+          test ! -e src/.qa-fo16-resource-witness.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.owner.outcome == 'success' }}
         with:
-          name: exact-fo16-two-owner-source-only-route-receipt
+          name: exact-fo16-two-page-raw-resource-minimal-receipt
           path: ${{ runner.temp }}/fo16-route/
           if-no-files-found: error
           retention-days: 1
       - name: First failed stage, no source publication or paint claim
         if: failure()
-        run: echo 'Expected synthetic RED/GREEN observation equivalence, exact retained source with two exact owners and first refused route. First failed named step above; no model, new original, paint, Save or release.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected synthetic resource witness parity and exact retained two-page raw resource refusal categories. First failed named step above; no model, new original, paint, Save or release.' >> "$GITHUB_STEP_SUMMARY"
