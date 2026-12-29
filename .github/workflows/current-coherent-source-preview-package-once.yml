@@ -17,7 +17,7 @@ env:
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == 'e39ef84e2ccf33a847ad1ed0f53b2adb0e744920'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == 'effecd2738bfcc656fc77c566c7e691ed3ce0b05'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -71,6 +71,11 @@ jobs:
           test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = 3a543c9df3cee6d391685c6e7691797c8bdf8bf220933e1cde62eba4318e6609
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
+      - name: Install official Ubuntu Traditional Chinese rendering fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-match 'Noto Sans CJK TC' | grep -F 'Noto Sans CJK TC'
       - name: Install existing lock only
         working-directory: harness
         run: npm ci --ignore-scripts
