@@ -8,13 +8,13 @@ on:
 permissions:
   contents: read
 env:
-  PUBLIC_COMMIT: 04dec386182a6bebddcfb18fcbffc0fd926b7698
-  PUBLIC_TREE: c77cb2d67de09a7c3bb6049a24e433517a19aa2f
+  PUBLIC_COMMIT: b992b046bc4ba60d86432ff6bd52224154c2d452
+  PUBLIC_TREE: 9c8daa5ad0bf81c79c41f1877555ddfdb7131e1f
   PUBLIC_BASE_COMMIT: 97ff2f465b1c0a5f11e9d94ddd4a973cbe80db2f
 jobs:
   route:
     name: Synthetic wrong ordinal RED GREEN then selected source optical
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'b1de0a384c400363a51efe5d1cd571cf9bd60131'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '964bc759f0c5d865295ed0c7c16a5f4bb9ead3b7'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -50,7 +50,7 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/native-adaptive-authored-font.mjs)" = 9b2b951124869374b1464e95a4006299089c0c80
           test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = d86df2ddaa138fd9364499ff84d3b56cf2bc7912
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-style.mjs)" = 97dc3e7a58ff9c5d5de971ae4f040f662743dd60
-          test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = 269f23814f85331a8d2dfacdd0e9e0d625c0b7a2
+          test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = 8ce9bd90c5cdc3d1971a4c25f9531fdb46763eb7
           test "$(git -C harness rev-parse HEAD:src/immutable-original-preservation-catalog.mjs)" = 160c5826610af142e48ae2555dd3e8ee1d84bf99
           test "$(git -C harness rev-parse HEAD:src/native-original-resource-preservation.mjs)" = def28df0963196e3002bd59093c0c0f20ca4d329
           test "$(git -C harness rev-parse HEAD:test/immutable-original-preservation-catalog.test.mjs)" = 7b767a647b41efb4c97172c75683bc749c726e39
