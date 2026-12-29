@@ -15,7 +15,7 @@ env:
 jobs:
   route:
     name: Synthetic observer parity and transparency then one retained p2 exact alpha census
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '7cc5ea8d6eab2f8290f7af0cbe6c0e77efd3e529'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'fd7f070b0f97fc6c1c9b229721b8af2dfc8cbe95'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/selected-fo16-transparent-render-alpha-census.mjs)" = c84b7586dbfd7a704ea0d645bf06b6f962a84bd3
+          test "$(git rev-parse HEAD:ci/selected-fo16-transparent-render-alpha-census.mjs)" = e986ef4e7963530249b6b379156b49662f3e7f31
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
