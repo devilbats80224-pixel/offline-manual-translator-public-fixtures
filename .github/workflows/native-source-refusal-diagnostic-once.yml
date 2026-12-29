@@ -1,4 +1,4 @@
-name: Exact approved owner product Preview kernel no model
+name: Exact approved owner target isolated physical refusal observation parity
 on:
   push:
     branches:
@@ -14,8 +14,8 @@ env:
   PUBLIC_BASE_COMMIT: f2b9fef2a15c108d791f81b3e7b749ed7ff9d0ac
 jobs:
   route:
-    name: Verify exact package then one retained p2 owner Preview kernel
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'ba58008f4dfef779546a116837a87979f394a4f3'
+    name: Synthetic physical observer parity then one exact p2 target first refusal
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'bfc6b0bd8968ddb2b2a65b5ff7ce795eaccc0802'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -25,7 +25,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/native-source-refusal-diagnostic-once.yml
-            /ci/selected-fo16-certified-clean-kernel.mjs
+            /ci/selected-fo16-physical-first-refusal.mjs
             /manifest.json
       - uses: actions/setup-node@v5
         with:
@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/selected-fo16-certified-clean-kernel.mjs)" = 4da6faf2ea57fca4d0b53d427538733373214fdc
+          test "$(git rev-parse HEAD:ci/selected-fo16-physical-first-refusal.mjs)" = 5d5d6f974b807581841ed56379626cb83c09427a
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
@@ -59,7 +59,7 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-carrier.mjs)" = 70a335a9ccf4151d12820a47845dc7dab77e86ef
           test "$(git -C harness rev-parse HEAD:src/pdf-paragraph-reflow.mjs)" = 1a0b849201bb707535050ecee5c7b0c3d38beb5d
           test "$(git -C harness rev-parse HEAD:test/authentic-clean-optical-graph-witness.test.mjs)" = 3b40dac3429a5ee5ee49f34ea4fd164a1d6e95db
-          cp ci/selected-fo16-certified-clean-kernel.mjs harness/test/.qa-selected-fo16-certified-clean-kernel.mjs
+          cp ci/selected-fo16-physical-first-refusal.mjs harness/test/.qa-selected-fo16-physical-first-refusal.mjs
       - name: Existing exact dependencies only, no model
         working-directory: harness
         run: npm ci --ignore-scripts
@@ -84,8 +84,8 @@ jobs:
           node --input-type=module -e 'import {readFile,readdir} from "node:fs/promises";import {createHash} from "node:crypto";const p=process.argv[1],m=JSON.parse(await readFile(p+"/package.json")),H=b=>createHash("sha256").update(b).digest("hex"),expect={"schema":"mozilla-integrated-candidate-package-v1","source":"7e986b2cfb080460996096e2e500b464e68d6a1c","tree":"e0406b3ae0c1e985cbf268df9036f2245aba8b02","retainedModelPackageSHA":"57e64791dd994fe21930a5dc9ad4cbcedd94fac54dbc2402a236205d42681b7c","packageSHA":"76ad3bdc7bafb5331a23d9eb4db7a4c2f9fc96a61f756dc4c62994bb0ff6a99b","packageBytes":76455699,"sidecarSHA":"2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1","sidecarBytes":76814,"assets":["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"],"license":"MPL-2.0","run":"52471175211","attempt":"1"},b=await readFile(p+"/維修手冊_離線翻譯.html"),c=await readFile(p+"/sop-contextual-session-v1.mjs");if(JSON.stringify(m)!==JSON.stringify(expect)||H(b)!==m.packageSHA||b.length!==m.packageBytes||H(c)!==m.sidecarSHA||c.length!==m.sidecarBytes||JSON.stringify((await readdir(p)).sort())!==JSON.stringify(["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"].sort()))throw Error("exact coherent package");' "$RUNNER_TEMP/exact-coherent-package"
           if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk; fi
           test -n "$(fc-list ':lang=zh-tw' family)"
-          node --check test/.qa-selected-fo16-certified-clean-kernel.mjs
-          node test/.qa-selected-fo16-certified-clean-kernel.mjs
+          node --check test/.qa-selected-fo16-physical-first-refusal.mjs
+          node test/.qa-selected-fo16-physical-first-refusal.mjs
           git diff --exit-code
       - name: Reuse only exact retained known Fo16 input already tested
         id: source
@@ -100,22 +100,22 @@ jobs:
           mkdir fixtures
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/668d98a34a36fe7940dfcc4e5d5088f3f86b055e" | python -c 'import sys,json,base64,hashlib,pathlib;v=json.load(sys.stdin);b=base64.b64decode("".join(v["content"].split()),validate=True);assert v["encoding"]=="base64" and v["sha"]=="668d98a34a36fe7940dfcc4e5d5088f3f86b055e" and v["size"]==len(b)==5440848 and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==v["sha"] and hashlib.sha256(b).hexdigest()=="9cc7212b1dedfa326e8af25b61a2944b3e675587e27ac4bf5da8cdf9694a41ac";p=pathlib.Path("fixtures/foamtec-16.pdf");f=p.open("xb");f.write(b);f.close();p.chmod(0o600)'
           test "$(find fixtures -type f | wc -l)" -eq 1
-      - name: Exact p2 approved target actual product Preview kernel and independent host pixels
+      - name: Exact p2 target isolated physical first refusal
         id: owner
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         working-directory: harness
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fo16-route"
-          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-selected-fo16-certified-clean-kernel.mjs ' EXIT
-          node test/.qa-selected-fo16-certified-clean-kernel.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
+          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-selected-fo16-physical-first-refusal.mjs src/.qa-fo16-physical-carrier.mjs' EXIT
+          node test/.qa-selected-fo16-physical-first-refusal.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
           sha256sum "$RUNNER_TEMP/fo16-route/owner-route.json" | cut -d' ' -f1 > "$RUNNER_TEMP/fo16-route/owner-route.sha256"
           git diff --exit-code
           test ! -e src/.qa-fo16-owner-route.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.owner.outcome == 'success' }}
         with:
-          name: exact-selected-fo16-certified-clean-kernel
+          name: exact-selected-fo16-physical-first-refusal
           path: ${{ runner.temp }}/fo16-route/
           if-no-files-found: error
           retention-days: 1
