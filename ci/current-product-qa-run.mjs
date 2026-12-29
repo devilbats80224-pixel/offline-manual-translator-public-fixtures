@@ -87,7 +87,7 @@ const p0AffectedPages=Object.freeze({'foamtec-01':Object.freeze([1]),'foamtec-21
 const p0Requested=currentP0Diagnostic&&Object.hasOwn(p0AffectedPages,readyId)?p0AffectedPages[readyId]:null;
 if(currentP0Diagnostic)need(!!p0Requested);
 const currentP1Diagnostic=currentReadyDiagnostic&&process.env.KNOWN_P1_MATERIAL_OBSERVE==='1';
-const p1AffectedPages=Object.freeze({'amat-p5000-rit-teos':Object.freeze([1,3,7]),'foamtec-22':Object.freeze([1]),'foamtec-17':Object.freeze([1])});
+const p1AffectedPages=Object.freeze({'amat-p5000-rit-teos':Object.freeze([1,3,7]),'foamtec-20':Object.freeze([1]),'foamtec-22':Object.freeze([1]),'foamtec-17':Object.freeze([1])});
 const p1Requested=currentP1Diagnostic&&Object.hasOwn(p1AffectedPages,readyId)?p1AffectedPages[readyId]:null;
 if(currentP1Diagnostic)need(!!p1Requested&&!currentP0Diagnostic);
 const currentAffectedDiagnostic=currentP0Diagnostic||currentP1Diagnostic,materialRequested=p1Requested??p0Requested;
@@ -101,9 +101,9 @@ if(currentP1Diagnostic){
   need(match.length===1&&pin.groups.every(g=>match[0].groups.filter(r=>r.sourceSHA===g.sourceSHA&&r.targetSHA===g.targetSHA).length===1));
  }
 }
-const readyIdentity=Object.freeze({'amat-p5000-rit-teos':Object.freeze({shard:11,pages:8,sha:'5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7'}),'foamtec-22':Object.freeze({shard:9,pages:7,sha:'f0d40bf22a3232151c25116b5c7320b775e0e84d4df0f60b9272a90547036c04'}),'foamtec-17':Object.freeze({shard:5,pages:4,sha:'da6e0490784f56777ec6ae6275dee72acaa074d0554eeaffaf82fa67a25bb680'})});
+const readyIdentity=Object.freeze({'amat-p5000-rit-teos':Object.freeze({shard:11,pages:8,sha:'5b3e3c74885d505247a36a98916158e555458e61ebc71aae0d40313e8023fbe7'}),'foamtec-20':Object.freeze({shard:8,pages:7,sha:'d91b449cd105527989b10349ce1ebc5486de0777a5581ad6c44d63d6eb163286'}),'foamtec-22':Object.freeze({shard:9,pages:7,sha:'f0d40bf22a3232151c25116b5c7320b775e0e84d4df0f60b9272a90547036c04'}),'foamtec-17':Object.freeze({shard:5,pages:4,sha:'da6e0490784f56777ec6ae6275dee72acaa074d0554eeaffaf82fa67a25bb680'})});
 const readyRow=currentReadyDiagnostic&&Object.hasOwn(readyIdentity,readyId)?byId.get(readyId):null;
-if(currentReadyDiagnostic&&['amat-p5000-rit-teos','foamtec-22','foamtec-17'].includes(readyId))need(currentP1Diagnostic);
+if(currentReadyDiagnostic&&['amat-p5000-rit-teos','foamtec-20','foamtec-22','foamtec-17'].includes(readyId))need(currentP1Diagnostic);
 if(currentReadyDiagnostic){const pin=readyRow&&readyIdentity[readyId];need(!!pin&&pin.shard===shard&&pin.pages===readyRow.pages&&pin.sha===readyRow.sha256&&process.env.KNOWN_READY_OCR_OBSERVE==='1'&&groups[shard].rows.some(r=>r===readyRow||r.id===readyId&&r.sha256===pin.sha)&&!process.env.KNOWN_FO11_PUBLIC_ONLINE);}
 const knownMaterial=fo11Complete&&process.env.KNOWN_FO11_MATERIAL_OBSERVE==='1'||currentReadyDiagnostic;
 need(!(knownOnline||knownMaterial)||!novelCurrent&&process.env.PUBLIC_BATCH_PREVIEW_ONLY==='1'&&process.env.PUBLIC_BATCH_PREVIEW_MODE==='ordinary');
