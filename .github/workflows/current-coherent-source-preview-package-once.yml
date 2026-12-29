@@ -1,4 +1,4 @@
-name: Frozen exact corpus package: required vocabulary, echo protection and read-only approvals
+name: Frozen exact corpus package for required vocabulary, echo protection and read-only approvals
 on:
   push:
     branches:
@@ -17,7 +17,7 @@ env:
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '70f84973f98704d2cc911d1830fe7596fdff6f9c'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '2a2c2cb773730133648046525ed2b1cf996f5ae2'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
