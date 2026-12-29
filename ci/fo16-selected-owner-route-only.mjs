@@ -89,4 +89,4 @@ async function actual(){
   const out={schema:'fo16-exact-owner-route-source-only-v1',product:process.env.PUBLIC_COMMIT,sourceSHA:f.doc.fileDigest,owners,providerRequests:0,modelRequests:0,paintAuthority:false,saveVerified:false};const bytes=JSON.stringify(out)+'\n';await writeFile(process.argv[3],bytes,{flag:'wx',mode:0o600});console.log(JSON.stringify(out));
  }finally{await f.task.destroy();}
 }
-try{await synthetic();if(process.argv[2])await actual();}finally{await unlink(clone);assert.equal(await readFile(file,'utf8'),before);}
+try{if(process.argv[2])await actual();else await synthetic();}finally{await unlink(clone);assert.equal(await readFile(file,'utf8'),before);}
