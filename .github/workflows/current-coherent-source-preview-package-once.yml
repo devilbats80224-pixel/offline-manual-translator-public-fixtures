@@ -17,7 +17,7 @@ env:
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == 'f5bed80b0dd59cbd28a5803e3d5e570efa768693'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == 'be275291a0de04dae46392754b2eda542cb74067'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -35,21 +35,20 @@ jobs:
           set -euxo pipefail
           test ! -d fixtures
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=3 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_BASE_COMMIT"
-          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_BASE_COMMIT"
+          test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
           test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/reviewed-public-contextual-seed.json test/canonical-public-source-and-reviewed-seed.test.mjs "
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
           test "$(git -C harness rev-parse HEAD:test/canonical-public-source-and-reviewed-seed.test.mjs)" = 6efedd601e85d34f52e6146dfd86735c86ea0fca
-          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = 5d0a2e09ebd028bac694142b2a956aa26aff785a
-          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent c0730fc58d0824cdaeeabe00d2e2f7efe7c15327"
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git c0730fc58d0824cdaeeabe00d2e2f7efe7c15327
-          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = 5a159cc40fd8c51fcae74021d118f451243c243d
-          test "$(git -C harness diff --name-only FETCH_HEAD HEAD | sort | tr '\n' ' ')" = "src/app.mjs src/ordinary-native-draft-owner.mjs src/reviewed-public-contextual-seed.json test/canonical-public-source-and-reviewed-seed.test.mjs test/ordinary-native-draft-owner.test.mjs test/ordinary-native-draft-physical.test.mjs "
+          test "$(git -C harness rev-parse 'HEAD^^{tree}')" = 5d0a2e09ebd028bac694142b2a956aa26aff785a
+          test "$(git -C harness cat-file -p HEAD^ | sed -n '/^$/q; /^parent /p')" = "parent c0730fc58d0824cdaeeabe00d2e2f7efe7c15327"
+          test "$(git -C harness rev-parse HEAD^^)" = c0730fc58d0824cdaeeabe00d2e2f7efe7c15327
+          test "$(git -C harness rev-parse 'HEAD^^^{tree}')" = 5a159cc40fd8c51fcae74021d118f451243c243d
+          test "$(git -C harness diff --name-only HEAD^^ HEAD | sort | tr '\n' ' ')" = "src/app.mjs src/ordinary-native-draft-owner.mjs src/reviewed-public-contextual-seed.json test/canonical-public-source-and-reviewed-seed.test.mjs test/ordinary-native-draft-owner.test.mjs test/ordinary-native-draft-physical.test.mjs "
           test "$(git -C harness rev-parse HEAD:src/app.mjs)" = 2165a5e721d2aeac9328083b0278b6671b078954
           test "$(git -C harness rev-parse HEAD:src/ordinary-native-draft-owner.mjs)" = 41443d7df5979775aca3221c3d83ef4ac3440d2d
           test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-owner.test.mjs)" = 9806a65ecc6b3187ba1b43eac3c5f876fe05a733
