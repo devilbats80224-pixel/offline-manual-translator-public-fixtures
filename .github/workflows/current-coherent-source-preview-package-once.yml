@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: a4a754bcb8b9b61e96d53762b3969f45294aa25f
-  PUBLIC_TREE: 90773cc0de567d0084e26dfa3d406ccd1fc6fd44
-  PUBLIC_BASE_COMMIT: 4b51359ea8a024672767d6b523901dc135ef98e0
+  PUBLIC_COMMIT: 13c459879e44847c10f96c1f9a971477a0e14bd6
+  PUBLIC_TREE: b06c2f85ef7f6fe233675a1596f23c4b773c7e9f
+  PUBLIC_BASE_COMMIT: a4a754bcb8b9b61e96d53762b3969f45294aa25f
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == 'effecd2738bfcc656fc77c566c7e691ed3ce0b05'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == 'bdceb56267b9d8d314f1b60a2eb03548c1c1e7b4'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -41,7 +41,7 @@ jobs:
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
-          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/native-original-resource-preservation.mjs test/immutable-original-preservation-catalog.test.mjs "
+          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/layout.mjs src/native-ordinary-phase-carry.mjs test/native-ordinary-phase-carry.test.mjs "
 
 
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
@@ -90,12 +90,20 @@ jobs:
           test "$(git hash-object src/ordinary-native-draft-owner.mjs)" = d50a065c4876e15a3a01b5238af235ea65787975
           test "$(git hash-object src/translation-time-association.mjs)" = dba12f58b33a08069ffb99cb9e9aa1611c55b76e
           test "$(git hash-object test/publisher-liquid-warning-relations.test.mjs)" = ed9c78d87447d61b0ff7c70a68fda0578e8bb42e
+          test "$(git hash-object src/layout.mjs)" = d1fa170b9dc33adb43dd4ee2df231add6def1df6
+          test "$(git hash-object src/native-ordinary-phase-carry.mjs)" = 1a2682c8887b41ebbaf56801a03f59badd482e6a
+          test "$(git hash-object test/native-ordinary-phase-carry.test.mjs)" = 88bc62f7d7322f96782fc30c1f05289a7868ff57
+          cp src/layout.mjs "$RUNNER_TEMP/carry-green.mjs"
+          git show "a4a754bcb8b9b61e96d53762b3969f45294aa25f:src/layout.mjs" > src/layout.mjs
+          if node --test --test-name-pattern='an actual current ordinary adaptive owner pending' test/native-ordinary-phase-carry.test.mjs > "$RUNNER_TEMP/carry-red.txt" 2>&1; then cat "$RUNNER_TEMP/carry-red.txt"; exit 1; fi
+          grep -F "state: 'current'" "$RUNNER_TEMP/carry-red.txt" || { cat "$RUNNER_TEMP/carry-red.txt"; exit 1; }
+          cp "$RUNNER_TEMP/carry-green.mjs" src/layout.mjs
           cp src/native-original-resource-preservation.mjs "$RUNNER_TEMP/canonical-green.mjs"
-          git show "$PUBLIC_BASE_COMMIT:src/native-original-resource-preservation.mjs" > src/native-original-resource-preservation.mjs
+          git show "4b51359ea8a024672767d6b523901dc135ef98e0:src/native-original-resource-preservation.mjs" > src/native-original-resource-preservation.mjs
           if node --test --test-name-pattern='canonical graph identities ignore' test/immutable-original-preservation-catalog.test.mjs > "$RUNNER_TEMP/canonical-red.txt" 2>&1; then cat "$RUNNER_TEMP/canonical-red.txt"; exit 1; fi
           grep -F 'same object graph must retain one exact canonical SHA across bundle class renaming' "$RUNNER_TEMP/canonical-red.txt" || { cat "$RUNNER_TEMP/canonical-red.txt"; exit 1; }
           cp "$RUNNER_TEMP/canonical-green.mjs" src/native-original-resource-preservation.mjs
-          node --test test/immutable-original-preservation-catalog.test.mjs test/authentic-clean-optical-graph-witness.test.mjs test/ordinary-native-draft-physical.test.mjs test/publisher-liquid-warning-relations.test.mjs test/publisher-liquid-warning-grit.test.mjs test/translation-time-association.test.mjs
+          node --test test/immutable-original-preservation-catalog.test.mjs test/authentic-clean-optical-graph-witness.test.mjs test/ordinary-native-draft-physical.test.mjs test/publisher-liquid-warning-relations.test.mjs test/publisher-liquid-warning-grit.test.mjs test/translation-time-association.test.mjs test/native-ordinary-phase-carry.test.mjs
           git diff --exit-code
       - name: Verify exact prior retained artifact metadata
         env:
