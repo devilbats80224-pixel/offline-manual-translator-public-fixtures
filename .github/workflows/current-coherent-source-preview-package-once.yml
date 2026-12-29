@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: ad0fd220234a02f161fc42ee746db9d1a8eff7c6
-  PUBLIC_TREE: faf7e8548729051bb7c9bc366e1ebbbf65880a06
+  PUBLIC_COMMIT: f2b9fef2a15c108d791f81b3e7b749ed7ff9d0ac
+  PUBLIC_TREE: 4cafe3764a65afea9b916a35aabc18ed58654a55
   PUBLIC_BASE_COMMIT: 45d14f6dd31faf783d7a0a9e7a71fad5ceea5068
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '65c5e449e361f13a230debd7dd4095e3510d6ce9'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '75b6878a789af762ac62d600ebd9d54784324f80'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -53,7 +53,7 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/immutable-original-preservation-catalog.mjs)" = 160c5826610af142e48ae2555dd3e8ee1d84bf99
           test "$(git -C harness rev-parse HEAD:src/native-adaptive-authored-font.mjs)" = 9b2b951124869374b1464e95a4006299089c0c80
           test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = 22ed32bcfd8cb70050a81f4e74fe5e204bc716d9
-          test "$(git -C harness rev-parse HEAD:src/native-original-resource-preservation.mjs)" = e3e14512ce36d5e278a679414c18a00c8f3f1260
+          test "$(git -C harness rev-parse HEAD:src/native-original-resource-preservation.mjs)" = c545da95c78a2897c1f75e376ccebd58a61bd610
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-carrier.mjs)" = 70a335a9ccf4151d12820a47845dc7dab77e86ef
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-style.mjs)" = 97dc3e7a58ff9c5d5de971ae4f040f662743dd60
           test "$(git -C harness rev-parse HEAD:src/pdf-native-display-replacement.mjs)" = 1a627d4947d1a23d2a5b996a78e6cb192c2f0e2a
@@ -75,7 +75,7 @@ jobs:
           set -euo pipefail
           git checkout --detach "$PUBLIC_BASE_COMMIT"
           git show "$PUBLIC_COMMIT:test/authentic-clean-optical-graph-witness.test.mjs" > test/.qa-optical-witness-old.test.mjs
-          node --input-type=module -e 'import {readFile,writeFile} from "node:fs/promises";const p="test/.qa-optical-witness-old.test.mjs";let x=await readFile(p,"utf8");for(const q of [",readNativeCertifiedCleanGraphWitness","assert.equal(readNativeCertifiedCleanGraphWitness(f.proof),null,\"generic source does not emit extended-budget witness into production path\");"]){if(x.split(q).length!==2)throw Error("exact old-test API-only seam");x=x.replace(q,"");}await writeFile(p,x);'
+          node --input-type=module -e 'import {readFile,writeFile} from "node:fs/promises";const p="test/.qa-optical-witness-old.test.mjs";let x=await readFile(p,"utf8");for(const q of [",readNativeCertifiedCleanGraphWitness","assert.equal(readNativeCertifiedCleanGraphWitness(f.proof),null,\x27generic source does not emit extended-budget witness into production path\x27);"]){if(x.split(q).length!==2)throw Error("exact old-test API-only seam");x=x.replace(q,"");}await writeFile(p,x);'
           set +e
           node --test test/.qa-optical-witness-old.test.mjs > "$RUNNER_TEMP/witness-old.log" 2>&1
           rc=$?
