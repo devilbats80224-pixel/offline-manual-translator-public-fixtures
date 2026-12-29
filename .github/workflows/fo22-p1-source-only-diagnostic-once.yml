@@ -1,0 +1,118 @@
+name: Fo22 exact five current reviewed p1 source-only refusal diagnostic
+on:
+  push:
+    branches:
+      - qa/fo22-p1-source-only-diagnostic-20261229
+    paths:
+      - '.github/workflows/fo22-p1-source-only-diagnostic-once.yml'
+permissions:
+  contents: read
+env:
+  PUBLIC_COMMIT: 68a8c4b8c74a4140cc755415b038e05eae43d0e9
+  PUBLIC_TREE: 628328909b19df48c8d456e225bafdd570f171d2
+  PUBLIC_BASE_COMMIT: c21fda1fcf4429c42574b3d9a5f6277ce9aaad47
+  CURRENT_ORIGINAL_ID: foamtec-22
+  CURRENT_ORIGINAL_BYTES: '1322116'
+  CURRENT_ORIGINAL_SHA: f0d40bf22a3232151c25116b5c7320b775e0e84d4df0f60b9272a90547036c04
+  CURRENT_ORIGINAL_GIT: c8b71aa0dd006a50e13c6dea50f7a5c73ea4d2fd
+jobs:
+  package:
+    name: One exact prior canonical Fo22 source, no model OCR render or Save
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/fo22-p1-source-only-diagnostic-20261229' && github.run_attempt == 1 && github.event.before == 'cb8cf2ed379af27c4532a173b2cb8ac5485ff96a'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/fo22-p1-source-only-diagnostic.mjs
+            /manifest.json
+            /.github/workflows/fo22-p1-source-only-diagnostic-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact source tree and locked dependencies, no input PDFs
+        run: |
+          set -euxo pipefail
+          test ! -d fixtures
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
+      - name: Install existing lock only
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Exact diagnostic source and canonical manifest before source admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git hash-object manifest.json)" = 844b7a23fea79f37dcc766c2ba4995abd83e5210
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";const m=JSON.parse(await readFile("manifest.json")),rows=m.rows.filter(r=>r.id===process.env.CURRENT_ORIGINAL_ID);if(rows.length!==1||rows[0].sha256!==process.env.CURRENT_ORIGINAL_SHA||String(rows[0].bytes)!==process.env.CURRENT_ORIGINAL_BYTES||rows[0].pages!==7)throw Error("exact selected original manifest");'
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/a69f722fc60a72f970c6cce2cb35b994348a7ff8" | jq -e '.sha=="a69f722fc60a72f970c6cce2cb35b994348a7ff8" and .tree.sha=="1995ffb65595143356697d576106b9c06a191463"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/1995ffb65595143356697d576106b9c06a191463?recursive=1" | jq -e --arg path "fixtures/foamtec-22.pdf" --arg git "$CURRENT_ORIGINAL_GIT" '[.tree[]|select(.path==$path and .type=="blob" and .sha==$git and .size==1322116)]|length==1' >/dev/null
+          cp ci/fo22-p1-source-only-diagnostic.mjs harness/test/
+          node --check harness/test/fo22-p1-source-only-diagnostic.mjs
+          (cd harness && node --input-type=module -e 'import {readFile} from "node:fs/promises";const checks={"pdfjs-dist/legacy/build/pdf.mjs":["getDocument","OPS"],"./src/pdf-preview-session.mjs":["pdfDirectSourceSession"],"./src/adaptive-preview-source-session.mjs":["readAdaptiveUploadSourcePage","createAdaptivePreviewSourceSession","closeAdaptivePreviewSourceSession"],"./src/native-item-ownership.mjs":["bindNativeItemOwnershipDocument","captureNativeItemOwnershipRowsForDocument"],"./src/private-contextual-reviewed-batch.mjs":["verifyReviewedContextualSeedPageBindings"],"./src/ordinary-native-draft-owner.mjs":["captureOrdinaryDraftNativeOwner"],"./src/document-profile.mjs":["detectDocumentProfile"],"./src/glossary.mjs":["defaultTerms"],"./src/core.mjs":["parseGlossary"],"./src/scoped-lexical-resolution.mjs":["resolveScopedLexicalTerms"],"./src/document-consumables.mjs":["deriveConsumableTerms"],"./src/verified-corpus-terms.mjs":["reviewedCorpusTerms"],"./src/translation-quality.mjs":["maintenanceContext"],"./src/chamber-context.mjs":["detectDocumentChamber"],"./src/procedure-zh.mjs":["cassetteFeedProcedureContext"],"./src/automatic-translation-memory.mjs":["automaticRenderingScope","detectAutomaticMemoryScopeForDocument"],"./src/verified-public-query.mjs":["verifiedPublicSource"]};for(const [path,names] of Object.entries(checks)){const m=await import(path);if(names.some(n=>!(n in m)))throw Error("source-only dependency export missing");}const src=await readFile("src/native-ordinary-primary-adaptive-source.mjs","utf8");if(src.split("  const selectedItems=[];for(const [i,r] of raw.items.entries())").length!==2)throw Error("exact diagnostic cut seam");')
+          test ! -d fixtures
+          test ! -d harness/model-cache
+      - name: One exact previously authorized source blob and five current native source diagnostics
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/fo22-source-only-XXXXXX")
+          trap 'rm -f "$work/foamtec-22.pdf" "$work/diagnostic.log" harness/src/.qa-fo22-source-only.mjs harness/test/fo22-p1-source-only-diagnostic.mjs; rmdir "$work"' EXIT
+          export PRIVATE_SOURCE_DIR="$work"
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/$CURRENT_ORIGINAL_GIT" | python -c 'import os,sys,json,base64,hashlib,pathlib; name=os.environ["CURRENT_ORIGINAL_ID"]; expected=os.environ["CURRENT_ORIGINAL_GIT"]; size=int(os.environ["CURRENT_ORIGINAL_BYTES"]); v=json.load(sys.stdin); b=base64.b64decode("".join(v["content"].split()),validate=True); assert v["encoding"]=="base64" and v["sha"]==expected and v["size"]==size and len(b)==size and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==expected and hashlib.sha256(b).hexdigest()==os.environ["CURRENT_ORIGINAL_SHA"], "exact retained source object"; p=pathlib.Path(os.environ["PRIVATE_SOURCE_DIR"])/(name+".pdf"); f=p.open("xb"); f.write(b); f.close(); p.chmod(0o600)'
+          test "$(find "$work" -type f | wc -l)" -eq 1
+          test "$(wc -c < "$work/foamtec-22.pdf" | tr -d ' ')" = "$CURRENT_ORIGINAL_BYTES"
+          test "$(sha256sum "$work/foamtec-22.pdf" | cut -d' ' -f1)" = "$CURRENT_ORIGINAL_SHA"
+          set +e
+          (cd harness && node test/fo22-p1-source-only-diagnostic.mjs "$work/foamtec-22.pdf") >"$work/diagnostic.log" 2>&1
+          rc=$?
+          set -e
+          python - "$work/diagnostic.log" <<'PY'
+          import json,sys,re
+          def held():
+           print('{"schema":"fo22-p1-closed-source-diagnostic-v1","terminal":"closed-receipt-unavailable"}')
+           raise SystemExit(1)
+          try:
+           rows=[json.loads(s) for s in open(sys.argv[1],encoding='utf8') if s.startswith('{"schema":"fo22-p1-closed-source-diagnostic-v1"')]
+           if len(rows)!=1: held()
+           r=rows[0]
+           keys='schema product edition git bytes documentPages targetPage requested nativeMetadataPages originalOpens retainedPage boundSeeds owners noRender noOCR noModel noSave physicalVerified approvalGranted terminal'.split()
+           if set(r)!=set(keys): held()
+           if r['product']!='68a8c4b8c74a4140cc755415b038e05eae43d0e9' or r['edition']!='f0d40bf22a3232151c25116b5c7320b775e0e84d4df0f60b9272a90547036c04' or r['git']!='c8b71aa0dd006a50e13c6dea50f7a5c73ea4d2fd' or r['bytes']!=1322116 or r['documentPages']!=7 or r['targetPage']!=1 or r['requested']!=5: held()
+           if not all(r[k] is True for k in ['noRender','noOCR','noModel','noSave']) or not all(r[k] is False for k in ['physicalVerified','approvalGranted']) or type(r['retainedPage']) is not bool: held()
+           if not all(type(r[k]) is int and 0<=r[k]<=mx for k,mx in [('nativeMetadataPages',7),('originalOpens',1),('boundSeeds',5)]): held()
+           closed=set('source-custody-held seed-custody-held module-seam-held native-document-held native-page-metadata-held source-profile-held source-seed-binding-held current-page-reuse-held native-owner-held not-multiline ordinary-draft-owner-held source-adapter-held source-style-cleared closed-owner-refusal source-adapter-unexpected-token source-session-held unexpected-held source-only-complete'.split())
+           stages=set('ordinary-primary-current-target ordinary-primary-source-style ordinary-primary-source-session-held ordinary-primary-source-rebind-held ordinary-primary-source-protected-inventory-held ordinary-primary-source-transcript-held ordinary-primary-source-line-show-missing ordinary-primary-source-line-show-ambiguous ordinary-primary-source-line-membership-held ordinary-primary-source-protected-overlap-held ordinary-primary-authored-font-boundary ordinary-primary-authored-font-operator-snapshot-held ordinary-primary-authored-font-selected-show-state-held ordinary-primary-authored-font-resource-witness-held ordinary-primary-authored-font-raw-show-order-held ordinary-primary-authored-font-selected-show-size-held ordinary-primary-authored-font-renderer-facts-missing ordinary-primary-authored-font-resource-face-held ordinary-primary-authored-font-role-current ordinary-primary-source-font-role-held ordinary-primary-source-font-membership-held ordinary-primary-source-style-semantic-held qa-owner-source-style-cleared'.split())
+           if r['terminal'] not in closed or not isinstance(r['owners'],list) or len(r['owners'])>5: held()
+           pins={
+            'aefbd053fb31c52f1ac9483c5f162d7aa38b05bdb8f0d6f8f66139f5a78a5d77':'f3cfdc908af1b2e962a6efa2ac9a8a766d8f33e92b279638b4e44c3ad6989bca',
+            'db7b53a90420805a94780dbd990d4a3e1ba8a88de64051cbba95db9f0a7a846a':'10b5b51c1a4a36cf7a7aff2f4f427764cee7f21470bff49d78eae45d221f2c86',
+            'cc4c057a35f154f8443a9437600d4756360c373753fc46f1561c42bd3f86090e':'129c0ce8871d53fcfe601e9c29ded54e00d782176f3ee002a30243de9fa85da8',
+            'c341c7fe1027f9487e8019198223ad7af0b9cfe1564d41c7e7c4d139cd0226f3':'1338c2d4c9e0eb6f27b869516a11d0d6ecf55d61d9ca311d0b6ad4de7c1aa8e5',
+            '94c3f1415d2061d05e4cce4d33e43e26a5ad7ebcf6e89acace6e8b84240a629c':'3a146d30e34e937e42cd17c908f4cb91a8dffe248f4d7ec061a0f66e46bddbbd'}
+           seen=set()
+           for o in r['owners']:
+            if set(o) != set('ordinal sourceSHA targetSHA sourceOwnerCurrent boxCount terminal stages code'.split()) or type(o['ordinal']) is not int or not 1<=o['ordinal']<=6000 or o['sourceSHA'] in seen or pins.get(o['sourceSHA'])!=o['targetSHA'] or type(o['sourceOwnerCurrent']) is not bool or o['terminal'] not in closed: held()
+            seen.add(o['sourceSHA'])
+            if o['boxCount'] is not None and (type(o['boxCount']) is not int or not 0<=o['boxCount']<=1500): held()
+            if not isinstance(o['stages'],list) or len(o['stages'])>40 or not all(x in stages for x in o['stages']): held()
+            if o['code'] is not None and not re.fullmatch(r'asp-(?:l[1-5]|m[1-9]|s1|p[1-8]|r[1-9]|u[1-7])o-'+str(o['ordinal'])+'-'+o['sourceSHA'],o['code']): held()
+           print(json.dumps(r,separators=(',',':')))
+          except Exception: held()
+          PY
+          test "$rc" -eq 0
+      - name: First failed named stage without raw data
+        if: failure()
+        run: echo 'One canonical source only; first failed named stage above. No raw log, source artifact, model, OCR, rendering, Save or deployment.' >> "$GITHUB_STEP_SUMMARY"
