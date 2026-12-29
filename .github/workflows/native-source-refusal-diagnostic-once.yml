@@ -1,4 +1,4 @@
-name: Exact current selected authored style and original-only RGB mask inventory
+name: Exact immutable uniform authored source color RED GREEN and actual optical source assay
 on:
   push:
     branches:
@@ -8,13 +8,13 @@ on:
 permissions:
   contents: read
 env:
-  PUBLIC_COMMIT: 761691fbc618ea637ef4d233e47fda211a2f760f
-  PUBLIC_TREE: e243a37fda5020917bc7fef4c382fe9dc84e719f
-  PUBLIC_BASE_COMMIT: fe660660c4068dcde8e13cc891cc1ea3db2eaab6
+  PUBLIC_COMMIT: d639cdca864e62b9e0e12834c0b78366083c8773
+  PUBLIC_TREE: b4d4070ef9c5a3c7a95f3723ee37cdf72314492a
+  PUBLIC_BASE_COMMIT: 761691fbc618ea637ef4d233e47fda211a2f760f
 jobs:
   route:
-    name: Synthetic style observer parity then exact selected role inventory
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'b0752bb96ad3bee0cb2e1f52af457ed80d95b03d'
+    name: Synthetic source-only RED GREEN then selected actual source optical proof
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '400d4460087dd343a44a65f3780611ff00c8c9b1'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -24,7 +24,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/native-source-refusal-diagnostic-once.yml
-            /ci/selected-owner-authored-style-inventory.mjs
+            /ci/selected-uniform-source-optical-assay.mjs
             /manifest.json
       - uses: actions/setup-node@v5
         with:
@@ -33,10 +33,10 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/selected-owner-authored-style-inventory.mjs)" = 7650b435fe25a51d74460573c4bf8997cca8c233
+          test "$(git rev-parse HEAD:ci/selected-uniform-source-optical-assay.mjs)" = 5ce5760a0a002513889f48d580875a0ec07fbdce
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
@@ -47,19 +47,36 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/immutable-adaptive-resource-catalog.mjs)" = b0ab13572e487c617f9a4c60b4340cd2e8e25abe
           test "$(git -C harness rev-parse HEAD:src/pdf-native-resource-witness.mjs)" = 91ed90d0bbbc544ac9ac54d3491d1f5c85589df1
           test "$(git -C harness rev-parse HEAD:test/immutable-adaptive-resource-catalog.test.mjs)" = c940ff3e970dcd27dc2e91b3405529fd2297a0a1
-          cp ci/selected-owner-authored-style-inventory.mjs harness/test/.qa-selected-owner-authored-style-inventory.mjs
+          test "$(git -C harness rev-parse HEAD:src/native-adaptive-authored-font.mjs)" = 9b2b951124869374b1464e95a4006299089c0c80
+          test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = 0dd336fcca299900d99f084377287f96c88a1d8c
+          test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-style.mjs)" = 97dc3e7a58ff9c5d5de971ae4f040f662743dd60
+          test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = 8ca5da4599fd3257085741280af4867cf69a7c8b
+          cp ci/selected-uniform-source-optical-assay.mjs harness/test/.qa-selected-uniform-source-optical-assay.mjs
       - name: Existing exact dependencies only, no model
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Synthetic neutral nonblack parity and actual four-corner source masks
+      - name: Synthetic old uniform source RED; current exact uniform source and unchanged mixed negative GREEN
         id: synthetic
         working-directory: harness
         run: |
           set -euo pipefail
-          node --check test/.qa-selected-owner-authored-style-inventory.mjs
-          node test/.qa-selected-owner-authored-style-inventory.mjs
+          node --check test/.qa-selected-uniform-source-optical-assay.mjs
+          git checkout --detach "$PUBLIC_BASE_COMMIT"
+          git show "$PUBLIC_COMMIT:test/ordinary-native-draft-physical.test.mjs" > test/ordinary-native-draft-physical.test.mjs
+          set +e
+          node --test --test-name-pattern='actual uniform authored color owner source-only' test/ordinary-native-draft-physical.test.mjs > "$RUNNER_TEMP/uniform-source-old.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/uniform-source-old.log"
+          test "$rc" -ne 0
+          grep -F 'actual uniform authored source-only must pass' "$RUNNER_TEMP/uniform-source-old.log"
+          git restore -- test/ordinary-native-draft-physical.test.mjs
+          git checkout --detach "$PUBLIC_COMMIT"
+          node --test --test-name-pattern='actual ordinary mixed authored color refusal|actual uniform authored color owner source-only' test/ordinary-native-draft-physical.test.mjs
+          node --test test/ordinary-native-draft-owner.test.mjs
+          node test/.qa-selected-uniform-source-optical-assay.mjs
           git diff --exit-code
-          test ! -e src/.qa-fo16-owner-route.mjs && test ! -e src/.qa-fo16-style-adapter.mjs && test ! -e test/.qa-fo16-style-synthetic.mjs
+          test ! -e src/.qa-fo16-owner-route.mjs
       - name: Reuse only exact retained known Fo16 input already tested
         id: source
         if: ${{ !cancelled() && steps.synthetic.outcome == 'success' }}
@@ -73,22 +90,22 @@ jobs:
           mkdir fixtures
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/668d98a34a36fe7940dfcc4e5d5088f3f86b055e" | python -c 'import sys,json,base64,hashlib,pathlib;v=json.load(sys.stdin);b=base64.b64decode("".join(v["content"].split()),validate=True);assert v["encoding"]=="base64" and v["sha"]=="668d98a34a36fe7940dfcc4e5d5088f3f86b055e" and v["size"]==len(b)==5440848 and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==v["sha"] and hashlib.sha256(b).hexdigest()=="9cc7212b1dedfa326e8af25b61a2944b3e675587e27ac4bf5da8cdf9694a41ac";p=pathlib.Path("fixtures/foamtec-16.pdf");f=p.open("xb");f.write(b);f.close();p.chmod(0o600)'
           test "$(find fixtures -type f | wc -l)" -eq 1
-      - name: Exact selected actual authored roles and original RGB masks only
+      - name: Exact p2 uniform source and optical proof; p1 mixed crossed hold
         id: owner
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         working-directory: harness
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fo16-route"
-          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-selected-owner-authored-style-inventory.mjs' EXIT
-          node test/.qa-selected-owner-authored-style-inventory.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
+          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-selected-uniform-source-optical-assay.mjs' EXIT
+          node test/.qa-selected-uniform-source-optical-assay.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
           sha256sum "$RUNNER_TEMP/fo16-route/owner-route.json" | cut -d' ' -f1 > "$RUNNER_TEMP/fo16-route/owner-route.sha256"
           git diff --exit-code
           test ! -e src/.qa-fo16-owner-route.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.owner.outcome == 'success' }}
         with:
-          name: exact-selected-owner-authored-style-inventory
+          name: exact-selected-uniform-source-optical-assay
           path: ${{ runner.temp }}/fo16-route/
           if-no-files-found: error
           retention-days: 1
