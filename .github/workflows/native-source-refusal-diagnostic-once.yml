@@ -14,7 +14,7 @@ env:
 jobs:
   route:
     name: Synthetic observer RED/GREEN then one retained two-owner source-only diagnostic
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'c6dd175a2cf249bd879265fd2c861d1ba1ac58af'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '347afb3556191855534c9eeeb3e68eabfe2ab351'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/fo16-selected-owner-route-only.mjs)" = 625dafc18a6ca1fb8d80ba79eb8abe004405803d
+          test "$(git rev-parse HEAD:ci/fo16-selected-owner-route-only.mjs)" = b5831a53d291a99da1eaa4daa1e8193f11bba6fb
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
@@ -48,7 +48,7 @@ jobs:
       - name: Existing exact dependencies only, no model
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Synthetic old no observation RED, equivalent traced GREEN
+      - name: Synthetic Buffer custody RED, fixed bytes physical entry GREEN and admission parity
         id: synthetic
         working-directory: harness
         run: |
