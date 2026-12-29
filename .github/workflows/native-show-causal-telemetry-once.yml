@@ -1,0 +1,71 @@
+name: Exact failed SHOW causal observation source-only regression
+on:
+  push:
+    branches:
+      - qa/native-show-causal-telemetry-fixture-20261229
+    paths:
+      - '.github/workflows/native-show-causal-telemetry-once.yml'
+permissions:
+  contents: read
+env:
+  PUBLIC_COMMIT: 3163e3e2fdc0a60cb5eec2283f4974cf7a375f3d
+  PUBLIC_TREE: 987feb318584e17fa49f51d2895a24b96c58e007
+  PUBLIC_BASE_COMMIT: babe5d1c8a20a3ed1f3b03b9623984da97cf3439
+  OLD_COMMIT: babe5d1c8a20a3ed1f3b03b9623984da97cf3439
+jobs:
+  package:
+    name: Old missing detail RED / current exact flags GREEN
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-show-causal-telemetry-fixture-20261229' && github.run_attempt == 1 && github.event.before == '313d8bb541fdb08793defa5bf40b30a966bf43b6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/native-show-causal-telemetry-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact source tree and locked dependencies, no input PDFs
+        run: |
+          set -euxo pipefail
+          test ! -d fixtures
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git babe5d1c8a20a3ed1f3b03b9623984da97cf3439
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = e0fc2c6874bfa6f852ff5d379090ea7c2a48fe9c
+          test "$(git -C harness diff --name-only FETCH_HEAD HEAD | sort | tr '\n' ' ')" = 'src/native-ordinary-primary-adaptive-source.mjs src/native-recovered-line-matching.mjs src/pdf-preview-scope.mjs test/ordinary-source-refusal-diagnostic.test.mjs '
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
+      - name: Install existing lock only
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Exact old mismatch rejects same synthetic source but lacks causal detail RED
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git checkout --detach "$OLD_COMMIT"
+          git show "$PUBLIC_COMMIT:test/ordinary-source-refusal-diagnostic.test.mjs" > test/ordinary-source-refusal-diagnostic.test.mjs
+          set +e
+          node --test --test-name-pattern='closed mismatch causal flags' test/ordinary-source-refusal-diagnostic.test.mjs > "$RUNNER_TEMP/show-causal-old.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/show-causal-old.log"
+          test "$rc" -ne 0
+          grep -F 'Expected values to be strictly deep-equal' "$RUNNER_TEMP/show-causal-old.log"
+          grep -F 'n01' "$RUNNER_TEMP/show-causal-old.log"
+          git restore -- test/ordinary-source-refusal-diagnostic.test.mjs
+          git checkout --detach "$PUBLIC_COMMIT"
+          git diff --exit-code
+      - name: Exact current mismatch classification and existing source controls
+        working-directory: harness
+        run: node --test test/ordinary-source-refusal-diagnostic.test.mjs test/native-recovered-line-matching.test.mjs
+      - name: First failed named stage, no original or release
+        if: failure()
+        run: echo 'Expected exact same matcher result and bounded new reason mask. No original/model/build/renderer/Save/release.' >> "$GITHUB_STEP_SUMMARY"
