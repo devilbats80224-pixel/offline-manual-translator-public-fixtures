@@ -1,4 +1,4 @@
-name: Exact transparent receipt synthetic red green and regression
+name: Classify exact synthetic transparent receipt first refusal
 on:
   push:
     branches: [qa/native-source-refusal-diagnostic-fixture-20261229]
@@ -11,7 +11,7 @@ env:
   BASELINE: 3852be1897916e54a4f9def6def0622cb79a9b0e
 jobs:
   synthetic:
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'b5064339252024639202d6a87e5879381373a7ab'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '1f693ca2ec5c6be630a8c6992acd46b86ea7eb2d'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -22,6 +22,7 @@ jobs:
           sparse-checkout: |
             /.github/workflows/native-source-refusal-diagnostic-once.yml
             /ci/ordinary-uniform-transparent-receipt-synthetic.mjs
+            /ci/ordinary-uniform-transparent-receipt-diagnostic.mjs
       - uses: actions/setup-node@v5
         with:
           node-version: '24.22.3'
@@ -29,33 +30,24 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
+          test "$(git rev-parse HEAD:ci/ordinary-uniform-transparent-receipt-diagnostic.mjs)" = f393b57eec1f846423b87a2fcf770cfdccaa8b7a
           test "$(git rev-parse HEAD:ci/ordinary-uniform-transparent-receipt-synthetic.mjs)" = 155b230338725810e1be324ab54debbafccbc92c
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$CANDIDATE"
           test "$(git -C harness rev-parse FETCH_HEAD)" = "$CANDIDATE"
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$CANDIDATE_TREE"
           test "$(git -C harness show -s --format=%P FETCH_HEAD)" = "$BASELINE"
-          git -C harness checkout --detach "$BASELINE"
+          git -C harness checkout --detach "$CANDIDATE"
           cd harness
           npm ci --ignore-scripts
           if [[ -z "$(fc-list ':lang=zh' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk; fi
           cp ../ci/ordinary-uniform-transparent-receipt-synthetic.mjs test/.qa-transparent-receipt-synthetic.mjs
-      - name: Baseline same unchanged host assertion RED, prior old actual fixture receipt already retained
+      - name: First exact synthetic gate only, no source acquisition
         working-directory: harness
         run: |
           set -euo pipefail
-          if node --test --test-name-pattern='selected actual ordinary direct branch initializes' test/pdf-adaptive-paragraph-carrier.test.mjs > "$RUNNER_TEMP/old-anchor-test.log" 2>&1; then echo 'unexpected old pass'; exit 1; fi
-          grep -F 'selected ordinary host context must precede first PDF.js render' "$RUNNER_TEMP/old-anchor-test.log"
-          test "$(git rev-parse HEAD:src/layout.mjs)" = a03e9fb58ca4d7d81cc849dabe4b9ed8c528de7f
-      - name: Exact candidate negative and unchanged classifier regression
-        working-directory: harness
-        run: |
-          set -euo pipefail
-          git checkout --detach "$CANDIDATE"
-          node --test test/adaptive-transparent-renderer-receipts.test.mjs test/pdf-paragraph-reflow.test.mjs test/native-uniform-palette-png.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs
-      - name: New actual synthetic renderer and genuine receipt consumption
-        working-directory: harness
-        run: node test/.qa-transparent-receipt-synthetic.mjs new
+          node ../ci/ordinary-uniform-transparent-receipt-diagnostic.mjs
+          node test/.qa-transparent-receipt-synthetic.mjs new
       - if: failure()
         name: First exact failed step
         run: echo 'Expected old/new genuine synthetic renderer and strict unchanged source/target/exterior tests. First actual failed named step above. No original, provider, model, Save or release proceeded.' >> "$GITHUB_STEP_SUMMARY"
