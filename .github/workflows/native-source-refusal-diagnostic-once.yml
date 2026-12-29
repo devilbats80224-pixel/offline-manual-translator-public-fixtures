@@ -1,0 +1,74 @@
+name: Exact owner-scoped native source refusal synthetic regression
+on:
+  push:
+    branches:
+      - qa/native-source-refusal-diagnostic-fixture-20261229
+    paths:
+      - '.github/workflows/native-source-refusal-diagnostic-once.yml'
+permissions:
+  contents: read
+env:
+  PUBLIC_COMMIT: 68a8c4b8c74a4140cc755415b038e05eae43d0e9
+  PUBLIC_TREE: 628328909b19df48c8d456e225bafdd570f171d2
+  PUBLIC_BASE_COMMIT: c21fda1fcf4429c42574b3d9a5f6277ce9aaad47
+  OLD_COMMIT: 4718791a848c0b7907e8d3e4f63ab8613493f405
+jobs:
+  package:
+    name: One exact source-only old refusal/new diagnostic, no original
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '313aef8a27d82ff7bb3204cb88b56ae0708a8df1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/native-source-refusal-diagnostic-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact source tree and locked dependencies, no input PDFs
+        run: |
+          set -euxo pipefail
+          test ! -d fixtures
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 4718791a848c0b7907e8d3e4f63ab8613493f405
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = 6121f2d377197024bf02b9c4059c5ec1014b19c7
+          test "$(git -C harness diff --name-only FETCH_HEAD HEAD | sort | tr '\n' ' ')" = 'src/native-ordinary-primary-adaptive-source.mjs src/native-recovered-line-matching.mjs src/pdf-adaptive-paragraph-style.mjs src/pdf-preview-scope.mjs test/ordinary-native-draft-physical.test.mjs test/ordinary-source-refusal-diagnostic.test.mjs '
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
+      - name: Install existing lock only
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Actual old same held PDF source lacks bounded owner reason RED
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git checkout --detach "$OLD_COMMIT"
+          git show "$PUBLIC_COMMIT:test/ordinary-native-draft-physical.test.mjs" > test/ordinary-native-draft-physical.test.mjs
+          set +e
+          node --test --test-name-pattern='actual ordinary authored color refusal' test/ordinary-native-draft-physical.test.mjs > "$RUNNER_TEMP/native-refusal-old.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/native-refusal-old.log"
+          test "$rc" -ne 0
+          grep -F 'Expected values to be strictly deep-equal' "$RUNNER_TEMP/native-refusal-old.log"
+          grep -E "asp-p5o-[1-9][0-9]*-[a-f0-9]{64}" "$RUNNER_TEMP/native-refusal-old.log"
+          git restore -- test/ordinary-native-draft-physical.test.mjs
+          git checkout --detach "$PUBLIC_COMMIT"
+          git diff --exit-code
+      - name: Actual current finite line/style/owner controls
+        working-directory: harness
+        run: node --test test/ordinary-source-refusal-diagnostic.test.mjs test/native-recovered-line-matching.test.mjs test/pdf-adaptive-paragraph-style.test.mjs
+      - name: Actual same held synthetic embedded source reports closed owner reason GREEN
+        working-directory: harness
+        run: node --test --test-name-pattern='actual ordinary authored color refusal' test/ordinary-native-draft-physical.test.mjs
+      - name: First failed named stage, no original or release
+        if: failure()
+        run: echo 'Expected same held native source, diagnostic-only closed owner and first reason. First failed named step above. No original/model/build/renderer/Save/release.' >> "$GITHUB_STEP_SUMMARY"
