@@ -9,16 +9,16 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: be7dc80ec3124846fe3a8c5cd8bce5e1a40a9da1
-  PUBLIC_TREE: af1065874dfc51753218c7ba430ca8d9e9682cf0
-  PUBLIC_BASE_COMMIT: 8c96e79b99b389fe6ff0003184b195472c54db40
-  PACKAGE_ARTIFACT: '18127764440'
-  PACKAGE_RUN: '52484569896'
-  PACKAGE_PRODUCER: 835c41a76d88a89e6fefaacf96eb2828d91962a5
-  PACKAGE_ZIP_SHA: a5c37451de8e4eac40fd569937b9d55d61bc9933a1ac8153e71f2632ede5f4e8
+  PUBLIC_COMMIT: b6bfed77b062b6b75706e2b30061171efd03b7aa
+  PUBLIC_TREE: 14e106c71134ef1cc5d0477aff2f1a64d5b7e292
+  PUBLIC_BASE_COMMIT: b991d68f50a55cca8a55e879da792dba03a8f011
+  PACKAGE_ARTIFACT: '18130048437'
+  PACKAGE_RUN: '52488372237'
+  PACKAGE_PRODUCER: 7c7abccc0cf77ab6d26ec4b10f258863c93c8988
+  PACKAGE_ZIP_SHA: c11d38773622a90db3ad63d9d1e034b70fcadc533664d31d15806730d43b7383
 jobs:
   shard:
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/fixed51-current-bundled-preview-20261229' && github.run_attempt == 1 && github.event.before == '33b4dda247c36f4792076d9a22a344809e5dae4d'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/fixed51-current-bundled-preview-20261229' && github.run_attempt == 1 && github.event.before == '82daf0eb33e030b5919156f158764a436d668e8a'
     name: Actual offline ordinary preview, shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -44,22 +44,47 @@ jobs:
           node-version: '24.22.3'
       - name: Establish runner-scoped output path
         run: echo "BATCH_OUTPUT=$RUNNER_TEMP/actual-fixed51/shard-$PUBLIC_BATCH_SHARD.json" >> "$GITHUB_ENV"
-      - name: Exact 51-manual manifest, existing page-balanced source shard only
+      - name: Exact prior canonical tree and original immutable selected shard blobs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git hash-object manifest.json)" = 844b7a23fea79f37dcc766c2ba4995abd83e5210
-          node --input-type=module -e 'import {readFileSync} from "node:fs";import {fixedShards} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8"));if(m.manifestSHA!=="c541d06f9f639a0164397b11d2cb610c4b4939c925ad427cfaa6b44715c65168")throw Error("manifest");for(const r of fixedShards(m)[Number(process.env.PUBLIC_BATCH_SHARD)].rows)console.log("/fixtures/"+r.id+".pdf");' | git -c credential.helper= sparse-checkout add --stdin
-          node --input-type=module -e 'import {readFileSync,readdirSync} from "node:fs";import {fixedShards} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8")),wanted=fixedShards(m)[Number(process.env.PUBLIC_BATCH_SHARD)].rows.map(r=>r.id+".pdf").sort(),got=readdirSync("fixtures").filter(p=>p.endsWith(".pdf")).sort();if(JSON.stringify(wanted)!==JSON.stringify(got))throw Error("exact fixture partition");'
+          node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs";import {fixedShards} from "./ci/current-product-qa-shards.mjs";const m=JSON.parse(readFileSync("manifest.json","utf8"));if(m.manifestSHA!=="c541d06f9f639a0164397b11d2cb610c4b4939c925ad427cfaa6b44715c65168")throw Error("manifest");writeFileSync(process.env.RUNNER_TEMP+"/selected-source-shard.json",JSON.stringify(fixedShards(m)[Number(process.env.PUBLIC_BATCH_SHARD)].rows),{flag:"wx",mode:0o600});'
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/a69f722fc60a72f970c6cce2cb35b994348a7ff8?recursive=1" > "$RUNNER_TEMP/retained-fixture-tree.json"
+          python - <<'PY'
+          import base64,hashlib,json,os,pathlib,subprocess
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          tree=json.loads((root/'retained-fixture-tree.json').read_text());assert tree['sha']=='a69f722fc60a72f970c6cce2cb35b994348a7ff8' and tree['truncated']==False
+          entries={v['path']:v for v in tree['tree'] if v['path'].startswith('fixtures/') and v['path'].endswith('.pdf')}
+          assert len(entries)==51 and sum(v['size'] for v in entries.values())==87013468 and len({v['sha'] for v in entries.values()})==51
+          manifest=json.loads(pathlib.Path('manifest.json').read_text())['rows'];assert {v['path'] for v in entries.values()}=={'fixtures/'+r['id']+'.pdf' for r in manifest}
+          assert all(entries['fixtures/'+r['id']+'.pdf']['size']==r['bytes'] for r in manifest)
+          selected=json.loads((root/'selected-source-shard.json').read_text());assert selected and len(selected)<=6
+          pathlib.Path('fixtures').mkdir(exist_ok=False)
+          for row in selected:
+           p='fixtures/'+row['id']+'.pdf';entry=entries[p];assert entry['type']=='blob'
+           # Read an already retained, immutable Git object only: no remote
+           # publisher, model provider, source variant or raw artifact.
+           proc=subprocess.run(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/git/blobs/'+entry['sha']],capture_output=True,check=False)
+           if proc.returncode:raise RuntimeError('exact retained Git blob read failed: '+row['id'])
+           x=json.loads(proc.stdout);assert x['sha']==entry['sha'] and x['encoding']=='base64' and x['size']==row['bytes']
+           raw=base64.b64decode(''.join(x['content'].split()),validate=True)
+           assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256'] and hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==entry['sha']
+           with open(p,'xb') as f:f.write(raw)
+           os.chmod(p,0o600)
+           print(row['id']+' exact retained source verified')
+          PY
       - name: Verify unchanged already-built artifact custody
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/"$PACKAGE_ARTIFACT" | jq -e --arg sha "sha256:$PACKAGE_ZIP_SHA" --arg producer "$PACKAGE_PRODUCER" --argjson run "$PACKAGE_RUN" '.id==18127764440 and .size_in_bytes==49102417 and .digest==$sha and .workflow_run.id==$run and .workflow_run.head_sha==$producer and .expired==false' >/dev/null
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/"$PACKAGE_ARTIFACT" | jq -e --arg sha "sha256:$PACKAGE_ZIP_SHA" --arg producer "$PACKAGE_PRODUCER" --argjson run "$PACKAGE_RUN" '.id==18130048437 and .size_in_bytes==49103013 and .digest==$sha and .workflow_run.id==$run and .workflow_run.head_sha==$producer and .expired==false' >/dev/null
       - uses: actions/download-artifact@v4
         with:
-          artifact-ids: '18127764440'
-          run-id: '52484569896'
+          artifact-ids: '18130048437'
+          run-id: '52488372237'
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/fixed51-candidate
       - name: Exact current source and existing locked browser dependencies, no new models
@@ -71,8 +96,10 @@ jobs:
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
-          test "$(git -C harness hash-object src/app.mjs)" = 7e67d3ca9a331260943504ca581f674135afa9d5
+          test "$(git -C harness hash-object src/app.mjs)" = d9b3ae686495aa5ecd832ae923e0837be4382561
           test "$(git -C harness hash-object src/verified-contextual-backfill.mjs)" = 4de3bffb29fe90d28eaafcec37f7d20e87e729d4
+          test "$(git -C harness hash-object src/core.mjs)" = f51ede6d78310cb9ec61882b2ef9beac06d92686
+          test "$(git -C harness hash-object src/required-chamber-terminology.mjs)" = 241e6f0ba360b08d21726a49423c74d5ddb92990
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           (cd harness && npm ci --ignore-scripts && npx playwright install --with-deps chromium)
           cp ci/current-bundled-readonly-fixed51-preview.mjs ci/current-product-qa-shards.mjs harness/test/
@@ -137,7 +164,7 @@ jobs:
         run: |
           python - <<'PY'
           import collections,hashlib,json,pathlib,statistics
-          docs=[];shards=set();packages=set();source_manifest=json.loads(pathlib.Path('manifest.json').read_text());wanted={r['id']:r for r in source_manifest['rows']};owners=collections.Counter();completion=collections.Counter();fail=collections.Counter();times=collections.defaultdict(list);terms=collections.Counter();current=0;sourceMatches=0;targetMatches=0;pages=0;han=0;bodyRows=0;seen=set();book=[]
+          docs=[];shards=set();packages=set();source_manifest=json.loads(pathlib.Path('manifest.json').read_text());wanted={r['id']:r for r in source_manifest['rows']};owners=collections.Counter();completion=collections.Counter();fail=collections.Counter();times=collections.defaultdict(list);terms=collections.Counter();current=0;sourceMatches=0;targetMatches=0;projectedMatches=0;geometryMismatch=0;pages=0;han=0;bodyRows=0;seen=set();book=[]
           for p in sorted(pathlib.Path('out').glob('shard-*.json')):
            x=json.loads(p.read_text());assert x['schema']=='ordinary-fixed51-preview-observation-v1' and x['saveVerified']==False and x['semanticAcceptance']==False
            assert x['shard'] not in shards;shards.add(x['shard']);packages.add(x['packageSHA']);docs.extend(x['reports'])
@@ -153,7 +180,7 @@ jobs:
            for p in r['pages']:
             n=p['page'];assert n not in docpages and 1<=n<=r['expectedPages'];docpages.add(n);pages+=1
             if p['firstFailure']:fail[p['firstFailure']]+=1
-            f=p.get('frame',{});b=p.get('body',{});current+=int(f.get('state')=='observed-current');owners.update(f.get('ownerStates',{}));completion[f.get('completion','missing')]+=1;terms.update(b.get('terms',{}));sourceMatches+=b.get('matchedKnownSourceHashes',0);targetMatches+=b.get('exactKnownTargetHashes',0);han+=b.get('hanRows',0);bodyRows+=b.get('sourceRows',0)
+            f=p.get('frame',{});b=p.get('body',{});current+=int(f.get('state')=='observed-current');owners.update(f.get('ownerStates',{}));completion[f.get('completion','missing')]+=1;terms.update(b.get('terms',{}));sourceMatches+=b.get('matchedKnownSourceHashes',0);targetMatches+=b.get('exactKnownTargetHashes',0);projectedMatches+=b.get('projectedKnownTargetHashes',0);geometryMismatch+=int(f.get('sameGeometry') is False);han+=b.get('hanRows',0);bodyRows+=b.get('sourceRows',0)
             for k in ['previewFirstMs','previewObserveMs']:
              if isinstance(p.get(k),int):times[k].append(p[k])
            book.append({'id':ident,'expectedPages':r['expectedPages'],'seenPages':len(docpages),'currentFrames':sum(p.get('frame',{}).get('state')=='observed-current' for p in r['pages']),'firstFailure':r['firstFailure']})
@@ -161,7 +188,7 @@ jobs:
           for r in docs:
            if len(r['pages'])!=r['expectedPages']:fail['page-unobserved']+=r['expectedPages']-len(r['pages'])
           timing={k:{'n':len(a),'median':round(statistics.median(a)),'p95':sorted(a)[max(0,(len(a)*95+99)//100-1)],'max':max(a)} for k,a in times.items() if a}
-          report={'schema':'ordinary-fixed51-preview-aggregate-v1','shards':sorted(shards),'packages':sorted(packages),'expectedDocuments':51,'observedDocuments':len(seen),'expectedPages':384,'observedPageAttempts':pages,'currentFrames':current,'exactKnownSourceHashes':sourceMatches,'exactKnownTargetHashes':targetMatches,'nativeBodyRows':bodyRows,'hanTargetRows':han,'ownerStates':dict(owners),'nativePageCompletionStates':dict(completion),'firstFailureFamilies':dict(fail),'residualTerminologyRows':dict(terms),'timeMs':timing,'documents':book,'semanticAcceptance':False,'saveVerified':False,'externalRequests':sum(r['externalRequests'] for r in docs),'downloads':sum(r['downloads'] for r in docs),'pageErrors':sum(r['pageErrors'] for r in docs)}
+          report={'schema':'ordinary-fixed51-preview-aggregate-v1','shards':sorted(shards),'packages':sorted(packages),'expectedDocuments':51,'observedDocuments':len(seen),'expectedPages':384,'observedPageAttempts':pages,'currentFrames':current,'exactKnownSourceHashes':sourceMatches,'exactKnownTargetHashes':targetMatches,'projectedKnownTargetHashes':projectedMatches,'independentGeometryMismatch':geometryMismatch,'nativeBodyRows':bodyRows,'hanTargetRows':han,'ownerStates':dict(owners),'nativePageCompletionStates':dict(completion),'firstFailureFamilies':dict(fail),'residualTerminologyRows':dict(terms),'timeMs':timing,'documents':book,'semanticAcceptance':False,'saveVerified':False,'externalRequests':sum(r['externalRequests'] for r in docs),'downloads':sum(r['downloads'] for r in docs),'pageErrors':sum(r['pageErrors'] for r in docs)}
           pathlib.Path('aggregate.json').write_text(json.dumps(report,ensure_ascii=False)+'\n')
           print(json.dumps({k:v for k,v in report.items() if k!='documents'},ensure_ascii=False))
           PY
@@ -172,3 +199,12 @@ jobs:
           path: aggregate.json
           retention-days: 7
           if-no-files-found: error
+
+      - name: Report missing or non-current observations without false GREEN
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('aggregate.json'))
+          if r['observedDocuments']!=51 or r['observedPageAttempts']!=384 or r['currentFrames']!=384 or len(r['shards'])!=12 or r['firstFailureFamilies']: raise SystemExit(1)
+          print('All current frames observed. Semantic completeness and Save remain unaccepted.')
+          PY
