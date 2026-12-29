@@ -1,4 +1,4 @@
-name: Exact approved owner target RGB alpha interval and embedded image census
+name: Exact uniform straight authored palette real target physical census
 on:
   push:
     branches:
@@ -9,13 +9,13 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: 7e986b2cfb080460996096e2e500b464e68d6a1c
-  PUBLIC_TREE: e0406b3ae0c1e985cbf268df9036f2245aba8b02
-  PUBLIC_BASE_COMMIT: f2b9fef2a15c108d791f81b3e7b749ed7ff9d0ac
+  PUBLIC_COMMIT: 3852be1897916e54a4f9def6def0622cb79a9b0e
+  PUBLIC_TREE: 10dc3f920124fbd251f4d5400fe51cd839eb7765
+  PUBLIC_BASE_COMMIT: 7e986b2cfb080460996096e2e500b464e68d6a1c
 jobs:
   route:
     name: Synthetic color observer parity then one exact retained p2 cumulative census
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'bd2b1cfdee25a20b8e6da1aff8a7c2cf377ac75e'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'd23d879b9d0b6f20a12588a538778502463111a4'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -25,7 +25,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/native-source-refusal-diagnostic-once.yml
-            /ci/selected-fo16-target-color-census.mjs
+            /ci/selected-fo16-exact-palette-target-census.mjs
             /manifest.json
       - uses: actions/setup-node@v5
         with:
@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/selected-fo16-target-color-census.mjs)" = 1874fbe4bc7b6aac04f7e55d980503a82e218871
+          test "$(git rev-parse HEAD:ci/selected-fo16-exact-palette-target-census.mjs)" = 644cac0449eff036289117f92698eaa0b1452381
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
@@ -51,15 +51,17 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/native-adaptive-authored-font.mjs)" = 9b2b951124869374b1464e95a4006299089c0c80
           test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = ff6332c7941e70e93846ef384a9d0c8eb5fc5afa
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-style.mjs)" = 97dc3e7a58ff9c5d5de971ae4f040f662743dd60
-          test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = 3da69ea8c34600f10f5f81c2be70d460a1c096d0
+          test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = 92b0d3a736f5173e584785232849768fe9b403fc
           test "$(git -C harness rev-parse HEAD:src/immutable-original-preservation-catalog.mjs)" = 160c5826610af142e48ae2555dd3e8ee1d84bf99
           test "$(git -C harness rev-parse HEAD:src/native-original-resource-preservation.mjs)" = c545da95c78a2897c1f75e376ccebd58a61bd610
           test "$(git -C harness rev-parse HEAD:test/immutable-original-preservation-catalog.test.mjs)" = 7b767a647b41efb4c97172c75683bc749c726e39
           test "$(git -C harness rev-parse HEAD:src/pdf-native-display-replacement.mjs)" = 1a627d4947d1a23d2a5b996a78e6cb192c2f0e2a
-          test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-carrier.mjs)" = 70a335a9ccf4151d12820a47845dc7dab77e86ef
+          test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-carrier.mjs)" = 8528830f7cb96056a80a032262dd2ae293580164
           test "$(git -C harness rev-parse HEAD:src/pdf-paragraph-reflow.mjs)" = 1a0b849201bb707535050ecee5c7b0c3d38beb5d
           test "$(git -C harness rev-parse HEAD:test/authentic-clean-optical-graph-witness.test.mjs)" = 3b40dac3429a5ee5ee49f34ea4fd164a1d6e95db
-          cp ci/selected-fo16-target-color-census.mjs harness/test/.qa-selected-fo16-target-color-census.mjs
+          test "$(git -C harness rev-parse HEAD:src/native-uniform-palette-png.mjs)" = 12591e84e6027964b7718da86f09a1386cb13a75
+          test "$(git -C harness rev-parse HEAD:test/native-uniform-palette-png.test.mjs)" = 30163b2aec6a7f665abf285a7c2dee52343e7b1c
+          cp ci/selected-fo16-exact-palette-target-census.mjs harness/test/.qa-selected-fo16-exact-palette-target-census.mjs
       - name: Existing exact dependencies only, no model
         working-directory: harness
         run: npm ci --ignore-scripts
@@ -68,12 +70,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/18124425347 | jq -e '.id==18124425347 and .size_in_bytes==49096732 and .digest=="sha256:de92f34102eacaab90d215cf2d05062832e4ed1a7d7e2ad32be743c73a7baa83" and .workflow_run.id==52471175211 and .workflow_run.head_sha=="941c7dff8d4f7a1fe8a460a0bc012894e2e8b787" and .expired==false' >/dev/null
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/18124242396 | jq -e '.id==18124242396 and .size_in_bytes==49098720 and .digest=="sha256:c943f90dfb4ab2b7746c6d35ed81e6db3b571b491818eee2c1e049a2fe6854a9" and .workflow_run.id==52473495899 and .workflow_run.head_sha=="5289a52d6ca6c3d413975e4372f9e37568580cfb" and .expired==false' >/dev/null
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52471175211
-          artifact-ids: 18124425347
+          run-id: 52473495899
+          artifact-ids: 18124242396
           path: ${{ runner.temp }}/exact-coherent-package
           merge-multiple: true
       - name: Exact package manifest, source and real fonts; no model execution
@@ -81,11 +83,11 @@ jobs:
         working-directory: harness
         run: |
           set -euo pipefail
-          node --input-type=module -e 'import {readFile,readdir} from "node:fs/promises";import {createHash} from "node:crypto";const p=process.argv[1],m=JSON.parse(await readFile(p+"/package.json")),H=b=>createHash("sha256").update(b).digest("hex"),expect={"schema":"mozilla-integrated-candidate-package-v1","source":"7e986b2cfb080460996096e2e500b464e68d6a1c","tree":"e0406b3ae0c1e985cbf268df9036f2245aba8b02","retainedModelPackageSHA":"57e64791dd994fe21930a5dc9ad4cbcedd94fac54dbc2402a236205d42681b7c","packageSHA":"76ad3bdc7bafb5331a23d9eb4db7a4c2f9fc96a61f756dc4c62994bb0ff6a99b","packageBytes":76455699,"sidecarSHA":"2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1","sidecarBytes":76814,"assets":["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"],"license":"MPL-2.0","run":"52471175211","attempt":"1"},b=await readFile(p+"/維修手冊_離線翻譯.html"),c=await readFile(p+"/sop-contextual-session-v1.mjs");if(JSON.stringify(m)!==JSON.stringify(expect)||H(b)!==m.packageSHA||b.length!==m.packageBytes||H(c)!==m.sidecarSHA||c.length!==m.sidecarBytes||JSON.stringify((await readdir(p)).sort())!==JSON.stringify(["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"].sort()))throw Error("exact coherent package");' "$RUNNER_TEMP/exact-coherent-package"
+          node --input-type=module -e 'import {readFile,readdir} from "node:fs/promises";import {createHash} from "node:crypto";const p=process.argv[1],m=JSON.parse(await readFile(p+"/package.json")),H=b=>createHash("sha256").update(b).digest("hex"),expect={"schema":"mozilla-integrated-candidate-package-v1","source":"3852be1897916e54a4f9def6def0622cb79a9b0e","tree":"10dc3f920124fbd251f4d5400fe51cd839eb7765","retainedModelPackageSHA":"57e64791dd994fe21930a5dc9ad4cbcedd94fac54dbc2402a236205d42681b7c","packageSHA":"7adf253c5b24f2a227221fa337d7fa93ad152ca57249182755ce0ec5d5a3ab3b","packageBytes":76457243,"sidecarSHA":"2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1","sidecarBytes":76814,"assets":["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"],"license":"MPL-2.0","run":"52473495899","attempt":"1"},b=await readFile(p+"/維修手冊_離線翻譯.html"),c=await readFile(p+"/sop-contextual-session-v1.mjs");if(JSON.stringify(m)!==JSON.stringify(expect)||H(b)!==m.packageSHA||b.length!==m.packageBytes||H(c)!==m.sidecarSHA||c.length!==m.sidecarBytes||JSON.stringify((await readdir(p)).sort())!==JSON.stringify(["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"].sort()))throw Error("exact coherent package");' "$RUNNER_TEMP/exact-coherent-package"
           if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk; fi
           test -n "$(fc-list ':lang=zh-tw' family)"
-          node --check test/.qa-selected-fo16-target-color-census.mjs
-          node test/.qa-selected-fo16-target-color-census.mjs
+          node --check test/.qa-selected-fo16-exact-palette-target-census.mjs
+          node test/.qa-selected-fo16-exact-palette-target-census.mjs
           git diff --exit-code
       - name: Reuse only exact retained known Fo16 input already tested
         id: source
@@ -107,15 +109,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fo16-route"
-          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-selected-fo16-target-color-census.mjs src/.qa-fo16-physical-carrier.mjs src/.qa-fo16-target-color-reflow.mjs' EXIT
-          node test/.qa-selected-fo16-target-color-census.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
+          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-selected-fo16-exact-palette-target-census.mjs src/.qa-fo16-physical-carrier.mjs src/.qa-fo16-target-color-reflow.mjs' EXIT
+          node test/.qa-selected-fo16-exact-palette-target-census.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
           sha256sum "$RUNNER_TEMP/fo16-route/owner-route.json" | cut -d' ' -f1 > "$RUNNER_TEMP/fo16-route/owner-route.sha256"
           git diff --exit-code
           test ! -e src/.qa-fo16-owner-route.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.owner.outcome == 'success' }}
         with:
-          name: exact-selected-fo16-target-color-census
+          name: exact-selected-fo16-exact-palette-target-census
           path: ${{ runner.temp }}/fo16-route/
           if-no-files-found: error
           retention-days: 1
