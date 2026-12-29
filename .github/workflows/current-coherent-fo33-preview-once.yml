@@ -12,15 +12,15 @@ env:
   FIXTURE_CHECKOUT_SHA: ${{ github.sha }}
   PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
   PUBLIC_BATCH_PREVIEW_ONLY: '1'
-  PUBLIC_COMMIT: 3163e3e2fdc0a60cb5eec2283f4974cf7a375f3d
-  PUBLIC_BRANCH_HEAD: 3163e3e2fdc0a60cb5eec2283f4974cf7a375f3d
-  PUBLIC_BASE_COMMIT: babe5d1c8a20a3ed1f3b03b9623984da97cf3439
-  PUBLIC_TREE: 987feb318584e17fa49f51d2895a24b96c58e007
+  PUBLIC_COMMIT: 3f9f04e0eefe4acb20a31ec262dfc41339a67318
+  PUBLIC_BRANCH_HEAD: 3f9f04e0eefe4acb20a31ec262dfc41339a67318
+  PUBLIC_BASE_COMMIT: 3163e3e2fdc0a60cb5eec2283f4974cf7a375f3d
+  PUBLIC_TREE: 1e63686f744549b138c7f10297a071a1cf0ad29a
   FO11_RETAINED_PUSH_ONLY: '1'
 jobs:
   actual-p1:
     name: Actual current material ${{ matrix.id }} current Preview
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-fo33-preview-20261229' && github.run_attempt == 1 && github.event.before == 'b3366017ea8578d7588f16f41fae572eedad1ce6'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-fo33-preview-20261229' && github.run_attempt == 1 && github.event.before == '780b9443503c0651fa63f78c2043d477fcb78639'
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -80,7 +80,7 @@ jobs:
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
-          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent babe5d1c8a20a3ed1f3b03b9623984da97cf3439'
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = 'parent 3163e3e2fdc0a60cb5eec2283f4974cf7a375f3d'
           git -C harness checkout --detach FETCH_HEAD
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
@@ -104,12 +104,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/devilbats80224-pixel/offline-manual-translator-public-fixtures/actions/artifacts/18110038095 | node --input-type=module -e 'import {readFileSync} from "node:fs";const v=JSON.parse(readFileSync(0));if(v.id!==18110038095||v.name!=="current-product-integrated-mozilla-candidate-package"||v.size_in_bytes!==49088119||v.digest!=="sha256:62142fc8aac92ef9e04423edbb36e86a7b2f23703864d28a5341b572b860587b"||v.expired!==false||v.workflow_run?.id!==52439888683||v.workflow_run?.head_sha!=="b3366017ea8578d7588f16f41fae572eedad1ce6")throw Error("exact retained artifact provenance");'
+          gh api repos/devilbats80224-pixel/offline-manual-translator-public-fixtures/actions/artifacts/18110843350 | node --input-type=module -e 'import {readFileSync} from "node:fs";const v=JSON.parse(readFileSync(0));if(v.id!==18110843350||v.name!=="current-product-integrated-mozilla-candidate-package"||v.size_in_bytes!==49088781||v.digest!=="sha256:88496ff71b616290df64a08148d109bdef5ef7c9ba3892b0b1a2a9ffd63e244d"||v.expired!==false||v.workflow_run?.id!==52442999096||v.workflow_run?.head_sha!=="47a8302266c1a070f98284d6cbf1739516686470")throw Error("exact retained artifact provenance");'
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52439888683
-          artifact-ids: 18110038095
+          run-id: 52442999096
+          artifact-ids: 18110843350
           path: ${{ runner.temp }}/fo11-retained-mozilla-package
           merge-multiple: true
       - name: Verify and activate existing package from immutable producer manifest
@@ -119,7 +119,7 @@ jobs:
           set -euo pipefail
           artifact="$RUNNER_TEMP/fo11-retained-mozilla-package"
           mkdir -p dist
-          node --input-type=module -e 'import {readFile,readdir,lstat,rename,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],files=["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"],fields=["schema","source","tree","retainedModelPackageSHA","packageSHA","packageBytes","sidecarSHA","sidecarBytes","assets","license","run","attempt"],H=x=>createHash("sha256").update(x).digest("hex"),hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);if(JSON.stringify((await readdir(root)).sort())!==JSON.stringify(files.sort()))throw Error("artifact member scope");for(const f of files){const s=await lstat(root+"/"+f);if(!s.isFile()||s.isSymbolicLink())throw Error("artifact regular file");}const v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html"),sidecar=await readFile(root+"/sop-contextual-session-v1.mjs");if(Object.keys(v).sort().join("|")!==fields.sort().join("|")||v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!==process.env.PUBLIC_COMMIT||v.tree!==process.env.PUBLIC_TREE||v.retainedModelPackageSHA!=="a29819748a8e82741d9887dc0aa9b90a66c51ae232969cec62dcd48eb8b14d01"||v.packageSHA!=="10e20e20a668e602687d751e7043881cbe8c70ac01e3923c646ea9b01dce33e7"||v.packageBytes!==76435043||v.sidecarSHA!=="2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1"||v.sidecarBytes!==76814||!hex(v.packageSHA)||!hex(v.sidecarSHA)||!Number.isSafeInteger(v.packageBytes)||v.packageBytes<50000000||v.packageBytes>100000000||!Number.isSafeInteger(v.sidecarBytes)||v.sidecarBytes<=0||v.sidecarBytes>1000000||v.run!=="52439888683"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||H(b)!==v.packageSHA||sidecar.length!==v.sidecarBytes||H(sidecar)!==v.sidecarSHA)throw Error("retained package identity");await rename(root+"/維修手冊_離線翻譯.html","dist/維修手冊_離線翻譯.html");await rename(root+"/sop-contextual-session-v1.mjs","dist/sop-contextual-session-v1.mjs");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\n");console.log(JSON.stringify({schema:v.schema,source:v.source,tree:v.tree,packageSHA:v.packageSHA,packageBytes:v.packageBytes,sidecarSHA:v.sidecarSHA,sidecarBytes:v.sidecarBytes}));' "$artifact"
+          node --input-type=module -e 'import {readFile,readdir,lstat,rename,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],files=["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"],fields=["schema","source","tree","retainedModelPackageSHA","packageSHA","packageBytes","sidecarSHA","sidecarBytes","assets","license","run","attempt"],H=x=>createHash("sha256").update(x).digest("hex"),hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);if(JSON.stringify((await readdir(root)).sort())!==JSON.stringify(files.sort()))throw Error("artifact member scope");for(const f of files){const s=await lstat(root+"/"+f);if(!s.isFile()||s.isSymbolicLink())throw Error("artifact regular file");}const v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html"),sidecar=await readFile(root+"/sop-contextual-session-v1.mjs");if(Object.keys(v).sort().join("|")!==fields.sort().join("|")||v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!==process.env.PUBLIC_COMMIT||v.tree!==process.env.PUBLIC_TREE||v.retainedModelPackageSHA!=="10e20e20a668e602687d751e7043881cbe8c70ac01e3923c646ea9b01dce33e7"||v.packageSHA!=="1273ed35775607fb244ad3d62f4e3f409b71f9997539f0c70cef35a11ee1423b"||v.packageBytes!==76436162||v.sidecarSHA!=="2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1"||v.sidecarBytes!==76814||!hex(v.packageSHA)||!hex(v.sidecarSHA)||!Number.isSafeInteger(v.packageBytes)||v.packageBytes<50000000||v.packageBytes>100000000||!Number.isSafeInteger(v.sidecarBytes)||v.sidecarBytes<=0||v.sidecarBytes>1000000||v.run!=="52442999096"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||H(b)!==v.packageSHA||sidecar.length!==v.sidecarBytes||H(sidecar)!==v.sidecarSHA)throw Error("retained package identity");await rename(root+"/維修手冊_離線翻譯.html","dist/維修手冊_離線翻譯.html");await rename(root+"/sop-contextual-session-v1.mjs","dist/sop-contextual-session-v1.mjs");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\n");console.log(JSON.stringify({schema:v.schema,source:v.source,tree:v.tree,packageSHA:v.packageSHA,packageBytes:v.packageBytes,sidecarSHA:v.sidecarSHA,sidecarBytes:v.sidecarBytes}));' "$artifact"
       - name: Closed source refusal projection prerequisite
         id: closed_fixture
         working-directory: harness

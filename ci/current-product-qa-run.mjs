@@ -1,4 +1,4 @@
-import {contextualPageDigest} from '../src/private-contextual-reviewed-batch.mjs';
+import {contextualPageDigest,verifyReviewedContextualSeedPageBindings} from '../src/private-contextual-reviewed-batch.mjs';
 import {projectNovelContextualEvidence} from './current-product-qa-novel-contextual.mjs';
 import {observeNovelOrdinaryControls} from './current-product-qa-novel-controls.mjs';
 import {installIndependentColdSelectionClock,decideIndependentDynamicPage,projectIndependentDynamicStatus} from './current-product-qa-cold-known-acceptance.mjs';
@@ -715,13 +715,26 @@ try{
     const allNative=sourcePages.length===row.pages&&sourcePages.every(p=>p.sourceSection?.units?.length>0);
     const independentProfile=allNative?detectDocumentProfile(sourcePages.map(p=>p.sourceSection)):null;
     const profileCurrent=associationTerms?.preset==='auto'&&associationTerms.terms===defaultTerms('auto')&&associationTerms.publicAuto===false&&['fab','litho'].includes(knownFo33Profile)&&knownFo33Profile===independentProfile;
-    const pins=[{page:1,ordinal:9,sourceSHA:'85842dbf07e455db77ef9afad3fb8bdd08bbcd04293ce78db068085cc940a0b9'},{page:8,ordinal:13,sourceSHA:'222f3d8d38c275c7093956b8d6285dd21e49f861ee963ee5127e580def7aaf11'}];
+    const pins=[{page:1,ordinal:9,sourceSHA:'85842dbf07e455db77ef9afad3fb8bdd08bbcd04293ce78db068085cc940a0b9',expectedTargetSHA:'47dec4a33525ec4223bf4125078b18656bca21bdc0f128e3309cbb3124dd5903'},{page:8,ordinal:13,sourceSHA:'222f3d8d38c275c7093956b8d6285dd21e49f861ee963ee5127e580def7aaf11',expectedTargetSHA:'82c4629aee47994b36c3213a93224a2c71a19f150b567d224fc60ed545354b1d'}];
+    const seed=(await import('../src/reviewed-public-contextual-seed.json',{with:{type:'json'}})).default.rows;
+    const seedDoc=allNative?{fileDigest:row.sha256,sections:sourcePages.map(p=>p.sourceSection)}:null;
+    const history=projectCurrentPreviewHistoryAssociation({edition:row.sha256,terminal:associationTerminal,after:associationAfter,pages:previewPages});
     const owners=await Promise.all(pins.map(async pin=>{const p=sourcePages[pin.page-1],section=p?.sourceSection,units=section?.units??[],i=pin.ordinal-1,u=units[i],proof=nativeItemOwnershipForPage(section)?.rows,o=proof?.[i],prev=proof?.[i-1],next=proof?.[i+1],sources=body[pin.page]?.source,rows=previewPages.find(q=>q.page===pin.page)?.rows??[];
      const exact=!!u&&u.orig===u.text&&sha(u.text)===pin.sourceSHA&&units.filter(x=>typeof x.text==='string'&&sha(x.text)===pin.sourceSHA).length===1;
      const ownerCurrent=exact&&o?.ordinal===i&&o.role==='native-extraction-source-items-only'&&o.sourceSHA===pin.sourceSHA&&hex(o.geometrySHA)&&Array.isArray(o.indices)&&o.indices.length>0&&new Set(o.indices).size===o.indices.length&&!proof.some((r,k)=>k!==i&&r?.indices?.some(n=>o.indices.includes(n)));
      const contextCurrent=ownerCurrent&&!!prev&&!!next&&prev.ordinal===i-1&&next.ordinal===i+1&&prev.role==='native-extraction-source-items-only'&&next.role==='native-extraction-source-items-only'&&hex(prev.sourceSHA)&&hex(next.sourceSHA)&&sha(units[i-1].text)===prev.sourceSHA&&sha(units[i+1].text)===next.sourceSHA&&Array.isArray(sources)&&sources.length===units.length&&sources.every((v,k)=>v===units[k].text);
      const observed=rows.filter(r=>r.kind==='body'&&r.sourceSHA===pin.sourceSHA&&r.ordinal===pin.ordinal);
-     const pageSHA=section?await contextualPageDigest(section):null;return {...pin,contextualPageSHA:hex(pageSHA)?pageSHA:null,ownerCurrent:!!ownerCurrent,contextCurrent:!!contextCurrent,ownerGeometrySHA:ownerCurrent?o.geometrySHA:null,previousSourceSHA:contextCurrent?prev.sourceSHA:null,nextSourceSHA:contextCurrent?next.sourceSHA:null,sourceAnchorSHA:observed.length===1&&hex(observed[0].sourceAnchorSHA)?observed[0].sourceAnchorSHA:null,observedCurrentSource:observed.length===1,associationApproved:false,physicalAccepted:false};}));
+     const pageSHA=section?await contextualPageDigest(section):null;
+     const seedMatches=seed.filter(r=>r.edition===row.sha256&&r.page===pin.page&&r.scope==='fab:document-'+row.sha256&&r.unitSha===pin.sourceSHA&&r.targetSha===pin.expectedTargetSHA&&r.pageSha===pageSHA&&sha(r.translation)===r.targetSha);
+     const seedProof=seedDoc&&profileCurrent&&contextCurrent&&seedMatches.length===1?await verifyReviewedContextualSeedPageBindings(seedMatches,{doc:seedDoc,section,ordinals:[i]}):null;
+     const seedBindingCurrent=seedProof?.size===1&&seedProof.get(u)===seedMatches[0];
+     const shown=previewPages.find(q=>q.page===pin.page),observedTargetSHA=observed.length===1&&hex(observed[0].targetSHA)?observed[0].targetSHA:null;
+     const targetCurrent=!!seedBindingCurrent&&shown?.bodyPaired===true&&shown.observedPairIdentityComplete===true&&observedTargetSHA===pin.expectedTargetSHA;
+     const stored=history.status==='current-history-readback'?associationAfter?.pages?.find(p=>p.page===pin.page&&p.edition===row.sha256)?.rows?.[i]:null;
+     const states=['verified-current-relation','existing-reviewed-context','target-reproof-held','review-required','source-only','untranslated','not-verified'];
+     const historyState=stored?.ordinal===i&&stored.sourceSHA===pin.sourceSHA&&stored.targetSHA===observedTargetSHA&&stored.storedTargetSHA===observedTargetSHA&&states.includes(stored.state)?stored.state:null;
+     const frameProof=shown?.frame?.adaptive;const ownerPlacementCurrent=targetCurrent&&hex(observed[0]?.sourceAnchorSHA)&&!!frameProof&&validateAdaptivePreviewPlacement(frameProof,{sourceSha:row.sha256},shown)&&frameProof.rows.some(r=>r.ordinal===i&&r.sourceSha===pin.sourceSHA&&r.targetSha===pin.expectedTargetSHA);
+     return {...pin,seedBindingCurrent:!!seedBindingCurrent,observedTargetSHA,targetCurrent:!!targetCurrent,historyState,privateOwnerPlacementCurrent:!!ownerPlacementCurrent,independentPhysicalAcceptance:false,independentProtectedExteriorVerified:false,contextualPageSHA:hex(pageSHA)?pageSHA:null,ownerCurrent:!!ownerCurrent,contextCurrent:!!contextCurrent,ownerGeometrySHA:ownerCurrent?o.geometrySHA:null,previousSourceSHA:contextCurrent?prev.sourceSHA:null,nextSourceSHA:contextCurrent?next.sourceSHA:null,sourceAnchorSHA:observed.length===1&&hex(observed[0].sourceAnchorSHA)?observed[0].sourceAnchorSHA:null,observedCurrentSource:observed.length===1,associationApproved:false,physicalAccepted:false};}));
     knownFo33SourceContext={schema:'known-fo33-current-source-context-v1',runtimeProfile:['fab','litho'].includes(knownFo33Profile)?knownFo33Profile:null,independentProfile:['fab','litho'].includes(independentProfile)?independentProfile:null,profileCurrent:!!profileCurrent,owners,associationApproved:false,physicalAccepted:false};
    }
    const requestedPreviewPages=decodeHeldRetry?fixedDecodeHeldPreviewPages(manifest,shard,row,decodeDoc):remainingRetry?fixedRemainingPreviewPages(manifest,shard,row):currentAffectedDiagnostic?[...materialRequested]:null;
