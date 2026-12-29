@@ -1,4 +1,4 @@
-name: Exact retained Fo16 renderer-free raw resource refusal
+name: Exact immutable adaptive resource certificate source-only RED GREEN
 on:
   push:
     branches:
@@ -8,13 +8,13 @@ on:
 permissions:
   contents: read
 env:
-  PUBLIC_COMMIT: fe660660c4068dcde8e13cc891cc1ea3db2eaab6
-  PUBLIC_TREE: 29278407f14076593a231d9d11d8f0deaa002004
-  PUBLIC_BASE_COMMIT: b1705681735254bb84a0bf502c98a4e1a4b8819d
+  PUBLIC_COMMIT: 761691fbc618ea637ef4d233e47fda211a2f760f
+  PUBLIC_TREE: e243a37fda5020917bc7fef4c382fe9dc84e719f
+  PUBLIC_BASE_COMMIT: fe660660c4068dcde8e13cc891cc1ea3db2eaab6
 jobs:
   route:
-    name: Synthetic parity then exact two-page renderer-free resource witness
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '40d434dd63866d8ddecde97309786eb41450a8a5'
+    name: Generic resource negatives then exact immutable retained source RED GREEN
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '79615639f958d1f0a00d641b1218f8f630d62617'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -24,7 +24,6 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/native-source-refusal-diagnostic-once.yml
-            /ci/fo16-raw-resource-first-refusal.mjs
             /manifest.json
       - uses: actions/setup-node@v5
         with:
@@ -33,30 +32,31 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/fo16-raw-resource-first-refusal.mjs)" = 230e2bbc5101cb3eb8486fd61aac049d2f18473c
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
-          test "$(git -C harness rev-parse HEAD:src/pdf-native-resource-witness.mjs)" = 3769ea0da45032b649b265f2c0d160ab6cc7eded
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
-          cp ci/fo16-raw-resource-first-refusal.mjs harness/test/.qa-fo16-raw-resource-first-refusal.mjs
+          test "$(git -C harness rev-parse HEAD:src/immutable-adaptive-resource-catalog.mjs)" = b0ab13572e487c617f9a4c60b4340cd2e8e25abe
+          test "$(git -C harness rev-parse HEAD:src/pdf-native-resource-witness.mjs)" = 91ed90d0bbbc544ac9ac54d3491d1f5c85589df1
+          test "$(git -C harness rev-parse HEAD:test/immutable-adaptive-resource-catalog.test.mjs)" = c940ff3e970dcd27dc2e91b3405529fd2297a0a1
+          test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
+          test "$(git -C harness rev-parse 'HEAD^^{tree}')" = 29278407f14076593a231d9d11d8f0deaa002004
+          test "$(git -C harness diff --name-only HEAD^ HEAD | sort | tr '\n' ' ')" = "src/immutable-adaptive-resource-catalog.mjs src/pdf-native-resource-witness.mjs test/immutable-adaptive-resource-catalog.test.mjs "
       - name: Existing exact dependencies only, no model
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Synthetic witness parity positive and closed negatives
+      - name: Existing resource regression and generic closed negatives
         id: synthetic
         working-directory: harness
         run: |
           set -euo pipefail
-          node --check test/.qa-fo16-raw-resource-first-refusal.mjs
-          node test/.qa-fo16-raw-resource-first-refusal.mjs
+          node --test test/immutable-adaptive-resource-catalog.test.mjs test/pdf-native-resource-witness.test.mjs
           git diff --exit-code
-          test ! -e src/.qa-fo16-resource-witness.mjs
       - name: Reuse only exact retained known Fo16 input already tested
         id: source
         if: ${{ !cancelled() && steps.synthetic.outcome == 'success' }}
@@ -70,25 +70,26 @@ jobs:
           mkdir fixtures
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/668d98a34a36fe7940dfcc4e5d5088f3f86b055e" | python -c 'import sys,json,base64,hashlib,pathlib;v=json.load(sys.stdin);b=base64.b64decode("".join(v["content"].split()),validate=True);assert v["encoding"]=="base64" and v["sha"]=="668d98a34a36fe7940dfcc4e5d5088f3f86b055e" and v["size"]==len(b)==5440848 and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==v["sha"] and hashlib.sha256(b).hexdigest()=="9cc7212b1dedfa326e8af25b61a2944b3e675587e27ac4bf5da8cdf9694a41ac";p=pathlib.Path("fixtures/foamtec-16.pdf");f=p.open("xb");f.write(b);f.close();p.chmod(0o600)'
           test "$(find fixtures -type f | wc -l)" -eq 1
-      - name: Exactly two retained pages raw resource refusal, no renderer or paint
+      - name: Exact two retained pages old source refusal RED and immutable graph GREEN
         id: owner
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         working-directory: harness
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fo16-route"
-          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-fo16-raw-resource-first-refusal.mjs' EXIT
-          node test/.qa-fo16-raw-resource-first-refusal.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/resource-refusal.json"
+          trap 'rm -f ../fixtures/foamtec-16.pdf src/.qa-prior-resource-witness.mjs "$RUNNER_TEMP/fo16-witness-test.log"' EXIT
+          git show "$PUBLIC_BASE_COMMIT:src/pdf-native-resource-witness.mjs" > src/.qa-prior-resource-witness.mjs
+          FO16_RESOURCE_FIXTURE=../fixtures/foamtec-16.pdf node --test --test-name-pattern='retained two exact pages' test/immutable-adaptive-resource-catalog.test.mjs | tee "$RUNNER_TEMP/fo16-witness-test.log"
+          node --input-type=module -e 'import {readFile,writeFile} from "node:fs/promises";const rows=(await readFile(process.argv[1],"utf8")).split("\n").filter(s=>s.startsWith("{\"page\":")).map(s=>JSON.parse(s));if(rows.length!==2||rows.some((r,i)=>r.page!==i+1||r.oldAdaptive!==false||r.newAdaptive!==true||r.ordinaryParity!==true||r.mutatedGraphRejected!==true||r.sourceOnly!==true||r.paintAuthority!==false||r.saveVerified!==false))throw Error("exact source-only receipt");await writeFile(process.argv[2],JSON.stringify({schema:"immutable-adaptive-resource-source-red-green-v1",product:process.env.PUBLIC_COMMIT,rows,providerRequests:0,modelRequests:0,paintAuthority:false,saveVerified:false})+"\n");' "$RUNNER_TEMP/fo16-witness-test.log" "$RUNNER_TEMP/fo16-route/resource-refusal.json"
           sha256sum "$RUNNER_TEMP/fo16-route/resource-refusal.json" | cut -d' ' -f1 > "$RUNNER_TEMP/fo16-route/resource-refusal.sha256"
           git diff --exit-code
-          test ! -e src/.qa-fo16-resource-witness.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.owner.outcome == 'success' }}
         with:
-          name: exact-fo16-two-page-raw-resource-minimal-receipt
+          name: exact-immutable-adaptive-resource-source-red-green
           path: ${{ runner.temp }}/fo16-route/
           if-no-files-found: error
           retention-days: 1
       - name: First failed stage, no source publication or paint claim
         if: failure()
-        run: echo 'Expected synthetic resource witness parity and exact retained two-page raw resource refusal categories. First failed named step above; no model, new original, paint, Save or release.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected unchanged generic negative cases and exact retained source-only old refusal/new certificate acceptance. First failed named step above; no model, new original, paint, Save or release.' >> "$GITHUB_STEP_SUMMARY"
