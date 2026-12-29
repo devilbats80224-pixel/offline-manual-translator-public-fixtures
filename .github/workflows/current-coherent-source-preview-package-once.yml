@@ -17,7 +17,7 @@ env:
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '5ee09624012d364fef3cbb7ff16e1536a371653c'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == 'e39ef84e2ccf33a847ad1ed0f53b2adb0e744920'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -47,7 +47,7 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
           test "$(git -C harness rev-parse HEAD:test/canonical-public-source-and-reviewed-seed.test.mjs)" = 6efedd601e85d34f52e6146dfd86735c86ea0fca
           test "$(git -C harness rev-parse HEAD:src/app.mjs)" = 8e5c6393c6ab918c4a2234c0dac264e96524fc4b
-          test "$(git -C harness rev-parse HEAD:src/ordinary-native-draft-owner.mjs)" = 41443d7df5979775aca3221c3d83ef4ac3440d2d
+          test "$(git -C harness rev-parse HEAD:src/ordinary-native-draft-owner.mjs)" = d50a065c4876e15a3a01b5238af235ea65787975
           test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-owner.test.mjs)" = 9806a65ecc6b3187ba1b43eac3c5f876fe05a733
           test "$(git -C harness rev-parse HEAD:src/immutable-adaptive-resource-catalog.mjs)" = b0ab13572e487c617f9a4c60b4340cd2e8e25abe
           test "$(git -C harness rev-parse HEAD:src/immutable-original-preservation-catalog.mjs)" = 160c5826610af142e48ae2555dd3e8ee1d84bf99
