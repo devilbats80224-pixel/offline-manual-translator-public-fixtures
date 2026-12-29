@@ -1,0 +1,10 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const replace=(s,a,b)=>{assert.equal(s.split(a).length,2,'exact diagnostic seam');return s.replace(a,b);};
+const d='src/pdf-native-display-replacement.mjs',r='src/adaptive-transparent-renderer-receipts.mjs';
+let s=await readFile(d,'utf8');
+s=replace(s,"const uniformInk=imageToken!==undefined&&uniform?.styleProjection==='authored-uniform-owner'&&uniform.palette.length===1?uniform.palette[0]:null;","const uniformInk=imageToken!==undefined&&uniform?.styleProjection==='authored-uniform-owner'&&uniform.palette.length===1?uniform.palette[0]:null;console.log(JSON.stringify({qaUniformAdmission:{token:!!ordinarySourceToken,proof:!!ordinaryProof,clean:ordinaryProof?.cleanSha===cleanSha,page:ordinaryProof?.page===pageNumber,ownerRole:!!ordinaryProof?.ownerRole,sourceOnly:ordinaryProof?.sourceOnly,marks:ordinaryProof?.sourceUnderlineGroups?.flat().length,micro:ordinaryProof?.sourceMicroUnitRows?.length,policy:!!uniform,imageToken:imageToken!==undefined,ink:!!uniformInk}}));");
+let start=s.indexOf('async function exactUniformIsolatedImage'),end=s.indexOf('export async function prepareAdaptiveOpticalTargetImageSession',start);assert.ok(start>=0&&end>start);
+let segment=s.slice(start,end),count=0;segment=segment.replace(/return false;/g,()=>'{console.log(JSON.stringify({qaAlphaRejection:'+ ++count+'}));return false;}');
+s=s.slice(0,start)+segment+s.slice(end);await writeFile(d,s);
+let q=await readFile(r,'utf8'),n=0;q=q.replace(/return false;/g,()=>'{console.log(JSON.stringify({qaReceiptRejection:'+ ++n+'}));return false;}');await writeFile(r,q);console.log(JSON.stringify({qaDiagnosticSeams:[count,n]}));
