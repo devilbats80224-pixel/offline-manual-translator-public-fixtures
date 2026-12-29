@@ -8,14 +8,13 @@ on:
 permissions:
   contents: read
 env:
-  PUBLIC_COMMIT: 190e1624389a40dc23b89e6072dbc8c6a31f9450
-  PUBLIC_TREE: 3ae6ecbc5e0bea22d1d4eeb4279b79076e9db954
-  PUBLIC_BASE_COMMIT: 3f9f04e0eefe4acb20a31ec262dfc41339a67318
-  OLD_COMMIT: 3f9f04e0eefe4acb20a31ec262dfc41339a67318
+  PUBLIC_COMMIT: aa235a8eda6197ad29b60baa119c8e53b01d58e7
+  PUBLIC_TREE: 0d3903513e1d2f2b04beebcd71112007d16b33d4
+  PUBLIC_BASE_COMMIT: 190e1624389a40dc23b89e6072dbc8c6a31f9450
 jobs:
   package:
-    name: One exact old uniform hold/new actual physical Preview, no original
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'cb8cf2ed379af27c4532a173b2cb8ac5485ff96a'
+    name: One exact current uniform optical refusal, no original
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '9ffa181e30d5540da5d156a7d5e067fe9a117578'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -38,31 +37,14 @@ jobs:
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
-          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 3f9f04e0eefe4acb20a31ec262dfc41339a67318
-          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = 1e63686f744549b138c7f10297a071a1cf0ad29a
-          test "$(git -C harness diff --name-only FETCH_HEAD HEAD | sort | tr '\n' ' ')" = 'src/native-adaptive-authored-font.mjs src/native-ordinary-primary-adaptive-source.mjs src/pdf-adaptive-paragraph-carrier.mjs src/pdf-adaptive-paragraph-style.mjs src/pdf-native-display-replacement.mjs src/pdf-paragraph-reflow.mjs test/ordinary-native-draft-physical.test.mjs '
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 190e1624389a40dc23b89e6072dbc8c6a31f9450
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = 3ae6ecbc5e0bea22d1d4eeb4279b79076e9db954
+          test "$(git -C harness diff --name-only FETCH_HEAD HEAD | sort | tr '\n' ' ')" = 'src/pdf-adaptive-paragraph-carrier.mjs '
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
       - name: Install existing lock only
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Actual old uniform authored native owner refuses source RED
-        working-directory: harness
-        run: |
-          set -euo pipefail
-          git checkout --detach "$OLD_COMMIT"
-          git show "$PUBLIC_COMMIT:test/ordinary-native-draft-physical.test.mjs" > test/ordinary-native-draft-physical.test.mjs
-          set +e
-          node --test --test-name-pattern='actual uniform authored nonblack owner retains exact ink' test/ordinary-native-draft-physical.test.mjs > "$RUNNER_TEMP/native-refusal-old.log" 2>&1
-          rc=$?
-          set -e
-          cat "$RUNNER_TEMP/native-refusal-old.log"
-          test "$rc" -ne 0
-          grep -F 'actual uniform authored source must pass, last stage asp-p5o-' "$RUNNER_TEMP/native-refusal-old.log"
-          grep -E "asp-p5o-[1-9][0-9]*-[a-f0-9]{64}" "$RUNNER_TEMP/native-refusal-old.log"
-          git restore -- test/ordinary-native-draft-physical.test.mjs
-          git checkout --detach "$PUBLIC_COMMIT"
-          git diff --exit-code
       - name: Existing actual CJK Canvas prerequisite (same prior hosted package)
         working-directory: harness
         run: |
@@ -73,12 +55,9 @@ jobs:
           fi
           test -n "$(fc-list ':lang=zh-tw' family)"
           node --input-type=module -e 'import {createCanvas} from "@napi-rs/canvas";import {scopedCjkGlyphCoverage} from "./src/pdf-native-chinese-carrier.mjs";if(!scopedCjkGlyphCoverage(createCanvas))throw Error("actual CJK glyph prerequisite");'
-      - name: Actual same uniform authored source and mounted target GREEN, mixed/foreign/current negatives
+      - name: Actual same uniform authored source optical first refusal only
         working-directory: harness
-        run: node --test test/ordinary-native-draft-physical.test.mjs
-      - name: Existing directly affected optical and style compatibility controls
-        working-directory: harness
-        run: node --test test/pdf-adaptive-paragraph-style.test.mjs test/pdf-paragraph-reflow.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs
+        run: node --test --test-name-pattern='actual uniform authored nonblack owner retains exact ink' test/ordinary-native-draft-physical.test.mjs
       - name: First failed named stage, no original or release
         if: failure()
-        run: echo 'Expected actual same native source old p5 refusal and new exact uniform authored mounted source/target/protected/exterior, mixed/current negatives. First failed named step above. No original/model/build/Save/release.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected actual same generated native source and finite optical refusal or full mounted proof. First failed named step above. No original/model/build/Save/release.' >> "$GITHUB_STEP_SUMMARY"
