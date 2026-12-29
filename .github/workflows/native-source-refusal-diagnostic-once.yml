@@ -1,4 +1,4 @@
-name: Exact p2 original versus omission preservation refusal taxonomy
+name: Exact whole original renderer-free canonical inventory diagnostic
 on:
   push:
     branches:
@@ -13,8 +13,8 @@ env:
   PUBLIC_BASE_COMMIT: 761691fbc618ea637ef4d233e47fda211a2f760f
 jobs:
   route:
-    name: Synthetic preservation parity then one exact selected p2 source derivative
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '3eaedf89767eb17a5cb028e085811cccedc818ec'
+    name: Synthetic alias cycle mutation parity then original-only inventory
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '8ac9a143b2a7f570af802b953f45b92f702313cc'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -24,7 +24,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/native-source-refusal-diagnostic-once.yml
-            /ci/selected-source-preservation-first-refusal.mjs
+            /ci/whole-original-inventory-identity-parity.mjs
             /manifest.json
       - uses: actions/setup-node@v5
         with:
@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/selected-source-preservation-first-refusal.mjs)" = 3e6a205529002af0da2502ca4c05cd07f3b92e78
+          test "$(git rev-parse HEAD:ci/whole-original-inventory-identity-parity.mjs)" = 0369c8b8cd89c17ae6303e64d1abcc4cb6b9e952
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
@@ -51,19 +51,19 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = 0dd336fcca299900d99f084377287f96c88a1d8c
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-style.mjs)" = 97dc3e7a58ff9c5d5de971ae4f040f662743dd60
           test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = 8ca5da4599fd3257085741280af4867cf69a7c8b
-          cp ci/selected-source-preservation-first-refusal.mjs harness/test/.qa-selected-source-preservation-first-refusal.mjs
+          cp ci/whole-original-inventory-identity-parity.mjs harness/test/.qa-whole-original-inventory-identity-parity.mjs
       - name: Existing exact dependencies only, no model
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Synthetic original preservation positive, changed metadata and over-budget stream negative parity
+      - name: Synthetic exact old signature parity, repeated alias, mutation and direct cycle
         id: synthetic
         working-directory: harness
         run: |
           set -euo pipefail
-          node --check test/.qa-selected-source-preservation-first-refusal.mjs
-          node test/.qa-selected-source-preservation-first-refusal.mjs
+          node --check test/.qa-whole-original-inventory-identity-parity.mjs
+          node test/.qa-whole-original-inventory-identity-parity.mjs
           git diff --exit-code
-          test ! -e src/.qa-fo16-owner-route.mjs && test ! -e src/.qa-preservation-classified.mjs && test ! -e src/.qa-preservation-selected-adapter.mjs
+          test ! -e src/.qa-original-inventory.mjs
       - name: Reuse only exact retained known Fo16 input already tested
         id: source
         if: ${{ !cancelled() && steps.synthetic.outcome == 'success' }}
@@ -77,25 +77,25 @@ jobs:
           mkdir fixtures
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/668d98a34a36fe7940dfcc4e5d5088f3f86b055e" | python -c 'import sys,json,base64,hashlib,pathlib;v=json.load(sys.stdin);b=base64.b64decode("".join(v["content"].split()),validate=True);assert v["encoding"]=="base64" and v["sha"]=="668d98a34a36fe7940dfcc4e5d5088f3f86b055e" and v["size"]==len(b)==5440848 and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==v["sha"] and hashlib.sha256(b).hexdigest()=="9cc7212b1dedfa326e8af25b61a2944b3e675587e27ac4bf5da8cdf9694a41ac";p=pathlib.Path("fixtures/foamtec-16.pdf");f=p.open("xb");f.write(b);f.close();p.chmod(0o600)'
           test "$(find fixtures -type f | wc -l)" -eq 1
-      - name: Exact p2 original and omission preservation first refusal only
+      - name: One retained exact original only, canonical inventory and identity counts
         id: owner
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         working-directory: harness
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fo16-route"
-          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-selected-source-preservation-first-refusal.mjs' EXIT
-          node test/.qa-selected-source-preservation-first-refusal.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
+          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-whole-original-inventory-identity-parity.mjs' EXIT
+          node test/.qa-whole-original-inventory-identity-parity.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
           sha256sum "$RUNNER_TEMP/fo16-route/owner-route.json" | cut -d' ' -f1 > "$RUNNER_TEMP/fo16-route/owner-route.sha256"
           git diff --exit-code
-          test ! -e src/.qa-fo16-owner-route.mjs
+          test ! -e src/.qa-original-inventory.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.owner.outcome == 'success' }}
         with:
-          name: exact-selected-source-preservation-first-refusal
+          name: exact-whole-original-inventory-identity-parity
           path: ${{ runner.temp }}/fo16-route/
           if-no-files-found: error
           retention-days: 1
       - name: First failed stage, no source publication or paint claim
         if: failure()
-        run: echo 'Expected synthetic RED/GREEN observation equivalence, exact retained source with two exact owners and first refused route. First failed named step above; no model, new original, paint, Save or release.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected canonical alias/cycle/mutation parity and one original-only closed resource inventory. First failed named step above; no model, new original, paint, Save or release.' >> "$GITHUB_STEP_SUMMARY"
