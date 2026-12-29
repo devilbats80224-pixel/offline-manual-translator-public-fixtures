@@ -1,0 +1,77 @@
+name: Exact thirteen independently bound graphic Preview owners once
+on:
+  push:
+    branches:
+      - qa/current-graphic-preview-owner-painted-budget-test-20261229
+    paths:
+      - '.github/workflows/current-graphic-preview-owner-painted-budget-once.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  PUBLIC_COMMIT: 8d67741649c3616148b1f06f2cd733a16e96f931
+  PUBLIC_TREE: 2f8b4bd3fddea27bd91bf7818cb57b49f204c3e7
+  PUBLIC_BASE_COMMIT: 4718791a848c0b7907e8d3e4f63ab8613493f405
+jobs:
+  graphic-budget:
+    name: Actual source-free prior 12 painted current 13 protected owners on one retained packed OCR source
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-graphic-preview-owner-painted-budget-test-20261229' && github.run_attempt == 1 && github.event.before == '29ef3a51e409fd19dc7aad4ad321ea5312c86fb0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/current-graphic-preview-owner-painted-budget.mjs
+            /.github/workflows/current-graphic-preview-owner-painted-budget-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact current source and prior layout only no fixture originals
+        run: |
+          set -euo pipefail
+          test ! -d fixtures
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          test "$(git -C harness rev-parse HEAD^:src/layout.mjs)" = a03e9fb58ca4d7d81cc849dabe4b9ed8c528de7f
+          test "$(git -C harness rev-parse HEAD:src/layout.mjs)" = 37e874d1c1e465a6d66b4e10c773772c4a465fe4
+          git -C harness show HEAD^:src/layout.mjs > harness/test/current-graphic-budget-prior-layout.mjs
+          cp ci/current-graphic-preview-owner-painted-budget.mjs harness/test/
+      - name: Existing locked test dependencies and exact unchanged cap regression
+        working-directory: harness
+        run: |
+          npm ci --ignore-scripts
+          node --test test/graphic-preview-owner-budget.test.mjs
+          npx playwright install --with-deps chromium
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq; sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+      - name: Verify retained exact actual OCR package provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/devilbats80224-pixel/offline-manual-translator-public-fixtures/actions/artifacts/18098877571 | node --input-type=module -e 'import {readFileSync} from "node:fs";const v=JSON.parse(readFileSync(0));if(v.id!==18098877571||v.name!=="current-product-integrated-mozilla-candidate-package"||v.size_in_bytes!==49085289||v.digest!=="sha256:e6c1aafa503cf771837d9b9e46f3e78a08b61e0ec20f6d9fbe5a40a114443622"||v.expired!==false||v.workflow_run?.id!==52413942260||v.workflow_run?.head_sha!=="506a8da9ff30007332a3d00c2634633ca3e71ad4")throw Error("exact retained artifact provenance");'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52413942260
+          artifact-ids: 18098877571
+          path: ${{ runner.temp }}/current-graphic-budget-retained
+          merge-multiple: true
+      - name: Exact immutable package member integrity no build
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'import {readFile,readdir,lstat} from "node:fs/promises";import {createHash} from "node:crypto";const p=process.argv[1],files=["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"],H=b=>createHash("sha256").update(b).digest("hex");if(JSON.stringify((await readdir(p)).sort())!==JSON.stringify(files.sort()))throw Error("member scope");for(const f of files){const x=await lstat(p+"/"+f);if(!x.isFile()||x.isSymbolicLink())throw Error("member regular file");}const v=JSON.parse(await readFile(p+"/package.json")),b=await readFile(p+"/維修手冊_離線翻譯.html"),s=await readFile(p+"/sop-contextual-session-v1.mjs");if(v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!=="4718791a848c0b7907e8d3e4f63ab8613493f405"||v.tree!=="6121f2d377197024bf02b9c4059c5ec1014b19c7"||v.retainedModelPackageSHA!=="c2ad2845be2e80da9b722fbfa386e12f2bb11648aade5f6c2273115c1d31b3d1"||v.run!=="52413942260"||v.attempt!=="1"||v.packageSHA!=="a29819748a8e82741d9887dc0aa9b90a66c51ae232969cec62dcd48eb8b14d01"||v.packageBytes!==76429541||b.length!==v.packageBytes||H(b)!==v.packageSHA||v.sidecarSHA!=="2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1"||v.sidecarBytes!==76814||s.length!==v.sidecarBytes||H(s)!==v.sidecarSHA||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"]))throw Error("retained exact package integrity");' "$RUNNER_TEMP/current-graphic-budget-retained"
+      - name: Prior and current actual direct source-owner layout with retained packed OCR
+        working-directory: harness
+        run: node test/current-graphic-preview-owner-painted-budget.mjs "$RUNNER_TEMP/current-graphic-budget-retained/維修手冊_離線翻譯.html"
+      - name: First failure no original or product build
+        if: failure()
+        run: echo 'Expected thirteen independently current source owners with actual source ink removal/new target ink and unchanged protected exterior; prior must hold only 13th as legacy budget and current must place all thirteen. No original, model acquisition, Save or deployment.' >> "$GITHUB_STEP_SUMMARY"
