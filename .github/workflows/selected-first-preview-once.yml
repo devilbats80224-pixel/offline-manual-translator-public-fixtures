@@ -1,0 +1,100 @@
+name: Exact selected-first verified preview before later relation lookup
+on:
+  push:
+    branches:
+      - qa/selected-first-preview-fixture-20261229
+    paths:
+      - '.github/workflows/selected-first-preview-once.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  PUBLIC_COMMIT: 6f3066ec0bf144c550d0b357f32f25b21af47163
+  PUBLIC_TREE: c27ad042963ecc9cce4c13bda0387e9a23a5c5af
+  PUBLIC_BASE_COMMIT: 70c52697f1561b964d3ee3a79db3f0c82fc31264
+  MOZILLA_CANDIDATE: '1'
+  MOZILLA_RETAINED_ASSETS_ONLY: '1'
+jobs:
+  package:
+    name: Actual old/new same retained package selected-first preview
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/selected-first-preview-fixture-20261229' && github.run_attempt == 1 && github.event.before == '506a8da9ff30007332a3d00c2634633ca3e71ad4'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/selected-first-preview.mjs
+            /.github/workflows/selected-first-preview-once.yml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.3'
+      - name: Exact source tree and locked dependencies, no input PDFs
+        run: |
+          set -euxo pipefail
+          test ! -d fixtures
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
+          test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
+          git -C harness checkout --detach FETCH_HEAD
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git 4718791a848c0b7907e8d3e4f63ab8613493f405
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = 6121f2d377197024bf02b9c4059c5ec1014b19c7
+          test "$(git -C harness diff --name-only FETCH_HEAD HEAD | sort | tr '\n' ' ')" = 'src/app.mjs test/selected-first-relation-preflight.test.mjs '
+          test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
+          test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
+      - name: Install existing lock only
+        working-directory: harness
+        run: npm ci --ignore-scripts
+      - name: Verify exact prior retained artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/18098877571 | jq -e '.id==18098877571 and .digest=="sha256:e6c1aafa503cf771837d9b9e46f3e78a08b61e0ec20f6d9fbe5a40a114443622" and .workflow_run.id==52413942260 and .workflow_run.head_sha=="506a8da9ff30007332a3d00c2634633ca3e71ad4" and .name=="current-product-integrated-mozilla-candidate-package" and .expired==false' >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52413942260
+          artifact-ids: 18098877571
+          path: ${{ runner.temp }}/selected-first-retained
+          merge-multiple: true
+      - name: Read only exact official small code objects needed for app bundling
+        working-directory: harness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p model-cache/mozilla-candidate
+          while read -r name blob; do
+            gh api "repos/mozilla-firefox/firefox/git/blobs/$blob" | python -c 'import sys,json,base64,hashlib,pathlib; name,blob=sys.argv[1:]; pin=json.load(open("src/mozilla-candidate-assets.json",encoding="utf-8"))["code"][name]; v=json.load(sys.stdin); b=base64.b64decode("".join(v["content"].split()),validate=True); assert v["sha"]==blob and v["encoding"]=="base64" and v["size"]==pin["bytes"] and len(b)==pin["bytes"] and hashlib.sha256(b).hexdigest()==pin["sha256"] and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==blob, "official exact code pin "+name; p=pathlib.Path("model-cache/mozilla-candidate")/name; f=p.open("xb"); f.write(b); f.close(); p.chmod(0o600); print("verified official code",name,len(b))' "$name" "$blob"
+          done <<'OFFICIAL'
+          glue 640e215c9725e12fdcd77693e48e5055c235d309
+          worker 6f312e6116f20a3de5e299dc49663661391b32ee
+          license a612ad9813b006ce81d1ee438dd784da99a54007
+          OFFICIAL
+          test ! -d model-cache/onnx
+          test "$(find model-cache/mozilla-candidate -type f | wc -l)" = 3
+      - name: Existing locked Chromium and CJK glyph prerequisite
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq; sudo apt-get install -y fonts-noto-cjk; fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          cp ../ci/selected-first-preview.mjs test/
+      - name: Actual source-only relation barrier controls
+        working-directory: harness
+        run: node --test test/selected-first-relation-preflight.test.mjs
+      - name: Actual browser old/new known page first mount, full output parity and unknown cancel
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          trap 'rm -f .qa-selected-first-bundle.mjs test/selected-first-preview.mjs' EXIT
+          node test/selected-first-preview.mjs
+      - name: Failure detail, no original or release
+        if: failure()
+        run: echo 'Expected first real current known selected preview before later lookup, no early provider, whole output parity and unknown cancellation. First failed named step above. No original, production deployment, Save or model acquisition.' >> "$GITHUB_STEP_SUMMARY"
