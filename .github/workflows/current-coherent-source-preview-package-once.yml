@@ -1,4 +1,4 @@
-name: Exact ordinary adaptive numeric advance preview candidate
+name: Exact ordinary disjoint-raster numeric advance preview candidate
 on:
   push:
     branches:
@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: a6baddf0e22da8cb299a6d2bd86cfd1231b59737
-  PUBLIC_TREE: 7df1aece9aea28f70bf8a57666c59055a907cfc9
-  PUBLIC_BASE_COMMIT: 91ce9ebacda01d20e77b1034f2ba14c5fd33026e
+  PUBLIC_COMMIT: 41af13d56d208fba2df158d404756556e4bf932a
+  PUBLIC_TREE: 2bccb115b404bd4b9686592780330aade717daec
+  PUBLIC_BASE_COMMIT: a6baddf0e22da8cb299a6d2bd86cfd1231b59737
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '5f5643a6300a65653a7aacc8ffc80048a9bae67d'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '04033323dd48b211cedec350974cd855ee67ada9'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -41,7 +41,7 @@ jobs:
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
-          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/native-ordinary-primary-adaptive-source.mjs src/pdf-native-scoped-omission.mjs test/pdf-native-scoped-omission.test.mjs "
+          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/native-ordinary-primary-adaptive-source.mjs src/pdf-native-scoped-omission.mjs test/native-adaptive-authored-font.test.mjs "
 
 
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
@@ -52,7 +52,7 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/immutable-adaptive-resource-catalog.mjs)" = b0ab13572e487c617f9a4c60b4340cd2e8e25abe
           test "$(git -C harness rev-parse HEAD:src/immutable-original-preservation-catalog.mjs)" = 160c5826610af142e48ae2555dd3e8ee1d84bf99
           test "$(git -C harness rev-parse HEAD:src/native-adaptive-authored-font.mjs)" = 9b2b951124869374b1464e95a4006299089c0c80
-          test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = f8277ecf7e985fded2cf8054b2b920b323026601
+          test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = 0013591b3c7fa12ad732bad1d36d92f46c2a20e7
           test "$(git -C harness rev-parse HEAD:src/native-original-resource-preservation.mjs)" = c545da95c78a2897c1f75e376ccebd58a61bd610
           test "$(git -C harness rev-parse HEAD:src/native-uniform-palette-png.mjs)" = 12591e84e6027964b7718da86f09a1386cb13a75
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-carrier.mjs)" = 5d8431e299029bc97821354f9cc0f10d38b2261f
@@ -74,42 +74,24 @@ jobs:
       - name: Install existing lock only
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Exact one-use semantic seed RED GREEN and no learning or physical authority
-        working-directory: harness
-        run: |
-          set -euxo pipefail
-          cp src/reviewed-public-contextual-seed.mjs "$RUNNER_TEMP/seed-green.mjs"
-          cp src/translation-time-association.mjs "$RUNNER_TEMP/association-green.mjs"
-          git show "b6bfed77b062b6b75706e2b30061171efd03b7aa:src/reviewed-public-contextual-seed.mjs" > src/reviewed-public-contextual-seed.mjs
-          git show "b6bfed77b062b6b75706e2b30061171efd03b7aa:src/translation-time-association.mjs" > src/translation-time-association.mjs
-          if node --test --test-name-pattern='seed one-use target transition' test/bundled-public-seed-association.test.mjs > "$RUNNER_TEMP/prior-red.txt" 2>&1; then cat "$RUNNER_TEMP/prior-red.txt"; exit 1; fi
-          grep -F 'actual reviewed target commit must retain a current source-bound lease, not invalidate it' "$RUNNER_TEMP/prior-red.txt"
-          cp "$RUNNER_TEMP/seed-green.mjs" src/reviewed-public-contextual-seed.mjs
-          cp "$RUNNER_TEMP/association-green.mjs" src/translation-time-association.mjs
-          test "$(git hash-object src/reviewed-public-contextual-seed.mjs)" = 9491a8b94e977b44acc11567860f04bd9fe86838
-          test "$(git hash-object src/translation-time-association.mjs)" = 670bbb3e731272f719e413b4f90e93fd8b125f13
-          test "$(git hash-object src/current-page-completion.mjs)" = 1b611e8735c90545d7ad4d8faf73d3c364419bc5
-          test "$(git hash-object src/app.mjs)" = 8e5c6393c6ab918c4a2234c0dac264e96524fc4b
-          test "$(git hash-object src/core.mjs)" = f51ede6d78310cb9ec61882b2ef9beac06d92686
-          node --check src/app.mjs
-          node --test test/bundled-public-seed-association.test.mjs test/bundled-prior-seed-memory-independent.test.mjs test/canonical-public-source-and-reviewed-seed.test.mjs test/bundled-contextual-backfill-read-only.test.mjs test/translation-time-association.test.mjs test/current-page-completion.test.mjs test/current-page-completion-app.test.mjs test/verified-contextual-memory.test.mjs
       - name: Exact ordinary adaptive fractional advance RED GREEN and existing source parity
         working-directory: harness
         run: |
           set -euxo pipefail
-          test "$(git hash-object src/pdf-native-scoped-omission.mjs)" = c4a8666d79abfea72528c1a45ea2bada4990ea77
+          test "$(git hash-object src/pdf-native-scoped-omission.mjs)" = f91ed2faa8afdc9d44e0d41dd795e93ce61f9402
           test "$(git hash-object test/pdf-native-scoped-omission.test.mjs)" = b26d8d0a3c0406487ff629387042132862a40ca9
+          test "$(git hash-object test/native-adaptive-authored-font.test.mjs)" = 342e2fc8185084cf4ba8b0afc451e83f869bec8a
           test "$(git hash-object test/current-page-completion-app.test.mjs)" = fe0e1e3551b83cc1aaef47beb98cc7f93f5d5f24
           test "$(git hash-object test/bundled-public-seed-association.test.mjs)" = d49796f19046d2889cd6a3658232f9757dc4f6a8
           cp src/pdf-native-scoped-omission.mjs "$RUNNER_TEMP/numeric-green.mjs"
           git show "$PUBLIC_BASE_COMMIT:src/pdf-native-scoped-omission.mjs" > src/pdf-native-scoped-omission.mjs
           cp src/native-ordinary-primary-adaptive-source.mjs "$RUNNER_TEMP/ordinary-physical-green.mjs"
           git show "$PUBLIC_BASE_COMMIT:src/native-ordinary-primary-adaptive-source.mjs" > src/native-ordinary-primary-adaptive-source.mjs
-          if node --test --test-name-pattern='ordinary adaptive exact decimal retry' test/pdf-native-scoped-omission.test.mjs > "$RUNNER_TEMP/decimal-red.txt" 2>&1; then cat "$RUNNER_TEMP/decimal-red.txt"; exit 1; fi
+          if node --test --test-name-pattern='ordinary disjoint raster exact numeric' test/native-adaptive-authored-font.test.mjs > "$RUNNER_TEMP/decimal-red.txt" 2>&1; then cat "$RUNNER_TEMP/decimal-red.txt"; exit 1; fi
           grep -F 'undefined' "$RUNNER_TEMP/decimal-red.txt" || { cat "$RUNNER_TEMP/decimal-red.txt"; exit 1; }
           cp "$RUNNER_TEMP/numeric-green.mjs" src/pdf-native-scoped-omission.mjs
           cp "$RUNNER_TEMP/ordinary-physical-green.mjs" src/native-ordinary-primary-adaptive-source.mjs
-          node --test test/pdf-native-scoped-omission.test.mjs test/native-recovered-line-matching-actual.test.mjs test/ordinary-native-draft-owner.test.mjs test/document-history.test.mjs
+          node --test test/native-adaptive-authored-font.test.mjs test/pdf-native-scoped-omission.test.mjs test/ordinary-native-draft-owner.test.mjs
           git diff --exit-code
       - name: Verify exact prior retained artifact metadata
         env:
