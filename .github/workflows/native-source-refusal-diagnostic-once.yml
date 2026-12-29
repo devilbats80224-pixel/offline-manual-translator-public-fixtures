@@ -1,4 +1,4 @@
-name: Exact approved owner physical first refusal observation parity
+name: Exact approved owner product Preview kernel no model
 on:
   push:
     branches:
@@ -9,13 +9,13 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: f2b9fef2a15c108d791f81b3e7b749ed7ff9d0ac
-  PUBLIC_TREE: 4cafe3764a65afea9b916a35aabc18ed58654a55
-  PUBLIC_BASE_COMMIT: 45d14f6dd31faf783d7a0a9e7a71fad5ceea5068
+  PUBLIC_COMMIT: 7e986b2cfb080460996096e2e500b464e68d6a1c
+  PUBLIC_TREE: e0406b3ae0c1e985cbf268df9036f2245aba8b02
+  PUBLIC_BASE_COMMIT: f2b9fef2a15c108d791f81b3e7b749ed7ff9d0ac
 jobs:
   route:
-    name: Synthetic physical observer parity then one exact p2 first refusal
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '3d9e88dd4ec31021ce92b127e237af93b7279a11'
+    name: Verify exact package then one retained p2 owner Preview kernel
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '0d17a939411a9ab96d6aaa5c8309306abd833854'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -25,7 +25,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/native-source-refusal-diagnostic-once.yml
-            /ci/selected-fo16-physical-first-refusal.mjs
+            /ci/selected-fo16-certified-clean-kernel.mjs
             /manifest.json
       - uses: actions/setup-node@v5
         with:
@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -d fixtures
-          test "$(git rev-parse HEAD:ci/selected-fo16-physical-first-refusal.mjs)" = 5d5d6f974b807581841ed56379626cb83c09427a
+          test "$(git rev-parse HEAD:ci/selected-fo16-certified-clean-kernel.mjs)" = 4da6faf2ea57fca4d0b53d427538733373214fdc
           test "$(sha256sum manifest.json | cut -d' ' -f1)" = 18712042fed9d8f5d6cf903f365b2892f6be934f14910747b55de0e0e0e498a5
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=2 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
@@ -49,17 +49,17 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/pdf-native-resource-witness.mjs)" = 91ed90d0bbbc544ac9ac54d3491d1f5c85589df1
           test "$(git -C harness rev-parse HEAD:test/immutable-adaptive-resource-catalog.test.mjs)" = c940ff3e970dcd27dc2e91b3405529fd2297a0a1
           test "$(git -C harness rev-parse HEAD:src/native-adaptive-authored-font.mjs)" = 9b2b951124869374b1464e95a4006299089c0c80
-          test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = 22ed32bcfd8cb70050a81f4e74fe5e204bc716d9
+          test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = ff6332c7941e70e93846ef384a9d0c8eb5fc5afa
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-style.mjs)" = 97dc3e7a58ff9c5d5de971ae4f040f662743dd60
-          test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = bceb133987f77e526366ca8b120fb1902e1bfa55
+          test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = 3da69ea8c34600f10f5f81c2be70d460a1c096d0
           test "$(git -C harness rev-parse HEAD:src/immutable-original-preservation-catalog.mjs)" = 160c5826610af142e48ae2555dd3e8ee1d84bf99
           test "$(git -C harness rev-parse HEAD:src/native-original-resource-preservation.mjs)" = c545da95c78a2897c1f75e376ccebd58a61bd610
           test "$(git -C harness rev-parse HEAD:test/immutable-original-preservation-catalog.test.mjs)" = 7b767a647b41efb4c97172c75683bc749c726e39
           test "$(git -C harness rev-parse HEAD:src/pdf-native-display-replacement.mjs)" = 1a627d4947d1a23d2a5b996a78e6cb192c2f0e2a
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-carrier.mjs)" = 70a335a9ccf4151d12820a47845dc7dab77e86ef
-          test "$(git -C harness rev-parse HEAD:src/pdf-paragraph-reflow.mjs)" = 04d5ecd7dd53a60b29ac1077d37848fc3727c865
+          test "$(git -C harness rev-parse HEAD:src/pdf-paragraph-reflow.mjs)" = 1a0b849201bb707535050ecee5c7b0c3d38beb5d
           test "$(git -C harness rev-parse HEAD:test/authentic-clean-optical-graph-witness.test.mjs)" = 3b40dac3429a5ee5ee49f34ea4fd164a1d6e95db
-          cp ci/selected-fo16-physical-first-refusal.mjs harness/test/.qa-selected-fo16-physical-first-refusal.mjs
+          cp ci/selected-fo16-certified-clean-kernel.mjs harness/test/.qa-selected-fo16-certified-clean-kernel.mjs
       - name: Existing exact dependencies only, no model
         working-directory: harness
         run: npm ci --ignore-scripts
@@ -68,12 +68,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/18122842768 | jq -e '.id==18122842768 and .size_in_bytes==49096452 and .digest=="sha256:a07633d671097b4ce4b525751967c414a0adb79a7a405cf9467a0aa4ddb7537d" and .workflow_run.id==52469591410 and .workflow_run.head_sha=="e9d8c18dd7f0e445b28446b54e108db88d323568" and .expired==false' >/dev/null
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/18124425347 | jq -e '.id==18124425347 and .size_in_bytes==49096732 and .digest=="sha256:de92f34102eacaab90d215cf2d05062832e4ed1a7d7e2ad32be743c73a7baa83" and .workflow_run.id==52471175211 and .workflow_run.head_sha=="941c7dff8d4f7a1fe8a460a0bc012894e2e8b787" and .expired==false' >/dev/null
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52469591410
-          artifact-ids: 18122842768
+          run-id: 52471175211
+          artifact-ids: 18124425347
           path: ${{ runner.temp }}/exact-coherent-package
           merge-multiple: true
       - name: Exact package manifest, source and real fonts; no model execution
@@ -81,11 +81,11 @@ jobs:
         working-directory: harness
         run: |
           set -euo pipefail
-          node --input-type=module -e 'import {readFile,readdir} from "node:fs/promises";import {createHash} from "node:crypto";const p=process.argv[1],m=JSON.parse(await readFile(p+"/package.json")),H=b=>createHash("sha256").update(b).digest("hex"),expect={"schema":"mozilla-integrated-candidate-package-v1","source":"f2b9fef2a15c108d791f81b3e7b749ed7ff9d0ac","tree":"4cafe3764a65afea9b916a35aabc18ed58654a55","retainedModelPackageSHA":"57e64791dd994fe21930a5dc9ad4cbcedd94fac54dbc2402a236205d42681b7c","packageSHA":"8ae127e67a44255f74a5dbb281b324b007b45c4b5ac04d1fe141d3d3d2b24df6","packageBytes":76455244,"sidecarSHA":"2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1","sidecarBytes":76814,"assets":["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"],"license":"MPL-2.0","run":"52469591410","attempt":"1"},b=await readFile(p+"/維修手冊_離線翻譯.html"),c=await readFile(p+"/sop-contextual-session-v1.mjs");if(JSON.stringify(m)!==JSON.stringify(expect)||H(b)!==m.packageSHA||b.length!==m.packageBytes||H(c)!==m.sidecarSHA||c.length!==m.sidecarBytes||JSON.stringify((await readdir(p)).sort())!==JSON.stringify(["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"].sort()))throw Error("exact coherent package");' "$RUNNER_TEMP/exact-coherent-package"
+          node --input-type=module -e 'import {readFile,readdir} from "node:fs/promises";import {createHash} from "node:crypto";const p=process.argv[1],m=JSON.parse(await readFile(p+"/package.json")),H=b=>createHash("sha256").update(b).digest("hex"),expect={"schema":"mozilla-integrated-candidate-package-v1","source":"f2b9fef2a15c108d791f81b3e7b749ed7ff9d0ac","tree":"4cafe3764a65afea9b916a35aabc18ed58654a55","retainedModelPackageSHA":"57e64791dd994fe21930a5dc9ad4cbcedd94fac54dbc2402a236205d42681b7c","packageSHA":"76ad3bdc7bafb5331a23d9eb4db7a4c2f9fc96a61f756dc4c62994bb0ff6a99b","packageBytes":76455699,"sidecarSHA":"2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1","sidecarBytes":76814,"assets":["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"],"license":"MPL-2.0","run":"52471175211","attempt":"1"},b=await readFile(p+"/維修手冊_離線翻譯.html"),c=await readFile(p+"/sop-contextual-session-v1.mjs");if(JSON.stringify(m)!==JSON.stringify(expect)||H(b)!==m.packageSHA||b.length!==m.packageBytes||H(c)!==m.sidecarSHA||c.length!==m.sidecarBytes||JSON.stringify((await readdir(p)).sort())!==JSON.stringify(["package.json","sop-contextual-session-v1.mjs","維修手冊_離線翻譯.html"].sort()))throw Error("exact coherent package");' "$RUNNER_TEMP/exact-coherent-package"
           if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk; fi
           test -n "$(fc-list ':lang=zh-tw' family)"
-          node --check test/.qa-selected-fo16-physical-first-refusal.mjs
-          node test/.qa-selected-fo16-physical-first-refusal.mjs
+          node --check test/.qa-selected-fo16-certified-clean-kernel.mjs
+          node test/.qa-selected-fo16-certified-clean-kernel.mjs
           git diff --exit-code
       - name: Reuse only exact retained known Fo16 input already tested
         id: source
@@ -100,22 +100,22 @@ jobs:
           mkdir fixtures
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/668d98a34a36fe7940dfcc4e5d5088f3f86b055e" | python -c 'import sys,json,base64,hashlib,pathlib;v=json.load(sys.stdin);b=base64.b64decode("".join(v["content"].split()),validate=True);assert v["encoding"]=="base64" and v["sha"]=="668d98a34a36fe7940dfcc4e5d5088f3f86b055e" and v["size"]==len(b)==5440848 and hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()==v["sha"] and hashlib.sha256(b).hexdigest()=="9cc7212b1dedfa326e8af25b61a2944b3e675587e27ac4bf5da8cdf9694a41ac";p=pathlib.Path("fixtures/foamtec-16.pdf");f=p.open("xb");f.write(b);f.close();p.chmod(0o600)'
           test "$(find fixtures -type f | wc -l)" -eq 1
-      - name: Exact p2 source target physical guard diagnosis only
+      - name: Exact p2 approved target actual product Preview kernel and independent host pixels
         id: owner
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         working-directory: harness
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fo16-route"
-          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-selected-fo16-physical-first-refusal.mjs src/.qa-fo16-physical-carrier.mjs' EXIT
-          node test/.qa-selected-fo16-physical-first-refusal.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
+          trap 'rm -f ../fixtures/foamtec-16.pdf test/.qa-selected-fo16-certified-clean-kernel.mjs ' EXIT
+          node test/.qa-selected-fo16-certified-clean-kernel.mjs ../fixtures/foamtec-16.pdf "$RUNNER_TEMP/fo16-route/owner-route.json"
           sha256sum "$RUNNER_TEMP/fo16-route/owner-route.json" | cut -d' ' -f1 > "$RUNNER_TEMP/fo16-route/owner-route.sha256"
           git diff --exit-code
           test ! -e src/.qa-fo16-owner-route.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.owner.outcome == 'success' }}
         with:
-          name: exact-selected-fo16-physical-first-refusal
+          name: exact-selected-fo16-certified-clean-kernel
           path: ${{ runner.temp }}/fo16-route/
           if-no-files-found: error
           retention-days: 1
