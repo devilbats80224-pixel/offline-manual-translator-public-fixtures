@@ -1,4 +1,4 @@
-name: Exact same-scale authored native source-only RGB observation
+name: Exact ordinary native single-line actual current preview
 on:
   push:
     branches:
@@ -8,13 +8,13 @@ on:
 permissions:
   contents: read
 env:
-  PUBLIC_COMMIT: 8e2f5f6d1e03a6f838b457d938f485b626429cc3
-  PUBLIC_TREE: 0e7b5119bd92ca611e041e84c7fb67561b6de9ec
-  PUBLIC_BASE_COMMIT: aa235a8eda6197ad29b60baa119c8e53b01d58e7
+  PUBLIC_COMMIT: b1705681735254bb84a0bf502c98a4e1a4b8819d
+  PUBLIC_TREE: 5d0a2e09ebd028bac694142b2a956aa26aff785a
+  PUBLIC_BASE_COMMIT: c0730fc58d0824cdaeeabe00d2e2f7efe7c15327
 jobs:
   package:
-    name: One exact current authored RGB source-only assay, no original
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == '7bddd87df85faedd32e2fadad980a92c8777794e'
+    name: One exact old singleton hold/new actual ordinary singleton Preview, no original
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/native-source-refusal-diagnostic-fixture-20261229' && github.run_attempt == 1 && github.event.before == 'd8ae10829f3dfab5db3fb58959478b4320acc256'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -37,17 +37,46 @@ jobs:
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
-          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git aa235a8eda6197ad29b60baa119c8e53b01d58e7
-          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = 0d3903513e1d2f2b04beebcd71112007d16b33d4
-          test "$(git -C harness diff --name-only FETCH_HEAD HEAD | sort | tr '\n' ' ')" = 'test/ordinary-native-draft-physical.test.mjs '
+          git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git c0730fc58d0824cdaeeabe00d2e2f7efe7c15327
+          test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = 5a159cc40fd8c51fcae74021d118f451243c243d
+          test "$(git -C harness diff --name-only FETCH_HEAD HEAD | sort | tr '\n' ' ')" = 'src/app.mjs src/ordinary-native-draft-owner.mjs test/ordinary-native-draft-owner.test.mjs test/ordinary-native-draft-physical.test.mjs '
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
       - name: Install existing lock only
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Actual source-only exact same-scale RGB and independent numeric coverage
+      - name: Actual old singleton source admission RED
         working-directory: harness
-        run: node --test --test-name-pattern='same-scale actual authored source-only RGB' test/ordinary-native-draft-physical.test.mjs
+        run: |
+          set -euo pipefail
+          git checkout --detach "$PUBLIC_BASE_COMMIT"
+          git show "$PUBLIC_COMMIT:test/ordinary-native-draft-physical.test.mjs" > test/ordinary-native-draft-physical.test.mjs
+          set +e
+          node --test --test-name-pattern='actual one-line ordinary native owner' test/ordinary-native-draft-physical.test.mjs > "$RUNNER_TEMP/native-single-old.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/native-single-old.log"
+          test "$rc" -ne 0
+          grep -F 'actual singleton current ordinary owner must pass' "$RUNNER_TEMP/native-single-old.log"
+          git restore -- test/ordinary-native-draft-physical.test.mjs
+          git checkout --detach "$PUBLIC_COMMIT"
+          git diff --exit-code
+      - name: Existing actual hosted CJK Canvas prerequisite
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y fonts-noto-cjk
+          fi
+          test -n "$(fc-list ':lang=zh-tw' family)"
+          node --input-type=module -e 'import {createCanvas} from "@napi-rs/canvas";import {scopedCjkGlyphCoverage} from "./src/pdf-native-chinese-carrier.mjs";if(!scopedCjkGlyphCoverage(createCanvas))throw Error("actual CJK glyph prerequisite");'
+      - name: Current dedicated singleton owner, existing multiline and strict negative admission
+        working-directory: harness
+        run: node --test test/ordinary-native-draft-owner.test.mjs
+      - name: Actual same-scale singleton current full mounted Preview and existing multiline compatibility
+        working-directory: harness
+        run: node --test --test-name-pattern='actual one-line ordinary native owner|actual ordinary embedded native source' test/ordinary-native-draft-physical.test.mjs
       - name: First failed named stage, no original or release
         if: failure()
-        run: echo 'Expected actual same generated native source, exact isolated source-only RGB interval/coverage numeric observation; no target render or acceptance claim. First failed named step above. No original/model/build/Save/release.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Expected exact prior singleton current owner RED and same actual current singleton target/physical Preview with protected/exterior, unchanged multiline control. First failed named step above. No original/model/build/Save/release.' >> "$GITHUB_STEP_SUMMARY"
