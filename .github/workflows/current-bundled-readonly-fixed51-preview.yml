@@ -18,7 +18,7 @@ env:
   PACKAGE_ZIP_SHA: a5c37451de8e4eac40fd569937b9d55d61bc9933a1ac8153e71f2632ede5f4e8
 jobs:
   shard:
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/fixed51-current-bundled-preview-20261229' && github.run_attempt == 1 && github.event.before == 'fa5db864ba05d310f2c526a063b2f997155ab45a'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/fixed51-current-bundled-preview-20261229' && github.run_attempt == 1 && github.event.before == '33b4dda247c36f4792076d9a22a344809e5dae4d'
     name: Actual offline ordinary preview, shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -29,7 +29,6 @@ jobs:
     env:
       PRIVATE_FIXTURE_ROOT: ${{ github.workspace }}
       PUBLIC_BATCH_SHARD: ${{ matrix.shard }}
-      BATCH_OUTPUT: ${{ runner.temp }}/actual-fixed51/shard-${{ matrix.shard }}.json
     steps:
       - uses: actions/checkout@v5
         with:
@@ -43,6 +42,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24.22.3'
+      - name: Establish runner-scoped output path
+        run: echo "BATCH_OUTPUT=$RUNNER_TEMP/actual-fixed51/shard-$PUBLIC_BATCH_SHARD.json" >> "$GITHUB_ENV"
       - name: Exact 51-manual manifest, existing page-balanced source shard only
         run: |
           set -euo pipefail
@@ -97,7 +98,7 @@ jobs:
         if: always()
         with:
           name: readonly-fixed51-aggregate-shard-${{ matrix.shard }}
-          path: ${{ env.BATCH_OUTPUT }}
+          path: ${{ runner.temp }}/actual-fixed51/shard-${{ matrix.shard }}.json
           retention-days: 7
           if-no-files-found: error
       - name: Explicit unresolved observations are not acceptance
