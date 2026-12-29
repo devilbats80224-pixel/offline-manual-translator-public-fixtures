@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: 3f9f04e0eefe4acb20a31ec262dfc41339a67318
-  PUBLIC_TREE: 1e63686f744549b138c7f10297a071a1cf0ad29a
-  PUBLIC_BASE_COMMIT: 3163e3e2fdc0a60cb5eec2283f4974cf7a375f3d
+  PUBLIC_COMMIT: c0730fc58d0824cdaeeabe00d2e2f7efe7c15327
+  PUBLIC_TREE: 5a159cc40fd8c51fcae74021d118f451243c243d
+  PUBLIC_BASE_COMMIT: 3f9f04e0eefe4acb20a31ec262dfc41339a67318
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == 'b3366017ea8578d7588f16f41fae572eedad1ce6'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '47a8302266c1a070f98284d6cbf1739516686470'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -43,9 +43,9 @@ jobs:
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=1 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_BASE_COMMIT"
           test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_BASE_COMMIT"
           test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/reviewed-public-contextual-seed.json test/canonical-public-source-and-reviewed-seed.test.mjs "
-          test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = 876bc18ebe6861de8a9f23193e8c078dc161a4da
-          test "$(git -C harness rev-parse HEAD:test/canonical-public-source-and-reviewed-seed.test.mjs)" = 6de17214ebdf0a9d8c3209f21c0978bd3f9c8c8b
-          test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = 1a417b570eedf1c26cdc4c479ff3b9eff0b4b97806dd1d7956a3884ce1fe7e8e
+          test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = 0dc78567d81ce0be722acffe1a607109d9d4a0e8
+          test "$(git -C harness rev-parse HEAD:test/canonical-public-source-and-reviewed-seed.test.mjs)" = 3f70b0d6716569fa1e60eedaad405750f6cb1d02
+          test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = fb1f264888a85e451f5c60e0326d536cd0b78fc1696b9b76dac7c2bfb2afe534
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
       - name: Install existing lock only
@@ -56,12 +56,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/18110038095 | jq -e '.id==18110038095 and .size_in_bytes==49088119 and .digest=="sha256:62142fc8aac92ef9e04423edbb36e86a7b2f23703864d28a5341b572b860587b" and .workflow_run.id==52439888683 and .workflow_run.head_sha=="b3366017ea8578d7588f16f41fae572eedad1ce6" and .name=="current-product-integrated-mozilla-candidate-package" and .expired==false' >/dev/null
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/18110843350 | jq -e '.id==18110843350 and .size_in_bytes==49088781 and .digest=="sha256:88496ff71b616290df64a08148d109bdef5ef7c9ba3892b0b1a2a9ffd63e244d" and .workflow_run.id==52442999096 and .workflow_run.head_sha=="47a8302266c1a070f98284d6cbf1739516686470" and .name=="current-product-integrated-mozilla-candidate-package" and .expired==false' >/dev/null
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52439888683
-          artifact-ids: 18110038095
+          run-id: 52442999096
+          artifact-ids: 18110843350
           path: ${{ runner.temp }}/wsu-retained-mozilla-package
           merge-multiple: true
       - name: Verify exact prior retained model and OCR carrier
@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           artifact="$RUNNER_TEMP/wsu-retained-mozilla-package"
-          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],expected="10e20e20a668e602687d751e7043881cbe8c70ac01e3923c646ea9b01dce33e7",v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html"),sidecar=await readFile(root+"/sop-contextual-session-v1.mjs"),H=x=>createHash("sha256").update(x).digest("hex");if(v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!=="3163e3e2fdc0a60cb5eec2283f4974cf7a375f3d"||v.tree!=="987feb318584e17fa49f51d2895a24b96c58e007"||v.retainedModelPackageSHA!=="a29819748a8e82741d9887dc0aa9b90a66c51ae232969cec62dcd48eb8b14d01"||v.packageSHA!==expected||v.packageBytes!==76435043||v.sidecarSHA!=="2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1"||v.sidecarBytes!==76814||v.run!=="52439888683"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||H(b)!==expected||sidecar.length!==v.sidecarBytes||H(sidecar)!==v.sidecarSHA)throw Error("retained Mozilla package identity");' "$artifact"
+          node --input-type=module -e 'import {readFile} from "node:fs/promises";import {createHash} from "node:crypto";const root=process.argv[1],expected="1273ed35775607fb244ad3d62f4e3f409b71f9997539f0c70cef35a11ee1423b",v=JSON.parse(await readFile(root+"/package.json")),b=await readFile(root+"/維修手冊_離線翻譯.html"),sidecar=await readFile(root+"/sop-contextual-session-v1.mjs"),H=x=>createHash("sha256").update(x).digest("hex");if(v.schema!=="mozilla-integrated-candidate-package-v1"||v.source!=="3f9f04e0eefe4acb20a31ec262dfc41339a67318"||v.tree!=="1e63686f744549b138c7f10297a071a1cf0ad29a"||v.retainedModelPackageSHA!=="10e20e20a668e602687d751e7043881cbe8c70ac01e3923c646ea9b01dce33e7"||v.packageSHA!==expected||v.packageBytes!==76436162||v.sidecarSHA!=="2a6533452b7423ffb991eba19b73caf51d0dbd643449eacc63b2166530350aa1"||v.sidecarBytes!==76814||v.run!=="52442999096"||v.attempt!=="1"||v.license!=="MPL-2.0"||JSON.stringify(v.assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||b.length!==v.packageBytes||H(b)!==expected||sidecar.length!==v.sidecarBytes||H(sidecar)!==v.sidecarSHA)throw Error("retained Mozilla package identity");' "$artifact"
       - name: Recover retained model and pinned official code via exact Git objects
         working-directory: harness
         env:
@@ -78,10 +78,10 @@ jobs:
           set -euo pipefail
           test ! -d ../fixtures && test ! -d model-cache/onnx
           package="$RUNNER_TEMP/wsu-retained-mozilla-package/維修手冊_離線翻譯.html"
-          # Fixture-only exact pin addition: the immutable 3163 carrier has
+          # Fixture-only exact pin addition: the immutable 3f9 carrier has
           # already passed SHA/size/manifest above. Reuse existing source
           # scripts and independent individual model/OCR asset pins unchanged.
-          node --input-type=module -e 'import {readFile,writeFile} from "node:fs/promises";const old="[76067982,\x277f701a89e0bdc6437d7c8d2cb611617e29e464637147e96e981870753cbce2ef\x27]",next=old+",[76435043,\x2710e20e20a668e602687d751e7043881cbe8c70ac01e3923c646ea9b01dce33e7\x27]";for(const name of ["recover-mozilla-candidate-assets","recover-mozilla-candidate-ocr"]){const p="scripts/"+name+".mjs",source=await readFile(p,"utf8");if(source.split(old).length!==2)throw Error("retained recovery exact pin seam");await writeFile("scripts/.qa-retained-"+name+".mjs",source.replace(old,next),{flag:"wx",mode:0o600});}'
+          node --input-type=module -e 'import {readFile,writeFile} from "node:fs/promises";const old="[76067982,\x277f701a89e0bdc6437d7c8d2cb611617e29e464637147e96e981870753cbce2ef\x27]",next=old+",[76436162,\x271273ed35775607fb244ad3d62f4e3f409b71f9997539f0c70cef35a11ee1423b\x27]";for(const name of ["recover-mozilla-candidate-assets","recover-mozilla-candidate-ocr"]){const p="scripts/"+name+".mjs",source=await readFile(p,"utf8");if(source.split(old).length!==2)throw Error("retained recovery exact pin seam");await writeFile("scripts/.qa-retained-"+name+".mjs",source.replace(old,next),{flag:"wx",mode:0o600});}'
           trap 'rm -f scripts/.qa-retained-recover-mozilla-candidate-assets.mjs scripts/.qa-retained-recover-mozilla-candidate-ocr.mjs' EXIT
           node scripts/.qa-retained-recover-mozilla-candidate-assets.mjs "$package"
           node scripts/.qa-retained-recover-mozilla-candidate-ocr.mjs "$package"
@@ -100,7 +100,7 @@ jobs:
           OFFICIAL
           node scripts/fetch-mozilla-candidate.mjs
           test ! -d model-cache/onnx
-      - name: Exact approved source-only Fo33 relation regression
+      - name: Exact approved source-only Fo14 relation regression
         working-directory: harness
         run: node --test test/canonical-public-source-and-reviewed-seed.test.mjs
       - name: One exact coherent selected-first/source-diagnostic package
@@ -109,7 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           node build.mjs --mozilla-candidate
-          node --input-type=module -e 'import {readFile,writeFile,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const p="dist/mozilla-candidate/維修手冊_離線翻譯.html",b=await readFile(p),sidecar=await readFile("dist/mozilla-candidate/sop-contextual-session-v1.mjs"),s=b.toString(),assets=[...new Set([...s.matchAll(/<script type="application\/octet-stream" data-resource="([^"]+)"/g)].map(m=>m[1]))].sort();if(JSON.stringify(assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||!s.includes("paperflow-engine-candidate")||!s.includes("data-license=\"mozilla-candidate\"")||!s.includes("data-translation-assets-ready")||!s.includes("data-ocr-assets-ready"))throw Error("integrated candidate package closure");const v={schema:"mozilla-integrated-candidate-package-v1",source:process.env.PUBLIC_COMMIT,tree:process.env.PUBLIC_TREE,retainedModelPackageSHA:"10e20e20a668e602687d751e7043881cbe8c70ac01e3923c646ea9b01dce33e7",packageSHA:createHash("sha256").update(b).digest("hex"),packageBytes:b.length,sidecarSHA:createHash("sha256").update(sidecar).digest("hex"),sidecarBytes:sidecar.length,assets,license:"MPL-2.0",run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT};await writeFile("dist/mozilla-candidate/package.json",JSON.stringify(v)+"\n");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\nPUBLIC_COMMIT="+v.source+"\nPUBLIC_BRANCH_HEAD="+v.source+"\nPUBLIC_TREE="+v.tree+"\nPUBLIC_BASE_COMMIT="+process.env.PUBLIC_BASE_COMMIT+"\n");console.log(JSON.stringify(v));'
+          node --input-type=module -e 'import {readFile,writeFile,appendFile} from "node:fs/promises";import {createHash} from "node:crypto";const p="dist/mozilla-candidate/維修手冊_離線翻譯.html",b=await readFile(p),sidecar=await readFile("dist/mozilla-candidate/sop-contextual-session-v1.mjs"),s=b.toString(),assets=[...new Set([...s.matchAll(/<script type="application\/octet-stream" data-resource="([^"]+)"/g)].map(m=>m[1]))].sort();if(JSON.stringify(assets)!==JSON.stringify(["mozilla-lex","mozilla-model","mozilla-srcvocab","mozilla-trgvocab","mozilla-wasm"])||!s.includes("paperflow-engine-candidate")||!s.includes("data-license=\"mozilla-candidate\"")||!s.includes("data-translation-assets-ready")||!s.includes("data-ocr-assets-ready"))throw Error("integrated candidate package closure");const v={schema:"mozilla-integrated-candidate-package-v1",source:process.env.PUBLIC_COMMIT,tree:process.env.PUBLIC_TREE,retainedModelPackageSHA:"1273ed35775607fb244ad3d62f4e3f409b71f9997539f0c70cef35a11ee1423b",packageSHA:createHash("sha256").update(b).digest("hex"),packageBytes:b.length,sidecarSHA:createHash("sha256").update(sidecar).digest("hex"),sidecarBytes:sidecar.length,assets,license:"MPL-2.0",run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT};await writeFile("dist/mozilla-candidate/package.json",JSON.stringify(v)+"\n");await appendFile(process.env.GITHUB_ENV,"PUBLIC_BATCH_PACKAGE_SHA="+v.packageSHA+"\nPUBLIC_COMMIT="+v.source+"\nPUBLIC_BRANCH_HEAD="+v.source+"\nPUBLIC_TREE="+v.tree+"\nPUBLIC_BASE_COMMIT="+process.env.PUBLIC_BASE_COMMIT+"\n");console.log(JSON.stringify(v));'
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.integrated_package.outcome == 'success' }}
         with:
