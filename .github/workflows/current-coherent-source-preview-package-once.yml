@@ -1,4 +1,4 @@
-name: Exact straight authored palette and original alpha RED GREEN package once
+name: Exact authentic transparent renderer receipt package once
 on:
   push:
     branches:
@@ -9,15 +9,15 @@ permissions:
   contents: read
   actions: read
 env:
-  PUBLIC_COMMIT: 3852be1897916e54a4f9def6def0622cb79a9b0e
-  PUBLIC_TREE: 10dc3f920124fbd251f4d5400fe51cd839eb7765
-  PUBLIC_BASE_COMMIT: 7e986b2cfb080460996096e2e500b464e68d6a1c
+  PUBLIC_COMMIT: 24979736edc98010541a786481868166d6dd5ae0
+  PUBLIC_TREE: 11718e86a5a5bffc70eff751306133a4a4babb80
+  PUBLIC_BASE_COMMIT: 3852be1897916e54a4f9def6def0622cb79a9b0e
   MOZILLA_CANDIDATE: '1'
   MOZILLA_RETAINED_ASSETS_ONLY: '1'
 jobs:
   package:
     name: One exact current package, no original and no model download
-    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '941c7dff8d4f7a1fe8a460a0bc012894e2e8b787'
+    if: github.event_name == 'push' && github.repository == 'devilbats80224-pixel/offline-manual-translator-public-fixtures' && github.ref == 'refs/heads/qa/current-coherent-source-preview-package-20261229' && github.run_attempt == 1 && github.event.before == '5289a52d6ca6c3d413975e4372f9e37568580cfb'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
@@ -35,15 +35,15 @@ jobs:
           set -euxo pipefail
           test ! -d fixtures
           GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git init harness
-          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=9 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
+          GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null git -C harness -c credential.helper= fetch --depth=10 --no-tags https://github.com/devilbats80224-pixel/offline-manual-translator.git "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse FETCH_HEAD)" = "$PUBLIC_COMMIT"
           test "$(git -C harness rev-parse 'FETCH_HEAD^{tree}')" = "$PUBLIC_TREE"
           test "$(git -C harness cat-file -p FETCH_HEAD | sed -n '/^$/q; /^parent /p')" = "parent $PUBLIC_BASE_COMMIT"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD^)" = "$PUBLIC_BASE_COMMIT"
-          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/native-uniform-palette-png.mjs src/pdf-adaptive-paragraph-carrier.mjs test/native-uniform-palette-png.test.mjs test/ordinary-native-draft-physical.test.mjs "
-          test "$(git -C harness rev-parse HEAD^^^^^^^^)" = fe660660c4068dcde8e13cc891cc1ea3db2eaab6
-          test "$(git -C harness diff --name-only HEAD^^^^^^^^ HEAD | sort | tr '\n' ' ')" = "src/immutable-adaptive-resource-catalog.mjs src/immutable-original-preservation-catalog.mjs src/native-adaptive-authored-font.mjs src/native-ordinary-primary-adaptive-source.mjs src/native-original-resource-preservation.mjs src/native-uniform-palette-png.mjs src/pdf-adaptive-paragraph-carrier.mjs src/pdf-adaptive-paragraph-style.mjs src/pdf-native-display-replacement.mjs src/pdf-native-resource-witness.mjs src/pdf-paragraph-reflow.mjs test/authentic-clean-optical-graph-witness.test.mjs test/immutable-adaptive-resource-catalog.test.mjs test/immutable-original-preservation-catalog.test.mjs test/native-uniform-palette-png.test.mjs test/ordinary-native-draft-physical.test.mjs "
+          test "$(git -C harness diff --name-only "$PUBLIC_BASE_COMMIT" "$PUBLIC_COMMIT" | sort | tr '\n' ' ')" = "src/adaptive-transparent-renderer-receipts.mjs src/pdf-adaptive-paragraph-carrier.mjs src/pdf-native-display-replacement.mjs src/pdf-paragraph-reflow.mjs test/adaptive-transparent-renderer-receipts.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs "
+          test "$(git -C harness rev-parse HEAD^^^^^^^^^)" = fe660660c4068dcde8e13cc891cc1ea3db2eaab6
+          test "$(git -C harness diff --name-only HEAD^^^^^^^^^ HEAD | sort | tr '\n' ' ')" = "src/adaptive-transparent-renderer-receipts.mjs src/immutable-adaptive-resource-catalog.mjs src/immutable-original-preservation-catalog.mjs src/native-adaptive-authored-font.mjs src/native-ordinary-primary-adaptive-source.mjs src/native-original-resource-preservation.mjs src/native-uniform-palette-png.mjs src/pdf-adaptive-paragraph-carrier.mjs src/pdf-adaptive-paragraph-style.mjs src/pdf-native-display-replacement.mjs src/pdf-native-resource-witness.mjs src/pdf-paragraph-reflow.mjs test/adaptive-transparent-renderer-receipts.test.mjs test/authentic-clean-optical-graph-witness.test.mjs test/immutable-adaptive-resource-catalog.test.mjs test/immutable-original-preservation-catalog.test.mjs test/native-uniform-palette-png.test.mjs test/ordinary-native-draft-physical.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs "
           test "$(git -C harness rev-parse HEAD:src/reviewed-public-contextual-seed.json)" = d7941058d4e4af00ecba85b471c60af6a50065c8
           test "$(git -C harness rev-parse HEAD:test/canonical-public-source-and-reviewed-seed.test.mjs)" = 6efedd601e85d34f52e6146dfd86735c86ea0fca
           test "$(git -C harness rev-parse HEAD:src/app.mjs)" = 2165a5e721d2aeac9328083b0278b6671b078954
@@ -55,41 +55,32 @@ jobs:
           test "$(git -C harness rev-parse HEAD:src/native-ordinary-primary-adaptive-source.mjs)" = ff6332c7941e70e93846ef384a9d0c8eb5fc5afa
           test "$(git -C harness rev-parse HEAD:src/native-original-resource-preservation.mjs)" = c545da95c78a2897c1f75e376ccebd58a61bd610
           test "$(git -C harness rev-parse HEAD:src/native-uniform-palette-png.mjs)" = 12591e84e6027964b7718da86f09a1386cb13a75
-          test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-carrier.mjs)" = 8528830f7cb96056a80a032262dd2ae293580164
+          test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-carrier.mjs)" = 5d8431e299029bc97821354f9cc0f10d38b2261f
           test "$(git -C harness rev-parse HEAD:src/pdf-adaptive-paragraph-style.mjs)" = 97dc3e7a58ff9c5d5de971ae4f040f662743dd60
-          test "$(git -C harness rev-parse HEAD:src/pdf-native-display-replacement.mjs)" = 1a627d4947d1a23d2a5b996a78e6cb192c2f0e2a
+          test "$(git -C harness rev-parse HEAD:src/pdf-native-display-replacement.mjs)" = a8eb24c809953b20543d03eb7bab22d70428606b
           test "$(git -C harness rev-parse HEAD:src/pdf-native-resource-witness.mjs)" = 91ed90d0bbbc544ac9ac54d3491d1f5c85589df1
-          test "$(git -C harness rev-parse HEAD:src/pdf-paragraph-reflow.mjs)" = 1a0b849201bb707535050ecee5c7b0c3d38beb5d
+          test "$(git -C harness rev-parse HEAD:src/pdf-paragraph-reflow.mjs)" = 7835607d43bae123ab0a6578a307e663e73ae8ab
           test "$(git -C harness rev-parse HEAD:test/authentic-clean-optical-graph-witness.test.mjs)" = 3b40dac3429a5ee5ee49f34ea4fd164a1d6e95db
           test "$(git -C harness rev-parse HEAD:test/immutable-adaptive-resource-catalog.test.mjs)" = c940ff3e970dcd27dc2e91b3405529fd2297a0a1
           test "$(git -C harness rev-parse HEAD:test/immutable-original-preservation-catalog.test.mjs)" = 7b767a647b41efb4c97172c75683bc749c726e39
           test "$(git -C harness rev-parse HEAD:test/native-uniform-palette-png.test.mjs)" = 30163b2aec6a7f665abf285a7c2dee52343e7b1c
           test "$(git -C harness rev-parse HEAD:test/ordinary-native-draft-physical.test.mjs)" = 92b0d3a736f5173e584785232849768fe9b403fc
+          test "$(git -C harness rev-parse HEAD:src/adaptive-transparent-renderer-receipts.mjs)" = 8555aae74c68c1bf137716560e718d6dd5c23918
+          test "$(git -C harness rev-parse HEAD:test/adaptive-transparent-renderer-receipts.test.mjs)" = b55f7eb06274f9fd3a01db62263c71eacc30a857
+          test "$(git -C harness rev-parse HEAD:test/pdf-adaptive-paragraph-carrier.test.mjs)" = 65e4f1cb35054ac58a3d3e9d521f6b569e9a011c
           test "$(sha256sum harness/src/reviewed-public-contextual-seed.json | cut -d' ' -f1)" = 3a543c9df3cee6d391685c6e7691797c8bdf8bf220933e1cde62eba4318e6609
           test "$(sha256sum harness/package-lock.json | cut -d' ' -f1)" = ff490290ae63c89d868344efcebf11a326e71a68129b06986a203e2776bd6bb7
           test "$(sha256sum harness/assets.sha256.json | cut -d' ' -f1)" = 49dedf54b527c567b091d276985b165d87bb90ce6453a8c24a4e1d7b52731af8
       - name: Install existing lock only
         working-directory: harness
         run: npm ci --ignore-scripts
-      - name: Actual canvas PDF PNG old quantized RGB RED, exact original alpha and neutral parity GREEN
+      - name: Exact new receipt and preserved source target gates
         working-directory: harness
         run: |
           set -euo pipefail
           if [[ -z "$(fc-list ':lang=zh-tw' family)" ]]; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk; fi
           test -n "$(fc-list ':lang=zh-tw' family)"
-          git checkout --detach "$PUBLIC_BASE_COMMIT"
-          git show "$PUBLIC_COMMIT:test/ordinary-native-draft-physical.test.mjs" > test/ordinary-native-draft-physical.test.mjs
-          set +e
-          node --test --test-name-pattern='actual uniform authored rendered PNG preserves exact palette' test/ordinary-native-draft-physical.test.mjs > "$RUNNER_TEMP/png-old.log" 2>&1
-          rc=$?
-          set -e
-          cat "$RUNNER_TEMP/png-old.log"
-          test "$rc" -ne 0
-          grep -F 'actual authored encoded straight RGB palette must be exact' "$RUNNER_TEMP/png-old.log"
-          git restore -- test/ordinary-native-draft-physical.test.mjs
-          git checkout --detach "$PUBLIC_COMMIT"
-          node --test --test-name-pattern='actual uniform authored rendered PNG preserves exact palette' test/ordinary-native-draft-physical.test.mjs
-          node --test test/native-uniform-palette-png.test.mjs
+          node --test test/adaptive-transparent-renderer-receipts.test.mjs test/pdf-paragraph-reflow.test.mjs test/native-uniform-palette-png.test.mjs test/pdf-adaptive-paragraph-carrier.test.mjs
           git diff --exit-code
       - name: Verify exact prior retained artifact metadata
         env:
