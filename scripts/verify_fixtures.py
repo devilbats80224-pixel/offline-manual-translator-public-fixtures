@@ -85,7 +85,7 @@ for name,pin in {
     'scripts/private_drive_runner_handoff.py':'16d28652acb248b54deef8b5d271d33ef63dd036cd5ec04969ce181297423403',
     'scripts/test_private_drive_runner_handoff.py':'70a46f5fbe072fd2b161e227d495c677f0aeb290baebfe2d4689535cc73cd41f',
     'scripts/private_drive_candidate_pin.py':'71a7053bb1dff270112d8098d4a5c85c314c5159752ee1b4c03dfb870e1d77d2',
-    'scripts/private_drive_candidate_pin.json':'5ce804f39dfe1d068cf0615bf302362cc05b3cb0b43d8edef4133415d6aeac31',
+    'scripts/private_drive_candidate_pin.json':'d3655dc027e0e0f87549c5b748184a66431545243bafd456d7dec5e9aff79245',
     'scripts/test_private_drive_candidate_pin.py':'b481d4058c80ba09658e27869f4291770522e6a110cc8667dbbb1a653bbf9ed4',
     'scripts/private_drive_candidate_lane.py':'6bc5b5e01ad025fc207cf3640a4c553c78b6ce50109e1c41ebbfcbc0de346df7',
     'scripts/test_private_drive_candidate_lane.py':'1e68f3213202d8897293575297a151fa4554fe2fa3f5b2b13eca27724de32e62',
