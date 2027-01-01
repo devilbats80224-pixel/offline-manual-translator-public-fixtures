@@ -8,6 +8,7 @@ on:
       - 'scripts/public_immutable*'
       - 'scripts/public_synthetic*'
       - 'scripts/public_harness_import_smoke.mjs'
+      - 'scripts/public_expand_node.py'
       - 'scripts/public_verify_runtime_receipt.py'
       - 'scripts/test_public_immutable*'
 permissions:

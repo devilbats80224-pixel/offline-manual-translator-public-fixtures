@@ -43,3 +43,15 @@ class PublicRuntime(unittest.TestCase):
             self.assertNotIn(forbidden,w)
         self.assertNotIn('GH_TOKEN:',w[w.index('      - name: Build one public immutable runtime image'):])
         self.assertEqual(w.count('id-token: none'),2)
+
+    def test_python_xz_extraction_without_external_xz_command(self):
+        import io,tarfile
+        from public_expand_node import expand,ROOT as archive_root
+        archive=self.root/'node.tar.xz';data=b'synthetic node executable'
+        with tarfile.open(archive,'w:xz') as t:
+            info=tarfile.TarInfo(archive_root+'/bin/node');info.size=len(data);info.mode=0o755
+            t.addfile(info,io.BytesIO(data))
+        self.assertEqual((expand(archive,self.root/'extract')/'bin/node').read_bytes(),data)
+        docker=(ROOT/'scripts/public_immutable_runtime.Dockerfile').read_text()
+        self.assertIn('python3 /opt/expand-node.py',docker)
+        self.assertNotIn('tar -xJf',docker)

@@ -55,7 +55,7 @@ def prepare(repository,archive,node_archive,fixture_manifest,dest):
     (trusted/'fixed-public-fixtures').mkdir();shutil.copyfile(fixture_manifest,trusted/'fixed-public-fixtures/manifest.json')
     shutil.copyfile(node_archive,dest/'node-v24.22.3-linux-x64.tar.xz')
     for origin,name in [('public_immutable_runtime.Dockerfile','Dockerfile'),('public_synthetic_runtime_smoke.mjs','synthetic-runtime-smoke.mjs'),
-                        ('public_harness_import_smoke.mjs','harness-import-smoke.mjs')]:
+                        ('public_harness_import_smoke.mjs','harness-import-smoke.mjs'),('public_expand_node.py','expand-node.py')]:
         shutil.copyfile(HERE/origin,dest/name)
 
 if __name__=='__main__':

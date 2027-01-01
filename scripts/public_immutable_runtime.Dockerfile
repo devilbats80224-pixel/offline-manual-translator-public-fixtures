@@ -6,9 +6,10 @@ USER root
 WORKDIR /trusted
 COPY verified-runtime-debs/ /opt/verified-runtime-debs/
 COPY node-v24.22.3-linux-x64.tar.xz /opt/node.tar.xz
+COPY expand-node.py /opt/expand-node.py
 RUN echo '4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb  /opt/node.tar.xz' | sha256sum -c - && \
-    mkdir /opt/trusted-node && tar -xJf /opt/node.tar.xz -C /opt/trusted-node --strip-components=1 && \
-    ln -sf /opt/trusted-node/bin/node /usr/bin/node && rm /opt/node.tar.xz
+    python3 /opt/expand-node.py /opt/node.tar.xz /opt/node-unpack /opt/trusted-node && \
+    ln -sf /opt/trusted-node/bin/node /usr/bin/node && rm /opt/node.tar.xz /opt/expand-node.py && rmdir /opt/node-unpack
 ENV PATH=/opt/trusted-node/bin:/usr/bin:/bin
 # Poppler/fonts archive roster and SHA256SUMS must be independently acquired
 # from authenticated official package metadata, checked by the context
