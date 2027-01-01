@@ -1,0 +1,66 @@
+name: Public Noble package proof
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/public-noble-package-proof.yml'
+      - 'scripts/public_noble_package_resolver.py'
+      - 'scripts/test_public_noble_package_resolver.py'
+      - 'scripts/test_public_noble_package_workflow.py'
+permissions:
+  contents: read
+  id-token: none
+jobs:
+  public-noble-download-only:
+    name: Public signed Noble dependency resolution (download only)
+    if: github.event.pull_request.head.repo.id == 1509056338 && github.event.pull_request.base.repo.id == 1509056338 && github.event.pull_request.head.ref == 'qa/public-noble-download-only-package-proof-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: none
+    env:
+      PUBLIC_NOBLE_IMAGE: mcr.microsoft.com/playwright@sha256:65cefd09a5e943921ecd3a6e5414c603db2eb161e9eb48f2e2ccc63486dc7dc0
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Source-only parser and workflow tests
+        run: python3 -B -m unittest discover -s scripts -p 'test_public_noble_package*.py' -v
+      - name: Pull and independently verify pinned public Noble base
+        run: |
+          set -euo pipefail
+          test -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}"
+          test -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}"
+          docker pull --platform linux/amd64 "$PUBLIC_NOBLE_IMAGE"
+          docker image inspect "$PUBLIC_NOBLE_IMAGE" --format '{{json .RepoDigests}}' |
+            python3 -c 'import json,sys,os; assert os.environ["PUBLIC_NOBLE_IMAGE"] in json.load(sys.stdin)'
+          test "$(docker image inspect "$PUBLIC_NOBLE_IMAGE" --format '{{.Os}}/{{.Architecture}}')" = linux/amd64
+      - name: Resolve and download only authenticated public package bytes
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/public-resolver-input" "$RUNNER_TEMP/public-package-proof"
+          cp scripts/public_noble_package_resolver.py "$RUNNER_TEMP/public-resolver-input/resolver.py"
+          docker run --rm --pull=never --platform linux/amd64 --security-opt=no-new-privileges \
+            --mount "type=bind,source=$RUNNER_TEMP/public-resolver-input,target=/review,readonly" \
+            --mount "type=bind,source=$RUNNER_TEMP/public-package-proof,target=/proof" \
+            --entrypoint /bin/bash "$PUBLIC_NOBLE_IMAGE" -ec \
+            'python3 -B /review/resolver.py /proof/debs /proof/resolution.json && chmod -R a+rX /proof'
+          cd "$RUNNER_TEMP/public-package-proof/debs"
+          sha256sum -c SHA256SUMS
+          python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("."); r=json.loads(pathlib.Path("../resolution.json").read_text()); assert r["privateSource"] is False and r["packageInstallation"] is False; assert hashlib.sha256((p/"SHA256SUMS").read_bytes()).hexdigest()==r["manifestSHA256"]; assert {x.name for x in p.iterdir()}=={v["localName"] for v in r["packages"]}|{"SHA256SUMS"}'
+      - name: Retain public package dependency proof and exact bytes
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: public-noble-signed-package-proof
+          path: |
+            ${{ runner.temp }}/public-package-proof/resolution.json
+            ${{ runner.temp }}/public-package-proof/debs/SHA256SUMS
+            ${{ runner.temp }}/public-package-proof/debs/*.deb
+          if-no-files-found: error
+          retention-days: 3
+      - name: Report first failed public dependency stage
+        if: failure()
+        run: |
+          echo 'Expected: approved public base and exact signed download-only package roster. Actual: public dependency verification held; see first failed step. No private inputs or deployment.' >> "$GITHUB_STEP_SUMMARY"
