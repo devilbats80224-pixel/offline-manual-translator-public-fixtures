@@ -1,6 +1,7 @@
 """Materialize only frozen public source and previously signed public dependency bytes."""
 import argparse,hashlib,json,os,pathlib,re,shutil,stat,subprocess,zipfile
 from public_noble_package_resolver import Held,need,require_public_only,file_sha
+from public_remote_harness_patch import patch_entry
 
 HERE=pathlib.Path(__file__).resolve().parent
 COMMIT='4f57fac507cd40bd595e94f95890afb1b63b81f0'
@@ -52,10 +53,11 @@ def prepare(repository,archive,node_archive,fixture_manifest,dest):
     dest.mkdir()
     package_archive(archive,dest/'verified-runtime-debs')
     trusted=dest/'trusted-public-closure';materialize(closure,lambda n:git('show',COMMIT+':'+n),trusted)
+    entry=trusted/'test/novellus-whole-browser.mjs';entry.write_bytes(patch_entry(entry.read_bytes()))
     (trusted/'fixed-public-fixtures').mkdir();shutil.copyfile(fixture_manifest,trusted/'fixed-public-fixtures/manifest.json')
     shutil.copyfile(node_archive,dest/'node-v24.22.3-linux-x64.tar.xz')
     for origin,name in [('public_immutable_runtime.Dockerfile','Dockerfile'),('public_synthetic_runtime_smoke.mjs','synthetic-runtime-smoke.mjs'),
-                        ('public_harness_import_smoke.mjs','harness-import-smoke.mjs'),('public_expand_node.py','expand-node.py')]:
+                        ('public_harness_import_smoke.mjs','harness-import-smoke.mjs'),('public_expand_node.py','expand-node.py'),('public_dual_browser_server.mjs','dual-browser-server.mjs'),('public_dual_controller_smoke.mjs','dual-controller-smoke.mjs')]:
         shutil.copyfile(HERE/origin,dest/name)
 
 if __name__=='__main__':

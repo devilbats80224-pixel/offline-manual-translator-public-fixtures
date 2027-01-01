@@ -79,6 +79,7 @@ tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).deco
 expected.update({'.github/workflows/graphic-negative-five.yml', 'ci/graphic-negative-artifact.py', 'ci/graphic-negative-artifact.test.py', 'ci/graphic-negative-pass-plan.json', 'ci/graphic-negative-pass-run.mjs', 'ci/graphic-negative-pass.mjs', 'ci/graphic-negative-pass.test.mjs'})
 expected.update({'.github/workflows/graphic-followup-remaining.yml', 'ci/graphic-followup-artifact.py', 'ci/graphic-followup-grouping.mjs', 'ci/graphic-followup-grouping.test.mjs', 'ci/graphic-followup-run.mjs', 'ci/remaining615-unscreened2779-scope.json'})
 expected.update({'scripts/public_expand_node.py'})
+expected.update({'.github/workflows/public-dual-runtime-proof.yml', 'scripts/public_dual_browser_server.mjs', 'scripts/public_dual_controller_smoke.mjs', 'scripts/public_dual_runtime_run.py', 'scripts/public_remote_harness_patch.py', 'scripts/test_public_dual_runtime.py'})
 expected.update({'.github/workflows/public-immutable-runtime-proof.yml', 'scripts/public_harness_import_smoke.mjs', 'scripts/public_immutable_harness_closure.json', 'scripts/public_immutable_runtime.Dockerfile', 'scripts/public_immutable_runtime_inputs.py', 'scripts/public_synthetic_pdf.py', 'scripts/public_synthetic_runtime_smoke.mjs', 'scripts/public_verify_runtime_receipt.py', 'scripts/test_public_immutable_runtime.py'})
 expected.update({'.github/workflows/public-noble-package-proof.yml', 'scripts/public_noble_package_resolver.py', 'scripts/test_public_noble_package_resolver.py', 'scripts/test_public_noble_package_workflow.py'})
 expected.update({'.github/workflows/private-drive-source-read.yml', 'scripts/private_drive_source_reader.py', 'scripts/test_private_drive_source_reader.py'})
@@ -86,11 +87,17 @@ expected.update({'scripts/private_drive_runner_handoff.py', 'scripts/test_privat
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
     'scripts/public_expand_node.py':'4cab7fcf36e5b0505d316b7457015e3c3c3330841f421f576c80b95a8e74757a',
+    '.github/workflows/public-dual-runtime-proof.yml':'a46de8cb510b079fd065d4ec8ab80e3f6c4a3b40c4303378b492bdfedccf4730',
+    'scripts/public_dual_browser_server.mjs':'c73606bc6f95e94de62455ef869f8fe195d0cebd740c0b7a498c54602873a30c',
+    'scripts/public_dual_controller_smoke.mjs':'eb3fbe14ada96a362b201ca79d796ec8b909dfe7c3f5e8f8f16b5ec2e0617d9b',
+    'scripts/public_dual_runtime_run.py':'8e5f4c1ef77a6a6d277bd3018b665cf850ea916d340e2cebc3c5a7838f4a41a6',
+    'scripts/public_remote_harness_patch.py':'3ef00a051a7de70e3b4817f343250095bbee2932ab46a4a57667e36bf5c661bf',
+    'scripts/test_public_dual_runtime.py':'1144db64f9aad25d7d33c34bfb0d8f5ae808261466caf764875b3ce8b26536fa',
     '.github/workflows/public-immutable-runtime-proof.yml':'e46b746ead9d547d1024fadb7f1906ec671a3f0cffee6d691f26c8e44ce8b554',
     'scripts/public_harness_import_smoke.mjs':'06163c7ba3afb21449d463f437e662a6a9db5f8a66f76c7ff98cdbd25438f972',
     'scripts/public_immutable_harness_closure.json':'6b3893347e0585ed2493ff506df8514ebbe7dcdfee59ef30f4fd7e404df57179',
-    'scripts/public_immutable_runtime.Dockerfile':'1dbd0cc23cea541352224782ea355ebaf452915c3bcec6edf4c38fd47dd72141',
-    'scripts/public_immutable_runtime_inputs.py':'f57abeffb917222943c597031b7b7ccfdae775300e51083f604a9a1eeee3230d',
+    'scripts/public_immutable_runtime.Dockerfile':'416f469ad8e3e46be69dcc3cb28ddee9215f89370151f2cd39997a59b4efc161',
+    'scripts/public_immutable_runtime_inputs.py':'06fe8a14efe21d90b5ea10336168ee237177a7cb165554939902a22b75683690',
     'scripts/public_synthetic_pdf.py':'6163d0e312e061d4d435235e8a33e3df5c0c89f307d59baf730733e5b4555fa9',
     'scripts/public_synthetic_runtime_smoke.mjs':'77051581a8556e9323ba28f2df433c4f12751cc9def976a91beab249bec593e5',
     'scripts/public_verify_runtime_receipt.py':'276398deccca948f5e3ed4fb211acc050def26db6cd8326d67b15c5b78b761d9',

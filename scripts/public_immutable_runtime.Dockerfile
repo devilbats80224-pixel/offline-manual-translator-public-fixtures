@@ -26,6 +26,8 @@ RUN npm ci --ignore-scripts --no-audit --no-fund && \
     mkdir -p /trusted/dist /input && touch '/trusted/dist/維修手冊_離線翻譯.html' /trusted/dist/SHA256SUMS /input/source.pdf
 COPY synthetic-runtime-smoke.mjs /trusted/synthetic-runtime-smoke.mjs
 COPY harness-import-smoke.mjs /trusted/harness-import-smoke.mjs
+COPY dual-browser-server.mjs /trusted/dual-browser-server.mjs
+COPY dual-controller-smoke.mjs /trusted/dual-controller-smoke.mjs
 # Actual runtime command supplies a reviewed non-root UID, readonly root,
 # readonly individual inputs, empty ephemeral scratch and no network.
 USER 1001:1001
