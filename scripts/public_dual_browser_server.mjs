@@ -1,0 +1,22 @@
+// Public synthetic sidecar only; no source mount or private input.
+import assert from 'node:assert/strict';
+import {readFile,readlink,stat} from 'node:fs/promises';
+import {networkInterfaces} from 'node:os';
+import {chromium} from '@playwright/test';
+const channel=process.env.CUSTODY_BROWSER_CHANNEL;
+assert.match(channel??'',/^[a-f0-9]{64}$/);
+const status=await readFile('/proc/self/status','utf8');
+assert.match(status,/^NoNewPrivs:\s+1$/m);assert.match(status,/^CapEff:\s+0+$/m);assert.notEqual(process.getuid(),0);
+assert.deepEqual(Object.keys(networkInterfaces()),['lo']);
+const mounts=await readFile('/proc/self/mountinfo','utf8');
+const root=mounts.split('\n').find(l=>l.split(' ')[4]==='/');
+assert(root?.split(' ')[5].split(',').includes('ro'));
+assert(!mounts.split('\n').some(l=>l.split(' ')[4]==='/input/source.pdf'));
+assert.equal((await stat('/input/source.pdf')).size,0,'sidecar has only empty image placeholder');
+for(const key of ['ACTIONS_ID_TOKEN_REQUEST_TOKEN','ACTIONS_ID_TOKEN_REQUEST_URL','PRIVATE_DRIVE_ACCESS_TOKEN','PRIVATE_DRIVE_FOLDER_ID','GOOGLE_APPLICATION_CREDENTIALS','GOOGLE_GHA_CREDS_PATH','GH_TOKEN'])assert(!process.env[key]);
+const ids={pid:await readlink('/proc/self/ns/pid'),mnt:await readlink('/proc/self/ns/mnt'),net:await readlink('/proc/self/ns/net')};
+const server=await chromium.launchServer({host:'127.0.0.1',port:9223,wsPath:'/'+channel});
+assert.equal(server.wsEndpoint(),'ws://127.0.0.1:9223/'+channel);
+console.log(JSON.stringify({schema:'public-dual-sidecar-ready-v1',sourceMount:false,nonroot:true,readOnlyRoot:true,noCapability:true,isolatedOffline:true,namespaces:ids}));
+let closing=false;const close=async()=>{if(closing)return;closing=true;await server.close();};
+process.on('SIGTERM',close);process.on('SIGINT',close);
