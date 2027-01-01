@@ -1,0 +1,96 @@
+name: Public immutable runtime synthetic proof
+on:
+  pull_request:
+    branches: [qa/public-noble-download-only-package-proof-20270102]
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/public-immutable-runtime-proof.yml'
+      - 'scripts/public_immutable*'
+      - 'scripts/public_synthetic*'
+      - 'scripts/public_harness_import_smoke.mjs'
+      - 'scripts/public_verify_runtime_receipt.py'
+      - 'scripts/test_public_immutable*'
+permissions:
+  contents: read
+  id-token: none
+jobs:
+  public-immutable-runtime:
+    name: Public synthetic offline browser and independent PDF reopen
+    if: github.event.pull_request.head.repo.id == 1509056338 && github.event.pull_request.base.repo.id == 1509056338 && github.event.pull_request.head.ref == 'qa/public-immutable-runtime-synthetic-proof-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+      id-token: none
+    env:
+      PUBLIC_NOBLE_IMAGE: mcr.microsoft.com/playwright@sha256:65cefd09a5e943921ecd3a6e5414c603db2eb161e9eb48f2e2ccc63486dc7dc0
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Source-only frozen inputs and synthetic workflow tests
+        run: python3 -B -m unittest discover -s scripts -p 'test_public_immutable*.py' -v
+      - name: Verify exact prior public package artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}"
+          test -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}"
+          gh api repos/devilbats80224-pixel/offline-manual-translator-public-fixtures/actions/artifacts/18425505194 |
+            python3 -c 'import json,sys; a=json.load(sys.stdin); w=a["workflow_run"]; assert a["id"]==18425505194 and a["name"]=="public-noble-signed-package-proof" and a["digest"]=="sha256:b5e2c7d4d29fc22daf35dc31b55b1e0b481493c96baf42f06b607b44364a8044" and a["expired"] is False and w["id"]==53197668674 and w["head_sha"]=="6ea28c4aa5770671af65dc4ab33c32a697b3fea3" and w["repository_id"]==w["head_repository_id"]==1509056338'
+      - name: Fetch only the exact reviewed public dependency archive
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3
+        with:
+          github-token: ${{ github.token }}
+          repository: devilbats80224-pixel/offline-manual-translator-public-fixtures
+          run-id: 53197668674
+          artifact-ids: 18425505194
+          skip-decompress: true
+          digest-mismatch: error
+          path: ${{ runner.temp }}/public-package-archive
+      - name: Materialize exact frozen public harness and runtime inputs
+        run: |
+          set -euo pipefail
+          test -z "${GH_TOKEN:-}" && test -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}"
+          mkdir "$RUNNER_TEMP/public-frozen-harness"
+          git -C "$RUNNER_TEMP/public-frozen-harness" init -q
+          git -C "$RUNNER_TEMP/public-frozen-harness" -c credential.helper= fetch --no-tags --depth=1 https://github.com/devilbats80224-pixel/offline-manual-translator.git 4f57fac507cd40bd595e94f95890afb1b63b81f0
+          curl --fail --silent --show-error --location --proto '=https' --max-time 180 https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz -o "$RUNNER_TEMP/node-v24.22.3-linux-x64.tar.xz"
+          archive="$(python3 -c 'import pathlib,sys; p=pathlib.Path(sys.argv[1]); f=[x for x in p.rglob("*") if x.is_file() and not x.is_symlink()]; assert len(f)==1; print(f[0])' "$RUNNER_TEMP/public-package-archive")"
+          python3 -B scripts/public_immutable_runtime_inputs.py "$RUNNER_TEMP/public-frozen-harness" "$archive" "$RUNNER_TEMP/node-v24.22.3-linux-x64.tar.xz" manifest.json "$RUNNER_TEMP/public-runtime-context"
+      - name: Build one public immutable runtime image
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 "$PUBLIC_NOBLE_IMAGE"
+          docker image inspect "$PUBLIC_NOBLE_IMAGE" --format '{{json .RepoDigests}}' |
+            python3 -c 'import json,os,sys; assert os.environ["PUBLIC_NOBLE_IMAGE"] in json.load(sys.stdin)'
+          docker build --platform linux/amd64 --tag public-immutable-runtime-proof "$RUNNER_TEMP/public-runtime-context"
+          docker image inspect public-immutable-runtime-proof --format '{{.Id}}' > "$RUNNER_TEMP/public-runtime-image-id"
+      - name: Run independently frozen harness imports and synthetic isolated browser Save/reopen
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/public-synthetic-fixture" "$RUNNER_TEMP/public-runtime-receipts"
+          python3 -B scripts/public_synthetic_pdf.py "$RUNNER_TEMP/public-synthetic-fixture/source.pdf"
+          chmod a+r "$RUNNER_TEMP/public-synthetic-fixture/source.pdf"
+          image="$(cat "$RUNNER_TEMP/public-runtime-image-id")"
+          [[ "$image" =~ ^sha256:[a-f0-9]{64}$ ]]
+          common=(--rm --pull=never --platform linux/amd64 --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --user 1001:1001 --tmpfs /tmp:rw,noexec,nosuid,nodev --tmpfs /dev/shm:rw,nosuid,nodev --workdir /trusted --env HOME=/tmp --entrypoint /usr/bin/node)
+          docker run "${common[@]}" "$image" /trusted/harness-import-smoke.mjs > "$RUNNER_TEMP/public-runtime-receipts/import.json"
+          docker run "${common[@]}" --mount "type=bind,source=$RUNNER_TEMP/public-synthetic-fixture/source.pdf,target=/input/source.pdf,readonly" "$image" /trusted/synthetic-runtime-smoke.mjs > "$RUNNER_TEMP/public-runtime-receipts/synthetic.json"
+          python3 -B scripts/public_verify_runtime_receipt.py "$RUNNER_TEMP/public-runtime-receipts" "$image"
+      - name: Retain public synthetic proof only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-immutable-runtime-synthetic-proof
+          path: |
+            ${{ runner.temp }}/public-runtime-receipts/import.json
+            ${{ runner.temp }}/public-runtime-receipts/synthetic.json
+            ${{ runner.temp }}/public-runtime-receipts/receipt.json
+          if-no-files-found: error
+          retention-days: 3
+      - name: Report first failed public synthetic runtime stage
+        if: failure()
+        run: |
+          echo 'Expected: exact frozen public harness and OS-isolated synthetic browser Save/independent PDF reopen. Actual: held; see first failed step. No private source or deployment.' >> "$GITHUB_STEP_SUMMARY"
