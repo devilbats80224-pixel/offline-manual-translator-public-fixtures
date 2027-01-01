@@ -10,7 +10,7 @@ COPY expand-node.py /opt/expand-node.py
 RUN echo '4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb  /opt/node.tar.xz' | sha256sum -c - && \
     python3 /opt/expand-node.py /opt/node.tar.xz /opt/node-unpack /opt/trusted-node && \
     ln -sf /opt/trusted-node/bin/node /usr/bin/node && rm /opt/node.tar.xz /opt/expand-node.py && rmdir /opt/node-unpack
-ENV PATH=/opt/trusted-node/bin:/usr/bin:/bin
+ENV PATH=/opt/trusted-node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Poppler/fonts archive roster and SHA256SUMS must be independently acquired
 # from authenticated official package metadata, checked by the context
 # materializer and pinned before approval. Package install is public-only.

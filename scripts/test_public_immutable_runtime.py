@@ -55,3 +55,10 @@ class PublicRuntime(unittest.TestCase):
         docker=(ROOT/'scripts/public_immutable_runtime.Dockerfile').read_text()
         self.assertIn('python3 /opt/expand-node.py',docker)
         self.assertNotIn('tar -xJf',docker)
+
+    def test_build_path_keeps_os_package_configuration_tools(self):
+        docker=(ROOT/'scripts/public_immutable_runtime.Dockerfile').read_text()
+        path=next(line.split('=',1)[1] for line in docker.splitlines() if line.startswith('ENV PATH=')).split(':')
+        self.assertEqual(path[0],'/opt/trusted-node/bin')
+        for directory in ('/usr/local/sbin','/usr/sbin','/sbin'):
+            self.assertIn(directory,path)
