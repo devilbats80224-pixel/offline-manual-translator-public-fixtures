@@ -78,10 +78,15 @@ expected.update({'ci/typed-defect-ledger.mjs','ci/typed-defect-ledger.test.mjs',
 tracked=set(subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).decode().strip('\0').split('\0'))
 expected.update({'.github/workflows/graphic-negative-five.yml', 'ci/graphic-negative-artifact.py', 'ci/graphic-negative-artifact.test.py', 'ci/graphic-negative-pass-plan.json', 'ci/graphic-negative-pass-run.mjs', 'ci/graphic-negative-pass.mjs', 'ci/graphic-negative-pass.test.mjs'})
 expected.update({'.github/workflows/graphic-followup-remaining.yml', 'ci/graphic-followup-artifact.py', 'ci/graphic-followup-grouping.mjs', 'ci/graphic-followup-grouping.test.mjs', 'ci/graphic-followup-run.mjs', 'ci/remaining615-unscreened2779-scope.json'})
+expected.update({'.github/workflows/public-noble-package-proof.yml', 'scripts/public_noble_package_resolver.py', 'scripts/test_public_noble_package_resolver.py', 'scripts/test_public_noble_package_workflow.py'})
 expected.update({'.github/workflows/private-drive-source-read.yml', 'scripts/private_drive_source_reader.py', 'scripts/test_private_drive_source_reader.py'})
 expected.update({'scripts/private_drive_runner_handoff.py', 'scripts/test_private_drive_runner_handoff.py', 'scripts/private_drive_candidate_lane.py', 'scripts/test_private_drive_candidate_lane.py', 'scripts/test_private_drive_candidate_pin.py', 'scripts/private_drive_candidate_pin.py', 'scripts/private_drive_candidate_pin.json'})
 need(tracked==expected,'exact tracked file allowlist')
 for name,pin in {
+    '.github/workflows/public-noble-package-proof.yml':'3670e53a3ba66e691b60e4b68a78fa34e91b5b07be9f132e1f622859c4eefdfb',
+    'scripts/public_noble_package_resolver.py':'6e59d86407b0cf275d4faab9f49ef1f1097224ea710c97fd0e31119cc0c8f138',
+    'scripts/test_public_noble_package_resolver.py':'5a2c17a8d2d5b8b036c9da5ef99cb0334298f20b554af6de9c9d8e57cf3f60a2',
+    'scripts/test_public_noble_package_workflow.py':'bd5dbb649c673a2f1c7e2696ff91b997146d162bea8a7133b7a315ad28ba161b',
     'scripts/private_drive_runner_handoff.py':'16d28652acb248b54deef8b5d271d33ef63dd036cd5ec04969ce181297423403',
     'scripts/test_private_drive_runner_handoff.py':'70a46f5fbe072fd2b161e227d495c677f0aeb290baebfe2d4689535cc73cd41f',
     'scripts/private_drive_candidate_pin.py':'71a7053bb1dff270112d8098d4a5c85c314c5159752ee1b4c03dfb870e1d77d2',
