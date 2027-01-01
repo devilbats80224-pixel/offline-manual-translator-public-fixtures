@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -57,6 +58,30 @@ def source_checkout(pin, product):
     need(command(['git','rev-parse','HEAD'],product,capture=True).decode().strip()==pin['checkoutCommit'] and
          command(['git','rev-parse','HEAD^{tree}'],product,capture=True).decode().strip()==pin['tree'],'candidate-source-identity-held')
 
+def retained_lite_source(product, base, product_lock):
+    # This is the exact independent public Lite source pin owned by the
+    # already verified producer checkout, not a caller-supplied branch,
+    # URL or artifact. Retrieve only the same immutable public repository.
+    try:
+        path=product/'config'/'retained-lite-source.json'
+        info=path.lstat()
+        need(stat.S_ISREG(info.st_mode) and 0<info.st_size<=4096,'candidate-lite-pin-held')
+        pin=json.loads(path.read_bytes())
+        need(type(pin) is dict and set(pin)=={'schema','commit','tree','packageLockSHA256'} and
+             pin['schema']=='retained-lite-source-v1' and
+             all(type(pin[k]) is str and re.fullmatch('[a-f0-9]{40}',pin[k]) for k in ('commit','tree')) and
+             type(pin['packageLockSHA256']) is str and re.fullmatch('[a-f0-9]{64}',pin['packageLockSHA256']) and
+             pin['packageLockSHA256']==product_lock,'candidate-lite-pin-held')
+    except Held:raise
+    except Exception:raise Held('candidate-lite-pin-held') from None
+    lite=base/'retained-lite-source'
+    need(lite!=product and not lite.exists() and not lite.is_symlink(),'candidate-lite-source-held')
+    source_checkout({'checkoutCommit':pin['commit'],'tree':pin['tree']},lite)
+    need(file_digest(lite/'package-lock.json')==pin['packageLockSHA256'] and
+         command(['git','status','--porcelain','--untracked-files=all'],lite,capture=True)==b'',
+         'candidate-lite-source-held')
+    return lite
+
 def verify_current(pin,product):
     env=browser_environment(os.environ)
     verify_package(pin,command(['git','rev-parse','HEAD'],product,env=env,capture=True).decode().strip(),
@@ -84,11 +109,16 @@ def prepare(pin,runner):
     need(file_digest(product/'package-lock.json')==pin['lockSHA'] and
          file_digest(product/'assets.sha256.json')==pin['assetsSHA'] and
          file_digest(product/'test/novellus-whole-browser.mjs')==pin['harnessSHA'],'candidate-source-pins-held')
+    lite=retained_lite_source(product,base,pin['lockSHA'])
     command(['npm','ci','--ignore-scripts'],product,env=env)
     command(['bash','scripts/fetch-model.sh'],product,env=env,timeout=600)
     command(['npm','run','build'],product,env=env,timeout=600)
+    # Same retained independent source and manifest recipe as the pinned
+    # producer. The product builder independently rechecks Lite tree, lock
+    # and exact receipt; verify_current still compares all distribution bytes.
+    command(['npm','run','build','--','--lite'],product,env={**env,'LITE_SOURCE_DIR':str(lite)},timeout=600)
     command(['npm','run','build','--','--ci-test-fixture'],product,env=env,timeout=600)
-    command(['bash','-c','cd dist && sha256sum *.html sop-contextual-session-v1.mjs > SHA256SUMS'],product,env=env)
+    command(['bash','-c','cd dist && sha256sum *.html sop-contextual-session-v1.mjs retained-lite-source.json > SHA256SUMS'],product,env=env)
     fixed=product/'fixed-public-fixtures';fixed.mkdir();(fixed/'manifest.json').write_bytes((ROOT/'manifest.json').read_bytes())
     verify_current(pin,product)
     # Reacquire only the public authenticated Ubuntu package, independently

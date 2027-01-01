@@ -40,14 +40,37 @@ class CandidateLaneTests(unittest.TestCase):
         calls=[]
         def checkout(_,product):
             product.mkdir();(product/'test').mkdir()
-        def cmd(argv,cwd,**kwargs):calls.append(argv)
-        with patch.dict(lane.os.environ,{'CI':'true','GITHUB_ACTIONS':'true','PATH':'/usr/bin'}),             patch.object(lane,'gh_json',return_value={}) as metadata,patch.object(lane,'verify_artifact_metadata'),patch.object(lane,'verify_checkout_relation'),             patch.object(lane,'source_checkout',side_effect=checkout),patch.object(lane,'file_digest',return_value='x'),             patch.object(lane,'command',side_effect=cmd),patch.object(lane,'verify_current',side_effect=Held('candidate-package-bytes-held')):
+        lite=self.root/'retained-lite-for-test'
+        def cmd(argv,cwd,**kwargs):calls.append((argv,kwargs.get('env')))
+        with patch.dict(lane.os.environ,{'CI':'true','GITHUB_ACTIONS':'true','PATH':'/usr/bin'}),             patch.object(lane,'gh_json',return_value={}) as metadata,patch.object(lane,'verify_artifact_metadata'),patch.object(lane,'verify_checkout_relation'),             patch.object(lane,'source_checkout',side_effect=checkout),patch.object(lane,'retained_lite_source',return_value=lite,create=True),patch.object(lane,'file_digest',return_value='x'),             patch.object(lane,'command',side_effect=cmd),patch.object(lane,'verify_current',side_effect=Held('candidate-package-bytes-held')):
             with self.assertRaisesRegex(Held,'candidate-package-bytes-held'):lane.prepare(pin,self.root)
         self.assertIn('git/commits/'+'a'*40,[call.args[0] for call in metadata.call_args_list])
         self.assertNotIn('commits/'+'a'*40,[call.args[0] for call in metadata.call_args_list])
-        self.assertEqual(calls[:4],[['npm','ci','--ignore-scripts'],['bash','scripts/fetch-model.sh'],
-            ['npm','run','build'],['npm','run','build','--','--ci-test-fixture']])
+        self.assertEqual([c[0] for c in calls[:6]],[['npm','ci','--ignore-scripts'],['bash','scripts/fetch-model.sh'],
+            ['npm','run','build'],['npm','run','build','--','--lite'],['npm','run','build','--','--ci-test-fixture'],
+            ['bash','-c','cd dist && sha256sum *.html sop-contextual-session-v1.mjs retained-lite-source.json > SHA256SUMS']])
+        self.assertEqual(calls[3][1]['LITE_SOURCE_DIR'],str(lite))
         self.assertFalse(any('ubuntu-cjk' in str(c) or 'playwright' in str(c) for c in calls))
+    def test_retained_lite_exact_product_pin_before_any_build_or_private_source(self):
+        product=self.root/'product';product.mkdir();(product/'config').mkdir()
+        cfg=product/'config'/'retained-lite-source.json'
+        pin={'schema':'retained-lite-source-v1','commit':'a'*40,'tree':'b'*40,'packageLockSHA256':'c'*64}
+        cfg.write_text(json.dumps(pin))
+        source=self.root/'retained-lite-source'
+        with patch.object(lane,'source_checkout') as checkout,patch.object(lane,'file_digest',return_value=pin['packageLockSHA256']),patch.object(lane,'command',return_value=b''):
+            self.assertEqual(lane.retained_lite_source(product,self.root,pin['packageLockSHA256']),source)
+            checkout.assert_called_once_with({'checkoutCommit':pin['commit'],'tree':pin['tree']},source)
+        for change in ({'commit':'main'},{'tree':'0'},{'packageLockSHA256':'0'*64},{'extra':'https://foreign.invalid'}):
+            cfg.write_text(json.dumps({**pin,**change}))
+            with patch.object(lane,'source_checkout') as checkout:
+                with self.assertRaises(Held):lane.retained_lite_source(product,self.root,pin['packageLockSHA256'])
+                checkout.assert_not_called()
+        cfg.write_text(json.dumps(pin))
+        with patch.object(lane,'source_checkout'),patch.object(lane,'file_digest',return_value='0'*64),patch.object(lane,'command',return_value=b''):
+            with self.assertRaises(Held):lane.retained_lite_source(product,self.root,pin['packageLockSHA256'])
+        with patch.object(lane,'source_checkout'),patch.object(lane,'file_digest',return_value=pin['packageLockSHA256']),patch.object(lane,'command',return_value=b' M file'):
+            with self.assertRaises(Held):lane.retained_lite_source(product,self.root,pin['packageLockSHA256'])
+
     def test_source_handoff_receipt_exact_cleanup_and_no_reuse(self):
         raw=b'%PDF-synthetic-source'
         import hashlib
